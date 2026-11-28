@@ -391,6 +391,8 @@ class 기획실행:
         from app.단계3_코스검토.식사선택 import 비교, 경로보완
         from app.공통.기획기록 import 적용조건
         기록,안id,안=self._식사기록(값)
+        if any(r.get('칸ID')==값.get('칸ID') and r.get('시간칸')=='점심' for r in 안['코스'].get('칸목록',[])):
+            raise ValueError('점심은 후보 없이 자유시간 블록으로 유지합니다.')
         조건={**적용조건(기록,안id)['조건'],**기록['조건'].get('코스작성조건',{})}
         경로보완(안['코스'],값.get('칸ID'),값.get('장소명'),조건)
         return 비교(안['코스'],값.get('칸ID'),값.get('장소명'),조건)
@@ -421,6 +423,8 @@ class 기획실행:
             if self.작업 and self.작업.is_alive():raise ValueError('다른 작업이 진행 중입니다. 완료 후 선택하세요.')
             if getattr(self.코스,'작업',None) and self.코스.작업.is_alive():raise ValueError('코스 작업 완료 후 선택하세요.')
             기록,안id,안=self._식사기록(값)
+            if any(r.get('칸ID')==값.get('칸ID') and r.get('시간칸')=='점심' for r in 안['코스'].get('칸목록',[])):
+                raise ValueError('점심은 후보 없이 자유시간 블록으로 유지합니다.')
             조건={**기록모듈.적용조건(기록,안id)['조건'],**기록['조건'].get('코스작성조건',{})}
             if 묶음:
                 names=값.get('후보')

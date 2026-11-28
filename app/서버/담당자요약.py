@@ -34,13 +34,13 @@ def 코스요약(코스, 조건):
             후보명=_짧게(name)
             후보.append({'이름':후보명,'좌표':list(candidate) if candidate else None,'지도링크':지도링크(후보명,candidate)})
         식사칸=row.get('시간칸') in ['점심','저녁']
-        if 식사칸 and row.get('칸ID'):
+        if row.get('시간칸')=='저녁' and row.get('칸ID'):
             from app.단계3_코스검토.식사선택 import 후보목록
             등록=후보목록(코스,row,조건)
             등록이름={_이름(x['장소명']) for x in 등록}
             후보=등록+[{**c,'상태':'미등록 후보 · 자료 보완 필요','반영가능':False,'분류':'불가'} for c in 후보 if _이름(c['이름']) not in 등록이름]
-            from app.단계3_코스검토.식사선택 import 제안
-            제안후보=제안(코스,row['칸ID'],조건,rows=등록)
+            from app.단계3_코스검토.식사선택 import 자동후보
+            제안후보=자동후보(등록)
             for c in 후보:c['지도링크']=지도링크(c['이름'],c['좌표'])
         자유식=meal.get('방식')=='자유식' or str(row.get('장소명','')).startswith('자유식')
         위치=대표위치(meal.get('권역',''),시간칸=row.get('시간칸','')) or 대표위치(row.get('장소명',''),시간칸=row.get('시간칸',''))
@@ -67,7 +67,9 @@ def 코스요약(코스, 조건):
                 표시명='자유식 · '+기본.get('구','')+' 식사 권역'
         시각=(row.get('시각') or {}).get('값','') if isinstance(row.get('시각'),dict) else ''
         종료=(row.get('종료시각') or {}).get('값','') if isinstance(row.get('종료시각'),dict) else ''
-        일정.append({'순번':i,'칸ID':row.get('칸ID'),'일차':row.get('일차','미정'),'시각':시각,'시간칸':row.get('시간칸',''),
+        from app.공통.여행표시 import 시간표시
+        일정.append({'시간표시':시간표시(row),'시각고정':(row.get('시각') or {}).get('종류')=='확정',
+                    '순번':i,'칸ID':row.get('칸ID'),'일차':row.get('일차','미정'),'시각':시각,'시간칸':row.get('시간칸',''),
                     '경로좌표':list(경로좌표) if 경로좌표 else None,'경로선택후보':meal.get('경로선택후보',''),
                     '저장후보':(meal.get('후보묶음') or {}).get('후보',[]),
                     '식사선택기록':코스.get('식사선택기록') if (코스.get('식사선택기록') or {}).get('칸ID')==row.get('칸ID') else None,
@@ -78,9 +80,17 @@ def 코스요약(코스, 조건):
                     '위치설명':위치설명,'위치유형':위치.get('종류','') if 위치 else '시설대표점' if point else '',
                     '위치근거URL':위치.get('근거URL','') if 위치 else '',
                     '입구확인':bool(위치.get('입구확인')) if 위치 else False})
-        if 식사칸 and row.get('칸ID'):일정[-1]['제안후보']=제안후보
+        if row.get('시간칸')=='저녁' and row.get('칸ID'):일정[-1]['제안후보']=제안후보
         일정[-1]['장소안내']=장소안내(row.get('장소명',''),시간칸=row.get('시간칸',''))
+        if row.get('시간칸')=='저녁' and meal.get('방식')!='지정식':
+            일정[-1]['장소안내']={'소개':'저녁 식사는 치킨을 포함한 후보를 참고하거나 다른 곳에서 자유롭게 선택하세요. 개별 결제이며 후보별 영업·이동 조건을 확인하세요.'}
         일정[-1]['식사선택기록']=meal.get('선택검토') or 일정[-1]['식사선택기록']
+        if row.get('시간칸')=='점심':
+            # 과거 저장 후보·시장명을 원본에서 지우지 않고 현재 화면에는 시간 블록만 제공한다.
+            일정[-1].update({'장소명':'점심 자유시간','표시명':'점심 자유시간','좌표':None,'경로좌표':None,
+                '권역표시':None,'식당후보':[],'저장후보':[],'제안후보':[],'식사권역':False,
+                '식사선택기록':None,'경로선택후보':'','지도링크':None,'진입안내':None,
+                '위치설명':'식당·장소를 지정하지 않는 자유시간','위치근거URL':'','장소안내':{}})
         if not 시각:확인.append(f"{미정이름.get(row.get('시간칸'),표시명)} 미정")
         if point is None and not 자유식 and row.get('시간칸') not in ['숙박','2일차오전']:확인.append('좌표 미확인: '+표시명)
     for 앞,뒤 in zip(일정,일정[1:]):

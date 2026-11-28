@@ -80,12 +80,20 @@ test('식당 후보는 지도에 표시하되 방문 연결선에는 넣지 않�
   const {model}=require('../담당자화면/map-model.js');
   const input=[
     {순번:1,일차:1,시간칸:'낮',표시명:'관광A',좌표:[35.86,128.58]},
-    {순번:2,일차:1,시간칸:'점심',표시명:'자유식',좌표:null,식당후보:[{이름:'후보식당',좌표:[35.87,128.60]}]},
+    {순번:2,일차:1,시간칸:'저녁',표시명:'자유식',좌표:null,식당후보:[{이름:'후보식당',좌표:[35.87,128.60]}]},
     {순번:3,일차:1,시간칸:'낮',표시명:'관광B',좌표:[35.86,128.59]}];
   const data=model(input);
   assert.equal(data.areas[0].candidates[0].이름,'후보식당');
   assert.equal(data.entries.length,3);
   assert.equal(data.entries.filter(s=>s.표시명==='후보식당').length,0);
+});
+
+test('점심은 과거 좌표와 후보가 있어도 지도 핀이나 경유지로 쓰지 않는다',()=>{
+ const {model}=require('../담당자화면/map-model.js');
+ const data=model([{순번:1,일차:1,좌표:[35.86,128.58]},
+  {순번:2,일차:1,시간칸:'점심',좌표:[35.87,128.6],경로좌표:[35.87,128.6],식사권역:true,식당후보:[{이름:'식당',좌표:[35.87,128.6]}]},
+  {순번:3,일차:1,좌표:[35.86,128.59]}]);
+ assert.equal(data.entries[1].point,null);assert.equal(data.areas.length,0);assert.equal(data.legs.length,0);
 });
 
 function render(overrides={}){
@@ -104,15 +112,16 @@ function render(overrides={}){
 
 test('하루 시간표에서 저장된 시작·종료·체류시간을 함께 보여 준다',()=>{
   const html=render({요약:{코스있음:true,확인할것:[],일정:[{일차:1,시간칸:'낮',표시명:'관광지',시각:'10:00',종료시각:'11:00',종료일차:1,머무는시간:60}]}});
-  assert.match(html,/10:00~11:00 · 60분/);
+  assert.match(html,/낮 · 예상 60분/);
+  assert.match(html,/<details><summary>계산 시각<\/summary><small>10:00~11:00 · 내부 예상값/);
 });
 
 test('미정 시각은 추정하지 않고 날짜를 넘기는 종료는 다음 일차를 표시한다',()=>{
   const html=render({요약:{코스있음:true,확인할것:[],일정:[
     {일차:1,시간칸:'밤',표시명:'밤 방문',시각:'23:30',종료시각:'00:30',종료일차:2,머무는시간:60},
     {일차:2,시간칸:'낮',표시명:'시각 미정 방문',시각:'',종료시각:'',머무는시간:45}]}});
-  assert.match(html,/23:30~2일차 00:30 · 60분/);
-  assert.match(html,/시각 미정 · 45분/);
+  assert.match(html,/23:30~2일차 00:30 · 내부 예상값/);
+  assert.match(html,/낮 · 예상 45분/);
   assert.doesNotMatch(html,/undefined|NaN/);
 });
 

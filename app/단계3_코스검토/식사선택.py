@@ -180,7 +180,24 @@ def 후보목록(course,row,conditions):
     return sorted(rows,key=lambda x:(not x['반영가능'],not x['경로선택됨'],x['치킨'],x['권역거리m'] if x['권역거리m'] is not None else float('inf')))
 
 
-def 제안(course,id,conditions,도보분=20,최대=6,rows=None):
+def 자동후보(reports,최대=5):
+    """치킨 포함 소수 후보. 조회/생성에 공통 사용하며 저장·검토 판정을 바꾸지 않는다."""
+    def distance(r):return r.get('권역거리m') if r.get('권역거리m') is not None else float('inf')
+    def travel(r):
+        times=[l['분'] for l in r.get('후보이동',[]) if isinstance(l.get('분'),(int,float))]
+        return max(times,default=0)
+    nearby=[r for r in reports if not r.get('구역형') and distance(r)<=1500 and travel(r)<=30]
+    # 위치 보완 전 보고서도 표시할 수 있으나, 오류 판정/선택 차단은 호출부에서 유지한다.
+    if not nearby:nearby=[r for r in reports if not r.get('구역형') and r.get('권역거리m') is None and travel(r)<=30]
+    nearby=[r for r in nearby if r.get('치킨') or (not r.get('오류') and r.get('분류')!='불가')]
+    ranked=sorted(nearby,key=lambda r:(bool(r.get('오류')) or r.get('분류')=='불가',not r.get('치킨'),travel(r),distance(r),r['장소명']))
+    chosen=ranked[:최대]
+    chicken=next((r for r in ranked if r.get('치킨')),None)
+    if chicken and 최대>0 and not any(r.get('치킨') for r in chosen):chosen=chosen[:최대-1]+[chicken]
+    return list(dict.fromkeys(r['장소명'] for r in chosen))
+
+
+def 제안(course,id,conditions,도보분=20,최대=5,rows=None):
     """직원이 고칠 수 있는 후보 세트 초안. 불가·먼 후보는 빼고 저녁은 치킨을 먼저 둔다. 저장하지 않는다."""
     row,meal,prev,_=_행(course,id)
     anchor=meal.get('식사기준장소') or row.get('장소명','')
@@ -240,16 +257,17 @@ def 묶음반영(course,id,names,conditions,미확인동의=False):
     """직원은 후보만 구성한다. 공통 방문 행·시각·기준점은 변경하지 않는다."""
     row,meal,_,_=_행(course,id)
     slot=row['시간칸']
+    if slot=='점심':raise ValueError('점심은 후보 없이 자유시간 블록으로 유지합니다.')
     least=1 if slot=='점심' else 2
     if not isinstance(names,list) or not least<=len(names)<=12 or any(not isinstance(n,str) for n in names):
         raise ValueError(f'{slot} 후보를 {least}개 이상 12개 이하로 선택하세요.')
     if len(set(names))!=len(names):raise ValueError('같은 후보를 중복 선택할 수 없습니다.')
     reports=[비교(course,id,n,conditions) for n in names]
     errors=[e for r in reports for e in r['오류']]
-    if errors:raise ValueError(' / '.join(dict.fromkeys(errors)))
+    # 후보 구성은 방문 확정과 다르다. 충돌을 보존한 초안도 명시 동의 후 저장한다.
     if slot=='저녁' and not any(r['치킨'] and not r['구역형'] for r in reports):
         raise ValueError('저녁 후보 세트에는 치킨 후보가 1곳 이상 필요합니다.')
-    if any(r['확인필요'] for r in reports) and 미확인동의 is not True:
+    if (errors or any(r['확인필요'] for r in reports)) and 미확인동의 is not True:
         raise ValueError('자료 보완이 남은 초안 후보 묶음임을 확인하세요. 관광객 공개 준비 완료가 아닙니다.')
     if (meal.get('후보묶음') or {}).get('후보')==names:raise ValueError('이미 같은 후보 묶음입니다.')
     result=deepcopy(course)
@@ -269,8 +287,13 @@ def 관광객묶음(course,conditions):
     """저장 후보만 최신 운영·경로와 대조한다. GET 조회에서 경로 수집·파일 쓰기 없음."""
     result=[]
     for meal in course.get('식사목록',[]):
+        try:slot=_행(course,meal['칸ID'])[0]['시간칸']
+        except ValueError:continue
+        if slot!='저녁':continue
         pack=meal.get('후보묶음')
-        if not isinstance(pack,dict):continue
+        if not isinstance(pack,dict):
+            row=_행(course,meal['칸ID'])[0]
+            pack={'후보':자동후보(후보목록(course,row,conditions))}
         candidates=[]
         for name in pack.get('후보',[]):
             try:report=비교(course,meal['칸ID'],name,conditions)
@@ -287,7 +310,7 @@ def 관광객묶음(course,conditions):
         if slot=='저녁':
             public=len(usable)>=2 and any(c['치킨'] and not c['구역형'] for c in usable)
         else:public=True  # 점심은 선택 사항: 후보가 없어도 '자유롭게 해결'로 공개한다.
-        result.append({'칸ID':meal['칸ID'],'시간칸':slot,'선택주체':'관광객','자유해결허용':slot=='점심',
+        result.append({'칸ID':meal['칸ID'],'시간칸':slot,'선택주체':'관광객','자유해결허용':True,
                        '후보':candidates,'공개준비':public})
     return result
 

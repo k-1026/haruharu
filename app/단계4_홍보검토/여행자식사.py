@@ -1,0 +1,42 @@
+"""구매자 모바일 웹의 선택형 저녁 메모. 주문·예약·혜택·인증 기능 없음."""
+import json
+
+
+def 저녁목록(course, conditions):
+    from app.단계3_코스검토.식사선택 import 후보목록, 자동후보
+    meals={m.get('칸ID'):m for m in course.get('식사목록',[])}
+    result=[]
+    for row in course.get('칸목록',[]):
+        if row.get('시간칸')!='저녁':continue
+        reports=후보목록(course,row,conditions)
+        saved=(meals.get(row.get('칸ID'),{}).get('후보묶음') or {}).get('후보',[])
+        names=saved or 자동후보(reports)
+        chosen=sorted([r for r in reports if r['장소명'] in names],key=lambda r:(not r.get('치킨'),bool(r.get('오류'))))
+        result.append({'id':row['칸ID'],'day':row.get('일차',1),'candidates':[
+            {'id':r['장소명'],'name':r['이름'],'chicken':bool(r.get('치킨')),'point':r.get('좌표'),
+             'available':not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가' and r.get('반영가능',True)}
+            for r in chosen if not r.get('구역형')]})
+    return result
+
+
+def 선택영역(course, conditions, key):
+    data=json.dumps({'key':key,'meals':저녁목록(course,conditions)},ensure_ascii=False).replace('<','\\u003c')
+    return '''<section id="dinner"><h2>저녁은 원하는 곳에서</h2><p data-dinner-intro>치킨을 포함한 후보를 참고하거나 다른 곳에서 자유롭게 식사하세요. 식사는 개별 선택·개별 결제입니다.</p><p class="note" data-dinner-note>선택은 이 기기의 식사 메모입니다. 예약·시식권·공통 일정 변경이 아니며, 영업시간과 이동을 확인하고 이용하세요.</p><div id="dinnerChoices"></div><p id="dinnerMessage" role="status"></p></section>
+<style>#dinner{scroll-margin-top:70px}#dinner .dinner-options{display:grid;gap:10px}#dinner button{min-height:48px;white-space:normal;overflow-wrap:anywhere;text-align:left;border:1px solid #ded6c7;border-radius:12px;padding:12px;background:#fff;color:#292724;font:inherit;width:100%}#dinner button[aria-pressed=true]{border:2px solid #bc6c1c;background:#fff0d8}#dinner button:disabled{opacity:.6}#dinner .dinner-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}#dinner .dinner-row a{padding:10px;font-size:12px}#dinner small{display:block;font-size:12px}#dinner h3{font-size:16px}</style>
+<script type="module">
+const data=DATA,root=document.getElementById('dinnerChoices'),message=document.getElementById('dinnerMessage');
+const key='haruharu:dinner:'+data.key;let selected={};
+try{selected=JSON.parse(localStorage.getItem(key)||'{}');if(!selected||typeof selected!=='object'||Array.isArray(selected))selected={};}catch{}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){
+ const ja=document.documentElement.lang==='ja';
+ document.querySelector('#dinner h2').textContent=ja?'夕食はお好きなお店で':'저녁은 원하는 곳에서';
+ document.querySelector('[data-dinner-intro]').textContent=ja?'チキンなどの候補を参考に、ほかのお店も自由に選べます。食事は各自で選び、お支払いください。':'치킨을 포함한 후보를 참고하거나 다른 곳에서 자유롭게 식사하세요. 식사는 개별 선택·개별 결제입니다.';
+ document.querySelector('[data-dinner-note]').textContent=ja?'この端末の食事メモです。予約・試食券ではありません。営業時間と移動をご確認ください。':'선택은 이 기기의 식사 메모입니다. 예약·시식권·공통 일정 변경이 아니며, 영업시간과 이동을 확인하고 이용하세요.';
+ root.innerHTML=data.meals.map((m,i)=>`<h3>DAY ${esc(m.day)} · ${ja?'夕食':'저녁'}</h3><div class="dinner-options">${m.candidates.map((c,j)=>`<div class="dinner-row"><button data-dinner="${i}" data-choice="${j}" aria-pressed="${selected[m.id]===c.id}" ${c.available?'':'disabled'}>${c.chicken?(ja?'チキン · ':'치킨 · '):''}${esc(c.name)}${c.available?'':`<small>${ja?'この日程では選択できません':'현재 일정에서는 선택하기 어려운 후보입니다'}</small>`}</button>${c.point?`<a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(c.name)},${c.point[0]},${c.point[1]}">${ja?'地図':'위치'}</a>`:''}</div>`).join('')}<button data-dinner="${i}" data-choice="free" aria-pressed="${selected[m.id]==='free'}">${ja?'ほかのお店で自由に食事':'다른 곳에서 자유롭게 식사'}</button></div>`).join('') || '<p>이 코스에는 저녁 일정이 없습니다.</p>';
+}
+root.addEventListener('click',e=>{const b=e.target.closest('[data-dinner]');if(!b||b.disabled)return;const m=data.meals[Number(b.dataset.dinner)],choice=b.dataset.choice==='free'?'free':m.candidates[Number(b.dataset.choice)]?.id;if(!choice)return;
+ try{const next={...selected,[m.id]:choice};localStorage.setItem(key,JSON.stringify(next));selected=next;render();message.textContent=document.documentElement.lang==='ja'?'この端末に保存しました。予約・特典の利用とは別です。':'이 기기에 저녁 선택을 저장했습니다. 식당 이용·예약·혜택 사용은 별도입니다.';}catch{message.textContent='이 브라우저에서 개인 선택을 저장할 수 없습니다.';}
+});
+new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});render();
+</script>'''.replace('DATA',data,1)

@@ -705,3 +705,8 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .meal-tourist-preview h3 small{font-weight:400;color:#946e3e}
 .pin.candidate.chicken path{fill:#ffe2c2;stroke:#c2551f}.pin.candidate.chicken .lbl{fill:#8a3a12}
 .candidate.chicken{border-color:#c2551f}
+.planner-map [data-play],.planner-map [data-pause],.planner-map [data-speed],.planner-map [data-transit-next],.planner-map [data-view="follow"],.planner-map [data-view="front"],.planner-map [data-flat-play],.planner-map [data-flat-pause],.planner-map [data-flat-speed],.planner-map [data-flat-follow],.planner-map [data-flat-transit-next]{display:none!important}
+.meal-saved,#bundleMessage{padding:12px;background:#e6f3ed;border-radius:8px;overflow-wrap:anywhere}
+.meal-customize{margin:14px 0;padding:12px;border:1px solid #e5d9c6;border-radius:10px}.meal-customize>summary{cursor:pointer;font-weight:600;min-height:32px}
+.stop-transfer>a,.stop-transfer>small{display:block;overflow-wrap:anywhere}.stop-transfer>a{padding:8px 0}
+.planner-map [data-course-clock],.planner-map [data-flat-clock]{display:none!important}

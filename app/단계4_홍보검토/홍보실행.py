@@ -265,7 +265,7 @@ class 홍보실행:
                     홍보['코스카드']['대상문장'] = 홍보['코스카드']['대상문장'].replace('[코스 이름 미정]', 이름정보['코스이름'])
             query = urlencode({'id': 홍보id})
             out['디자인'] = {'미리보기': '/plan/design?' + query, '다운로드': '/plan/design.zip?' + query,
-                          '랜딩': self.랜딩주소(홍보id)}
+                          '랜딩': self.랜딩주소(홍보id),'판매시안':self.판매주소(홍보id)}
             out['검사'] = self._읽기(폴더, '4단계_검사.json')
             out['칸'] = [{'칸ID': r.get('칸ID'), '안': r.get('안', '공통'), '시간칸': r.get('시간칸'), '장소명': r.get('장소명'),
                          '시각': (r.get('시각') or {}).get('값', '') if isinstance(r.get('시각'), dict) else ''} for r in 코스.get('칸목록', [])]
@@ -317,6 +317,8 @@ class 홍보실행:
                 if issue != '통과':
                     b['남은경고'].append({'경고':'4단계 검사', '대상':issue})
         b['홍보id'] = 홍보id
+        from app.공통.여행표시 import 시각보강
+        시각보강(b,course)
         from app.단계5_산출물.공개자료 import 식사권역
         meals = {(m.get('안', '공통'),m.get('칸ID')):m for m in course.get('식사목록', [])}
         for row in b.get('시간표', []):
@@ -349,6 +351,16 @@ class 홍보실행:
             raise ValueError('코스 링크에 해당하는 홍보 기록을 찾을 수 없습니다.')
         return matches[0]
 
+    @staticmethod
+    def 판매주소(홍보id):
+        return 홍보실행.랜딩주소(홍보id).replace('/tour?','/product?',1)
+
+    def 판매시안문서(self, 홍보id):
+        from app.단계4_홍보검토.판매시안 import 문서
+        b,_=self._디자인자료(홍보id)
+        course=self._읽기(self._홍보폴더(홍보id),'3단계_확정.json')
+        return 문서(b,course).encode('utf-8')
+
     def 디자인문서(self, 홍보id, 기본주소, 언어='한국어'):
         from app.단계4_홍보검토.디자인 import 만들기, 미리보기
         b, state = self._디자인자료(홍보id)
@@ -361,6 +373,17 @@ class 홍보실행:
         from app.단계4_홍보검토.디자인 import 랜딩, _그림, ROOT
         b, state = self._디자인자료(홍보id)
         page = 랜딩(b, 홍보id, state.get('재확인안내', '') if state.get('다시확인필요') else '')
+        from app.단계4_홍보검토.여행자식사 import 선택영역
+        course=self._읽기(self._홍보폴더(홍보id),'3단계_확정.json')
+        from app.공통.여행표시 import 이동영역
+        page=page.replace('<section id="stamp">',이동영역(course)+'<section id="stamp">',1)
+        page=page.replace('<section id="stamp">',선택영역(course,b['조건'],홍보id)+'<section id="stamp">',1)
+        if not 오프라인:
+            import html
+            walk=self.랜딩주소(홍보id).replace('/tour?','/tour/walk?')
+            button='<a class="btn" href="#dinner">저녁 후보 보기</a><a class="btn" href="#transport">구간별 이동 안내</a><a class="btn" href="'+html.escape(walk,quote=True)+'">캐릭터와 코스 둘러보기 ↗</a>'
+            anchor='<a class="btn" href="#map" data-t="openMap"></a>'
+            page=page.replace(anchor,anchor+button,1)
         if 오프라인:
             for path in (ROOT / '정리본/랜딩_이미지').glob('*.webp'):
                 page = page.replace('랜딩_이미지/' + path.name, _그림(path.name))
@@ -379,7 +402,7 @@ class 홍보실행:
                 z.writestr(prefix + '홍보물.html', 미리보기(pages, url, b))
                 for p in pages:
                     z.writestr(prefix + p['이름'], p['svg'])
-            z.writestr('랜딩페이지.html', self.랜딩문서(홍보id, 오프라인=True))
+            # 홍보용 배포 묶음에는 구매자용 여행 페이지를 동봉하지 않는다.
             from app.단계5_산출물.공개자료 import 공개내보내기
             z.writestr('코스와_문구.json', json.dumps(공개내보내기(b), ensure_ascii=False, indent=2))
         return output.getvalue()

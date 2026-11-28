@@ -183,17 +183,21 @@ class 홍보시험(unittest.TestCase):
         bundle=json.loads((self.runs/hid/'산출물/5단계_묶음.json').read_text(encoding='utf8'))
         self.assertEqual(bundle['코스카드']['코스이름'],'담당자가 정한 이름')
 
-    def test_최신디자인에_현재코스와_문구를_넣고_종류별QR을_만든다(self):
+    def test_최신디자인은_실제문구를_유지하고_구매자주소와_QR을_넣지않는다(self):
         from app.단계4_홍보검토.디자인 import 만들기
         홍보 = json.loads(가짜홍보()('', '입력 JSON:\n' + json.dumps({'확정코스': 코스(), '담당자선택': {'코스이름': '실제 코스'}})).split('```json\n')[1].split('```')[0])
         확인 = self.값(코스이름='실제 코스', 홍보물=['SNS 카드뉴스', '리플릿', '포스터', '스탬프 투어 북'])
         b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), 홍보, 확인)
         원본 = json.dumps(b, ensure_ascii=False)
-        결과 = 만들기(b, 'http://127.0.0.1:8790/tour?id=course-A-v1')
+        from unittest.mock import patch
+        with patch('app.단계4_홍보검토.디자인.QR',side_effect=AssertionError('홍보물 QR 생성 금지')):
+            결과 = 만들기(b, 'http://127.0.0.1:8790/tour?id=course-A-v1')
         self.assertEqual({x['종류'] for x in 결과}, set(확인['홍보물']))
         for x in 결과:
-            self.assertIn('course-A-v1', x['랜딩주소'])
-            self.assertIn('from=', x['랜딩주소'])
+            self.assertNotIn('랜딩주소', x)
+            self.assertNotIn('course-A-v1', x['svg'])
+            self.assertNotIn('crispEdges', x['svg'])
+            self.assertNotIn('QR에서', x['svg'])
             self.assertIn('<svg', x['svg'])
             self.assertNotIn('평화시장', x['svg'])
             self.assertNotIn('memorismo3o-glitch', x['svg'])
@@ -210,6 +214,11 @@ class 홍보시험(unittest.TestCase):
         self.기다리기(s, hid)
         result = s.결과(hid)
         self.assertIn('디자인', result)
+        self.assertTrue(result['디자인']['판매시안'].startswith('/product?c='))
+        self.assertNotEqual(result['디자인']['판매시안'],result['디자인']['랜딩'])
+        sales=s.판매시안문서(hid).decode()
+        self.assertIn('판매가 미정',sales)
+        self.assertNotIn('/tour?',sales)
         from urllib.parse import parse_qs, urlsplit
         key = parse_qs(urlsplit(result['디자인']['랜딩']).query)['c'][0]
         self.assertEqual(s.랜딩기록(key), hid)
@@ -218,9 +227,9 @@ class 홍보시험(unittest.TestCase):
         self.assertIn('data:image/svg+xml;base64,', preview)
         with zipfile.ZipFile(io.BytesIO(s.디자인묶음(hid, 'http://127.0.0.1:8790'))) as z:
             self.assertIn('홍보물.html', z.namelist())
-            self.assertIn('랜딩페이지.html', z.namelist())
+            self.assertNotIn('랜딩페이지.html', z.namelist())
             self.assertTrue(any(n.endswith('.svg') for n in z.namelist()))
-            self.assertIn('연결된 실제 코스', z.read('랜딩페이지.html').decode())
+            self.assertIn('연결된 실제 코스', z.read('코스와_문구.json').decode())
         self.assertEqual((self.runs / hid / '4단계_구조화.json').read_bytes(), before)
         unsafe=json.loads(before)
         unsafe['번역목록'].append({**unsafe['번역목록'][0],'언어':'../외부'})

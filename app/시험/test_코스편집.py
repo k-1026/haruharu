@@ -13,18 +13,14 @@ from test_코스조립 import 시험입력, 후보, 정상주문
 
 
 class 식사후보시험(unittest.TestCase):
-    def test_점심_후보묶음은_방문전체를_보존하고_선택주체만_관광객으로_분리(self):
+    def test_점심은_후보저장을_거절하고_이전기록은_보존한다(self):
         self.c['칸목록'][1]['시간칸']='점심'
         before=copy.deepcopy(self.c)
-        result=self.m.묶음반영(self.c,'m',['식당A','식당B'],{'지역':['중구']},미확인동의=True)
+        with self.assertRaisesRegex(ValueError,'자유시간'):
+            self.m.묶음반영(self.c,'m',['식당A','식당B'],{'지역':['중구']},미확인동의=True)
         self.assertEqual(self.c,before)
-        self.assertEqual(result['칸목록'],before['칸목록'])
-        self.assertEqual(result['식사목록'][0]['권역'],before['식사목록'][0]['권역'])
-        self.assertEqual(result['식사목록'][0]['후보묶음']['선택주체'],'관광객')
-        self.assertEqual(result['식사목록'][0]['후보묶음']['후보'],['식당A','식당B'])
-        self.assertNotIn('경로선택후보',result['식사목록'][0])
-        with self.assertRaises(ValueError):self.m.묶음반영(self.c,'m',['식당A','식당A'],{},True)
-        with self.assertRaises(ValueError):self.m.묶음반영(self.c,'m',[],{},True)
+        self.c['식사목록'][0]['후보묶음']={'후보':['식당A']}
+        self.assertEqual(self.m.관광객묶음(self.c,{}),[])
 
     def test_저녁_묶음은_치킨_1곳_이상이_필수이고_점심은_1곳도_가능(self):
         cond={'지역':['중구']}
@@ -34,29 +30,29 @@ class 식사후보시험(unittest.TestCase):
         self.places.append({**self.places[0],'장소명':'서문시장','장소유형':'시장','코스칸':'점심·저녁'})
         with self.assertRaisesRegex(ValueError,'치킨 후보가 1곳 이상'):self.m.묶음반영(self.c,'m',['식당A','서문시장'],cond,True)
         with self.assertRaisesRegex(ValueError,'2개'):self.m.묶음반영(self.c,'m',['치킨C (치킨 옵션)'],cond,True)
-        with self.assertRaises(ValueError):self.m.묶음반영(self.c,'m',['치킨C (치킨 옵션)','치킨D (치킨 옵션)'],cond,True)
+        draft=self.m.묶음반영(self.c,'m',['치킨C (치킨 옵션)','치킨D (치킨 옵션)'],cond,True)
+        self.assertFalse(self.m.관광객묶음(draft,cond)[0]['공개준비'])
         self.c['칸목록'][1]['시간칸']='점심'
-        one=self.m.묶음반영(self.c,'m',['식당A'],cond,True)
-        self.assertEqual(one['식사목록'][0]['후보묶음']['후보'],['식당A'])
+        with self.assertRaisesRegex(ValueError,'자유시간'):self.m.묶음반영(self.c,'m',['식당A'],cond,True)
 
     def test_점심은_직원의_단일식당반영을_막고_확인안된_묶음은_공개준비중(self):
-        self.c['칸목록'][1]['시간칸']='점심'
-        with self.assertRaisesRegex(ValueError,'후보 묶음'):self.m.반영(self.c,'m','식당B',{},True)
-        result=self.m.묶음반영(self.c,'m',['식당A','식당B'],{},True)
+        result=self.m.묶음반영(self.c,'m',['식당A','치킨C (치킨 옵션)'],{},True)
         pack=self.m.관광객묶음(result,{})[0]
         self.assertEqual(pack['선택주체'],'관광객')
-        self.assertTrue(pack['공개준비'])  # 점심은 선택 사항이라 후보가 미확인이어도 공개한다.
+        self.assertFalse(pack['공개준비'])
         self.assertTrue(all(not c['선택가능'] for c in pack['후보']))
         for p in self.places:p['마지막입장']='21:00'
         ready=self.m.관광객묶음(result,{'방문시작일':'2026-11-26'})[0]
         self.assertTrue(ready['공개준비'])
         self.assertTrue(all(c['선택가능'] for c in ready['후보']))
         self.c['칸목록'][2]['시각']['값']='19:25'
-        with self.assertRaisesRegex(ValueError,'다음 일정'):self.m.묶음반영(self.c,'m',['식당A','식당B'],{},True)
+        with self.assertRaisesRegex(ValueError,'초안 후보'):self.m.묶음반영(self.c,'m',['식당A','치킨C (치킨 옵션)'],{},False)
+        draft=self.m.묶음반영(self.c,'m',['식당A','치킨C (치킨 옵션)'],{},True)
+        self.assertTrue(any(c['오류'] for c in self.m.관광객묶음(draft,{})[0]['후보']))
+        self.assertTrue(all(not c['선택가능'] for c in self.m.관광객묶음(draft,{})[0]['후보']))
 
     def test_저장된_후보경로는_서버재시작후에도_쓰되_인접일정변경시_재사용하지않는다(self):
-        self.c['칸목록'][1]['시간칸']='점심'
-        saved=self.m.묶음반영(self.c,'m',['식당A','식당B'],{},True)
+        saved=self.m.묶음반영(self.c,'m',['식당A','치킨C (치킨 옵션)'],{},True)
         with patch.object(self.m,'구간',return_value=None):
             rows=self.m.관광객묶음(saved,{})[0]['후보']
             self.assertTrue(all(c['반영가능'] for c in rows))
@@ -67,9 +63,8 @@ class 식사후보시험(unittest.TestCase):
             self.assertTrue(all(c['후보이동'][0]['경로'] for c in self.m.관광객묶음(saved,{})[0]['후보']))
 
     def test_관광객공개는_휴무와_인접일정시각이_비면_막는다(self):
-        self.c['칸목록'][1]['시간칸']='점심'
         for p in self.places:p['마지막입장']='21:00'
-        saved=self.m.묶음반영(self.c,'m',['식당A','식당B'],{},True)
+        saved=self.m.묶음반영(self.c,'m',['식당A','치킨C (치킨 옵션)'],{},True)
         conditions={'방문시작일':'2026-11-26'}
         self.assertTrue(all(c['선택가능'] for c in self.m.관광객묶음(saved,conditions)[0]['후보']))
         self.places[0]['정기휴무']=''
@@ -83,7 +78,7 @@ class 식사후보시험(unittest.TestCase):
         cond={'지역':['중구'],'방문시작일':'2026-11-26'}
         saved=self.m.묶음반영(self.c,'m',['식당A','치킨C (치킨 옵션)'],cond,True)
         pack=self.m.관광객묶음(saved,cond)[0]
-        self.assertEqual((pack['시간칸'],pack['자유해결허용'],pack['공개준비']),('저녁',False,True))
+        self.assertEqual((pack['시간칸'],pack['자유해결허용'],pack['공개준비']),('저녁',True,True))
         self.assertEqual({k for k in ['분류','구역형','치킨'] if k in pack['후보'][0]},{'분류','구역형','치킨'})
         self.places[2]['정기휴무']=''
         self.assertFalse(self.m.관광객묶음(saved,cond)[0]['공개준비'])
@@ -141,7 +136,7 @@ class 식사후보시험(unittest.TestCase):
         self.assertFalse(any(x['치킨'] or x['장소명']=='동구식당' for x in rows))
         self.c['칸목록'][1]['시각']['값']=''
         self.assertNotIn('영업시간 상세 확인 필요',self.m.비교(self.c,'m','식당B',{'지역':['중구']})['확인필요'])
-        with self.assertRaisesRegex(ValueError,'확인'):self.m.묶음반영(self.c,'m',['식당A','식당B'],{'지역':['중구']})
+        with self.assertRaisesRegex(ValueError,'자유시간'):self.m.묶음반영(self.c,'m',['식당A','식당B'],{'지역':['중구']})
 
     def test_후보분류와_구역형(self):
         cond={'지역':['중구'],'방문시작일':'2026-11-26'}
@@ -184,7 +179,6 @@ class 식사후보시험(unittest.TestCase):
 
     def test_서비스_후보묶음_저장과_QR조회는_개인선택으로_공통기록을_쓰지않는다(self):
         from app.공통.기획실행 import 기획실행
-        self.c['칸목록'][1]['시간칸']='점심'
         with TemporaryDirectory() as folder:
             root=Path(folder)
             r=기획기록.새_기록({'지역':['중구']},'사람:시험',기록id='meal-pack')
@@ -192,7 +186,7 @@ class 식사후보시험(unittest.TestCase):
             기획기록.저장(r,root)
             service=기획실행(SimpleNamespace(저장소=SimpleNamespace(루트=root)))
             service.코스._시험=lambda key:root
-            request={'시험id':'x/y/meal-pack','안id':'A','기준버전':1,'칸ID':'m','후보':['식당A','식당B'],'미확인동의':True}
+            request={'시험id':'x/y/meal-pack','안id':'A','기준버전':1,'칸ID':'m','후보':['식당A','치킨C (치킨 옵션)'],'미확인동의':True}
             with patch('app.공통.기록도구.코스_점검'):
                 self.assertEqual(service.식사묶음반영(request)['버전'],2)
             stored=기획기록.읽기(root,'meal-pack')
@@ -347,7 +341,7 @@ class 범위시험(unittest.TestCase):
         코스,문제=코스조립.조립(새,self.표,입,self.이전)
         self.assertEqual(문제,[])
         식사=next(m for m in 코스['식사목록'] if m['칸ID']=='점심-1')
-        self.assertIn('봉산문화거리',식사['이후연결'])
+        self.assertEqual(식사['이후연결'],'')  # 점심은 특정 식당 경유 동선을 만들지 않는다.
         self.assertIsNone(식사['이동시간']['분'])
 
     def test_하루_순서와_체류시간_수정(self):

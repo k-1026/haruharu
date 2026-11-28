@@ -5,6 +5,10 @@
     const stops=input.map((s,i)=>({...s,순번:s.순번??i+1}));
     const places=[],areas=[],missing=[],entries=[];
     for(const s of stops){
+      if(s.시간칸==='점심'){
+        entries.push({...s,장소명:'점심 자유시간',표시명:'점심 자유시간',point:null,candidates:[],kind:'free'});
+        continue;
+      }
       const meal=!!s.식사권역||(!s.좌표&&['점심','저녁'].includes(s.시간칸));
       let point=valid(s.좌표)?s.좌표.slice():null,item;
       if(meal){
@@ -18,13 +22,13 @@
       if(!point)missing.push({...s,이유:meal?'권역 위치 확인 중':s.시간칸==='숙박'?'숙소 미지정 · 목록에 유지':s.시간칸==='2일차오전'?'자유시간/장소 선택 전 · 목록에 유지':'좌표 근거 확인 중'});
     }
     const legs=[];
-    for(let i=1;i<entries.length;i++){const a=entries[i-1],b=entries[i];if(a.point&&b.point&&a.일차===b.일차)legs.push({from:a,to:b});}
+    for(let i=1;i<entries.length;i++){const a=entries[i-1],b=entries[i];if(a.point&&b.point&&a.일차===b.일차&&!b.이전연결없음)legs.push({from:a,to:b});}
     return {stops,entries,places,areas,missing,legs};
   }
   function preview(data,number,index){const candidate=data.areas.find(s=>s.순번===number)?.candidates[index];return candidate?{...candidate,확정:false}:null;}
   function candidateStops(stops,number,candidate){
     const result=stops.map(s=>({...s})),i=result.findIndex(s=>s.순번===number);if(i<0)return result;
-    result[i]={...result[i],장소명:candidate.장소명,경로좌표:candidate.좌표,경로기준표시:candidate.이름};
+    result[i]={...result[i],장소명:candidate.장소명,표시명:'경유 미리보기 · '+candidate.이름,경로좌표:candidate.좌표,경로기준표시:candidate.이름};
     for(const leg of candidate.후보이동||[]){
       const from=leg.도착===candidate.장소명?i-1:i;
       if(from<0||!result[from+1]||result[from].일차!==result[from+1].일차)continue;
@@ -90,6 +94,13 @@
     return {...motion,flip:motion.view==='front'&&type==='weasel'?!motion.flip:motion.flip};
   }
   const routeKey=(a,b)=>[a,b].map(p=>p.map(v=>v.toFixed(6)).join(',')).join(';');
+  function directions(from,to,mode='traffic'){
+    if(['점심','저녁','숙박','2일차오전'].some(s=>[from.시간칸,to.시간칸].includes(s)))return null;
+    const a=from.point||from.좌표,b=to.point||to.좌표;
+    if(!valid(a)||!valid(b)||from.일차!==to.일차)return null;
+    const p=(s,c)=>encodeURIComponent(s.표시명||s.장소명)+','+c.join(',');
+    return 'https://map.kakao.com/link/by/'+mode+'/'+p(from,a)+'/'+p(to,b);
+  }
   function travelInfo(info,walkSeconds){
     const seconds=n=>typeof n==='number'&&Number.isFinite(n)&&n>0?n*60:null;
     const source=info||{},tableWalk=seconds(source.도보분),transitSeconds=seconds(source.대중교통분);
@@ -233,6 +244,6 @@
         return arrive();
       }};
   }
-  root.코스지도모델={model,preview,candidateStops,personalMeals,valid,label,motionView,routeKey,routesFor,track,sample,timeLabel,playback,roadStrip,clockMinutes,courseMinutes,sceneTime,previewSeconds,travelInfo,legTimeLabel,tableLabel,legFallbackLabel,dashRows,playableLegs,simplifyPath,characterMotion,walkingRoadRows};
+  root.코스지도모델={directions,model,preview,candidateStops,personalMeals,valid,label,motionView,routeKey,routesFor,track,sample,timeLabel,playback,roadStrip,clockMinutes,courseMinutes,sceneTime,previewSeconds,travelInfo,legTimeLabel,tableLabel,legFallbackLabel,dashRows,playableLegs,simplifyPath,characterMotion,walkingRoadRows};
   if(typeof module!=='undefined')module.exports=root.코스지도모델;
 })(typeof globalThis!=='undefined'?globalThis:this);

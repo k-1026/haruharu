@@ -12,6 +12,21 @@ function personalFixture(version=2,ready=true){
 }
 function memoryStorage(){const values=new Map();return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};}
 
+test('저녁 자동 후보는 기본으로 사용하고 직원 변경 폼은 닫혀 있다',()=>{
+ const html=display.장소패널({일차:1,시간칸:'저녁',식사권역:true,제안후보:['치킨C','식당A'],식당후보:[{장소명:'치킨C',치킨:true},{장소명:'식당A'}]});
+ assert.match(html,/저녁 후보 자동 구성됨 · 2곳/);
+ assert.match(html,/<details class="meal-customize"><summary>후보 변경/);
+ assert.doesNotMatch(html,/후보를 2개 이상 저장/);
+});
+
+test('지도 길찾기는 동일 날짜의 실제 좌표를 쓰고 자유식·미정 숙소는 제외한다',()=>{
+ const a={일차:1,시간칸:'낮',장소명:'출발/장소',좌표:[35.8,128.6]},b={일차:1,시간칸:'밤',장소명:'도착',좌표:[35.9,128.7]};
+ assert.ok(model.directions(a,b).includes('/link/by/traffic/'+encodeURIComponent('출발/장소')));
+ assert.equal(model.directions(a,{...b,일차:2}),null);
+ assert.equal(model.directions(a,{...b,시간칸:'점심'}),null);
+ assert.equal(model.directions(a,{...b,좌표:null}),null);
+});
+
 test('관광객 선택은 기기별로 분리하고 새로 열어도 복원하며 공통 일정은 수정하지 않는다',()=>{
  const pack=personalFixture(),before=structuredClone(pack),store=memoryStorage();
  const a=model.personalMeals(pack,store),b=model.personalMeals(pack,memoryStorage());
@@ -44,9 +59,9 @@ test('관광객은 미검증·미등록 후보를 선택할 수 없고 직원의
  assert.throws(()=>model.personalMeals(pack,store,{preview:true}).select('m','식당B'),/충돌/);
 });
 
-test('직원 점심 패널은 후보 묶음을 구성하며 단일식당 반영을 안내하지 않는다',()=>{
+test('직원 점심 패널은 과거 후보가 있어도 자유시간만 표시한다',()=>{
  const html=display.장소패널({일차:1,시간칸:'점심',식사권역:true,저장후보:['식당B'],식당후보:[{장소명:'식당B',이름:'식당B'}]});
- assert.match(html,/후보 묶음 저장/);assert.match(html,/data-meal-option/);assert.match(html,/관광객/);
+ assert.match(html,/점심 자유시간/);assert.doesNotMatch(html,/data-meal-option|후보 묶음 저장|식당B/);
  const preview=display.식사비교({시간칸:'점심',반영가능:true,확인필요:['방문일 미정']});
  assert.doesNotMatch(preview,/이 후보로 반영|mealAcknowledge/);
 });
@@ -57,37 +72,34 @@ test('식사 비교는 앞뒤 시간·차이·불가 사유를 표시하고 단�
  assert.ok(!html.includes('<img>'));assert.ok(html.includes('&lt;img&gt;'));
  assert.match(display.식사비교({...value,반영가능:false,오류:['다음 일정 이동시간 부족']}),/다음 일정 이동시간 부족/);
 });
-test('저녁 패널은 치킨 필수 그룹·제안 체크·불가 후보 비활성·시연용 미리보기 분리를 보여 준다',()=>{
+test('저녁 패널은 치킨 그룹과 충돌 사유를 보여주고 검토용 후보 체크를 허용한다',()=>{
  const cand=[{장소명:'치킨C',이름:'치킨C',치킨:true,분류:'확인후',상태:'확인 후 선택'},
   {장소명:'식당A',이름:'식당A',분류:'바로',상태:'선택 가능'},
   {장소명:'식당X',이름:'식당X',분류:'불가',오류:['앞뒤 이동시간 자료 필요'],상태:'선택 불가'},
   {장소명:'서문시장',이름:'서문시장',구역형:true,분류:'확인후'}];
  const html=display.장소패널({일차:1,시간칸:'저녁',식사권역:true,제안후보:['치킨C','식당A'],식당후보:cand});
- assert.match(html,/치킨 후보 \(필수 · 1곳 이상\)/);assert.match(html,/구체 식당은 현장에서 선택/);
- assert.match(html,/지금은 담을 수 없는 후보 \(1\)/);assert.match(html,/앞뒤 이동시간 자료 필요/);
- assert.equal((html.match(/data-meal-option="/g)||[]).length,3);
- assert.ok(!html.includes('data-meal-option="2"'));
+ assert.match(html,/치킨 후보 \(필수 · 1곳 이상\)/);assert.match(html,/구체 식당은 현장 선택/);
+ assert.match(html,/앞뒤 이동시간 자료 필요/);
+ assert.equal((html.match(/data-meal-option="/g)||[]).length,4);
+ assert.ok(html.includes('data-meal-option="2"'));
  assert.match(html,/data-meal-option="0" data-chicken="1" checked/);
- assert.match(html,/시연용 · QR 연결 전/);assert.doesNotMatch(html,/이 후보로 반영/);
+ assert.match(html,/직원용 미리보기/);assert.doesNotMatch(html,/이 후보로 반영/);
  const none=display.장소패널({일차:1,시간칸:'저녁',식사권역:true,식당후보:[cand[1],cand[2]]});
  assert.match(none,/치킨 후보가 없어/);assert.match(none,/id="mealBundleSave" disabled/);
 });
 test('점심 패널은 선택 사항이며 치킨 필수·최소 2개 규칙을 안내하지 않는다',()=>{
  const html=display.장소패널({일차:1,시간칸:'점심',식사권역:true,식당후보:[{장소명:'식당A',이름:'식당A',분류:'바로'}]});
- assert.match(html,/선택 사항/);assert.match(html,/자유롭게 해결/);assert.doesNotMatch(html,/필수 · 1곳 이상/);
- assert.match(html,/id="mealBundleSave"(?! disabled)/);
+ assert.match(html,/자유롭게 식사/);assert.doesNotMatch(html,/필수 · 1곳 이상|mealBundleSave/);
 });
 test('점심은 시간 블록이며 후보는 접힌 선택 영역에 두고 시장 자신은 후보에서 뺀다',()=>{
  const html=display.장소패널({일차:1,시간칸:'점심',장소명:'대구광역시 중구 서문시장',식사권역:true,식당후보:[{장소명:'서문시장',이름:'서문시장',구역형:true,분류:'확인후'},{장소명:'식당A',이름:'식당A',분류:'바로'}],제안후보:['식당A']});
- assert.match(html,/점심 시간 블록/);assert.match(html,/<details class="meal-optional" >/);
- assert.ok(!html.includes('data-meal-option="0"'));assert.ok(html.includes('data-meal-option="1"'));
- assert.doesNotMatch(html,/data-meal-option="1"[^>]*checked/);
+ assert.match(html,/점심 자유시간/);assert.doesNotMatch(html,/서문시장|식당A|data-meal-option|meal-optional/);
 });
 test('임시 선택·저장 후보가 있으면 제안보다 우선하고 목록에 저장 수를 보여 준다',()=>{
  const c=[{장소명:'치킨C',이름:'치킨C',치킨:true,분류:'바로'},{장소명:'식당A',이름:'식당A',분류:'바로'}];
  const draft=display.장소패널({일차:1,시간칸:'저녁',식사권역:true,제안후보:['식당A'],임시선택:['치킨C'],식당후보:c});
  assert.match(draft,/data-meal-option="0"[^>]*checked/);assert.doesNotMatch(draft,/data-meal-option="1"[^>]*checked/);
- assert.match(display.장소패널({일차:1,시간칸:'저녁',식사권역:true,저장후보:['식당A'],식당후보:c}),/저장된 후보 1곳: 식당A/);
+ assert.match(display.장소패널({일차:1,시간칸:'저녁',식사권역:true,저장후보:['식당A'],식당후보:c}),/직원이 변경한 후보 · 1곳<\/p><p>식당A/);
 });
 test('식사 후보 경로 미리보기는 원본과 다른 일정·시각을 보존한다',()=>{
  const stops=[{순번:1,일차:1,장소명:'앞',좌표:[35.87,128.58]},{순번:2,일차:1,칸ID:'m',장소명:'원래 식당',식사권역:true,권역표시:{중심:[35.87,128.59]},시각:'12:00'},{순번:3,일차:1,장소명:'뒤',좌표:[35.87,128.61]}];
