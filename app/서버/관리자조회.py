@@ -240,6 +240,26 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                         return self.응답(200, 홍보서비스.디자인묶음(hid, origin), 'application/zip', 다운로드='haruharu-promotion.zip')
                     return self.응답(200, 홍보서비스.디자인문서(hid, origin, 인자.get('lang', ['한국어'])[0]), 'text/html; charset=utf-8',
                         "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'")
+                if 경로.path in ['/plan/walk','/tour/walk']:
+                    from app.서버.코스산책 import 문서
+                    if 경로.path == '/tour/walk':
+                        hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])
+                        b,state=홍보서비스._디자인자료(hid)
+                        from app.서버.담당자요약 import 코스요약
+                        course=홍보서비스._읽기(홍보서비스._홍보폴더(hid),'3단계_확정.json')
+                        rec={'요약':코스요약(course,b['조건'])}
+                        from app.단계5_산출물.공개자료 import 공개묶음
+                        visible={r['칸ID'] for r in 공개묶음(b)['시간표']}
+                        rows=rec['요약']['일정']
+                        rec['요약']['일정']=[{**r,'이전연결없음':i>0 and rows[i-1].get('칸ID') not in visible} for i,r in enumerate(rows) if r.get('칸ID') in visible]
+                    else:
+                        rec=기획서비스.기록보기(인자.get('id',[''])[0],인자.get('안',['A'])[0],인자.get('버전',[None])[0])
+                    return self.응답(200,문서(rec['요약']['일정']),'text/html; charset=utf-8',
+                        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'")
+                if 경로.path == '/product':
+                    hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])
+                    return self.응답(200,홍보서비스.판매시안문서(hid),'text/html; charset=utf-8',
+                        "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'")
                 if 경로.path == '/tour':
                     hid = 홍보서비스.랜딩기록(인자['c'][0]) if 인자.get('c') else 인자.get('id', [''])[0]
                     return self.응답(200, 홍보서비스.랜딩문서(hid), 'text/html; charset=utf-8',

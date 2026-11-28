@@ -277,14 +277,15 @@ class 안조립시험(unittest.TestCase):
         식사 = next(r for r in self.조립()['식사목록'] if r['칸ID'] == '점심-1')
         self.assertEqual(식사['방식'], '자유식')
         self.assertEqual(식사['식당'], '')
-        self.assertIn('이용 시 참고값', 식사['이동시간']['적용조건'])
-        self.assertEqual(식사['이후연결'], '대구광역시 중구 김광석길')
+        self.assertIn('자유시간', 식사['이동시간']['적용조건'])
+        self.assertEqual(식사['이후연결'], '')
+        self.assertEqual(식사['추천후보'], [])
 
     def test_담당자가_고른_식사방식과_식비를_따른다(self):
         입력 = 시험입력()
         입력['코스작성조건']['식사목록'] = [{'일차': 1, '시간칸': '점심', '방식': '지정식', '식당': '미선택', '식비포함': '포함'}]
         식사 = next(r for r in self.조립(입력)['식사목록'] if r['칸ID'] == '점심-1')
-        self.assertEqual((식사['방식'], 식사['식비포함'], 식사['식당']), ('지정식', '포함', '대구광역시 중구 서문시장'))
+        self.assertEqual((식사['방식'], 식사['식비포함'], 식사['식당']), ('자유식', '불포함', ''))
 
     def test_저녁은_18시_전이면_18시로_맞춘다(self):
         이동행 = 시험이동() + [이동('김광석길', '산호찜갈비', '20', '12')]
@@ -304,8 +305,8 @@ class 안조립시험(unittest.TestCase):
                                      {'일차': 1, '시간칸': '저녁', '방식': '미선택', '식당': '미선택', '식비포함': '미정'}]
         코스 = 코스조립.파생_채우기(코스조립.안_조립(정상주문()['A'], 후보(입력), 입력), 후보(입력), 입력)
         식사 = next(r for r in 코스['식사목록'] if r['칸ID'] == '점심-1')
-        self.assertEqual((식사['방식'], 식사['식당'], 식사['제안방식']), ('미선택', '', '자유식'))
-        self.assertEqual(식사['권역'], '식사 방식 미선택 · 권역 후보: 대구광역시 중구 서문시장')
+        self.assertEqual((식사['방식'], 식사['식당'], 식사['제안방식']), ('자유식', '', '자유식'))
+        self.assertEqual(식사['권역'], '')
         self.assertFalse([p for p in 단계연결.코스_검사(코스, 입력) if '담당자 식사 선택 변경 금지' in p])
 
     def test_조립본은_코스검사_필수필드_형식을_통과한다(self):
@@ -423,6 +424,24 @@ class 전체조립시험(unittest.TestCase):
         self.assertEqual(코스['대안제안']['이유'], '이동 줄이기')
         self.assertIn('체크리스트', b)
         self.assertNotIn('_장소번호', 코스); self.assertNotIn('_장소번호', b)
+
+    def test_일차가_다른_같은_칸ID는_일차를_붙여_보정한다(self):
+        주문 = 정상주문()
+        for r in 주문['A']['칸']:
+            if r.get('일차') == 2:
+                r['칸ID'] = '낮-1'
+        코스, 문제 = self.조립(주문)
+        self.assertEqual(문제, [])
+        ids = [r['칸ID'] for r in 코스['칸목록']]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertIn('1일차-낮-1', ids)
+        self.assertIn('2일차-낮-1', ids)
+
+    def test_같은_일차의_중복ID는_보정하지_않고_문제로_남긴다(self):
+        주문 = 정상주문(); 주문['A']['칸'].append(copy.deepcopy(주문['A']['칸'][0]))
+        코스, 문제 = self.조립(주문)
+        self.assertIsNone(코스)
+        self.assertTrue(any('칸ID 중복' in p for p in 문제))
 
     def test_B안은_시각을_다시_계산한다(self):
         이동행 = 시험이동() + [이동('서문시장', '봉산문화거리', '20', '9')]

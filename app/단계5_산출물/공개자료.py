@@ -39,6 +39,8 @@ def 공개묶음(bundle):
     for key in ['대상문장', '한눈에']:
         card[key] = 공개문장(card.get(key, ''))
     for row in b.get('시간표', []):
+        from app.공통.여행표시 import 시간표시
+        표시시간=시간표시(row)
         for key in ['시각', '장소']:
             old = str(row.get(key) or '')
             if _내부표현.search(old) or '(가정)' in old:
@@ -49,13 +51,20 @@ def 공개묶음(bundle):
             area = 공개문장(row.get('식사권역', ''))
             row['장소'] = area or '자유식'
         row['식비포함'] = ''
+        row['시각'] = 표시시간
         row['식사'] = 식사안내 if row.get('식사') else ''
         if isinstance(row.get('머무는시간'), str):
             row['머무는시간'] = 공개문장(row['머무는시간'])
+        if row.get('시간칸')=='점심':
+            row.update({'장소':'점심 자유시간','식사':'각자 원하는 곳에서 자유롭게 식사 · 개별 결제'})
         if isinstance(row.get('머무는시간'), str):
             row['머무는시간'] = 공개문장(row['머무는시간'])
     for scene in b.get('장면', []):
         c = scene.get('문구') or {}
+        if scene.get('시간칸')=='점심':
+            scene.update({'문구':{'제목':'점심 자유시간','본문':'식당을 지정하지 않습니다. 각자 원하는 곳에서 자유롭게 식사하고 개별 결제하세요.','말풍선':{}},
+                          '번역':[{'언어':'일본어','번역':'【見出し】昼食・自由時間【本文】お好きなお店で各自お食事・お支払いください。'}]})
+            continue
         # 위치·운영·이동의 미확인은 문구 전반에 영향을 줄 수 있으므로
         # 해당 장면의 설명과 번역을 함께 제외한다. 제목/일정 자체는 보존한다.
         issues = [w for w in bundle.get('남은경고', [])

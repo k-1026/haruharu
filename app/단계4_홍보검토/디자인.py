@@ -253,9 +253,8 @@ def _장면쪽(kind, scene, row, number, tone, language, url):
         if first and photo:
             _사진(root, Path(photo[0]).name, 28, y+4, w-56, 105)
             y += 120
-        _문자(root, '전체 일정과 지도는 QR에서 확인', 28, h-133, w-56, 9, ink)
-        _둘(root, night, 25, h-118, w-165, 108, (scene.get('시안') or {}).get('주연', '동등'))
-        _큐알(root, url, w-120, h-115, 100)
+        _문자(root, '포롱이 · 여울이와 대구의 낮과 밤을 만나요', 28, h-133, w-56, 9, ink)
+        _둘(root, night, 25, h-118, w-50, 108, (scene.get('시안') or {}).get('주연', '동등'))
         roots.append(root)
         return root, w, h, y+8
 
@@ -303,8 +302,8 @@ def 만들기(b, landing_url, language='한국어'):
                 head, body = _원문(scenes[0], language)
                 _문자(root, head, 55, 1100, 620, 22, ink, '700')
                 _문자(root, body, 55, 1150, 620, 17, ink)
-            _큐알(root, url, 735, 1080, 200)
-            _문자(root, '전체 일정 · 문구 · 지도', 700, 1310, 285, 17, ink)
+            _둘(root, True, 735, 1080, 200, 180)
+            _문자(root, '대구의 밤도 함께', 700, 1310, 285, 17, ink)
             _문자(root, '식사는 개별 선택·개별 결제입니다.', 55, 1370, 650, 18, ink)
         else:
             _문자(root, '포롱이 · 여울이의 대구 탐험', 28, 40, w-56, 15, ink)
@@ -314,8 +313,7 @@ def 만들기(b, landing_url, language='한국어'):
             _문자(root, title, 28, 95, w-56, title_size, ink, '700')
             _둘(root, False, 25, h*.37, w-50, h*.29)
             _문자(root, b['조건'].get('체류기간', '') + ' 여행', 28, h*.73, w-150, 15, ink)
-            _큐알(root, url, w-120, h-125, 100)
-            _문자(root, '코스 전체 보기', 28, h-40, w-165, 16, ink)
+            _문자(root, '대구의 낮과 밤을 만나요', 28, h-40, w-56, 16, ink)
         pages.append(root)
         for i, s in enumerate(scenes if kind != '포스터' else []):
             # A3 포스터와 리플릿에도 원문을 빠짐없이 담는 상세 면을 둔다.
@@ -326,7 +324,7 @@ def 만들기(b, landing_url, language='한국어'):
             _문자(info, '여행 전 확인해요', 30, 60, 510, 28, weight='700')
             _문자(info, b['코스카드'].get('식사안내', ''), 30, 120, 510, 19)
             _문자(info, '운영시간·휴무·이동 조건은 방문 전 확인하세요. 식당은 후보이며 다른 식당도 선택할 수 있습니다.', 30, 290, 510, 19)
-            _큐알(info, url, 190, 440, 190)
+            _둘(info, True, 150, 440, 270, 190)
             route, _, _ = _판(kind)
             _문자(route, '코스 한눈에 보기', 30, 60, 510, 28, weight='700')
             _문자(route, '\n'.join(f"{r.get('일차') or 1}일차 · {r['시각']} · {r['장소']}" for r in rows), 30, 120, 510, max(12, 22-len(rows)//2))
@@ -334,8 +332,7 @@ def 만들기(b, landing_url, language='한국어'):
             while len(panels) % 3:
                 extra, _, _ = _판(kind)
                 _둘(extra, False, 60, 160, 450, 300)
-                _문자(extra, '전체 일정과 안내', 30, 70, 510, 28)
-                _큐알(extra, url, 210, 490, 150)
+                _문자(extra, '대구의 밤을 즐겨요', 30, 70, 510, 28)
                 panels.append(extra)
             pages = []
             for offset in range(0, len(panels), 3):
@@ -356,7 +353,7 @@ def 만들기(b, landing_url, language='한국어'):
                 root.set('width', '297mm'); root.set('height', '210mm')
             svg = ET.tostring(root, encoding='unicode')
             results.append({'종류': kind, '페이지': i, '언어': language, '규격': 시안[kind][2],
-                            '이름': f'{시안[kind][1]}_{i:02d}.svg', 'svg': svg, '랜딩주소': url,
+                            '이름': f'{시안[kind][1]}_{i:02d}.svg', 'svg': svg,
                             '원본': '정리본/홍보물/' + 시안[kind][0]})
     return results
 
@@ -379,9 +376,8 @@ def 미리보기(pages, landing_url, b=None):
             '<title>코스별 홍보물 디자인</title><style>body{margin:20px;background:#eee9df;font-family:Malgun Gothic,sans-serif;color:#202a49}a{color:#70411d}'
             '.pages{display:flex;flex-wrap:wrap;gap:18px}figure{margin:0;width:min(100%,330px)}img{display:block;width:100%;height:auto}figcaption{margin:8px 0}'
             '@media print{body{margin:0;background:white}header,h2,section>p,figcaption{display:none}.pages{display:block}figure{width:100%;break-after:page;page-break-after:always}img{max-height:275mm;width:100%;object-fit:contain}}</style>'
-            '<header><h1>코스별 홍보물</h1><p>'+html.escape((b or {}).get('버전안내',''))+'</p><p>브라우저 인쇄에서 PDF로 저장할 수 있습니다. 전체 일정과 지도는 코스 페이지에서 확인하세요.</p>'
-            + ('<p>로컬 검토용 QR · 휴대전화에서 열려면 공개 주소로 배포해야 합니다.</p>' if urlsplit(landing_url).hostname in ['127.0.0.1','localhost'] else '') +
-            f'<a href="{html.escape(landing_url, quote=True)}" target="_blank" rel="noopener">이 홍보물의 코스 페이지 열기</a>{download}</header>' + ''.join(chunks) + '</html>')
+            '<header><h1>코스별 홍보물</h1><p>'+html.escape((b or {}).get('버전안내',''))+'</p><p>브라우저 인쇄에서 PDF로 저장할 수 있습니다. 홍보물에는 구매자용 모바일 웹 QR과 주소를 넣지 않습니다.</p>'
+            +download+'</header>' + ''.join(chunks) + '</html>')
 
 
 def 랜딩(b, key, notice=''):
@@ -396,14 +392,15 @@ def 랜딩(b, key, notice=''):
         ja_title, ja_desc = _원문(s, '일본어')
         c = s.get('문구') or {}
         name = _장소명(row['장소'])
-        ja_name = _일본어표기().get(name, {'자유식':'自由食','중구 자유식':'中区・自由食','동구 자유식':'東区・自由食'}.get(name, name))
+        ja_name = _일본어표기().get(name, {'점심 자유시간':'昼食・自由時間','자유식':'自由食','중구 자유식':'中区・自由食','동구 자유식':'東区・自由食'}.get(name, name))
         duration = row.get('머무는시간')
         duration_text = f'약 {duration}분' if isinstance(duration, (int, float)) and duration>0 else str(duration or '')
         common = {'time': _랜딩시각(row,s), 'slot': f"{row.get('일차') or 1}일차", 'stay': duration_text,
                   'hl': [str(row['식사'])] if row.get('식사') else []}
         p = {'id': f'p{i}', 'day': row.get('일차') or 1, 'n': i, 'night': s['시간칸'] in ['저녁','밤'], 'lead':'both',
+             'stampEligible':s['시간칸']=='밤' and not row.get('식사'),'freeTime':s['시간칸']=='점심',
              '원본장소':row['장소'], '원본시각':row['시각'], 'short':{'ko':_짧은이름(name),'ja':_짧은이름(ja_name)}, 'photo':None,
-             'mapQ': None if '자유식' in name else '대구 ' + name, 'ko': {**common, 'name': name, 'desc': title+' · '+desc,
+             'mapQ': None if s['시간칸']=='점심' or '자유식' in name else '대구 ' + name, 'ko': {**common, 'name': name, 'desc': title+' · '+desc,
              'bub': list((c.get('말풍선') or {}).items())}, 'ja': {**common, 'name': ja_name, 'desc': ja_title+' · '+ja_desc}}
         if isinstance(duration,(int,float)) and duration>0:
             p['ja']['stay'] = f'約{duration}分'
@@ -411,7 +408,7 @@ def 랜딩(b, key, notice=''):
         p['ja']['hl'] = ['食事は各自で選び、お支払いください。'] if row.get('식사') else []
         if not s.get('번역'):
             p['ja']['desc'] = ''
-        p['ja']['time'] = {'오전':'午前','오후':'午後','점심':'お昼','저녁':'夕方','밤':'夜','숙박':'宿泊','2일차오전':'午前'}.get(common['time'],common['time'])
+        p['ja']['time'] = {'오전':'午前','낮':'日中','오후':'午後','점심':'お昼','저녁':'夕方','밤':'夜','숙박':'宿泊','2일차오전':'午前'}.get(common['time'],common['time']).replace(' · 고정',' · 時刻指定')
         photo = _장소사진(row['장소'])
         if photo:
             p['photo'], p['credit'] = photo
@@ -436,6 +433,13 @@ def 랜딩(b, key, notice=''):
     source = re.sub(r'    const short = lang===.*?;\n', '    const short=p.short[lang];\n', source, flags=re.S)
     source = source.replace('${esc(lab(p.id))}</text></g>', '${(Array.from(lab(p.id)).join(\'\').match(/.{1,9}/gu)||[]).map((line,i)=>`<tspan x="${x}" dy="${i?14:0}">${esc(line)}</tspan>`).join(\'\')}</text></g>')
     source = source.replace('${L.hl?', '${L.hl&&L.hl.length?')
+    source = source.replace("PLACES.filter(p=>p.day===d).forEach(p=>{\n      const L=p[lang];", """PLACES.filter(p=>p.day===d).forEach(p=>{
+      if(p.freeTime){const L=p[lang];html+=`<article class="card free-time" id="${p.id}"><h3>${esc(L.time)} · ${esc(L.name)}</h3><p>${esc(L.desc)}</p><small>${esc(L.stay)}</small></article>`;return;}
+      const L=p[lang];""")
+    source = source.replace("  PLACES.forEach(p=>{", "  PLACES.filter(p=>!p.freeTime).forEach(p=>{")
+    source = source.replace("$('#stars').innerHTML = PLACES.map(p=>{", "$('#stars').innerHTML = PLACES.filter(p=>p.stampEligible).map(p=>{")
+    source = source.replace("store.get('stars',[])","store.get('night_stars',[])").replace("store.set('stars',got)","store.set('night_stars',got)")
+    source = source.replace("const done = store.get('night_stars',[]).includes(p.id);", "const done = p.stampEligible && store.get('night_stars',[]).includes(p.id);")
     source = source.replace('mapLinks(p.mapQ).map', '(p.mapQ?mapLinks(p.mapQ):[]).map')
     source = source.replace('const gq = PLACES.map(', 'const gq = PLACES.filter(p=>p.mapQ).map(')
     source = source.replace("  $('#mapAll').href =", "  $('#mapAll').hidden=gq.length<2;\n  $('#mapAll').href =")
@@ -443,11 +447,16 @@ def 랜딩(b, key, notice=''):
     override = """
 for(const [locale, labels] of Object.entries(T)){
  labels.brand=COURSE.title;labels.h1a=COURSE.title;labels.h1b='';
- labels.kick=COURSE.period;labels.chip1=COURSE.period;labels.chip2=String(PLACES.length)+'곳';labels.chip3='대구';
+ labels.kick=COURSE.period;labels.chip1=COURSE.period;labels.chip2=String(PLACES.length)+(locale==='ja'?'件の日程':'개 일정');labels.chip3='대구';
  labels.foot=locale==='ja'?COURSE.mealJa:COURSE.meal;labels.aiNote='';
  labels.tagline=COURSE.tagline;labels.day1='DAY 1';labels.day2='DAY 2';
  labels.end=String(COURSE.end.종료지점||'');labels.endTime=String(COURSE.end.종료시각||'');
  labels.mapNote='코스 순서 도식 · 실제 위치·축척과 다릅니다. 길찾기는 장소별 지도 앱에서 확인하세요.';
+ labels.stampTitle=locale==='ja'?'夜の探検記録':'야간 스탬프 · 나의 탐험 기록';
+ labels.st1=locale==='ja'?'夜の散策':'야간 장소 둘러보기';labels.st2=locale==='ja'?'自由に体験':'자유롭게 즐기기';labels.st3=locale==='ja'?'自分で記録':'내 기록 남기기';
+ labels.myStars=locale==='ja'?'夜の思い出':'나의 야간 기록';
+ labels.myStarsNote=locale==='ja'?'食事や購入とは別に、自由に思い出を記録できます。':'식당 이용·치킨 구매와 별개로 여행의 추억을 자유롭게 기록하세요.';
+ labels.pickup=locale==='ja'?'星の記録はこの端末にのみ保存されます。':'별 기록은 이 휴대폰에만 저장됩니다. 안내된 야간 일정이 있는 경우 기록할 장소가 표시됩니다.';
 }
 """
     source = source.replace('/* ---------- 상태 ---------- */', override+'\n/* ---------- 상태 ---------- */')

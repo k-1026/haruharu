@@ -6,10 +6,10 @@ from unittest import mock
 from app.서버 import 담당자요약
 
 
-def course():
+def course(slot='점심'):
     return {'칸목록':[
         {'안':'공통','칸ID':'낮','일차':1,'시간칸':'낮','장소명':'대구광역시 중구 김광석길','시각':{'값':'11:30'}},
-        {'안':'공통','칸ID':'점심','일차':1,'시간칸':'점심','장소명':'자유식 · 서문시장 권역','시각':{'값':'13:00'}},
+        {'안':'공통','칸ID':'점심','일차':1,'시간칸':slot,'장소명':'자유식 · 서문시장 권역','시각':{'값':'13:00'}},
         {'안':'공통','칸ID':'숙박','일차':1,'시간칸':'숙박','장소명':'숙박 권역','시각':{'값':''}}],
         '식사목록':[{'안':'공통','칸ID':'점심','방식':'자유식','권역':'서문시장','추천후보':['가게A','가게B']}]}
 
@@ -23,12 +23,20 @@ class 담당자요약시험(unittest.TestCase):
     def test_과거_미등록후보가_섞여도_등록된_식사후보를_함께_표시한다(self):
         known={'이름':'등록식당','장소명':'등록식당','좌표':[35.87,128.60],'반영가능':True}
         with mock.patch('app.단계3_코스검토.식사선택.후보목록',return_value=[known]):
-            rows=담당자요약.코스요약(course(),{})['일정'][1]['식당후보']
+            rows=담당자요약.코스요약(course('저녁'),{})['일정'][1]['식당후보']
         self.assertTrue(any(x.get('장소명')=='등록식당' for x in rows))
         self.assertTrue(any(x.get('이름')=='가게A' for x in rows))
 
+    def test_식사칸에만_제안후보를_넣고_불가후보는_뺀다(self):
+        ok={'이름':'등록식당','장소명':'등록식당','좌표':None,'반영가능':True,'분류':'바로','치킨':False,'구역형':False,'권역거리m':100}
+        no={**ok,'이름':'불가식당','장소명':'불가식당','반영가능':False,'분류':'불가'}
+        with mock.patch('app.단계3_코스검토.식사선택.후보목록',return_value=[ok,no]):
+            일정=담당자요약.코스요약(course('저녁'),{})['일정']
+        self.assertEqual(일정[1]['제안후보'],['등록식당'])
+        self.assertNotIn('제안후보',일정[0])
+
     def test_전체주소형_옛후보와_새후보의_중복표시를_막는다(self):
-        c=course();c['식사목록'][0]['추천후보']=['대구광역시 중구 가게A']
+        c=course('저녁');c['식사목록'][0]['추천후보']=['대구광역시 중구 가게A']
         known={'이름':'가게A','장소명':'가게A','좌표':None,'반영가능':False}
         with mock.patch('app.단계3_코스검토.식사선택.후보목록',return_value=[known]):
             rows=담당자요약.코스요약(c,{})['일정'][1]['식당후보']
@@ -72,15 +80,16 @@ class 담당자요약시험(unittest.TestCase):
         c['칸목록'][3]['칸ID']='저녁-1'
         c['식사목록']=[{'칸ID':'저녁-1','방식':'미선택','권역':'동구 평화시장 일대 (평화시장 닭똥집골목, 희망-1)'}]
         before=copy.deepcopy(c);s=담당자요약.코스요약(c,{})
-        self.assertTrue(all(row['좌표'] for row in s['일정'][:6]))
+        self.assertTrue(all(row['좌표'] for row in s['일정'][:6] if row['시간칸']!='점심'))
+        self.assertIsNone(s['일정'][1]['경로좌표'])
         self.assertIsNone(s['일정'][6]['좌표'])
-        self.assertTrue(s['일정'][1]['식사권역'])
+        self.assertFalse(s['일정'][1]['식사권역'])
         self.assertFalse(s['일정'][5]['식사권역'])
         self.assertIn('대표',s['일정'][0]['위치설명'])
         self.assertIn('업체',s['일정'][5]['위치설명'])
         self.assertEqual(c,before)
     def test_자유식후보는_선택없이_별도지도위치로_반환한다(self):
-        c=course();c['식사목록'][0]['추천후보']=['가게A','가게B']
+        c=course('저녁');c['식사목록'][0]['추천후보']=['가게A','가게B']
         with mock.patch.object(담당자요약,'좌표',side_effect=lambda n:(35.87,128.60) if n=='가게A' else None):
             result=담당자요약.코스요약(c,{})
         meal=result['일정'][1]
@@ -90,7 +99,7 @@ class 담당자요약시험(unittest.TestCase):
         self.assertNotIn('선택',c)
 
     def test_명시적으로_제외한_후보는_지도자료에서_제거한다(self):
-        c=course();c['운영검토기록']={'운영확인':[{'안':'공통','칸ID':'점심','대상명':'가게A','처리':'제외'}]}
+        c=course('저녁');c['운영검토기록']={'운영확인':[{'안':'공통','칸ID':'점심','대상명':'가게A','처리':'제외'}]}
         result=담당자요약.코스요약(c,{})
         self.assertEqual([x['이름'] for x in result['일정'][1]['식당후보']],['가게B'])
 
@@ -109,7 +118,8 @@ class 담당자요약시험(unittest.TestCase):
 
     def test_자유식은_한점이고_좌표미확인(self):
         s=self.summary()
-        self.assertEqual(s['일정'][1]['표시명'],'자유식 · 서문시장')
+        self.assertEqual(s['일정'][1]['표시명'],'점심 자유시간')
+        self.assertEqual(s['일정'][1]['식당후보'],[])
         self.assertIsNone(s['일정'][1]['좌표'])
         self.assertIsNone(s['일정'][1]['지도링크'])  # 좌표가 없으면 링크도 만들지 않는다
         # 자유식은 권역이라 좌표 확인 대상이 아니다.

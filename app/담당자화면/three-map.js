@@ -56,7 +56,14 @@ async function roadFallback(host,model,routed,options={}){
     <div class="map3d-detail" data-map-detail></div><p class="note">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">지도 수정 제보</a></p>`;
   const detail=host.querySelector('[data-map-detail]');
   function select(number){
+    host.querySelectorAll('[data-flat-candidate]').forEach(p=>p.remove());
     const area=model.areas.find(s=>s.순번===number);if(!area){detail.innerHTML='';return;}
+    const ns='http://www.w3.org/2000/svg';
+    for(const [i,c] of area.candidates.entries())if(c.좌표){
+      const [x,y]=project(c.좌표),g=document.createElementNS(ns,'g');g.dataset.flatCandidate=String(i);g.setAttribute('role','button');g.setAttribute('tabindex','0');
+      g.innerHTML=`<circle cx="${x}" cy="${y}" r="20" fill="${c.치킨?'#B66A25':'#167F7B'}"/><text x="${x+26}" y="${y}" font-size="24">${esc(c.이름)}${area.저장후보?.includes(c.장소명)?' · 저장됨':''}</text>`;
+      g.onclick=()=>previewCandidate(number,i);g.onkeydown=e=>{if(e.key==='Enter')g.onclick();};host.querySelector('svg').append(g);
+    }
     detail.innerHTML=`<b>${esc(globalThis.코스지도모델.label(area))}</b><p>자유식 후보이며 방문 확정이 아닙니다.</p>${area.candidates.length?area.candidates.map((c,i)=>`<p><button type="button" data-candidate="${i}">${esc(c.이름)} · 미리보기</button>${c.좌표?'':' · 좌표 확인 중'}</p>`).join(''):'<p>등록된 식당 후보가 없습니다.</p>'}`;
     detail.querySelectorAll('[data-candidate]').forEach(button=>button.onclick=()=>{
       const candidate=globalThis.코스지도모델.preview(model,number,Number(button.dataset.candidate));
@@ -113,7 +120,7 @@ async function roadFallback(host,model,routed,options={}){
     sprites.forEach(sprite=>sprite.style.visibility=leg.canWalk?'visible':'hidden');if(rideTag)rideTag.style.visibility=leg.ride?'visible':'hidden';
     if(leg.canWalk)place(globalThis.코스지도모델.sample(tracks[shown],0));else home();
     sceneMinutes=globalThis.코스지도모델.courseMinutes(leg.from,leg.to,0);showTime();hud.innerHTML=journey(leg,0,shown,plegs.length);sync();options.onSelect?.(leg.from.순번,{playback:true});}
-  function start(number=null){const ok=number===null?player.startAll():player.playLeg(number);if(!ok)return false;progressPaths.forEach(p=>p.style.visibility='hidden');enter();return true;}
+  function start(number=null){if(options.planner)return false;const ok=number===null?player.startAll():player.playLeg(number);if(!ok)return false;progressPaths.forEach(p=>p.style.visibility='hidden');enter();return true;}
   play.onclick=()=>start();pause.onclick=()=>{player.toggle();sync();};
   next.onclick=()=>{const leg=plegs[player.state.index],event=player.confirmTransit();if(!event)return;sceneMinutes=globalThis.코스지도모델.clockMinutes(leg.to.시각);showTime();focus(leg.to.point);hud.innerHTML=`<strong>${esc(globalThis.코스지도모델.label(leg.to))} 도착지 보기</strong>`;sync();options.onSelect?.(event.arrived.순번,{playback:!event.done});};
   host.querySelector('[data-flat-speed]').onclick=event=>{playbackSpeed=playbackSpeed===4?1:playbackSpeed*2;event.currentTarget.textContent=`속도 ${playbackSpeed}×`;};
@@ -133,6 +140,7 @@ async function roadFallback(host,model,routed,options={}){
 }
 
 export async function mount(host,stops,options={}){
+  host.classList.toggle('planner-map',!!options.planner);
   const model=globalThis.코스지도모델.model(stops),resources=[];
   const ticket={};host.routeMount=ticket;
   const routed=await loadRoutes(model);
@@ -235,8 +243,8 @@ export async function mount(host,stops,options={}){
     detail.querySelector('[data-close]').onclick=()=>select(null);
     detail.querySelectorAll('[data-candidate]').forEach(b=>b.onclick=()=>candidatePreview(area,Number(b.dataset.candidate)));
     for(const [i,c] of area.candidates.entries())if(c.좌표){
-      const pos=project(c.좌표);
-      candidateLabels.push(label(c.이름+' (후보)',pos.clone().setY(2),()=>candidatePreview(area,i),'candidate'));
+      const pos=project(c.좌표),kind=c.구역형?' zone':c.치킨?' chicken':'';
+      candidateLabels.push(label((c.치킨&&!c.구역형?'치킨 · ':'')+c.이름+(area.저장후보?.includes(c.장소명)?' · 저장됨':'')+(c.분류==='불가'?' · 검토 필요':''),pos.clone().setY(2),()=>candidatePreview(area,i),'candidate'+kind));
     }
     if(area.point){target.copy(project(area.point));distance=Math.min(homeDistance,360);}
   }
@@ -251,7 +259,7 @@ export async function mount(host,stops,options={}){
     const item=model.entries.find(s=>s.순번===number);if(!item)return;
     player.pause();syncPlayControls();
     if(item.kind==='area')select(number);else{select(null);detail.textContent=globalThis.코스지도모델.label(item);}
-    setView('overview');if(item.point){target.copy(project(item.point));distance=Math.min(homeDistance,210);}
+    setView('overview');if(item.point){target.copy(project(item.point));distance=item.kind==='area'?Math.max(360,...item.candidates.filter(c=>c.좌표).map(c=>project(c.좌표).distanceTo(project(item.point))*2.5)):Math.min(homeDistance,210);}
     highlight(number);
     sceneMinutes=globalThis.코스지도모델.clockMinutes(item.시각);
     hud.textContent='';transitNext.hidden=true;
@@ -334,6 +342,7 @@ export async function mount(host,stops,options={}){
     syncPlayControls();
   }
   function startPlayback(number=null){
+    if(options.planner)return false;
     const ok=number===null?player.startAll():player.playLeg(number);if(!ok)return false;
     completed.clear();arrivalHold=0;enterLeg();return true;
   }
