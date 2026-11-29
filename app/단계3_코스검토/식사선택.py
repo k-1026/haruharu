@@ -7,7 +7,7 @@ import json
 import math
 import re
 
-from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, _이름
+from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, 영업구간, _이름
 from app.단계3_코스검토.도로경로 import 키, 거리
 from app.단계3_코스검토.운영검토 import 휴무요일
 
@@ -107,10 +107,10 @@ def 비교(course,id,name,conditions):
     if not ap:errors.append('식사 권역 기준 위치 확인 필요')
     if meters is not None and meters>radius:errors.append(f'기존 식사 권역 밖: 기준점에서 {meters}m (반경 {radius}m)')
     hours=candidate.get('운영시간','')
-    spans=re.findall(r'(\d\d:\d\d)\s*[-~–]\s*(\d\d:\d\d)',hours)
+    spans=영업구간(hours)
     if start is None or end is None:warnings.append('식사 시각 미정: 방문일·시각 확정 후 영업과 이동 재확인')
     if len(spans)==1 and start is not None and end is not None:
-        opening,closing=map(_분,spans[0]);s,e=start,end
+        opening,closing=map(_분,spans[0][:2]);s,e=start,end
         if opening is not None and closing is not None:
             if closing<=opening:
                 closing+=1440

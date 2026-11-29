@@ -139,12 +139,18 @@ def 상시개방(data):
     return str(data.get('운영시간','')).replace(' ','').startswith('상시개방') and bool(str(data.get('출처ID','')).strip())
 
 
+def 영업구간(hours):
+    """'16:00-익일 02:00'처럼 다음 날 새벽 마감도 한 구간으로 읽는다. (시작, 종료, 익일) 목록."""
+    spans=re.findall(r'(\d{2}:\d{2})\s*[-~–]\s*(익일|다음\s*날)?\s*(\d{2}:\d{2})',str(hours or ''))
+    return [(a,b,bool(n) or b<=a) for a,n,b in spans]
+
+
 def 운영정보_제안(name):
     data=장소찾기(name) or {}
     hours=data.get('운영시간','')
     # 계절별/요일별 복수 시간은 임의로 하나를 선택하지 않는다.
-    spans=re.findall(r'(\d{2}:\d{2})\s*[-~–]\s*(\d{2}:\d{2})',hours)
-    opening,closing=spans[0] if len(spans)==1 else ('','')
+    spans=영업구간(hours)
+    opening,closing,nextday=spans[0] if len(spans)==1 else ('','',False)
     last=data.get('마지막입장','')
     deadline=re.fullmatch(r'\d{2}:\d{2}',last)
     lo=re.search(r'라스트오더\s*(\d{2}:\d{2})',hours)
@@ -157,7 +163,7 @@ def 운영정보_제안(name):
             '마감구분':'해당없음' if always or last.replace(' ','')=='해당없음' else '확인' if limit else '미확인',
             '출처명':data.get('출처ID',''),'출처URL':data.get('출처URL','') if data.get('출처URL','').startswith(('http://','https://')) else '',
             '출처등급':등급(data.get('출처등급','')),
-            '확인일':data.get('확인일',''),'운영상태':'미확인','처리':'유지','익일종료':always,
+            '확인일':data.get('확인일',''),'운영상태':'미확인','처리':'유지','익일종료':always or nextday,
             '방문일운영확인':False,'메모':' / '.join(data.get(k,'') for k in ['정기휴무','비고'] if data.get(k)),
             '보유자료':data}
 

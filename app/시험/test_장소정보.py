@@ -80,5 +80,16 @@ class 장소정보시험(unittest.TestCase):
             self.assertIsNone(장소정보.좌표('근대골목'))
             self.assertIsNone(장소정보.좌표('없는 장소'))
 
+    def test_익일마감을_한구간으로_읽는다(self):
+        from app.단계3_코스검토.장소정보 import 영업구간
+        self.assertEqual(영업구간('16:00-익일 02:00'),[('16:00','02:00',True)])
+        self.assertEqual(영업구간('16:00~다음날 02:00'),[('16:00','02:00',True)])
+        self.assertEqual(영업구간('11:00-22:00'),[('11:00','22:00',False)])
+        self.assertEqual(len(영업구간('평일 09:00-22:00; 토·일 09:00-17:00')),2)
+
+    def test_삼덕_운영정보_제안은_익일종료(self):
+        op=운영정보_제안('삼덕통닭 동성로점 (치킨 옵션)')
+        self.assertEqual((op['영업시작'],op['영업종료'],op['익일종료']),('16:00','02:00',True))
+
 
 if __name__=='__main__':unittest.main()
