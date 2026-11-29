@@ -190,3 +190,12 @@ test('저장한 묶음이 있으면 자동 추천 버튼을 항상 보이고 이
  assert.doesNotMatch(same,/data-meal-suggest/);assert.match(same,/자동 추천과 같은 목록이에요/);
  assert.doesNotMatch(display.장소패널(dinner()),/data-meal-suggest|자동 추천과 같은 목록/);
 });
+test('후보 대부분이 앞뒤 일정과 20분 넘게 떨어져 있으면 동선 원인과 일정 조정 버튼을 보여 준다',()=>{
+ const mk=(n,a,b)=>({장소명:n,이름:n,치킨:n.includes('통닭'),오류:[],후보이동:[{출발:'대구광역시 중구 김광석길',도착:n,분:a},{출발:n,도착:'밤',분:b}]});
+ const s={일차:1,시간칸:'저녁',식사권역:true,다음일정:'밤',다음일정표시:'서문시장 야시장',제안후보:['원주통닭','국일','삼덕통닭'],
+  식당후보:[mk('원주통닭',22,26),mk('국일',27,21),mk('삼덕통닭',23,9)]};
+ const html=display.장소패널(s);
+ assert.match(html,/저녁 후보 대부분이 앞 일정\(김광석길\)이나 다음 일정\(서문시장 야시장\)에서 20분 넘게 떨어져 있어요/);
+ assert.match(html,/data-meal-retime/);
+ assert.doesNotMatch(display.장소패널(dinner()),/20분 넘게 떨어져/);
+});

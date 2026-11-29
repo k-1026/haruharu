@@ -107,7 +107,14 @@
     const hint=far?`가장 먼 후보 ${far} → ${safe(s.다음일정표시||s.다음일정||'다음 일정')}`:v.미확인후보.length?'이동 자료를 보완해 주세요':allBad?'줄의 빨간 사유를 확인하고 일정을 조정해 주세요':'뺀 후보를 다시 넣어 주세요';
     const verdict=`<div class="meal-verdict ${({'통과':'ok','주의':'warn','미확인':'unk','없음':'err'})[v.단계]||'err'}" id="mealVerdict" role="status"><span class="big">${v.최대분??'!'}${v.최대분!=null?'<small>분</small>':''}</span><span class="t">${문구}</span><span class="s">${hint}</span></div>`;
     // 보여 줄 후보가 하나도 없을 때는 막다른 길이 되지 않도록 원인과 다음 행동(식당 다시 구성·일정 조정)을 함께 보여 준다.
-    const fixBox=allBad?(()=>{
+    // ② 후보 대부분이 앞뒤 일정에서 20분 넘게 걸리면 식당 문제가 아니라 저녁 위치·순서 문제라고 알려 준다.
+    const shortName=v=>문장(String(v||'').split(/\s+[—–]\s+/)[0]).replace(/^대구광역시\s*(중구|동구)\s*/,'');
+    const legsKnown=active.map(n=>all[idx(n)]).filter(c=>[legOf(c,true),legOf(c,false)].some(l=>Number.isFinite(l?.분)));
+    const farOnes=legsKnown.filter(c=>[legOf(c,true),legOf(c,false)].some(l=>Number.isFinite(l?.분)&&l.분>20));
+    const detour=legsKnown.length>0&&farOnes.length*2>=legsKnown.length&&farOnes.length>=2;
+    const prevName=shortName(active.map(n=>legOf(all[idx(n)],true)?.출발).find(Boolean)||'앞 일정');
+    const detourLine=detour?`저녁 후보 대부분이 앞 일정(${safe(prevName)})이나 다음 일정(${safe(s.다음일정표시||s.다음일정||'다음 일정')})에서 20분 넘게 떨어져 있어요. 저녁을 두 일정 사이 지역으로 옮기거나 일정 순서를 바꾸면 걷는 시간을 줄일 수 있어요.`:'';
+    const fixBox=(allBad||detour)?(()=>{
       const t=x=>typeof x==='string'?x:x?.값||'';
       const 일정문제=active.filter(n=>(all[idx(n)].오류||[]).some(e=>/이동시간 부족/.test(e)));
       const b=일정문제.length?all[idx(일정문제[0])].비교기준:null,end=t(b?.종료시각),nextAt=t(b?.인접일정?.[1]?.시각);
@@ -115,10 +122,11 @@
       const gap=mins(end)!=null&&mins(nextAt)!=null?mins(nextAt)-mins(end):null;
       const need=일정문제.map(n=>legOf(all[idx(n)],false)?.분).filter(Number.isFinite);
       const range=need.length?(Math.min(...need)===Math.max(...need)?`${need[0]}분`:`${Math.min(...need)}~${Math.max(...need)}분`):'';
-      const why=gap!=null?`저녁이 ${safe(end)}에 끝나고 ${safe(s.다음일정표시||s.다음일정||'다음 일정')}은 ${safe(nextAt)}에 시작해서 이동할 시간이 ${gap}분이에요.${range?` 후보 식당에서는 ${range}이 걸려요.`:''}`:'후보마다 빨간 사유가 있어 관광객에게 보여 줄 식당이 없어요.';
+      const why0=gap!=null?`저녁이 ${safe(end)}에 끝나고 ${safe(s.다음일정표시||s.다음일정||'다음 일정')}은 ${safe(nextAt)}에 시작해서 이동할 시간이 ${gap}분이에요.${range?` 후보 식당에서는 ${range}이 걸려요.`:''}`:'후보마다 빨간 사유가 있어 관광객에게 보여 줄 식당이 없어요.';
+      const why=allBad?why0+(detourLine?' '+detourLine:''):detourLine;
       const suggest=(s.제안후보||[]).filter(n=>idx(n)>=0);
       const helps=suggest.some(n=>!(all[idx(n)].오류||[]).length)&&JSON.stringify(suggest)!==JSON.stringify(active);
-      return `<div class="meal-fix"><p class="why">${why}</p>${helps?'':'<p class="note">식당을 바꿔도 해결되지 않아요. 일정 시간을 조정해 주세요.</p>'}<div class="acts">${helps?'<button type="button" class="btn primary" data-meal-suggest>자동 추천으로 다시 구성</button>':''}<button type="button" class="btn" data-meal-retime>일정 시간 조정 요청</button></div></div>`;
+      return `<div class="meal-fix"><p class="why">${why}</p>${helps||!allBad?'':'<p class="note">식당을 바꿔도 해결되지 않아요. 일정 시간을 조정해 주세요.</p>'}<div class="acts">${helps&&allBad?'<button type="button" class="btn primary" data-meal-suggest>자동 추천으로 다시 구성</button>':''}<button type="button" class="btn" data-meal-retime>일정 시간 조정 요청</button></div></div>`;
     })():'';
     const chicken=active.some(n=>{const c=all[idx(n)];return c.치킨&&!c.구역형;})?'':'<p class="meal-error">치킨 후보가 없어요. 아래에서 치킨 후보를 다시 넣어 주세요.</p>';
     const hid=active.filter(n=>(all[idx(n)].오류||[]).length).length;
@@ -604,7 +612,7 @@ function openRetime(stop){
   const target=form.querySelector(`input[name="editStop"][value="${CSS.escape(stop.칸ID||'')}"]`);
   if(target&&!target.disabled){target.checked=true;target.dispatchEvent(new Event('change',{bubbles:true}));}
   const text=$('editText');
-  if(text){text.value=`저녁 후보 식당에서 다음 일정(${stop.다음일정표시||'다음 일정'})까지 이동할 시간이 부족해요. 저녁 시간을 앞당기거나 다음 일정 시작을 늦춰 이동 시간을 20분 이상 확보해 주세요.`;text.dispatchEvent(new Event('input',{bubbles:true}));}
+  if(text){text.value=`저녁 후보 식당에서 앞뒤 일정까지 이동이 길거나 다음 일정(${stop.다음일정표시||'다음 일정'})까지 시간이 부족해요. 저녁 시간을 앞당기거나 다음 일정 시작을 늦춰 이동 시간을 확보하고, 가능하면 저녁을 앞뒤 일정 사이 지역으로 옮겨 걷는 시간이 20분 안에 들도록 조정해 주세요.`;text.dispatchEvent(new Event('input',{bubbles:true}));}
   (box||form).scrollIntoView({behavior:'smooth',block:'start'});text?.focus({preventScroll:true});
 }
 // 2단계 ①: 이동시간이 비어 있는 후보만 열 때 한 번씩 계산을 요청한다(서버의 경로보완 → 저장 창구).
