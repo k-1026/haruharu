@@ -69,33 +69,51 @@
     const map=s.지도링크?`<a href="${safe(s.지도링크)}" target="_blank" rel="noopener">카카오맵에서 보기 ↗</a>`:'';
     return lines||proof||map?`<details class="location-info"><summary>위치 정보</summary>${lines}<p>${[proof,map].filter(Boolean).join(' · ')}</p></details>`:'';
   }
-  function 식사묶음(s){
-    const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const saved=s.저장후보||[],suggested=s.제안후보||[],draft=Array.isArray(s.임시선택)?s.임시선택:null;
-    const all=(s.식당후보||[]).map((c,i)=>({c,i}));
-    const usable=all.filter(x=>x.c.장소명);
-    const blocked=all.filter(x=>!x.c.장소명);
-    const checked=c=>draft?draft.includes(c.장소명):saved.length?saved.includes(c.장소명):suggested.includes(c.장소명);
-    const chicken=c=>!!c.치킨&&!c.구역형;
-    const row=({c,i})=>`<div class="meal-option${c.구역형?' meal-zone':''}"><label><input type="checkbox" data-meal-option="${i}" ${chicken(c)?'data-chicken="1"':''} ${checked(c)?'checked':''}> ${c.치킨?'치킨 · ':''}${safe(c.이름)}${c.구역형?' <em>구역</em>':''}${saved.includes(c.장소명)?' · 저장됨':''}</label><button type="button" class="btn" data-explore-candidate="${i}">동선 비교</button><small>${safe([...(c.오류||[]),...(c.확인필요||[])].join(' · ')||'후보 구성 가능')}</small></div>`;
-    const group=(title,list)=>list.length?`<h4>${title}</h4>${list.map(row).join('')}`:'';
-    const body=
-      group('치킨 후보 (필수 · 1곳 이상)',usable.filter(x=>chicken(x.c)))+group('다른 식당 후보',usable.filter(x=>!chicken(x.c)&&!x.c.구역형))+group('시장·구역형 (구체 식당은 현장 선택)',usable.filter(x=>x.c.구역형));
-    const blockedHtml=blocked.length?`<details class="meal-blocked"><summary>지금은 담을 수 없는 후보 (${blocked.length})</summary>${blocked.map(({c})=>`<p class="note"><b>${safe(c.이름||c.장소명||'이름 없음')}</b> · ${safe((c.오류||[]).join(' · ')||'자료 보완 필요')}</p>`).join('')}</details>`:'';
-    const needChicken=!usable.some(x=>chicken(x.c))?'<p class="meal-error">담을 수 있는 치킨 후보가 없어 저녁 후보 세트를 저장할 수 없습니다. 위 접힌 후보의 사유를 확인해 주세요.</p>':'';
-    const active=saved.length?saved:suggested;
-    const savedLine=`<p class="meal-saved">${saved.length?'직원이 변경한 후보':'저녁 후보 자동 구성됨'} · ${active.length}곳</p><p>${active.map(safe).join(' · ')||'동선에 맞는 후보 자료를 보완해야 합니다.'}</p>${active.some(n=>all.some(x=>x.c.장소명===n&&chicken(x.c)))?'':'<p class="note">현재 동선에 맞는 치킨 후보가 부족합니다. 먼 식당을 강제로 넣지 않으며, 후보 변경에서 확인할 수 있습니다.</p>'}`;
-    const controls=`${body||'<p>담을 수 있는 후보가 없습니다.</p>'}${needChicken}${blockedHtml}
-      <label class="meal-ack"><input type="checkbox" id="bundleAcknowledge"> 시간·운영·이동 확인이 남은 후보는 검토용 초안으로 저장합니다.</label>
-      <button type="button" class="btn primary" id="mealBundleSave" ${needChicken?'disabled':''}>후보 묶음 저장</button>
-      <p id="bundleMessage" role="status"></p>`;
-    const common='지도 핀을 눌러 식당별 동선을 비교하고 관광객에게 제공할 후보를 구성하세요. 저장은 후보 목록에 반영됩니다. 시간 충돌이 있는 후보는 일정 조정 후 제공할 수 있습니다.';
-    const issues=all.filter(x=>active.includes(x.c.장소명)&&(x.c.오류||[]).length).map(x=>x.c.이름||x.c.장소명);
-    const warning=issues.length?`<p class="note">일정·운영 충돌로 관광객 선택이 제한되는 후보: ${issues.map(safe).join(' · ')}. 후보 변경에서 사유를 확인할 수 있습니다.</p>`:'';
-    const main=`<h3>관광객에게 제공할 저녁 후보</h3><p class="note">별도 저장 없이 자동 구성을 사용합니다. 관광객은 후보를 참고하거나 다른 곳에서 자유롭게 식사합니다. 필요한 경우에만 변경하세요.</p>${savedLine}${warning}<details class="meal-customize"><summary>후보 변경 · 필요할 때만</summary><p class="note">${common}</p>${controls}</details><div id="candidatePreview" role="status"></div>`;
-    return `<section class="meal-bundle" data-meal-slot="${safe(s.시간칸)}">${main}
-      <section class="meal-tourist-preview"><h3>선택 식당 동선 실험 <small>직원용 미리보기</small></h3>${active.length?'<button type="button" class="btn" id="mealTouristPreview">선택 식당 경유 동선 미리보기</button>':'<p class="note">후보 자료를 보완하면 경유 동선을 미리 볼 수 있습니다.</p>'}</section></section>`;
+  // 결정사항 2차 결정 1·3항: 보여 줄 후보 중 다음 일정까지 가장 먼 후보로 묶음을 판정한다.
+  function 묶음판정(후보,이름,다음일정){
+    const find=n=>(후보||[]).find(c=>c.장소명===n);
+    const out=c=>{const legs=(c.후보이동||[]).filter(l=>l.출발===c.장소명);return legs.find(l=>l.도착===다음일정)||legs[legs.length-1]||null;};
+    const 단계=(leg)=>leg?.판정?.단계||(Number.isFinite(leg?.분)?(leg.분<=15?'통과':leg.분<=20?'주의':'대중교통 확인 필요'):'미확인');
+    const shown=(이름||[]).map(find).filter(c=>c&&!(c.오류||[]).length);
+    if(!shown.length)return {단계:'없음',최대분:null,가장먼후보:null,미확인후보:[]};
+    const known=shown.map(c=>({c,leg:out(c)})).filter(x=>Number.isFinite(x.leg?.분));
+    const 미확인후보=shown.filter(c=>!Number.isFinite(out(c)?.분)).map(c=>c.장소명);
+    if(!known.length)return {단계:'미확인',최대분:null,가장먼후보:null,미확인후보};
+    const far=known.reduce((a,b)=>b.leg.분>a.leg.분?b:a);
+    let step=단계(far.leg);if(미확인후보.length&&step==='통과')step='미확인';
+    return {단계:step,최대분:far.leg.분,가장먼후보:far.c.장소명,미확인후보};
   }
+  function 저녁검토(s){
+    const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const all=s.식당후보||[],idx=n=>all.findIndex(c=>c.장소명===n);
+    const base=(s.저장후보||[]).length?s.저장후보:(s.제안후보||[]);
+    const active=(Array.isArray(s.임시선택)?s.임시선택:base).filter(n=>idx(n)>=0);
+    const dirty=Array.isArray(s.임시선택)&&JSON.stringify(active)!==JSON.stringify(base.filter(n=>idx(n)>=0));
+    const legOf=(c,inbound)=>(c.후보이동||[]).find(l=>inbound?l.도착===c.장소명:l.출발===c.장소명);
+    const cls={'통과':'ok','주의':'warn','경고':'err','대중교통 확인 필요':'err','미확인':'unk'};
+    const word={'통과':'통과','주의':'조금 멂','경고':'가족에게 멂','대중교통 확인 필요':'교통 확인','미확인':'미확인'};
+    const cell=leg=>{const st=leg?.판정?.단계||(Number.isFinite(leg?.분)?'통과':'미확인');return `<span class="mv ${cls[st]||'unk'}"><b>${Number.isFinite(leg?.분)?leg.분+'분':'–'}</b><em>${word[st]||'미확인'}</em></span>`;};
+    const rows=active.map((n,k)=>{const i=idx(n),c=all[i],bad=(c.오류||[]).length;
+      const sub=bad?`${safe(c.오류[0])} · 관광객에게 안 보여요`:[c.운영시간,c.휴무?'휴무 '+c.휴무:''].filter(Boolean).map(safe).join(' · ')||safe(c.상태||'');
+      return `<li class="meal-row${bad?' hidden-t':''}" data-meal-row="${i}" draggable="true"><span class="rank"><span class="n">${k+1}</span><button type="button" class="grip" data-meal-grip="${i}" aria-label="${safe(c.이름||n)} 순서 옮기기 (스페이스로 들고 위아래 화살표)">⋮⋮</button></span>
+        <span class="nm"><b>${c.치킨&&!c.구역형?'<span class="chk">대구 치킨</span>':''}${safe(c.이름||n)}</b><small class="${bad?'bad':''}">${sub}</small></span>${cell(legOf(c,true))}${cell(legOf(c,false))}
+        <button type="button" class="rm" data-meal-remove="${i}" aria-label="${safe(c.이름||n)} 후보에서 빼기" title="후보에서 빼기">✕</button></li>`;}).join('');
+    const rest=all.map((c,i)=>({c,i})).filter(x=>x.c.장소명&&!active.includes(x.c.장소명));
+    const v=묶음판정(all,active,s.다음일정);
+    const far=v.가장먼후보?safe((all[idx(v.가장먼후보)]||{}).이름||v.가장먼후보):'';
+    const 문구={'통과':'어느 식당을 골라도 밤 장소까지 걸어갈 수 있어요','주의':'가장 먼 식당에서는 밤 장소까지 조금 걸어요','경고':'가장 먼 식당은 가족에게 먼 거리예요','대중교통 확인 필요':'가장 먼 식당에서는 대중교통 확인이 필요해요','미확인':'이동시간을 모르는 후보가 있어요','없음':'관광객에게 보여 줄 후보가 없어요'}[v.단계];
+    const verdict=`<div class="meal-verdict ${({'통과':'ok','주의':'warn','미확인':'unk','없음':'err'})[v.단계]||'err'}" id="mealVerdict" role="status"><span class="big">${v.최대분??'–'}${v.최대분!=null?'<small>분</small>':''}</span><span class="t">${문구}</span><span class="s">${far?`가장 먼 후보 ${far} → ${safe(s.다음일정||'다음 일정')}`:v.미확인후보.length?'이동 자료를 보완해 주세요':'뺀 후보를 다시 넣어 주세요'}</span></div>`;
+    const chicken=active.some(n=>{const c=all[idx(n)];return c.치킨&&!c.구역형;})?'':'<p class="meal-error">치킨 후보가 없어요. 아래에서 치킨 후보를 다시 넣어 주세요.</p>';
+    const hid=active.filter(n=>(all[idx(n)].오류||[]).length).length;
+    return `<section class="meal-review" data-meal-slot="${safe(s.시간칸)}"><h3>저녁 후보</h3><p class="note">위에서부터 관광객에게 보이는 순서예요. 번호를 끌어 순서를 바꾸고, 줄을 누르면 지도에 그 식당을 거쳐 가는 길이 보여요.</p>${verdict}${chicken}
+      <div class="meal-cols" aria-hidden="true"><span></span><span>식당</span><span>앞 일정에서</span><span>${safe(s.다음일정||'다음 일정')}까지</span><span></span></div>
+      <ol class="meal-rows" id="mealRows">${rows||'<li class="note">보여 줄 후보가 없어요.</li>'}</ol>
+      ${rest.length?`<div class="meal-removed"><span>뺀 후보</span>${rest.map(({c,i})=>`<button type="button" data-meal-restore="${i}" title="다시 넣기">↶ ${safe(c.이름||c.장소명)}</button>`).join('')}</div>`:''}
+      <div class="meal-savebar"><span class="msg">${dirty?`<b>저장하지 않은 변경</b>${hid?` · ${hid}곳은 관광객에게 안 보여요`:''}`:(s.저장후보||[]).length?'직원이 저장한 후보예요.':'자동으로 구성했어요. 바꿀 때만 저장해요.'}</span>
+        <button type="button" class="btn ghost" id="mealBundleReset" ${dirty?'':'hidden'}>되돌리기</button><button type="button" class="btn primary" id="mealBundleSave" ${dirty?'':'hidden'}>변경 저장</button></div>
+      <p id="bundleMessage" role="status"></p><div id="candidatePreview" role="status"></div></section>`;
+  }
+  function 식사묶음(s){return 저녁검토(s);}
   function 장소패널(s){
     const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     if(s.시간칸==='점심')return `<button type="button" class="panel-close" data-place-close aria-label="장소 설명 닫기">×</button><p>${safe(s.일차)}일차 · 점심</p><h2>점심 자유시간</h2>${s.자유권역?`<h3>${safe(s.자유권역.이름)} · 자유 권역 제안</h3><p>${safe(s.자유권역.설명)}</p>`:''}<p>주변에서 원하는 곳을 골라 자유롭게 식사하세요. 특정 식당이나 재집결 장소를 지정하지 않습니다.</p><p>식사는 개별 선택·개별 결제입니다.</p><p class="note">지도 점선은 앞뒤 관광지의 연결 관계입니다. 실제 식당 경유 경로나 소요시간이 아닙니다.</p>`;
@@ -129,7 +147,7 @@
       return `<p>${safe(leg.출발)} → ${safe(leg.도착)}<br><strong>이동 ${mins(before)} → ${mins(after)}</strong>${delta===null?'':` · ${delta===0?'변경 없음':Math.abs(delta)+'분 '+(delta<0?'감소':'증가')}`}</p>`;
     }).join('')}<p>이 식당을 거치도록 개인 지도를 바꿨어요. 나머지 일정과 시간은 그대로예요.</p><small>왼쪽 목록과 지도에서 ‘내 점심’을 확인하세요. 직원이 저장한 공통 코스는 바뀌지 않습니다.</small></section>`;
   }
-  const api={문장,짧게,상태,할일,보완요약,위치안내,장소패널,식사비교,개인식사안내,입장화면,닭,치킨장소};
+  const api={문장,짧게,상태,할일,보완요약,위치안내,장소패널,식사비교,개인식사안내,입장화면,닭,치킨장소,묶음판정,저녁검토};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.기획표시=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
