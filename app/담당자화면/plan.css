@@ -749,3 +749,24 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .meal-savebar .btn[hidden]{display:none}
 .meal-review #bundleMessage:empty,.meal-review #candidatePreview:empty{display:none}
 .meal-review .meal-error{margin:0 0 10px}
+/* 시안2 배치: 저녁 검토 중에는 패널을 지도 옆에 붙이고 지도 폭을 줄인다. 접으면 지도가 넓어지고 '저녁 후보' 버튼이 남는다. */
+.meal-mode .explorer-map{right:500px;transition:right .28s cubic-bezier(.3,.7,.2,1)}
+.meal-mode.meal-folded .explorer-map{right:0}
+.meal-mode .place-panel.meal-wide{top:0;right:0;bottom:0;width:500px;max-height:none;border-radius:0;border:0;border-left:1px solid #ecdfca;box-shadow:-6px 0 18px #8a4b1f12;background:#fff;padding:22px 22px 18px;overflow:auto}
+.meal-mode.meal-folded .place-panel.meal-wide{display:none}
+.place-panel.meal-wide .panel-close{top:16px;right:16px}
+.meal-collapse{position:fixed;z-index:7;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:0;background:#fff;color:#7a6c5d;box-shadow:0 4px 12px #6b3f2224,0 0 0 1px #ecdfca;cursor:pointer;margin:2px 0 0 -39px}
+.meal-collapse:hover{background:#fdf0d6;color:#2a2522}
+.meal-collapse svg,.meal-open svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.meal-open{position:absolute;right:18px;top:74px;z-index:6;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 14px;border:0;border-radius:999px;background:#252D4A;color:#fff;font-size:14px;font-weight:700;box-shadow:0 8px 22px #252d4a40;cursor:pointer}
+.meal-open[hidden]{display:none}.meal-open:hover{background:#1b2240}
+.meal-open span{background:#fff;color:#252D4A;border-radius:999px;padding:0 8px;font-size:12px;line-height:20px}
+.meal-legend{position:absolute;right:18px;bottom:44px;z-index:5;max-width:360px;background:#fff;border-radius:12px;padding:12px 14px;font-size:13px;box-shadow:0 6px 20px #6b3f2218,0 0 0 1px #ecdfca}
+.meal-legend[hidden]{display:none}
+.meal-legend .k{display:block;font-size:11.5px;color:#7a6c5d}.meal-legend b{display:block;font-size:15px;color:#2a2522;margin:2px 0 8px}
+.meal-legend .seq{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.meal-legend .seq>span{white-space:nowrap}
+.meal-legend .mm{font-weight:700;padding:1px 8px;border-radius:999px;font-size:12px}
+.meal-legend .mm.ok{background:#e4f2e8;color:#2f7d4a}.meal-legend .mm.warn{background:#fcf0d2;color:#9a6200}.meal-legend .mm.err{background:#fbe5e2;color:#b3261e}.meal-legend .mm.unk{background:#f4ebdc;color:#7a6c5d}
+.meal-review .eyebrow{font-size:11px!important;color:#8e9884;margin:0}
+.meal-review>h3{margin-top:2px!important}
+@media(max-width:1100px){.meal-mode .explorer-map{right:0;bottom:46vh}.meal-mode .place-panel.meal-wide{top:auto;height:46vh;width:100%;border-left:0;border-top:1px solid #ecdfca}.meal-mode.meal-folded .explorer-map{bottom:0}.meal-collapse{display:none}}

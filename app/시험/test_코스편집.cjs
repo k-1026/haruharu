@@ -141,3 +141,11 @@ test('하루·전체 범위와 추가·교체 후보를 제공하고 HTML을 이
  assert.match(html,/value="l2"/);assert.ok(!html.includes('<img src=x>'));assert.match(html,/&lt;img/);
  assert.match(edit.화면(rec,true),/<fieldset disabled/);
 });
+test('지도 안내 상자는 기본으로 다음 일정까지 가장 먼 후보의 길을 보여 준다',()=>{
+ const s=dinner();
+ assert.equal(display.선택후보(s),'원주통닭 (치킨 옵션)');
+ const html=display.저녁길안내(s);
+ assert.match(html,/가장 먼 후보예요/);assert.match(html,/원주통닭 경유 길/);assert.match(html,/12분/);assert.match(html,/8분/);
+ assert.match(display.저녁길안내({...s,선택후보:'국일따로국밥'}),/선택한 후보/);
+ assert.match(display.장소패널(s),/data-meal-collapse/);assert.doesNotMatch(display.장소패널(s),/placeTitle/);
+});
