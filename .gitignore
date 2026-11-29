@@ -2,3 +2,6 @@
 .env
 .env.*
 !.env.example
+
+# 자동 계산 이동시간 캐시(다시 만들 수 있는 값)
+app/.cache/

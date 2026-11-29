@@ -96,5 +96,39 @@ class 판정연결시험(unittest.TestCase):
         self.assertEqual(r['후보이동'][-1]['판정']['단계'],'주의')
 
 
+class 저장창구연결시험(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 이동캐시
+        d=tempfile.TemporaryDirectory();self.addCleanup(d.cleanup)
+        p=patch.object(이동캐시,'기본파일',Path(d.name)/'c.json');p.start();self.addCleanup(p.stop)
+
+    def test_공식값도_경로도_없으면_저장창구의_자동값을_쓴다(self):
+        from app.단계3_코스검토 import 식사선택,이동캐시
+        이동캐시.쓰기('김해통닭 (치킨 옵션)','계산성당',14,800,파일=이동캐시.기본파일)
+        leg=식사선택.구간('김해통닭 (치킨 옵션)','계산성당')
+        self.assertEqual((leg['분'],leg['시간근거'],leg['사람확인']),(14,'자동 계산(OSM 거리×1.2)',True))
+
+    def test_배포모드에서는_경로보완이_외부_길찾기를_부르지_않는다(self):
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 식사선택
+        with patch('app.단계3_코스검토.도로경로.경로수집',side_effect=AssertionError('외부 호출')),patch.dict('os.environ',{'HARUHARU_TRAVEL_AUTOCALC':'off'}):
+            식사선택.경로보완(_코스(),'d','삼덕통닭 동성로점 (치킨 옵션)',{})
+
+    def test_경로보완은_계산한_값을_저장창구에_남긴다(self):
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 식사선택,이동캐시
+        from app.단계3_코스검토.도로경로 import 키
+        def fake(stops,cache,**k):
+            a,b=stops[0]['좌표'],stops[1]['좌표']
+            return {'routes':{키(a,b):{'points':[a,b],'distance':1000,'snapDistances':[3,4],'durationSeconds':600}}}
+        with patch('app.단계3_코스검토.도로경로.경로수집',side_effect=fake),patch.dict('os.environ',{'HARUHARU_TRAVEL_AUTOCALC':'on'}):
+            식사선택.경로보완(_코스('계산성당'),'d','삼덕통닭 동성로점 (치킨 옵션)',{})
+        식사선택.추가경로.clear()
+        self.assertEqual(이동캐시.읽기('삼덕통닭 동성로점 (치킨 옵션)','계산성당',파일=이동캐시.기본파일)['도보분'],18)
+
+
 if __name__=='__main__':
     unittest.main()

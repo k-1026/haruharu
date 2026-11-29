@@ -11,6 +11,7 @@ from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, �
 from app.단계3_코스검토.도로경로 import 키, 거리
 from app.단계3_코스검토.운영검토 import 휴무요일
 from app.단계3_코스검토.도보판정 import 도보판정, 묶음판정
+from app.단계3_코스검토 import 이동캐시
 
 시장안내='구체 식당 미수집: 현장 선택'
 경로파일=Path(__file__).resolve().parents[1]/'담당자화면/road-routes.json'
@@ -44,7 +45,11 @@ def 구간(a,b):
             snaps=[s for s in route.get('snapDistances') or [] if ok(s)]
             확인=13<=minutes<=22 or max(snaps,default=0)>=25
         elif ok(seconds):minutes=math.ceil(seconds/60);근거='OSRM 도보 예상';확인=True
-        else:minutes=None
+        else:
+            # 경로 모양이 없어도 저장 창구에 남은 자동 계산 값(90일 이내)은 쓴다.
+            saved=이동캐시.읽기(a,b,파일=이동캐시.기본파일)
+            minutes=saved.get('도보분') if saved else None
+            if minutes:근거='자동 계산(OSM 거리×1.2)';확인=13<=minutes<=22
     if minutes is None:return None
     return {'출발':a,'도착':b,'분':minutes,'경로':route.get('points'),
             '출처':table.get('출처') or route.get('source',''),'확인일':table.get('확인일') or route.get('fetchedAt',''),
@@ -54,15 +59,22 @@ def 구간(a,b):
 
 def 경로보완(course,id,name,conditions):
     """명시적인 후보 비교 요청 때만 부족한 방향의 도보 경로를 조회한다. 원본 코스·자료 파일에 쓰지 않는다."""
-    from app.단계3_코스검토.도로경로 import 경로수집
+    from app.단계3_코스검토 import 도로경로
+    from app.단계3_코스검토.장소정보 import 설정_읽기
+    # 배포판(Vercel)은 요청마다 외부 길찾기를 부르지 않는다. 미리 계산한 저장 창구 값만 읽는다.
+    if not 이동캐시.자동계산(설정_읽기()):return
     report=비교(course,id,name,conditions)
     for leg in report['후보이동']:
         if leg.get('분') is not None and leg.get('경로'):continue
         a,b=위치(leg['출발']),위치(leg['도착'])
         if not a or not b:continue
-        result=경로수집([{'일차':1,'좌표':list(a)},{'일차':1,'좌표':list(b)}],{'routes':추가경로},쉬기=0,시간보완=True)
+        result=도로경로.경로수집([{'일차':1,'좌표':list(a)},{'일차':1,'좌표':list(b)}],{'routes':추가경로},쉬기=0,시간보완=True)
         if len(추가경로)>1000:추가경로.clear()
         추가경로.update(result['routes'])
+        route=result['routes'].get(키(a,b)) or {}
+        meters=route.get('distance')
+        if isinstance(meters,(int,float)) and meters>0:
+            이동캐시.쓰기(leg['출발'],leg['도착'],math.ceil(meters/(4000/60)*1.2),meters,파일=이동캐시.기본파일)
 
 
 def _분(value):
