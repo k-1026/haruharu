@@ -183,3 +183,10 @@ test('자동 계산한 이동시간은 자동 표시를 붙이고 경계값은 �
  assert.match(html,/9분<\/b><em>통과<\/em><small class="auto">자동<\/small>/);
  assert.doesNotMatch(html,/10분<\/b><em>통과<\/em><small class="auto">/);
 });
+test('저장한 묶음이 있으면 자동 추천 버튼을 항상 보이고 이미 같으면 상태만 알린다',()=>{
+ const saved=display.장소패널(dinner({저장후보:['국일따로국밥','원주통닭 (치킨 옵션)']}));
+ assert.match(saved,/class="meal-savebar"[\s\S]*data-meal-suggest/);
+ const same=display.장소패널(dinner({저장후보:['원주통닭 (치킨 옵션)','국일따로국밥','봉산찜갈비']}));
+ assert.doesNotMatch(same,/data-meal-suggest/);assert.match(same,/자동 추천과 같은 목록이에요/);
+ assert.doesNotMatch(display.장소패널(dinner()),/data-meal-suggest|자동 추천과 같은 목록/);
+});

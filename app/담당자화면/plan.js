@@ -122,11 +122,14 @@
     })():'';
     const chicken=active.some(n=>{const c=all[idx(n)];return c.치킨&&!c.구역형;})?'':'<p class="meal-error">치킨 후보가 없어요. 아래에서 치킨 후보를 다시 넣어 주세요.</p>';
     const hid=active.filter(n=>(all[idx(n)].오류||[]).length).length;
+    // ③ 직원이 저장한 묶음이 있으면 자동 추천으로 돌아갈 길을 항상 보여 준다. 이미 같으면 버튼 대신 상태를 말한다.
+    const sugList=(s.제안후보||[]).filter(n=>idx(n)>=0);
+    const sugBar=(s.저장후보||[]).length&&sugList.length?(JSON.stringify(sugList)===JSON.stringify(active)?'<span class="sug-state">자동 추천과 같은 목록이에요</span>':'<button type="button" class="btn ghost sug" data-meal-suggest>자동 추천으로 바꾸기</button>'):'';
     return `<section class="meal-review" data-meal-slot="${safe(s.시간칸)}"><p class="eyebrow">${safe(s.일차)}일차 · 저녁</p><h3>저녁 후보</h3><p class="note">위에서부터 관광객에게 보이는 순서예요. 번호를 끌어 순서를 바꾸고, 줄을 누르면 지도에 그 식당을 거쳐 가는 길이 보여요.</p>${verdict}${fixBox}${chicken}
       <div class="meal-cols" aria-hidden="true"><span></span><span>식당</span><span>앞 일정에서</span><span>다음 일정까지</span><span></span></div>
       <ol class="meal-rows" id="mealRows">${rows||'<li class="note">보여 줄 후보가 없어요.</li>'}</ol>
       ${rest.length?`<div class="meal-removed"><span>뺀 후보</span>${rest.map(({c,i})=>`<button type="button" data-meal-restore="${i}" title="다시 넣기">↶ ${safe(c.이름||c.장소명)}</button>`).join('')}</div>`:''}
-      <div class="meal-savebar"><span class="msg">${dirty?`<b>저장하지 않은 변경</b>${hid?` · ${hid}곳은 관광객에게 안 보여요`:''}`:(s.저장후보||[]).length?'직원이 저장한 후보예요.':'자동으로 구성했어요. 바꿀 때만 저장해요.'}</span>
+      <div class="meal-savebar">${sugBar}<span class="msg">${dirty?`<b>저장하지 않은 변경</b>${hid?` · ${hid}곳은 관광객에게 안 보여요`:''}`:(s.저장후보||[]).length?'직원이 저장한 후보예요.':'자동으로 구성했어요. 바꿀 때만 저장해요.'}</span>
         <button type="button" class="btn ghost" id="mealBundleReset" ${dirty?'':'hidden'}>되돌리기</button><button type="button" class="btn primary" id="mealBundleSave" ${dirty?'':'hidden'}>변경 저장</button></div>
       <p id="bundleMessage" role="status"></p><div id="candidatePreview" role="status"></div></section>`;
   }
@@ -577,8 +580,13 @@ function bindMealReview(stop,number,draftKey){
   if(reset)reset.onclick=()=>{delete mealDraft[draftKey];delete stop.임시선택;rerender();};
   const save=panel.querySelector('#mealBundleSave');
   if(save)save.onclick=()=>saveMealBundle(number);
-  const suggest=panel.querySelector('[data-meal-suggest]');
-  if(suggest)suggest.onclick=()=>{apply((stop.제안후보||[]).filter(n=>all.some(c=>c.장소명===n)));say('지금 일정에 맞는 자동 추천으로 바꿨어요. 확인 후 변경 저장을 눌러 주세요.');};
+  panel.querySelectorAll('[data-meal-suggest]').forEach(suggest=>{
+    suggest.onclick=()=>{
+      const list=(stop.제안후보||[]).filter(n=>all.some(c=>c.장소명===n));apply(list);
+      const bad=list.every(n=>(all.find(c=>c.장소명===n)?.오류||[]).length);
+      say(bad?'자동 추천으로 바꿨지만 자동 추천도 같은 일정 문제가 있어요. 일정 시간 조정을 함께 검토해 주세요.':'자동 추천으로 바꿨어요. 확인한 뒤 변경 저장을 눌러 주세요.');
+    };
+  });
   const retime=panel.querySelector('[data-meal-retime]');
   if(retime)retime.onclick=()=>openRetime(stop);
   autoFillTravel(stop,number,rerender);
