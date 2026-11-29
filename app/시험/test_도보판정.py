@@ -96,5 +96,73 @@ class 판정연결시험(unittest.TestCase):
         self.assertEqual(r['후보이동'][-1]['판정']['단계'],'주의')
 
 
+class 저장창구연결시험(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 이동캐시
+        d=tempfile.TemporaryDirectory();self.addCleanup(d.cleanup)
+        p=patch.object(이동캐시,'기본파일',Path(d.name)/'c.json');p.start();self.addCleanup(p.stop)
+        from app.단계3_코스검토 import 식사선택 as _m
+        q=patch.object(_m,'_캐시',return_value={});q.start();self.addCleanup(q.stop)
+
+    def test_공식값도_경로도_없으면_저장창구의_자동값을_쓴다(self):
+        from app.단계3_코스검토 import 식사선택,이동캐시
+        이동캐시.쓰기('김해통닭 (치킨 옵션)','계산성당',14,800,파일=이동캐시.기본파일)
+        leg=식사선택.구간('김해통닭 (치킨 옵션)','계산성당')
+        self.assertEqual((leg['분'],leg['시간근거'],leg['사람확인']),(14,'자동 계산(OSM 거리×1.2)',True))
+
+    def test_배포모드에서는_경로보완이_외부_길찾기를_부르지_않는다(self):
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 식사선택
+        with patch('app.단계3_코스검토.도로경로.경로수집',side_effect=AssertionError('외부 호출')),patch.dict('os.environ',{'HARUHARU_TRAVEL_AUTOCALC':'off'}):
+            식사선택.경로보완(_코스(),'d','삼덕통닭 동성로점 (치킨 옵션)',{})
+
+    def test_경로보완은_계산한_값을_저장창구에_남긴다(self):
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 식사선택,이동캐시
+        from app.단계3_코스검토.도로경로 import 키
+        def fake(stops,cache,**k):
+            a,b=stops[0]['좌표'],stops[1]['좌표']
+            return {'routes':{키(a,b):{'points':[a,b],'distance':1000,'snapDistances':[3,4],'durationSeconds':600}}}
+        with patch('app.단계3_코스검토.도로경로.경로수집',side_effect=fake),patch.dict('os.environ',{'HARUHARU_TRAVEL_AUTOCALC':'on'}):
+            식사선택.경로보완(_코스('계산성당'),'d','삼덕통닭 동성로점 (치킨 옵션)',{})
+        식사선택.추가경로.clear()
+        self.assertEqual(이동캐시.읽기('삼덕통닭 동성로점 (치킨 옵션)','계산성당',파일=이동캐시.기본파일)['도보분'],18)
+
+
+def _시각코스(다음시각,종류='가정',다음='경상감영공원'):
+    return {'칸목록':[{'칸ID':'d','시간칸':'저녁','일차':1,'장소명':'원주통닭 (치킨 옵션)','시각':{'값':'18:00','종류':'가정'},'종료시각':{'값':'19:00','종류':'가정'}},
+                    {'칸ID':'n','시간칸':'밤','일차':1,'장소명':다음,'시각':{'값':다음시각,'종류':종류}}],
+            '식사목록':[{'칸ID':'d','식사기준장소':'원주통닭 (치킨 옵션)'}]}
+
+
+class 가정시각시험(unittest.TestCase):
+    def test_다음_일정이_가정_시각이면_오류대신_뒤로_미룬다고_안내한다(self):
+        from app.단계3_코스검토.식사선택 import 비교
+        r=비교(_시각코스('19:05'),'d','삼덕통닭 동성로점 (치킨 옵션)',{})
+        self.assertNotIn('다음 일정 시작까지 이동시간 부족',r['오류'])
+        self.assertTrue(any('늦게 시작' in w for w in r['확인필요']),r['확인필요'])
+
+    def test_다음_일정이_확정_시각이면_그대로_오류다(self):
+        from app.단계3_코스검토.식사선택 import 비교
+        r=비교(_시각코스('19:05','확정'),'d','삼덕통닭 동성로점 (치킨 옵션)',{})
+        self.assertIn('다음 일정 시작까지 이동시간 부족',r['오류'])
+
+    def test_미뤄도_다음_장소_운영이_끝나면_오류다(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 이동캐시
+        from app.단계3_코스검토.식사선택 import 비교
+        d=tempfile.TemporaryDirectory();self.addCleanup(d.cleanup)
+        p=patch.object(이동캐시,'기본파일',Path(d.name)/'c.json');p.start();self.addCleanup(p.stop)
+        이동캐시.쓰기('삼덕통닭 동성로점 (치킨 옵션)','서문시장 야시장',39,2500,파일=이동캐시.기본파일)
+        late=_시각코스('22:50',다음='서문시장 야시장');late['칸목록'][0]['종료시각']={'값':'22:45','종류':'가정'};late['칸목록'][0]['시각']={'값':'21:45','종류':'가정'}
+        r=비교(late,'d','삼덕통닭 동성로점 (치킨 옵션)',{})
+        self.assertIn('다음 일정 운영 종료 후 도착',r['오류'])
+
+
 if __name__=='__main__':
     unittest.main()

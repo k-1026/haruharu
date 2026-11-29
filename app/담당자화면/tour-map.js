@@ -1,63 +1,107 @@
 import {mount} from './three-map.js';
+// 3단계 하루 미리보기(관광객). 정류장 점프: 정류장을 넘길 때마다 포롱이·여울이(낮=크로스백, 저녁·밤·숙소=별랜턴)가
+// 지도 위 선택한 정류장 표시로 깡충 이동한다. 실제 길은 지도 앱으로 연결하고, 저녁 선택은 이 기기 메모(랜딩과 같은 키)에만 남긴다.
+// 이전 걷기 재생 기능은 three-map.js(playLeg)에 그대로 남아 있다.
 const model=globalThis.코스지도모델,$=id=>document.getElementById(id);
-const steps=model.tourSteps(JSON.parse($('tourData').textContent));
+const raw=JSON.parse($('tourData').textContent);
+const data=Array.isArray(raw)?{일정:raw,저녁:[],메모키:''}:raw;
+const steps=model.tourSteps(data.일정||[]);
 const days=[...new Set(steps.map(s=>s.일차))];
-let controller=null,current=null,day=null,mountToken=0;
+const IMG={day:'/랜딩_이미지/캐릭터_낮_크로스백.webp',night:'/랜딩_이미지/캐릭터_밤_크로스백_별랜턴.webp'};
+const COLOR={day:'#D97718',점심:'#c9b99c',저녁:'#C2551F',밤:'#252D4A',숙박:'#8d8aa6'};
+let controller=null,current=null,day=null,mountToken=0,choices={};
+try{choices=JSON.parse(localStorage.getItem(data.메모키)||'{}')||{};if(typeof choices!=='object'||Array.isArray(choices))choices={};}catch{choices={};}
 const backToken=new URL(location.href).searchParams.get('c');
 $('tourBack').href=backToken?'/tour?c='+encodeURIComponent(backToken):'/plan/';
-function button(text,onClick){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=onClick;return b;}
-function link(text,url){if(!url)return;const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener';$('tourDirections').append(a);}
-function nextTour(step){return steps.find(s=>s.순번===step.nextTour)||steps.find(s=>s.순번>step.순번&&model.tourism(s));}
-function showCard(step){
-  current=step;
-  const name=step.시간칸==='점심'?'점심 자유시간':step.시간칸==='저녁'?'저녁 자유시간':model.label(step);
-  $('tourStep').textContent=`DAY ${step.일차} · ${step.시각||step.시간칸||'관광'} · ${step.순번}번째 일정`;
-  $('tourTitle').textContent=name;
-  $('tourMapLabel').textContent=`DAY ${step.일차} · ${name}`;
-  $('tourDescription').textContent=step.시간칸==='점심'?
-    `${step.자유권역?.이름||'주변'}에서 자유롭게 식사해요. 식당이나 재집결 장소를 지정하지 않아요.`:
-    step.시간칸==='저녁'?'치킨을 포함한 저녁 후보를 참고하거나 다른 곳에서 자유롭게 식사하세요.':
-    step.rest?'여유롭게 쉬어가는 시간이에요. 준비되면 다음 관광부터 둘러보세요.':'지도의 번호로 방문 순서를 살펴보고, 연결된 관광 구간만 재생할 수 있어요.';
-  $('tourRest').hidden=!step.rest;$('tourProgress').hidden=true;$('tourPause').hidden=true;
-  const route=controller?.routes?.find(l=>l.from===step.순번&&l.canWalk);
-  $('tourPlay').hidden=step.rest;$('tourPlay').disabled=!route;
-  $('tourStatus').textContent=step.rest?'자유시간에는 걷기 재생을 멈춰요.':route?'이 관광 구간을 캐릭터와 미리 걸어볼 수 있어요.':'연결된 도보 구간이 없어요. 장소 지도나 실제 길찾기를 이용해 주세요.';
-  $('tourNext').textContent=step.rest?'다음 관광부터 보기':'다음 일정 보기';$('tourNext').hidden=step.rest;
-  const next=step.rest?nextTour(step):steps[steps.indexOf(step)+1];$('tourNext').disabled=!next;
-  $('tourContinue').disabled=!next;
-  $('tourContinue').textContent=next&&next.일차!==step.일차?'다음 날 관광부터 보기':'다음 관광부터 보기';
-  const goNext=()=>{if(next)selectStep(next.순번,{focus:true});};$('tourNext').onclick=goNext;$('tourContinue').onclick=goNext;
-  $('tourDirections').replaceChildren();
-  const to=steps[steps.indexOf(step)+1];
-  if(to&&model.tourism(step)&&model.tourism(to)&&!to.이전연결없음){
-    link('지도 앱 도보 길찾기 ↗',model.directions(step,to,'foot'));
-    link('지도 앱 대중교통 길찾기 ↗',model.directions(step,to));
-  }
-  const point=step.시간칸==='점심'?step.자유권역?.중심:step.좌표;
-  if(model.valid(point))link(step.시간칸==='점심'?'자유 권역 지도 보기 ↗':'이 장소 지도 보기 ↗','https://map.kakao.com/link/map/'+encodeURIComponent(step.시간칸==='점심'?step.자유권역.이름:name)+','+point.join(','));
-  for(const b of $('tourStops').querySelectorAll('button'))b.setAttribute('aria-pressed',String(Number(b.dataset.stop)===step.순번));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dayRows=()=>steps.filter(s=>s.일차===day);
+const name=s=>s.시간칸==='점심'?'점심 자유시간':s.시간칸==='저녁'?'저녁 고르기':model.label(s);
+const colorOf=s=>COLOR[s.시간칸]||COLOR.day;
+function save(){if(!data.메모키)return;try{localStorage.setItem(data.메모키,JSON.stringify(choices));}catch{}}
+function chosenName(s){
+  const scene=model.tourScene(dayRows(),dayRows().indexOf(s),data.저녁,choices);
+  if(s.시간칸!=='저녁'||!scene.dinner)return name(s);
+  const meal=(data.저녁||[]).find(m=>m.id===s.칸ID)||(data.저녁||[]).find(m=>m.day===s.일차);
+  const c=meal&&meal.candidates.find(x=>x.id===choices[meal.id]);return c?c.name:name(s);
 }
-async function selectStep(number,{focus=false}={}){
-  let step=steps.find(s=>s.순번===number);if(!step)return;
-  controller?.pause();
+function nextLegText(i){
+  const rows=dayRows(),a=rows[i],b=rows[i+1];if(!b)return '오늘 일정 끝';
+  if(b.시간칸==='숙박')return '다음: 숙소로';
+  if(a.시간칸==='저녁'){
+    const meal=(data.저녁||[]).find(m=>m.id===a.칸ID)||(data.저녁||[]).find(m=>m.day===a.일차);
+    const c=meal&&meal.candidates.find(x=>x.id===choices[meal.id]);
+    return c&&Number.isFinite(c.night)?`다음까지 걸어서 ${c.night}분`:'다음: 저녁 구역에서 출발';
+  }
+  const m=a.다음이동?.도보분;return Number.isFinite(m)?`다음까지 걸어서 ${m}분`:'다음 정류장으로';
+}
+function drawTrack(){
+  const rows=dayRows(),i=rows.indexOf(current);
+  $('tourTrack').innerHTML=`<span class="tour-fill" style="width:calc((100% - 28px) * ${rows.length>1?i/(rows.length-1):0})"></span>`+
+    rows.map((s,k)=>`<button type="button" role="tab" class="tour-dot${k>i?' todo':''}${k===i?' cur':''}" style="--c:${colorOf(s)}" aria-selected="${k===i}" aria-label="${k+1}번째 정류장 ${esc(chosenName(s))}" data-stop="${s.순번}">${k+1}</button>`).join('');
+  $('tourTrack').querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>selectStep(Number(b.dataset.stop)));
+  $('tourCaption').innerHTML=`<b><span>${i+1}/${rows.length}</span>${esc(chosenName(current))}</b><small>${esc(nextLegText(i))}</small>`;
+}
+function placeCharacter(scene,hop){
+  document.querySelectorAll('.tour-pair').forEach(x=>{x.parentElement?.classList.remove('has-pair');x.remove();});
+  const img=document.createElement('img');img.className='tour-pair'+(hop?' hop':'');img.alt='포롱이와 여울이';img.src=IMG[scene.image];
+  const marker=document.querySelector('#mapbox .stop-marker.is-focused')||document.querySelector(`#mapbox [data-map-stop="${current.순번}"]`);
+  if(marker&&marker.tagName!=='g'){img.classList.add('on-map');marker.classList.add('has-pair');marker.append(img);}
+  else{img.classList.add('in-card');$('tourScene').prepend(img);}
+}
+function drawScene(hop){
+  const rows=dayRows(),i=rows.indexOf(current),s=current,scene=model.tourScene(rows,i,data.저녁,choices);
+  $('tourScene').style.setProperty('--c',colorOf(s));
+  $('tourStep').textContent=`DAY ${s.일차} · ${s.시각||s.시간칸||'관광'}`;
+  $('tourTitle').textContent=name(s);
+  $('tourDescription').textContent=s.시간칸==='점심'?`${s.자유권역?.이름||'주변'}에서 자유롭게 식사해요. 식당이나 다시 모일 곳을 정하지 않아요.`:
+    s.시간칸==='저녁'?'저녁은 원하는 곳에서 먹어요. 마음에 드는 곳을 골라 두면 밤 일정까지 이어서 보여 드려요.':
+    s.시간칸==='숙박'?'숙소는 여행 상품 안내를 따라 주세요.':'';
+  $('tourDescription').hidden=!$('tourDescription').textContent;
+  const b=scene.bubble;$('tourBubble').hidden=!b;
+  if(b){$('tourBubble').className='tour-bubble '+(b.who==='포롱이'?'po':'yo');$('tourBubble').innerHTML=`<b>${esc(b.who)}</b><span>${esc(b.text)}</span>`;}
+  $('tourDinner').hidden=!scene.dinner;
+  if(scene.dinner){
+    const meal=(data.저녁||[]).find(m=>m.id===s.칸ID)||(data.저녁||[]).find(m=>m.day===s.일차),pick=choices[meal.id];
+    $('tourDinner').innerHTML=`<div class="tour-cards">${scene.dinner.map(c=>`<button type="button" class="tour-card-pick" data-pick="${esc(c.id)}" aria-pressed="${pick===c.id}" ${c.available?'':'disabled'}><b>${c.chicken?'<span class="chk">대구 치킨</span>':''}${esc(c.name)}</b><span class="min">${c.walk!=null?`걸어서 ${c.walk}분`:''}</span><small>${c.available?'방문 전 영업시간을 확인해 주세요':'이 일정에서는 고를 수 없어요'}</small></button>`).join('')}</div>
+      <button type="button" class="tour-free" data-pick="free" aria-pressed="${pick==='free'}">다른 곳에서 먹을게요</button>
+      <p class="tour-memo">${pick?pick==='free'?'다른 곳에서 먹기로 메모했어요.':`${esc(scene.dinner.find(c=>c.id===pick)?.name||'')}을(를) 골랐어요.`:'아직 고르지 않았어요.'} 이 휴대폰에만 저장돼요.</p>`;
+    $('tourDinner').querySelectorAll('[data-pick]').forEach(btn=>btn.onclick=()=>{choices={...choices,[meal.id]:btn.dataset.pick};save();drawTrack();drawScene(false);});
+  }
+  $('tourNight').hidden=!scene.nightText;$('tourNight').textContent=scene.nightText||'';
+  $('tourRest').hidden=true;
+  $('tourDirections').replaceChildren();
+  const link=(text,url)=>{if(!url)return;const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener';$('tourDirections').append(a);};
+  const to=rows[i+1];
+  if(to&&model.tourism(s)&&model.tourism(to)&&!to.이전연결없음)link('지도 앱 길찾기 ↗',model.directions(s,to,'foot'));
+  const point=s.시간칸==='점심'?s.자유권역?.중심:s.좌표;
+  if(model.valid(point))link(s.시간칸==='점심'?'자유 권역 지도 보기 ↗':'이 장소 지도 보기 ↗','https://map.kakao.com/link/map/'+encodeURIComponent(s.시간칸==='점심'?s.자유권역.이름:name(s))+','+point.join(','));
+  const prev=rows[i-1],next=rows[i+1];
+  $('tourPrev').disabled=!prev;$('tourPrev').textContent='‹ 이전';$('tourPrev').onclick=()=>prev&&selectStep(prev.순번);
+  $('tourNext').disabled=!next;$('tourNext').textContent=next?(next.시간칸==='저녁'?'저녁 고르기 ›':'다음 ›'):'오늘 끝';$('tourNext').onclick=()=>next&&selectStep(next.순번);
+  placeCharacter(scene,hop);
+}
+async function selectStep(number){
+  const step=steps.find(s=>s.순번===number);if(!step)return;
+  const moved=current&&current.순번!==number;current=step;
   if(day!==step.일차){
     day=step.일차;controller?.destroy();controller=null;const token=++mountToken;
     for(const b of $('tourDays').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.day===String(day)));
-    $('tourStops').replaceChildren(...steps.filter(s=>s.일차===day).map(s=>{const b=button(s.순번+'. '+(s.시간칸==='점심'?'점심 자유시간':model.label(s)),()=>selectStep(s.순번));b.dataset.stop=s.순번;return b;}));
-    showCard(step);
+    drawTrack();drawScene(false);
     try{
-      const created=await mount($('mapbox'),steps.filter(s=>s.일차===day),{tourist:true,
-        onSelect(n,event){if(!event?.playback){const chosen=steps.find(s=>s.순번===n);if(chosen)showCard(chosen);}},
-        onJourney(e){$('tourStatus').textContent=e.done?'관광 구간 미리보기를 마쳤어요.':`${model.label(e.from)} → ${model.label(e.to)} · 미리보기 ${Math.round(e.progress*100)}%`;$('tourProgress').hidden=false;$('tourProgress').value=e.progress;if(e.done)$('tourPause').hidden=true;}});
-      if(token!==mountToken){created?.destroy();return;}controller=created;step=current||step;
-    }catch{if(token!==mountToken)return;$('mapbox').textContent='지도를 불러오지 못했어요. 아래 일정과 지도 앱 링크로 확인할 수 있어요.';step=current||step;}
+      const created=await mount($('mapbox'),dayRows(),{tourist:true,onSelect(n,event){if(!event?.playback&&n!==current?.순번)selectStep(n);}});
+      if(token!==mountToken){created?.destroy();return;}controller=created;
+    }catch{if(token!==mountToken)return;$('mapbox').textContent='지도를 불러오지 못했어요. 아래 정류장과 지도 앱 링크로 확인할 수 있어요.';}
   }
-  if(current?.일차!==step.일차)return;
-  controller?.selectStop(step.순번,{notify:false});showCard(step);
-  if(step.rest)$('tourRest').scrollIntoView?.({block:'center',behavior:'smooth'});
-  else if(focus)$('tourMapLabel').scrollIntoView?.({block:'start',behavior:'smooth'});
+  controller?.selectStop(current.순번,{notify:false});drawTrack();drawScene(moved);
 }
-for(const d of days){const b=button('DAY '+d,()=>selectStep(steps.find(s=>s.일차===d).순번));b.dataset.day=d;$('tourDays').append(b);}
-$('tourPlay').onclick=()=>{if(!current||!controller?.playLeg(current.순번))return;$('tourPlay').hidden=true;$('tourPause').hidden=false;$('tourProgress').hidden=false;$('tourStatus').textContent='관광 구간을 미리 걷고 있어요.';};
-$('tourPause').onclick=()=>{controller?.pause();$('tourPlay').hidden=!!current?.rest;$('tourPause').hidden=true;$('tourStatus').textContent='잠시 멈췄어요. 구간 재생을 누르면 처음부터 다시 볼 수 있어요.';};
-if(steps.length)selectStep(steps[0].순번);else{$('tourTitle').textContent='여행 일정을 준비하고 있어요.';$('tourStatus').textContent='여행 안내에서 코스를 확인해 주세요.';$('tourPlay').hidden=true;$('tourNext').disabled=true;}
+for(const d of days){const b=document.createElement('button');b.type='button';b.textContent='DAY '+d;b.dataset.day=d;b.onclick=()=>selectStep(steps.find(s=>s.일차===d).순번);$('tourDays').append(b);}
+$('tourShare').onclick=async()=>{
+  const url=backToken?location.origin+'/tour?c='+encodeURIComponent(backToken):'';
+  const text=model.shareText(steps.filter(s=>s.일차===(days[0]??1)),data.저녁,choices,url);
+  $('tourShareOut').textContent=text;$('tourShareOut').hidden=false;
+  try{if(navigator.share){await navigator.share({text});$('tourShareMsg').textContent='공유 창을 열었어요.';}
+    else{await navigator.clipboard.writeText(text);$('tourShareMsg').textContent='글을 복사했어요. 카카오톡 등에 붙여 넣어 보내 주세요.';}}
+  catch{$('tourShareMsg').textContent='아래 글을 길게 눌러 복사해 주세요.';}
+};
+globalThis.__하루미리보기={selectStep};
+if(steps.length)selectStep(steps[0].순번);else{$('tourTitle').textContent='여행 일정을 준비하고 있어요.';$('tourNext').disabled=true;$('tourPrev').disabled=true;}

@@ -11,6 +11,7 @@ from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, �
 from app.단계3_코스검토.도로경로 import 키, 거리
 from app.단계3_코스검토.운영검토 import 휴무요일
 from app.단계3_코스검토.도보판정 import 도보판정, 묶음판정
+from app.단계3_코스검토 import 이동캐시
 
 시장안내='구체 식당 미수집: 현장 선택'
 경로파일=Path(__file__).resolve().parents[1]/'담당자화면/road-routes.json'
@@ -44,7 +45,11 @@ def 구간(a,b):
             snaps=[s for s in route.get('snapDistances') or [] if ok(s)]
             확인=13<=minutes<=22 or max(snaps,default=0)>=25
         elif ok(seconds):minutes=math.ceil(seconds/60);근거='OSRM 도보 예상';확인=True
-        else:minutes=None
+        else:
+            # 경로 모양이 없어도 저장 창구에 남은 자동 계산 값(90일 이내)은 쓴다.
+            saved=이동캐시.읽기(a,b,파일=이동캐시.기본파일)
+            minutes=saved.get('도보분') if saved else None
+            if minutes:근거='자동 계산(OSM 거리×1.2)';확인=13<=minutes<=22
     if minutes is None:return None
     return {'출발':a,'도착':b,'분':minutes,'경로':route.get('points'),
             '출처':table.get('출처') or route.get('source',''),'확인일':table.get('확인일') or route.get('fetchedAt',''),
@@ -54,15 +59,22 @@ def 구간(a,b):
 
 def 경로보완(course,id,name,conditions):
     """명시적인 후보 비교 요청 때만 부족한 방향의 도보 경로를 조회한다. 원본 코스·자료 파일에 쓰지 않는다."""
-    from app.단계3_코스검토.도로경로 import 경로수집
+    from app.단계3_코스검토 import 도로경로
+    from app.단계3_코스검토.장소정보 import 설정_읽기
+    # 배포판(Vercel)은 요청마다 외부 길찾기를 부르지 않는다. 미리 계산한 저장 창구 값만 읽는다.
+    if not 이동캐시.자동계산(설정_읽기()):return
     report=비교(course,id,name,conditions)
     for leg in report['후보이동']:
         if leg.get('분') is not None and leg.get('경로'):continue
         a,b=위치(leg['출발']),위치(leg['도착'])
         if not a or not b:continue
-        result=경로수집([{'일차':1,'좌표':list(a)},{'일차':1,'좌표':list(b)}],{'routes':추가경로},쉬기=0,시간보완=True)
+        result=도로경로.경로수집([{'일차':1,'좌표':list(a)},{'일차':1,'좌표':list(b)}],{'routes':추가경로},쉬기=0,시간보완=True)
         if len(추가경로)>1000:추가경로.clear()
         추가경로.update(result['routes'])
+        route=result['routes'].get(키(a,b)) or {}
+        meters=route.get('distance')
+        if isinstance(meters,(int,float)) and meters>0:
+            이동캐시.쓰기(leg['출발'],leg['도착'],math.ceil(meters/(4000/60)*1.2),meters,파일=이동캐시.기본파일)
 
 
 def _분(value):
@@ -170,8 +182,21 @@ def 비교(course,id,name,conditions):
         if not leg.get('경로'):warnings.append('도로 경로 미확인: '+a+' → '+b)
         t=_시각(neighbor,'종료시각' if incoming else '시각')
         if t is None:warnings.append(('이전' if incoming else '다음')+' 일정 시각 미정: 이동 여유 재확인')
-        if incoming and t is not None and start is not None and t+leg['분']>start:errors.append('이전 일정 종료 후 식사 시작까지 이동시간 부족')
-        if not incoming and t is not None and end is not None and end+leg['분']>t:errors.append('다음 일정 시작까지 이동시간 부족')
+        # 확정 시각만 지켜야 할 약속이다. '가정'(앱이 계산한) 시각은 뒤로 밀 수 있으므로 오류 대신 안내한다.
+        확정=lambda r,k:((r or {}).get(k) or {}).get('종류')=='확정'
+        if incoming and t is not None and start is not None and t+leg['분']>start:
+            if 확정(row,'시각'):errors.append('이전 일정 종료 후 식사 시작까지 이동시간 부족')
+            else:warnings.append(f"저녁 시작이 약 {t+leg['분']-start}분 늦어져요(계산 시각이라 뒤로 밀림)")
+        if not incoming and t is not None and end is not None and end+leg['분']>t:
+            if 확정(neighbor,'시각'):errors.append('다음 일정 시작까지 이동시간 부족')
+            else:
+                arrive=end+leg['분'];spans=영업구간((장소찾기(neighbor.get('장소명','')) or {}).get('운영시간',''))
+                close=None
+                if len(spans)==1:
+                    o,c,nextday=spans[0];close=_분(c)
+                    if close is not None and (nextday or close<=(_분(o) or 0)):close+=1440
+                if close is not None and arrive>close:errors.append('다음 일정 운영 종료 후 도착')
+                else:warnings.append(f"다음 일정이 약 {arrive-t}분 늦게 시작돼요(계산 시각이라 뒤로 밀림)")
     가족=_가족(conditions)
     for leg in after:leg['판정']=도보판정(leg.get('분'),가족)
     selected=meal.get('경로선택후보')==name and (meal.get('선택검토') or {}).get('비교기준')==basis

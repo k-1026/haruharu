@@ -45,7 +45,7 @@ class 식사후보시험(unittest.TestCase):
         ready=self.m.관광객묶음(result,{'방문시작일':'2026-11-26'})[0]
         self.assertTrue(ready['공개준비'])
         self.assertTrue(all(c['선택가능'] for c in ready['후보']))
-        self.c['칸목록'][2]['시각']['값']='19:25'
+        self.c['칸목록'][2]['시각'].update({'값':'19:25','종류':'확정'})
         with self.assertRaisesRegex(ValueError,'초안 후보'):self.m.묶음반영(self.c,'m',['식당A','치킨C (치킨 옵션)'],{},False)
         draft=self.m.묶음반영(self.c,'m',['식당A','치킨C (치킨 옵션)'],{},True)
         self.assertTrue(any(c['오류'] for c in self.m.관광객묶음(draft,{})[0]['후보']))
@@ -126,7 +126,7 @@ class 식사후보시험(unittest.TestCase):
     def test_경로누락과_다음일정_충돌은_반영불가(self):
         with patch.object(self.m,'구간',return_value=None):
             with self.assertRaisesRegex(ValueError,'이동'):self.m.반영(self.c,'m','식당B',{'지역':['중구']},미확인동의=True)
-        self.c['칸목록'][2]['시각']['값']='19:25'
+        self.c['칸목록'][2]['시각'].update({'값':'19:25','종류':'확정'})
         with self.assertRaisesRegex(ValueError,'다음 일정'):self.m.반영(self.c,'m','식당B',{'지역':['중구']},미확인동의=True)
 
     def test_점심은_치킨과_다른구를_빼고_자료부족을_성공으로_바꾸지않음(self):
