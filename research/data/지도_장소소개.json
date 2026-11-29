@@ -4,5 +4,17 @@
   "김광석길": {"소개":"김광석다시그리기길을 둘러보는 구간입니다. 방천시장 쪽 접근 안내와 함께 방문 순서를 살펴보세요.","출처URL":"https://access.visitkorea.or.kr/ms/detail.do?cotId=0c6fc97d-6421-4b2c-a51b-7d0ad55a8745"},
   "평화시장 닭똥집골목": {"소개":"평화시장 일대의 닭똥집골목을 살펴보는 식사 권역입니다. 골목 방문과 개별 식당 선택은 구분되며, 식당마다 이용 조건이 다를 수 있습니다.","출처URL":"https://access.visitkorea.or.kr/ms/detail.do?cotId=f04c59aa-1470-4e30-be01-12e33c0dbf80"},
   "서문시장 야시장": {"소개":"서문시장 일대를 저녁에 둘러보는 야시장 일정입니다. 낮의 시장 방문과 구분해 운영 요일과 계절별 시간 변경을 확인하세요.","출처URL":"https://www.nightseomun.com/"},
-  "동성로": {"소개":"현재 코스에서 숙박 후보 권역으로 둔 동성로 일대입니다. 호텔과 체크인 장소는 아직 정하지 않았습니다.","출처URL":"https://access.visitkorea.or.kr/ms/detail.do?cotId=a5a4e58c-c1be-4758-9703-5d065c7f8089"}
+  "동성로": {"소개":"현재 코스에서 숙박 후보 권역으로 둔 동성로 일대입니다. 호텔과 체크인 장소는 아직 정하지 않았습니다.","출처URL":"https://access.visitkorea.or.kr/ms/detail.do?cotId=a5a4e58c-c1be-4758-9703-5d065c7f8089"},
+  "경상감영공원": {
+    "소개": "공원 안의 역사 건물과 산책 공간을 둘러보는 야외 일정입니다. 건물 실내 입장이나 조명 운영을 보장하지 않습니다.",
+    "출처URL": "https://access.visitkorea.or.kr/ms/detail.do?cotId=28076989-15fe-4244-b955-02e93961f11c"
+  },
+  "국채보상운동기념공원": {
+    "소개": "국채보상운동을 기리는 도심 공원의 야외 공간을 둘러보는 일정입니다. 실내 기념관 관람이나 타종 행사를 포함하지 않습니다.",
+    "출처URL": "https://access.visitkorea.or.kr/ms/detail.do?cotId=afcdb537-e776-4042-82ce-d387ad526847"
+  },
+  "대구 동성로거리": {
+    "소개": "동성로의 도심 거리 공간을 둘러보는 자유 산책 일정입니다. 개별 매장 영업이나 공연·조명 쇼를 보장하지 않습니다.",
+    "출처URL": "https://access.visitkorea.or.kr/ms/detail.do?cotId=a5a4e58c-c1be-4758-9703-5d065c7f8089"
+  }
 }
