@@ -46,23 +46,50 @@ test('관광객은 대중교통을 도보 경로로 재생하지 않는다',()=>
 test('지도 로딩 중 고른 최신 일정을 이전 선택으로 되돌리지 않는다',async()=>{
  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
  class Element{
-  constructor(tag='div'){this.tagName=tag;this.children=[];this.dataset={};this.textContent='';}
-  append(...items){this.children.push(...items);}
+  constructor(tag='div'){this.tagName=tag;this.children=[];this.dataset={};this.textContent='';this.innerHTML='';this.style={setProperty(){}};this.classList={add(){},remove(){},toggle(){}};}
+  append(...items){this.children.push(...items);}prepend(){}remove(){}
   replaceChildren(...items){this.children=[...items];}
-  querySelectorAll(tag){return this.children.filter(c=>c.tagName===tag);}
+  querySelectorAll(){return [];}querySelector(){return null;}
   setAttribute(k,v){this[k]=v;}
  }
- const ids=new Map(),doc={getElementById(id){if(!ids.has(id))ids.set(id,new Element());return ids.get(id);},createElement:tag=>new Element(tag)};
+ const ids=new Map(),doc={getElementById(id){if(!ids.has(id))ids.set(id,new Element());return ids.get(id);},createElement:tag=>new Element(tag),querySelectorAll:()=>[],querySelector:()=>null};
  doc.getElementById('tourData').textContent=JSON.stringify(rows());
  let resolve;const ready=new Promise(r=>resolve=r),selected=[];
  const source=fs.readFileSync(path.join(__dirname,'../담당자화면/tour-map.js'),'utf8').replace(/^import .*?;\s*/,'');
- vm.runInNewContext(source,{document:doc,location:{href:'http://localhost/tour/walk?c=test'},URL,코스지도모델:m,mount:()=>ready});
- doc.getElementById('tourStops').children[2].onclick();
+ const ctx={document:doc,location:{href:'http://localhost/tour/walk?c=test',origin:'http://localhost'},URL,코스지도모델:m,mount:()=>ready,localStorage:{getItem:()=>null,setItem(){}},navigator:{}};ctx.globalThis=ctx;
+ vm.runInNewContext(source,ctx);
+ ctx.__하루미리보기.selectStep(3);
  assert.equal(doc.getElementById('tourTitle').textContent,'점심 자유시간');
  resolve({routes:[],pause(){},selectStop(n){selected.push(n);}});
  await new Promise(r=>setImmediate(r));
  assert.equal(doc.getElementById('tourTitle').textContent,'점심 자유시간');
  assert.equal(selected.at(-1),3);
- assert.equal(doc.getElementById('tourRest').hidden,false);
- assert.equal(doc.getElementById('tourPlay').hidden,true);
+ assert.equal(doc.getElementById('tourDinner').hidden,true);
+ assert.equal(doc.getElementById('tourBubble').hidden,false);
+});
+const dinnerData=[{id:'d',day:1,candidates:[{id:'원주통닭 (치킨 옵션)',name:'원주통닭',chicken:true,available:true,walk:12,night:8},{id:'국일',name:'국일<따로>국밥',chicken:false,available:true,walk:18,night:3},{id:'봉산',name:'봉산찜갈비',chicken:false,available:false,walk:9,night:22}]}];
+const dayRows=[{순번:1,일차:1,시간칸:'오전',장소명:'근대골목',소개:'근대 골목이에요.'},{순번:2,일차:1,시간칸:'점심',장소명:'점심'},
+ {순번:3,일차:1,시간칸:'저녁',칸ID:'d',장소명:'저녁 권역'},{순번:4,일차:1,시간칸:'밤',장소명:'동성로거리'},{순번:5,일차:1,시간칸:'숙박',장소명:'숙소'}];
+test('하루 미리보기 장면은 낮은 크로스백·저녁밤숙소는 별랜턴이고 말풍선 역할을 나눈다',()=>{
+ const s=n=>m.tourScene(dayRows,n,dinnerData,{});
+ assert.equal(s(0).image,'day');assert.equal(s(2).image,'night');assert.equal(s(3).image,'night');assert.equal(s(4).image,'night');
+ assert.deepEqual(s(0).bubble,{who:'여울이',text:'근대 골목이에요.'});
+ assert.equal(s(1).bubble.who,'포롱이');assert.equal(s(2).bubble.who,'포롱이');
+ assert.equal(s(3).bubble,null);
+});
+test('저녁 장면은 직원 순서 후보와 고를 수 없는 후보를 구분하고 밤은 고른 식당에서 출발한다',()=>{
+ const e=m.tourScene(dayRows,2,dinnerData,{});
+ assert.deepEqual(e.dinner.map(c=>[c.name,c.available]),[['원주통닭',true],['국일<따로>국밥',true],['봉산찜갈비',false]]);
+ assert.equal(m.tourScene(dayRows,3,dinnerData,{d:'원주통닭 (치킨 옵션)'}).nightText,'원주통닭에서 걸어서 8분이에요.');
+ assert.equal(m.tourScene(dayRows,3,dinnerData,{d:'free'}).nightText,'저녁 구역에서 출발한다고 보고 보여 드려요.');
+ assert.equal(m.tourScene(dayRows,3,dinnerData,{}).nightText,'저녁 구역에서 출발한다고 보고 보여 드려요.');
+});
+test('공유 글은 고른 저녁과 밤 이동만 담는다',()=>{
+ const t=m.shareText(dayRows,dinnerData,{d:'원주통닭 (치킨 옵션)'},'https://x/tour?c=1');
+ assert.match(t,/저녁: 원주통닭 \(걸어서 12분\)/);assert.match(t,/밤: 동성로거리 \(식당에서 걸어서 8분\)/);assert.match(t,/https:\/\/x\/tour\?c=1/);
+ assert.match(m.shareText(dayRows,dinnerData,{},''),/저녁: 아직 고르지 않음/);
+});
+test('밤까지 20분이 넘으면 대중교통 확인을 함께 안내한다',()=>{
+ const far=[{...dinnerData[0],candidates:[{...dinnerData[0].candidates[0],night:34}]}];
+ assert.equal(m.tourScene(dayRows,3,far,{d:'원주통닭 (치킨 옵션)'}).nightText,'원주통닭에서 걸어서 34분이에요. 버스·지하철도 지도 앱에서 확인해 보세요.');
 });

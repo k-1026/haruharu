@@ -271,6 +271,33 @@
         return arrive();
       }};
   }
-  root.코스지도모델={tourism,tourSteps,labelLayout,directions,model,preview,candidateStops,personalMeals,valid,label,motionView,routeKey,routesFor,track,sample,timeLabel,playback,roadStrip,clockMinutes,courseMinutes,sceneTime,previewSeconds,travelInfo,legTimeLabel,tableLabel,legFallbackLabel,dashRows,playableLegs,simplifyPath,characterMotion,walkingRoadRows};
+  // 3단계 하루 미리보기: 장면 하나의 표시 내용. 사실 문장(장소 소개)은 여울이만, 포롱이는 감탄만. 저녁·밤·숙소는 별랜턴 이미지.
+  function tourScene(rows,index,dinner,choices){
+    const s=rows[index]||{},slot=s.시간칸||'',night=['저녁','밤','숙박'].includes(slot);
+    const meal=(dinner||[]).find(m=>m.id===s.칸ID)||(slot==='저녁'?(dinner||[]).find(m=>m.day===s.일차):null);
+    const eve=rows.slice(0,index).reverse().find(r=>r.일차===s.일차&&r.시간칸==='저녁');
+    const eveMeal=eve&&((dinner||[]).find(m=>m.id===eve.칸ID)||(dinner||[]).find(m=>m.day===eve.일차));
+    const picked=eveMeal&&(choices||{})[eveMeal.id];
+    const chosen=picked&&picked!=='free'?eveMeal.candidates.find(c=>c.id===picked):null;
+    let bubble=null;
+    if(slot==='점심')bubble={who:'포롱이',text:'배고파! 뭐 먹을지 천천히 골라 보자!'};
+    else if(slot==='저녁')bubble={who:'포롱이',text:'오늘 저녁은 통닭 어때? 다른 것도 좋아!'};
+    else if(typeof s.소개==='string'&&s.소개.trim())bubble={who:'여울이',text:s.소개.trim()};
+    const out={image:night?'night':'day',slot,bubble,dinner:null,nightText:null};
+    if(slot==='저녁'&&meal)out.dinner=meal.candidates.map(c=>({id:c.id,name:c.name,chicken:!!c.chicken,available:!!c.available,walk:Number.isFinite(c.walk)?c.walk:null}));
+    if(slot==='밤')out.nightText=chosen&&Number.isFinite(chosen.night)?`${chosen.name}에서 걸어서 ${chosen.night}분이에요.${chosen.night>20?' 버스·지하철도 지도 앱에서 확인해 보세요.':''}`:'저녁 구역에서 출발한다고 보고 보여 드려요.';
+    return out;
+  }
+  function shareText(rows,dinner,choices,url){
+    const meal=(dinner||[])[0],picked=meal&&(choices||{})[meal.id];
+    const c=picked&&picked!=='free'?meal.candidates.find(x=>x.id===picked):null;
+    const night=rows.find(r=>r.시간칸==='밤');
+    const eve=c?`${c.name}${Number.isFinite(c.walk)?` (걸어서 ${c.walk}분)`:''}`:picked==='free'?'다른 곳에서 자유롭게':'아직 고르지 않음';
+    const lines=['📍 대구 하루 여행 — 내가 고른 것',`🍗 저녁: ${eve}`];
+    if(night)lines.push(`🌙 밤: ${night.표시명||night.장소명}${c&&Number.isFinite(c.night)?` (식당에서 걸어서 ${c.night}분)`:''}`);
+    if(url)lines.push(`여행 안내 보기 → ${url}`);
+    return lines.join(String.fromCharCode(10));
+  }
+  root.코스지도모델={tourScene,shareText,tourism,tourSteps,labelLayout,directions,model,preview,candidateStops,personalMeals,valid,label,motionView,routeKey,routesFor,track,sample,timeLabel,playback,roadStrip,clockMinutes,courseMinutes,sceneTime,previewSeconds,travelInfo,legTimeLabel,tableLabel,legFallbackLabel,dashRows,playableLegs,simplifyPath,characterMotion,walkingRoadRows};
   if(typeof module!=='undefined')module.exports=root.코스지도모델;
 })(typeof globalThis!=='undefined'?globalThis:this);
