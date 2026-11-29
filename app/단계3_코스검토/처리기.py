@@ -70,6 +70,8 @@ def 주문요청(입력,후보표,이전코스=None):
     if 입력.get('희망'):요청['형식']+=' 입력 희망마다 안 안에 "희망반영"을 쓴다.'
     if any('대안설명' in x for x in 입력.get('출력추가') or []):요청['형식']+=' 원래 요청과 다른 안이므로 안 안에 "대안설명"을 쓴다.'
     요청['후보표']=후보표_글(후보표)
+    from app.단계3_코스검토.낮구성 import 구성원칙
+    요청['낮구성원칙']=구성원칙
     return 요청
 
 
@@ -88,6 +90,19 @@ def 코스짜기(기록,안id,runs루트,보완요청,실행함수=None,추가�
     if 문제:
         기록모듈.실행_기록(기록,'에이전트:코스','코스',대상,('주문서 문제: '+'; '.join(문제))[:300],'실패')
         return False
+    from app.단계3_코스검토.낮구성 import 구성보완
+    def 낮보완(needs):
+        request=주문요청(입력,표,이전)
+        request['낮구성보완']=needs
+        from app.단계3_코스검토.코스조립 import 이전_주문서
+        request['초안주문서']=이전_주문서(값,표)
+        request['형식']+=' 낮구성보완의 구간을 가까운 후보로 보완한 완전한 주문서를 낸다. 확정 방문·필수 조건·수정 범위를 유지한다.'
+        response=호출(기록,'에이전트:코스',주문지침,'코스',대상,request,'오전·오후 구성 보완',실행함수)
+        if response is None:return None
+        updated,errors=조립(response,표,입력,이전,유지시간칸)
+        return updated if not errors else None
+    값,낮기록=구성보완(값,낮보완,enabled=not 이전 and not 입력.get('부분수정') or (입력.get('부분수정') or {}).get('범위')=='전체')
+    값['낮구성보완기록']=낮기록
     수정 = 입력.get('부분수정') or {}
     if '바꿀칸ID' in 수정:
         from app.단계3_코스검토.코스편집 import 변경_비교

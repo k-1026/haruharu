@@ -10,16 +10,20 @@ def 문서(일정):
         row['시각']=original.get('시간표시') or original.get('시간칸') or '자유시간'
         area=original.get('권역표시') or {}
         row['권역표시']={k:area[k] for k in ['이름','중심'] if k in area}
+        zone=original.get('자유권역') or {}
+        row['자유권역']={k:zone[k] for k in ['이름','중심','반경m'] if k in zone}
         leg=original.get('다음이동') or {}
         row['다음이동']={k:leg[k] for k in ['도보분','대중교통분','도보기준분','노선'] if k in leg}
     payload=json.dumps(rows,ensure_ascii=False).replace('<','\\u003c')
-    return ('''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>캐릭터와 코스 둘러보기</title><link rel="stylesheet" href="/plan/plan.css">
-<style>body{padding:16px;background:#fff9ef;color:#292724;font-family:Malgun Gothic,sans-serif}#mapbox{position:relative;min-height:500px}.map3d-stage{position:relative;height:65vh;min-height:360px;border-radius:16px}.map3d-tools{flex-wrap:wrap;margin:12px 0}.map3d-tools button,body>button{border:1px solid #eadfcd;background:#fff;padding:10px;border-radius:9px}h1{font-size:24px}.map3d-hud{bottom:16px;width:85%;max-width:500px}.map3d-hud strong,.map3d-hud span{display:block}.map3d-label{max-width:190px;background:#fff9ef;border-radius:8px;padding:6px}</style>
-<style>.map3d-hud{padding:8px;max-width:420px;font-size:12px}.map3d-hud strong{font-size:14px;line-height:1.5}.map3d-hud strong span{display:inline}.map3d-hud small{display:block}.map3d-hud em{font-size:11px}.map3d-hud progress{display:block;width:100%}</style>
-<h1>캐릭터와 코스 둘러보기</h1><p>코스 미리보기 · 실제 위치나 실시간 길안내가 아닙니다. 식사는 권역 기준으로 표시합니다.</p>
-<button onclick="history.back()">← 돌아가기</button><div id="mapbox"></div>
-<script src="/plan/map-model.js"></script><script type="module">
-import {mount} from '/plan/three-map.js';
-mount(document.getElementById('mapbox'),''' + payload + ''').catch(()=>{document.getElementById('mapbox').textContent='지도를 불러오지 못했습니다. 다시 열어 주세요.'});
-</script></html>''').encode('utf-8')
+    return ('''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캐릭터와 코스 둘러보기</title><link rel="stylesheet" href="/plan/plan.css"><link rel="stylesheet" href="/plan/tour-map.css"></head>
+<body class="tour-page"><header class="tour-header"><a id="tourBack" href="/tour">← 여행 안내</a><span>하루하루 · 대구 여행</span></header>
+<main class="tour-main"><div class="tour-heading"><p class="tour-eyebrow">PORONG &amp; YEOUL</p><h1>우리 속도로, 대구 한 바퀴</h1><p>관광 구간을 캐릭터와 미리 둘러보세요. 실제 이동은 지도 앱에서 안내받을 수 있어요.</p></div>
+<nav id="tourDays" class="tour-days" aria-label="여행 날짜"></nav><p id="tourMapLabel" class="tour-map-label"></p><div class="tour-actions tour-toolbar"><button id="tourPlay" type="button">이 관광 구간 재생</button><button id="tourPause" type="button" hidden>잠시 멈춤</button><button id="tourNext" type="button">다음 일정 보기</button></div><div class="tour-layout"><section class="tour-map-panel" aria-label="관광 동선 지도"><div id="mapbox" class="tourist-map"></div><p class="tour-map-note">번호는 방문 순서 · 영역은 점심 자유 권역 · 캐릭터는 코스 미리보기예요.</p></section>
+<section class="tour-card" aria-labelledby="tourTitle"><p id="tourStep" class="tour-eyebrow"></p><h2 id="tourTitle"></h2><p id="tourDescription"></p>
+<div id="tourRest" class="tour-rest" hidden><div class="rest-pair"><figure><img src="/랜딩_이미지/얼굴_포롱이.webp" alt="쉬고 있는 포롱이"><figcaption>포롱이</figcaption></figure><span aria-hidden="true">잠깐 쉬어가요</span><figure><img src="/랜딩_이미지/얼굴_여울이.webp" alt="쉬고 있는 여울이"><figcaption>여울이</figcaption></figure></div><p>우리도 잠깐 쉬어요. 다음 관광은 준비되면 이어서 볼 수 있어요.</p><button id="tourContinue" type="button">다음 관광부터 보기</button></div>
+<div id="tourStatus" class="tour-status" role="status" aria-live="polite">지도를 준비하고 있어요.</div><progress id="tourProgress" max="1" value="0" aria-label="관광 구간 미리보기 진행" hidden></progress>
+<div id="tourDirections" class="tour-directions" aria-label="실제 지도 길찾기"></div></section></div>
+<details class="tour-itinerary"><summary>오늘의 전체 일정 보기</summary><nav id="tourStops" aria-label="방문 일정 선택"></nav></details>
+<p class="tour-footnote">식사는 자유 선택·개별 결제예요. 식당 이용과 야간 기록은 별개이며, 이 화면은 현재 위치를 추적하지 않아요.</p></main>
+<script id="tourData" type="application/json">''' + payload + '''</script><script src="/plan/map-model.js"></script><script type="module" src="/plan/tour-map.js"></script></body></html>''').encode('utf-8')

@@ -1,12 +1,33 @@
 (function(root){
   const valid=p=>Array.isArray(p)&&p.length===2&&p.every(n=>typeof n==='number'&&Number.isFinite(n))&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180;
   const label=s=>s.개인선택후보?`내 ${s.시간칸||'식사'} · ${s.개인선택후보}`:s.표시명||s.장소명||'일정';
-  function model(input){
+  const tourism=s=>['낮','낮오후','밤','2일차오전'].includes(s.시간칸)&&!s.식사권역&&!/자유시간|휴식/.test(s.장소명||'');
+  function tourSteps(input){
+    const rows=input.map((s,i)=>({...s,순번:s.순번??i+1}));
+    return rows.map((s,i)=>{const next=rows.slice(i+1).find(r=>r.일차===s.일차&&tourism(r));
+      return {...s,rest:['점심','저녁','숙박'].includes(s.시간칸)||!tourism(s),nextTour:next?.순번??null};});
+  }
+  // 라벨은 투영 좌표에서 움직이지 않고 겹칠 때 이름만 접는다.
+  function labelLayout(input,width,height,selected=null){
+    const occupied=[],pins=[],result=[];
+    for(const row of [...input].sort((a,b)=>(b.id===selected)-(a.id===selected))){
+      const inView=row.x>=18&&row.x<=width-18&&row.y>=24&&row.y<=height-18;
+      const showPin=inView&&!pins.some(p=>Math.abs(p.x-row.x)<24&&Math.abs(p.y-row.y)<24);
+      const box={x:row.x,y:row.y,w:row.w||100,h:row.h||28};
+      const showName=showPin&&row.x+box.w<width-8&&!occupied.some(p=>Math.abs(p.x-box.x)<(p.w+box.w)/2+8&&Math.abs(p.y-box.y)<(p.h+box.h)/2+6);
+      if(showPin)pins.push(box);if(showName)occupied.push(box);
+      result.push({...row,showPin,showName});
+    }
+    return result;
+  }
+  function model(input,{planner=false,tourist=false}={}){
     const stops=input.map((s,i)=>({...s,순번:s.순번??i+1}));
-    const places=[],areas=[],missing=[],entries=[];
+    const places=[],areas=[],missing=[],entries=[],freeAreas=[],freeLinks=[];
     for(const s of stops){
       if(s.시간칸==='점심'){
-        entries.push({...s,장소명:'점심 자유시간',표시명:'점심 자유시간',point:null,candidates:[],kind:'free'});
+        const zone=s.자유권역||{},point=(planner||tourist)&&valid(zone.중심)?zone.중심.slice():null;
+        const item={...s,장소명:'점심 자유시간',표시명:'점심 자유시간',point,candidates:[],kind:point?'free-area':'free'};
+        entries.push(item);if(point)freeAreas.push(item);
         continue;
       }
       const meal=!!s.식사권역||(!s.좌표&&['점심','저녁'].includes(s.시간칸));
@@ -22,8 +43,13 @@
       if(!point)missing.push({...s,이유:meal?'권역 위치 확인 중':s.시간칸==='숙박'?'숙소 미지정 · 목록에 유지':s.시간칸==='2일차오전'?'자유시간/장소 선택 전 · 목록에 유지':'좌표 근거 확인 중'});
     }
     const legs=[];
-    for(let i=1;i<entries.length;i++){const a=entries[i-1],b=entries[i];if(a.point&&b.point&&a.일차===b.일차&&!b.이전연결없음)legs.push({from:a,to:b});}
-    return {stops,entries,places,areas,missing,legs};
+    for(let i=1;i<entries.length;i++){const a=entries[i-1],b=entries[i];if(a.point&&b.point&&a.일차===b.일차&&!b.이전연결없음&&![a,b].some(x=>x.시간칸==='점심')&&(!tourist||[a,b].every(tourism)))legs.push({from:a,to:b});}
+    if(planner)for(let i=1;i<entries.length-1;i++){
+      const meal=entries[i],a=entries[i-1],b=entries[i+1];
+      if(meal.시간칸!=='점심'||!a.point||!b.point||a.일차!==meal.일차||meal.일차!==b.일차)continue;
+      for(const [from,to] of meal.point?[[a,meal],[meal,b]]:[[a,b]])freeLinks.push({from,to,label:'자유식 연결 · 실제 경로 아님'});
+    }
+    return {stops,entries,places,areas,missing,legs,freeAreas,freeLinks};
   }
   function preview(data,number,index){const candidate=data.areas.find(s=>s.순번===number)?.candidates[index];return candidate?{...candidate,확정:false}:null;}
   function candidateStops(stops,number,candidate){
@@ -99,7 +125,7 @@
     const a=from.point||from.좌표,b=to.point||to.좌표;
     if(!valid(a)||!valid(b)||from.일차!==to.일차)return null;
     const p=(s,c)=>encodeURIComponent(s.표시명||s.장소명)+','+c.join(',');
-    return 'https://map.kakao.com/link/by/'+mode+'/'+p(from,a)+'/'+p(to,b);
+    return 'https://map.kakao.com/link/by/'+(mode==='foot'?'walk':mode)+'/'+p(from,a)+'/'+p(to,b);
   }
   function travelInfo(info,walkSeconds){
     const seconds=n=>typeof n==='number'&&Number.isFinite(n)&&n>0?n*60:null;
@@ -130,7 +156,8 @@
   }
   // 도로 선이 있는 대중교통 구간은 '버스로 타고 가는 구간'(ride)으로 재생한다: 기다리지 않고 도로 선을 따라 빠르게 이동.
   // 도로 선이 없는 구간만 예전처럼 안내 후 '도착지로 넘어가기'를 기다린다. 지도에 그리는 선(roadPath)은 그대로다.
-  function playableLegs(legs){
+  function playableLegs(legs,{tourist=false}={}){
+    if(tourist)return legs.filter(leg=>leg.mode==='foot'&&leg.canWalk);
     return legs.map(leg=>leg.mode==='transit'&&leg.roadPath?{...leg,mode:'ride',ride:true,canWalk:true,path:leg.roadPath,distance:null}:leg);
   }
   function legTimeLabel(leg){return leg.mode==='transit'||leg.mode==='ride'||leg.ride?'대중교통 약 '+Math.round(leg.durationSeconds/60)+'분':timeLabel(leg.durationSeconds);}
@@ -244,6 +271,6 @@
         return arrive();
       }};
   }
-  root.코스지도모델={directions,model,preview,candidateStops,personalMeals,valid,label,motionView,routeKey,routesFor,track,sample,timeLabel,playback,roadStrip,clockMinutes,courseMinutes,sceneTime,previewSeconds,travelInfo,legTimeLabel,tableLabel,legFallbackLabel,dashRows,playableLegs,simplifyPath,characterMotion,walkingRoadRows};
+  root.코스지도모델={tourism,tourSteps,labelLayout,directions,model,preview,candidateStops,personalMeals,valid,label,motionView,routeKey,routesFor,track,sample,timeLabel,playback,roadStrip,clockMinutes,courseMinutes,sceneTime,previewSeconds,travelInfo,legTimeLabel,tableLabel,legFallbackLabel,dashRows,playableLegs,simplifyPath,characterMotion,walkingRoadRows};
   if(typeof module!=='undefined')module.exports=root.코스지도모델;
 })(typeof globalThis!=='undefined'?globalThis:this);

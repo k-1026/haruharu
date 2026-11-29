@@ -98,7 +98,7 @@
   }
   function 장소패널(s){
     const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    if(s.시간칸==='점심')return `<button type="button" class="panel-close" data-place-close aria-label="장소 설명 닫기">×</button><p>${safe(s.일차)}일차 · 점심</p><h2>점심 자유시간</h2><p>각자 원하는 곳에서 자유롭게 식사하세요. 식당 후보나 지정 장소 없이 식사할 시간만 확보합니다.</p><p>식사는 개별 선택·개별 결제입니다.</p>`;
+    if(s.시간칸==='점심')return `<button type="button" class="panel-close" data-place-close aria-label="장소 설명 닫기">×</button><p>${safe(s.일차)}일차 · 점심</p><h2>점심 자유시간</h2>${s.자유권역?`<h3>${safe(s.자유권역.이름)} · 자유 권역 제안</h3><p>${safe(s.자유권역.설명)}</p>`:''}<p>주변에서 원하는 곳을 골라 자유롭게 식사하세요. 특정 식당이나 재집결 장소를 지정하지 않습니다.</p><p>식사는 개별 선택·개별 결제입니다.</p><p class="note">지도 점선은 앞뒤 관광지의 연결 관계입니다. 실제 식당 경유 경로나 소요시간이 아닙니다.</p>`;
     const name=문장((s.표시명||s.장소명||'장소 미정').split(/\s+[—–]\s+/)[0]),info=s.장소안내||{};
     const candidates=s.식당후보||[];
     return `<button type="button" class="panel-close" data-place-close aria-label="장소 설명 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="eyebrow">${safe(s.일차)}일차 · ${safe(s.시간표시||s.시간칸||'자유시간')}</p>
@@ -375,6 +375,7 @@ function showRecord(id,cond,rec){
       ${이전?'<div class="review-status state-대기"><b>이전 수정본을 보고 있어요</b><p>최신 코스로 돌아가서 현재 검토 내용을 확인해 주세요.</p><button class="btn" id="latestPlan">최신 코스 보기</button></div>':''}
       <div class="review-status state-${상태.종류}" role="status"><b>${esc(상태.제목)}</b><p>${esc(상태.설명)}</p>${주요확인.length?`<ul>${주요확인.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>
       ${s.출발가능요일?.length?`<p class="departure"><b>출발 요일 참고</b> ${esc(s.출발가능요일.join(' · '))}<span class="note">정기휴무 기준이에요. 운영 변경 여부는 출발 전 확인해 주세요.</span></p>`:''}
+      ${s.낮구성점검?.length?`<section class="day-density"><h3>오전·오후 구성</h3>${s.낮구성점검.map(x=>`<p>${esc(x.일차)}일차 ${esc(x.시간대)} · 관광 ${esc(x.방문수)}곳 · 관람 약 ${esc(x.관람분)}분<br><small>${esc(x.설명)}</small></p>`).join('')}${s.낮구성점검.some(x=>x.보완필요)?'<p class="note">짧은 방문만 있는 구간이 있습니다. 저장 코스는 그대로 두고 아래 코스 수정에서 가까운 관광·산책을 보완할 수 있습니다.</p>':''}</section>`:''}
       ${묶음변경||부분}${alt}${required}</div></div></section>
     <section class="card freedom"><h3>어디까지 자유롭게 이용하나요?</h3><p>표시된 순서와 시각은 권장 일정이에요. 관광·식사는 장소의 운영시간 안에서 선택할 수 있도록 기획합니다.</p><p class="note">예약이나 이용권에 실제로 정해진 시간이 있다면 그 조건을 따라야 해요. 미정인 사용처·유효시간·포함 혜택은 아직 확정된 상품 조건이 아니에요. 집결·해산이나 숙소 예약을 먼저 입력할 필요는 없어요.</p></section>
     ${wish}
@@ -424,7 +425,8 @@ function openMap(stops,context={}){
     const next=explorerStops[index+1],url=next?코스지도모델.directions(s,next):null,t=s.다음이동||{};
     const route=t.노선&&t.출처&&t.확인일?`<small>보유 노선 · ${esc(t.노선)}<br>${esc(t.출처)} · 확인 ${esc(t.확인일)}</small>`:'';
     const links=url?`${route}<a href="${esc(url)}" target="_blank" rel="noopener">대중교통 길찾기 ↗</a><small>정류장·방향·배차는 출발할 때 지도에서 확인</small>`:'';
-    const segment=next&&next.일차===s.일차?`<div class="stop-transfer"><span data-route-time="${s.순번}">경로 확인 중</span>${links}</div>`:'';
+    const free=next&&[s,next].some(x=>x.시간칸==='점심');
+    const segment=next&&next.일차===s.일차?`<div class="stop-transfer">${free?'<small class="free-transfer">점심 자유식 연결 · 실제 경로 아님</small>':`<span data-route-time="${s.순번}">경로 확인 중</span>${links}`}</div>`:'';
     return heading+`<button type="button" class="explorer-stop slot-${칸색(s)}" data-stop="${s.순번}" aria-pressed="false"><span class="stop-order">${s.순번}</span><span><small>${esc(s.시간표시||s.시간칸||'자유시간')}${(s.저장후보||[]).length?' · 후보 '+s.저장후보.length+'곳 저장':''}</small><b>${기획표시.치킨장소(stopName(s))?기획표시.닭:''}${esc(stopName(s))}</b></span></button>${segment}`;
   }).join('');
   view.innerHTML=`<header class="explorer-header"><button type="button" class="btn" id="backCompare">← 코스 비교</button><h1>${current?esc(current)+'안':'저장 코스'} · 지도 탐색</h1><nav aria-label="비교할 코스">${tabs}</nav>${plans.length&&!plans.some(a=>a.안id==='B')?'<span class="note">B안 아직 없음</span>':''}</header>

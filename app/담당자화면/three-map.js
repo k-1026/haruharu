@@ -29,6 +29,7 @@ async function loadRoutes(model){
 }
 
 async function roadFallback(host,model,routed,options={}){
+  if(options.tourist)routed={...routed,legs:globalThis.코스지도모델.playableLegs(routed.legs,{tourist:true})};
   // GPU가 없는 환경에서도 실제 도로와 일정 위치는 남긴다.
   const response=await fetch('/plan/map-data.json');if(!response.ok)throw Error('도로 자료 없음');
   const geo=await response.json(),project=p=>[(p[1]-geo.origin.lon)*geo.origin.kx,-(p[0]-geo.origin.lat)*geo.origin.ky];
@@ -42,6 +43,8 @@ async function roadFallback(host,model,routed,options={}){
   const routePaths=routed.legs.map(leg=>leg.canWalk?leg.path.map(p=>project(p).join(' ')).join(' L '):null);
   const transitLegs=routed.legs.filter(leg=>!leg.canWalk);
   const transitStroke=`<g fill="none" stroke="${ROUTE.transit}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${transitLegs.filter(leg=>leg.roadPath).map(leg=>`<path vector-effect="non-scaling-stroke" d="M ${leg.roadPath.map(p=>project(p).join(' ')).join(' L ')}"/>`).join('')}</g><g fill="none" stroke="${ROUTE.transit}" stroke-width="3" stroke-dasharray="10 8" stroke-linecap="round">${transitLegs.filter(leg=>!leg.roadPath).map(leg=>`<path vector-effect="non-scaling-stroke" d="M ${project(leg.from.point).join(' ')} L ${project(leg.to.point).join(' ')}"/>`).join('')}</g>`;
+  const freeStroke=(model.freeAreas||[]).map(s=>{const p=project(s.point);return `<circle cx="${p[0]}" cy="${p[1]}" r="${s.자유권역.반경m||500}" fill="#e6ae56" fill-opacity=".16" stroke="#b77a29" stroke-dasharray="8 7"/>`;}).join('')+
+    `<g fill="none" stroke="#b77a29" stroke-width="3" stroke-dasharray="6 8">${(model.freeLinks||[]).map(l=>`<path vector-effect="non-scaling-stroke" d="M ${project(l.from.point).join(' ')} L ${project(l.to.point).join(' ')}"/>`).join('')}</g>`;
   const routeStroke=(color,width,progress=false)=>`<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${routePaths.map((path,i)=>path?`<path ${progress?`data-flat-progress="${i}" pathLength="100" stroke-dasharray="100 100"`:''} vector-effect="non-scaling-stroke" d="M ${path}"/>`:'').join('')}</g>`;
   host.innerHTML=`<div class="map3d-tools"><button type="button" data-flat-play>전체 동선 재생</button><button type="button" data-flat-pause disabled>잠시 멈춤</button><button type="button" data-flat-transit-next hidden>도착지로 넘어가기</button><button type="button" data-flat-speed title="지도 미리보기 속도">속도 1×</button><button type="button" data-flat-home>전체 지도</button><button type="button" data-flat-follow>따라보기</button><span data-flat-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></span></div><p class="note" data-flat-status>청록은 걷기 · 보라는 버스·지하철(선은 도로 경로, 실제 노선과 다를 수 있음). 이 환경에서는 평면 지도로 표시합니다.</p>
     <svg class="map-road-fallback" viewBox="${left} ${top} ${width} ${height}" role="img" aria-label="코스 도로 지도">
@@ -49,11 +52,11 @@ async function roadFallback(host,model,routed,options={}){
     ${roads(geo.minor,'#CBBEAB',2.5)}${roads(geo.minor,'#FFFCF5',1.3)}${roads(geo.walk,'#E8BB7A',1.5)}
     ${roads(geo.mid,'#AFA796',3.6)}${roads(geo.mid,'#FFF8ED',2.1)}${roads(geo.major,'#AD9D86',4.6)}${roads(geo.major,'#E5D9C5',3.1)}
     ${roads(walkingRoads,'#CBBEAB',16)}${roads(walkingRoads,'#FFFCF5',14)}
-    ${transitStroke}${routeStroke(ROUTE.edge,11)}${routeStroke(ROUTE.ahead,6.5)}${routeStroke(ROUTE.ink,6.5,true)}
-    ${points.map(s=>`<g data-map-stop="${s.순번}" role="button" tabindex="0" aria-label="${esc(globalThis.코스지도모델.label(s))} 설명 보기"><circle cx="${s.xy[0]}" cy="${s.xy[1]}" r="18" fill="${ROUTE.ink}" stroke="${ROUTE.edge}" stroke-width="4"/><text x="${s.xy[0]+27}" y="${s.xy[1]}" font-size="25" fill="#735335">${esc(s.순번+'. '+(s.kind==='area'?'[식사] ':'')+globalThis.코스지도모델.label(s))}</text></g>`).join('')}
+    ${freeStroke}${transitStroke}${routeStroke(ROUTE.edge,11)}${routeStroke(ROUTE.ahead,6.5)}${routeStroke(ROUTE.ink,6.5,true)}
+    ${points.map(s=>`<g data-map-stop="${s.순번}" role="button" tabindex="0" aria-label="${esc(globalThis.코스지도모델.label(s))} 설명 보기"><circle cx="${s.xy[0]}" cy="${s.xy[1]}" r="18" fill="${ROUTE.ink}" stroke="${ROUTE.edge}" stroke-width="4"/><text x="${s.xy[0]}" y="${s.xy[1]+7}" text-anchor="middle" font-size="20" fill="white">${s.순번}</text><text data-flat-name="${s.순번}" display="none" x="${s.xy[0]+27}" y="${s.xy[1]}" font-size="25" fill="#735335">${esc(globalThis.코스지도모델.label(s))}</text></g>`).join('')}
     ${routed.legs.length?['raccoon','weasel'].map(type=>`<image data-flat-character="${type}" pointer-events="none" width="${width/13}" height="${width/10}" href="/plan/characters/transparent/${type}-front.png"/>`).join('')+`<text data-flat-ride text-anchor="middle" font-weight="700" fill="#fff" stroke="${ROUTE.transit}" stroke-width="6" paint-order="stroke" pointer-events="none">버스 이동</text>`:''}</svg>
-    <div class="map3d-hud" data-flat-journey></div><div data-fallback-areas>${model.areas.map(s=>`<button type="button" data-area="${s.순번}">${esc(globalThis.코스지도모델.label(s))} · 식당 후보</button>`).join('')}</div>
-    <div class="map3d-detail" data-map-detail></div><p class="note">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">지도 수정 제보</a></p>`;
+    <div class="map3d-hud" data-flat-journey></div>${options.planner?'<p class="note free-route-legend">황토색 영역: 점심 자유 권역 제안 · 황토색 점선: 앞뒤 관광 연결 관계(실제 경로·소요시간 아님)</p>':''}<div data-fallback-areas>${model.areas.map(s=>`<button type="button" data-area="${s.순번}">${esc(globalThis.코스지도모델.label(s))} · 식당 후보</button>`).join('')}</div>
+    <div class="map3d-detail" data-map-detail></div><p class="note map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">지도 수정 제보</a></p>`;
   const detail=host.querySelector('[data-map-detail]');
   function select(number){
     host.querySelectorAll('[data-flat-candidate]').forEach(p=>p.remove());
@@ -83,10 +86,12 @@ async function roadFallback(host,model,routed,options={}){
   function focus(point){const [x,y]=project(point);svg.setAttribute('viewBox',`${x-600} ${y-450} 1200 900`);}
   function selectStop(number,{notify=true}={}){
     const item=model.entries.find(s=>s.순번===number);if(!item)return;
+    if(options.tourist)sprites.forEach(s=>s.style.visibility='hidden');
     player.pause();sync();next.hidden=true;if(item.point)focus(item.point);
     sceneMinutes=globalThis.코스지도모델.clockMinutes(item.시각);showTime();
     if(item.kind==='area')select(number);else detail.textContent=globalThis.코스지도모델.label(item);
     if(notify)options.onSelect?.(number);
+    host.querySelectorAll('[data-flat-name]').forEach(el=>el.setAttribute('display',Number(el.dataset.flatName)===number?'':'none'));
   }
   host.querySelectorAll('[data-map-stop]').forEach(pin=>{
     pin.onclick=()=>selectStop(Number(pin.dataset.mapStop));
@@ -131,24 +136,25 @@ async function roadFallback(host,model,routed,options={}){
       const pp=progressPaths.get(index);if(pp){pp.style.visibility='visible';pp.style.strokeDashoffset=String((1-progress)*100);}
       const leg=plegs[index];sceneMinutes=globalThis.코스지도모델.courseMinutes(leg.from,leg.to,progress);showTime();status.textContent=globalThis.코스지도모델.label(leg.from)+' → '+globalThis.코스지도모델.label(leg.to)+' · '+globalThis.코스지도모델.legTimeLabel(leg);hud.innerHTML=journey(leg,progress,index,plegs.length);
       if(player.state.waiting)sprites.forEach(sprite=>sprite.style.visibility='hidden');
-      if(event){sync();options.onSelect?.(event.arrived.순번,{playback:!event.done});}}
+      options.onJourney?.({from:leg.from,to:leg.to,progress,playing:player.state.playing,done:!!event});
+      if(event){if(options.tourist)sprites.forEach(s=>s.style.visibility='hidden');sync();options.onSelect?.(event.arrived.순번,{playback:!event.done});}}
     frame=requestAnimationFrame(tick);
   }
   frame=requestAnimationFrame(tick);
-  return {select,selectStop,previewCandidate,playLeg:number=>start(number),routes:routeDetails(routed.legs),destroy(){dead=true;cancelAnimationFrame(frame);}};
+  return {select,selectStop,previewCandidate,playLeg:number=>start(number),pause(){player.pause();if(options.tourist)sprites.forEach(s=>s.style.visibility='hidden');sync();},routes:routeDetails(routed.legs),destroy(){dead=true;cancelAnimationFrame(frame);}};
 
 }
 
 export async function mount(host,stops,options={}){
   host.classList.toggle('planner-map',!!options.planner);
-  const model=globalThis.코스지도모델.model(stops),resources=[];
+  const model=globalThis.코스지도모델.model(stops,{planner:!!options.planner,tourist:!!options.tourist}),resources=[];
   const ticket={};host.routeMount=ticket;
   const routed=await loadRoutes(model);
   if(host.routeMount!==ticket)return {select(){},destroy(){}};
   host.innerHTML=`<div class="map3d-tools"><button type="button" data-play>전체 동선 재생</button><button type="button" data-pause disabled>잠시 멈춤</button><button type="button" data-transit-next hidden>도착지로 넘어가기</button><button type="button" data-speed title="지도 미리보기 속도 · 실제 소요시간과 별개">속도 1×</button><div class="camera-controls" aria-label="카메라 시점"><button type="button" data-home data-view="overview" aria-pressed="true">전체 지도</button><button type="button" data-view="follow" aria-pressed="false">따라보기</button><button type="button" data-view="front" aria-pressed="false">정면 가까이</button></div></div>
     <div class="map3d-stage"><canvas aria-label="도로와 식사 권역을 표시한 입체 지도"></canvas><div class="map3d-labels"></div><div class="map3d-clock" data-course-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></div><div class="map3d-hud" data-walk-hud role="status"></div></div>
-    <p class="note" data-map-status role="status">도로 자료를 불러오는 중…</p><div class="map3d-detail" data-map-detail></div>
-    <p class="note">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">지도 수정 제보</a></p>
+    <p class="note" data-map-status role="status">도로 자료를 불러오는 중…</p>${options.planner?'<p class="note free-route-legend">황토색 영역: 점심 자유 권역 제안 · 황토색 점선: 앞뒤 관광 연결 관계(실제 경로·소요시간 아님)</p>':''}<div class="map3d-detail" data-map-detail></div>
+    <p class="note map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">지도 수정 제보</a></p>
     `;
   const stage=host.querySelector('.map3d-stage'),canvas=host.querySelector('canvas'),labels=host.querySelector('.map3d-labels');
   const status=host.querySelector('[data-map-status]'),detail=host.querySelector('[data-map-detail]');
@@ -160,7 +166,7 @@ export async function mount(host,stops,options={}){
   scene.add(new THREE.HemisphereLight('#ffffff','#ad9f82',2));
   const sun=new THREE.DirectionalLight('#fff1d0',2.2);sun.position.set(200,500,300);scene.add(sun);
   const camera=new THREE.PerspectiveCamera(42,1,1,20000),target=new THREE.Vector3();
-  let azimuth=.1,elevation=.88,distance=500,dead=false,frame=0,selected=null,hasPlayed=false,last=0;
+  let azimuth=0,elevation=1.18,distance=500,dead=false,frame=0,selected=null,hasPlayed=false,last=0;
   const allPins=[],labelPins=[],strokeLayers=[],routeStrokes=[],terrainMaterials=[],completed=new Map(),candidateGroup=new THREE.Group();scene.add(candidateGroup);
   let sceneMinutes=globalThis.코스지도모델.clockMinutes(model.entries[0]?.시각);
   const clock=host.querySelector('[data-course-clock]');
@@ -170,7 +176,8 @@ export async function mount(host,stops,options={}){
   try{const r=await fetch('/plan/map-data.json');if(!r.ok)throw Error();geo=await r.json();}
   catch{renderer.dispose();status.textContent='도로 자료를 불러오지 못했습니다. 일정과 식당 후보 목록은 계속 볼 수 있어요.';return {destroy(){},select(){}};}
   const project=p=>new THREE.Vector3((p[1]-geo.origin.lon)*geo.origin.kx*U,0,-(p[0]-geo.origin.lat)*geo.origin.ky*U);
-  const legs=globalThis.코스지도모델.playableLegs(routed.legs).map(leg=>({...leg,track:leg.canWalk?globalThis.코스지도모델.track(leg.path.map(p=>{const v=project(p);return [v.x,v.z];})):null}));
+  const playbackLegs=globalThis.코스지도모델.playableLegs(routed.legs,{tourist:!!options.tourist});
+  const legs=playbackLegs.map(leg=>({...leg,track:leg.canWalk?globalThis.코스지도모델.track(leg.path.map(p=>{const v=project(p);return [v.x,v.z];})):null}));
   const player=globalThis.코스지도모델.playback(legs);
   let cameraMode='overview';const leadPos=new THREE.Vector3(),leadDir=new THREE.Vector3(0,0,1),cameraDir=new THREE.Vector3(0,0,1);
   let playbackSpeed=1,journeyKey='',arrivalHold=0,shownLeg=-1;
@@ -219,7 +226,7 @@ export async function mount(host,stops,options={}){
   roads(globalThis.코스지도모델.walkingRoadRows(routed,geo.origin),'#FFFCF5','#CBBEAB',.75,.55,14);
   function label(text,pos,callback,kind=''){
     const el=document.createElement('button');el.type='button';el.className='map3d-label '+kind;el.textContent=text;
-    el.addEventListener('click',callback);labels.append(el);const offset=labelPins.filter(row=>row.pos.distanceTo(pos)<8).length*27;
+    el.addEventListener('click',callback);labels.append(el);const offset=0;
     const row={el,pos,offset};labelPins.push(row);return row;
   }
   function candidatePreview(area,index){
@@ -267,6 +274,14 @@ export async function mount(host,stops,options={}){
   }
   function highlight(number){for(const row of allPins)row.el.classList.toggle('is-focused',row.number===number);}
   function previewCandidate(number,index){const area=model.areas.find(s=>s.순번===number);if(area){select(number);candidatePreview(area,index);}}
+  for(const item of model.freeAreas||[]){
+    const mat=new THREE.MeshBasicMaterial({color:'#e6ae56',transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide});resources.push(mat);
+    const disk=mesh(new THREE.CircleGeometry((item.자유권역.반경m||500)*U,48),mat);disk.rotation.x=-Math.PI/2;disk.position.copy(project(item.point));disk.position.y=.01;disk.renderOrder=1;
+  }
+  for(const link of model.freeLinks||[]){
+    const a=project(link.from.point),b=project(link.to.point);
+    stroke(globalThis.코스지도모델.dashRows([a.x,a.z],[b.x,b.z],6,7),'#b77a29',1.19,3,0,{round:true});
+  }
   for(const [index,leg] of legs.entries()){
     if(!leg.canWalk||leg.ride){
       // 대중교통 구간: 노선 모양을 모르니 두 장소를 보라색 점선 직선으로만 잇는다.
@@ -335,7 +350,8 @@ export async function mount(host,stops,options={}){
     }
     const sample=globalThis.코스지도모델.sample(leg.track,0);leadPos.copy(project(leg.path[0]));
     leadDir.set(sample.direction[0],0,sample.direction[1]);cameraDir.copy(leadDir);
-    setView(cameraMode==='overview'?'front':cameraMode);
+    setView(options.tourist?'overview':cameraMode==='overview'?'follow':cameraMode);
+    if(options.tourist){target.copy(leadPos);distance=Math.max(260,Math.min(homeDistance,480));syncPlayControls();return;}
     // 재생 첫 순간부터 가까운 시점으로 두어 먼 지도에서 줌인하느라 구간이 끝나지 않게 한다.
     viewTarget.copy(leadPos).addScaledVector(cameraDir,cameraMode==='front'?-10:18).y=2.5;
     camera.position.copy(leadPos).addScaledVector(cameraDir,cameraMode==='front'?20:-32);camera.position.y=cameraMode==='front'?8.5:12;camera.lookAt(viewTarget);camera.updateMatrixWorld();
@@ -382,6 +398,7 @@ export async function mount(host,stops,options={}){
         c.group.position.copy(pos);c.group.rotation.y=Math.atan2(dir.x,dir.z);
       }
       const key=index+':'+Math.floor(progress*100);if(event||key!==journeyKey){hud.innerHTML=journey(leg,progress,index,legs.length);journeyKey=key;}
+      options.onJourney?.({from:leg.from,to:leg.to,progress,playing:player.state.playing,done:!!event});
       if(event)arrived(event);
     }
     if(cameraMode==='overview'||!hasPlayed){viewTarget.lerp(target,.12);viewDistance+=(distance-viewDistance)*.12;
@@ -393,16 +410,19 @@ export async function mount(host,stops,options={}){
       camera.position.lerp(wanted,Math.min(1,dt*3));viewTarget.lerp(leadPos.clone().addScaledVector(cameraDir,front?-10:18).setY(2.5),Math.min(1,dt*4));camera.lookAt(viewTarget);camera.updateMatrixWorld();
     }
     const actualAzimuth=Math.atan2(camera.position.x-viewTarget.x,camera.position.z-viewTarget.z);
-    const occupied=[],portrait=leadPos.clone().project(camera),portraitX=(portrait.x+1)/2*stage.clientWidth,portraitY=(-portrait.y+1)/2*stage.clientHeight;
-    for(const row of labelPins){const p=row.pos.clone().project(camera);row.el.hidden=Math.abs(p.x)>1||Math.abs(p.y)>1||p.z>1||p.z< -1||(cameraMode!=='overview'&&(!row.number||row.pos.distanceTo(leadPos)>160));
-      const x=(p.x+1)/2*stage.clientWidth,w=row.el.offsetWidth||100,h=row.el.offsetHeight||24;
-      let y=(-p.y+1)/2*stage.clientHeight-row.offset;
-      if(cameraMode!=='overview'&&hasPlayed&&Math.abs(x-portraitX)<145+w/2&&y>portraitY-160&&y<portraitY+20)y=portraitY-170;
-      for(let attempt=0;attempt<8&&occupied.some(b=>Math.abs(b.x-x)<(b.w+w)/2+5&&Math.abs(b.y-y)<h+5);attempt++)y-=h+6;
-      y=Math.max(h+5,y);if(!row.el.hidden)occupied.push({x,y,w});row.el.style.left=x+'px';row.el.style.top=y+'px';}
+    const projections=labelPins.map((row,i)=>{const p=row.pos.clone().project(camera);return {id:row.number??'extra-'+i,row,
+      visible:Math.abs(p.x)<=1&&Math.abs(p.y)<=1&&Math.abs(p.z)<=1,
+      x:(p.x+1)/2*stage.clientWidth,y:(-p.y+1)/2*stage.clientHeight,
+      w:row.fullWidth||(row.fullWidth=row.el.offsetWidth||100),h:row.el.offsetHeight||28};});
+    for(const layout of globalThis.코스지도모델.labelLayout(projections.filter(p=>p.visible),stage.clientWidth,stage.clientHeight,selected)){
+      const row=layout.row;row.el.hidden=!layout.showPin||(!row.number&&!layout.showName);
+      row.el.classList.toggle('is-compact',!!row.number&&!layout.showName);
+      row.el.style.left=layout.x+'px';row.el.style.top=layout.y+'px';
+    }
+    for(const p of projections)if(!p.visible)p.row.el.hidden=true;
     for(const [i,row] of motionSprites.entries()){
       const p=characters[i].group.position.clone().project(camera);
-      const walking=hasPlayed&&legs[player.state.index]?.canWalk&&legs[shownLeg]?.canWalk;
+      const walking=hasPlayed&&legs[player.state.index]?.canWalk&&legs[shownLeg]?.canWalk&&(!options.tourist||player.state.playing);
       row.image.hidden=!first||!row.loaded||!walking||Math.abs(p.x)>1||Math.abs(p.y)>1||p.z>1||p.z< -1;
       characters[i].group.visible=!!first&&!row.loaded&&walking;
       const motion=globalThis.코스지도모델.characterMotion(row.type,movement.x,movement.z,actualAzimuth,cameraMode);
@@ -423,5 +443,5 @@ export async function mount(host,stops,options={}){
     renderer.render(scene,camera);frame=requestAnimationFrame(tick);
   }
   frame=requestAnimationFrame(tick);
-  return {select,selectStop,previewCandidate,playLeg:number=>startPlayback(number),routes:routeDetails(legs),destroy(){dead=true;cancelAnimationFrame(frame);observer.disconnect();clearCandidates();for(const row of motionSprites){row.image.onload=null;row.image.onerror=null;row.image.remove();row.shadow.remove();}for(const x of resources)x.dispose?.();renderer.dispose();}};
+  return {select,selectStop,previewCandidate,playLeg:number=>startPlayback(number),pause(){player.pause();syncPlayControls();},routes:routeDetails(legs),destroy(){dead=true;cancelAnimationFrame(frame);observer.disconnect();clearCandidates();for(const row of motionSprites){row.image.onload=null;row.image.onerror=null;row.image.remove();row.shadow.remove();}for(const x of resources)x.dispose?.();renderer.dispose();}};
 }

@@ -22,7 +22,7 @@
       <label id="editPlaceLabel" hidden>바꿀 장소 · 선택 사항<select id="editPlace"><option value="">요청과 동선에 맞춰 제안받기</option>${(rec.장소후보||[]).map(r=>`<option value="${esc(r.장소명)}">${esc(r.장소명)} · ${esc(r.시간칸)} · ${esc(r.상태)}</option>`).join('')}</select></label>
       <label id="editMinutesLabel" hidden>머무는 시간(분)<input id="editMinutes" type="number" min="5" max="480" step="1" value="60"></label>
       <label for="editText">원하는 변경 내용</label><textarea id="editText" maxlength="1000" rows="3" placeholder="예: 2일차는 실내 위주로, 점심은 전날과 다른 음식으로 바꿔 주세요. 유지할 장소나 원하는 순서도 적어 주세요."></textarea>
-      <div class="edit-examples" aria-label="요청 예시">${['같은 장소를 반복하지 않게 바꿔 주세요.','걷는 시간을 줄여 주세요.','실내 관광을 늘려 주세요.','식사 후보를 다양하게 제안해 주세요.'].map(t=>`<button type="button" class="pill" data-edit-example="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <div class="edit-examples" aria-label="요청 예시">${['오전·오후의 빈 구간에 가까운 관광·산책을 보완하고 점심은 주변 자유 권역으로 잡아 주세요.','같은 장소를 반복하지 않게 바꿔 주세요.','걷는 시간을 줄여 주세요.','실내 관광을 늘려 주세요.','식사 후보를 다양하게 제안해 주세요.'].map(t=>`<button type="button" class="pill" data-edit-example="${esc(t)}">${esc(t)}</button>`).join('')}</div>
       <label class="edit-repeat"><input type="checkbox" id="editRepeat"> 같은 장소 재방문을 허용해요</label>
       <p class="note">선택 지역·기간은 유지해요. 기본 숙박·자유시간 구간은 보존하며, 운영·이동 자료가 부족하면 확인할 점으로 남겨요. 요청이 보존 대상에도 영향을 주면 수정 범위를 넓혀 주세요.</p>
       <button class="btn primary" id="editSubmit" type="submit">요청대로 수정하기</button><p id="editError" class="err" role="alert"></p>

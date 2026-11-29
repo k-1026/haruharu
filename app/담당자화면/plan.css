@@ -710,3 +710,7 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .meal-customize{margin:14px 0;padding:12px;border:1px solid #e5d9c6;border-radius:10px}.meal-customize>summary{cursor:pointer;font-weight:600;min-height:32px}
 .stop-transfer>a,.stop-transfer>small{display:block;overflow-wrap:anywhere}.stop-transfer>a{padding:8px 0}
 .planner-map [data-course-clock],.planner-map [data-flat-clock]{display:none!important}
+.map3d-label.stop-marker{display:flex;align-items:center;gap:5px;background:transparent;border:0;box-shadow:none;padding:2px;transform:translate(-13px,-50%);max-width:210px}
+.map3d-label.stop-marker.is-compact .map-stop-name{display:none}.map3d-label.stop-marker.is-compact{width:28px;min-width:28px}
+.map3d-label.stop-marker .map-stop-badge{display:grid;place-items:center;width:25px;height:25px;flex:none;background:#34796c;color:white;border:2px solid #fffdf7;border-radius:50%;font-size:11px;font-weight:700}
+.map3d-label.stop-marker .map-stop-name{font-size:11px;background:#fffdf5eb;color:#455749;padding:3px 7px;border:1px solid #dce1d5;border-radius:6px;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}

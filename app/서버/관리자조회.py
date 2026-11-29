@@ -283,6 +283,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     '/plan/editor.js':('편집.js','text/javascript; charset=utf-8'),
                     '/plan/map-model.js':('map-model.js','text/javascript; charset=utf-8'),
                     '/plan/three-map.js':('three-map.js','text/javascript; charset=utf-8'),
+                    '/plan/tour-map.js':('tour-map.js','text/javascript; charset=utf-8'),
+                    '/plan/tour-map.css':('tour-map.css','text/css; charset=utf-8'),
                     '/plan/map-data.json':('map-data.json','application/json; charset=utf-8'),
                     '/plan/road-routes.json':('road-routes.json','application/json; charset=utf-8'),
                     '/plan/promo.js':('promo.js','text/javascript; charset=utf-8'),
