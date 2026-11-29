@@ -33,14 +33,21 @@ def 구간(a,b):
     try:route=추가경로.get(키(pa,pb)) or _캐시(str(경로파일),경로파일.stat().st_mtime_ns).get(키(pa,pb),{})
     except (OSError,ValueError):route={}
     table=이동안내(a,b) or {}
-    seconds=route.get('durationSeconds')
-    minutes=table.get('도보분')
-    if not isinstance(minutes,(int,float)) or minutes<=0:
-        minutes=math.ceil(seconds/60) if isinstance(seconds,(int,float)) and math.isfinite(seconds) and seconds>0 else None
+    seconds=route.get('durationSeconds');meters=route.get('distance')
+    def ok(v):return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) and v>0
+    minutes=table.get('도보분');근거='보유 이동표·도보';확인=False
+    if not ok(minutes):
+        # 결정사항 2차 2항: 자동값은 거리÷4km/h×1.2. 판정 경계(13~22분)·도로 접점 25m 이상은 사람 확인.
+        if ok(meters):
+            minutes=math.ceil(meters/(4000/60)*1.2);근거='자동 계산(OSM 거리×1.2)'
+            snaps=[s for s in route.get('snapDistances') or [] if ok(s)]
+            확인=13<=minutes<=22 or max(snaps,default=0)>=25
+        elif ok(seconds):minutes=math.ceil(seconds/60);근거='OSRM 도보 예상';확인=True
+        else:minutes=None
     if minutes is None:return None
     return {'출발':a,'도착':b,'분':minutes,'경로':route.get('points'),
             '출처':table.get('출처') or route.get('source',''),'확인일':table.get('확인일') or route.get('fetchedAt',''),
-            '시간근거':'보유 이동표·도보' if table.get('도보분') else 'OSRM 도보 예상',
+            '시간근거':근거,'사람확인':확인,
             '주의':'대표 위치 기준 예상 이동시간 · 실제 방문일 재확인'}
 
 

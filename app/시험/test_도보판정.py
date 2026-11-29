@@ -42,6 +42,27 @@ def _코스(다음일정='대구 동성로거리',기준='원주통닭 (치킨 �
             '식사목록':[{'칸ID':'d','식사기준장소':기준}]}
 
 
+class 자동도보계산시험(unittest.TestCase):
+    def _넣기(self,a,b,distance):
+        from app.단계3_코스검토 import 식사선택
+        from app.단계3_코스검토.도로경로 import 키
+        pa,pb=식사선택.위치(a),식사선택.위치(b)
+        식사선택.추가경로[키(pa,pb)]={'points':[list(pa),list(pb)],'distance':distance,'snapDistances':[5,30],'durationSeconds':600}
+        self.addCleanup(식사선택.추가경로.clear)
+        return 식사선택.구간(a,b)
+
+    def test_자동계산은_거리기준_1_2배(self):
+        leg=self._넣기('원주통닭 (치킨 옵션)','계산성당',1000)
+        self.assertEqual(leg['분'],18)
+        self.assertEqual(leg['시간근거'],'자동 계산(OSM 거리×1.2)')
+        self.assertTrue(leg['사람확인'])
+
+    def test_보유이동표가_자동값보다_우선(self):
+        leg=self._넣기('국일따로국밥','국채보상운동기념도서관 4층 인문자료실',2000)
+        self.assertEqual(leg['분'],15)
+        self.assertFalse(leg['사람확인'])
+
+
 class 저녁비교시험(unittest.TestCase):
     def test_삼덕_저녁비교_익일마감_충돌없음(self):
         from app.단계3_코스검토.식사선택 import 비교
