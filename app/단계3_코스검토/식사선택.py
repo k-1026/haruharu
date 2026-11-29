@@ -182,8 +182,21 @@ def 비교(course,id,name,conditions):
         if not leg.get('경로'):warnings.append('도로 경로 미확인: '+a+' → '+b)
         t=_시각(neighbor,'종료시각' if incoming else '시각')
         if t is None:warnings.append(('이전' if incoming else '다음')+' 일정 시각 미정: 이동 여유 재확인')
-        if incoming and t is not None and start is not None and t+leg['분']>start:errors.append('이전 일정 종료 후 식사 시작까지 이동시간 부족')
-        if not incoming and t is not None and end is not None and end+leg['분']>t:errors.append('다음 일정 시작까지 이동시간 부족')
+        # 확정 시각만 지켜야 할 약속이다. '가정'(앱이 계산한) 시각은 뒤로 밀 수 있으므로 오류 대신 안내한다.
+        확정=lambda r,k:((r or {}).get(k) or {}).get('종류')=='확정'
+        if incoming and t is not None and start is not None and t+leg['분']>start:
+            if 확정(row,'시각'):errors.append('이전 일정 종료 후 식사 시작까지 이동시간 부족')
+            else:warnings.append(f"저녁 시작이 약 {t+leg['분']-start}분 늦어져요(계산 시각이라 뒤로 밀림)")
+        if not incoming and t is not None and end is not None and end+leg['분']>t:
+            if 확정(neighbor,'시각'):errors.append('다음 일정 시작까지 이동시간 부족')
+            else:
+                arrive=end+leg['분'];spans=영업구간((장소찾기(neighbor.get('장소명','')) or {}).get('운영시간',''))
+                close=None
+                if len(spans)==1:
+                    o,c,nextday=spans[0];close=_분(c)
+                    if close is not None and (nextday or close<=(_분(o) or 0)):close+=1440
+                if close is not None and arrive>close:errors.append('다음 일정 운영 종료 후 도착')
+                else:warnings.append(f"다음 일정이 약 {arrive-t}분 늦게 시작돼요(계산 시각이라 뒤로 밀림)")
     가족=_가족(conditions)
     for leg in after:leg['판정']=도보판정(leg.get('분'),가족)
     selected=meal.get('경로선택후보')==name and (meal.get('선택검토') or {}).get('비교기준')==basis

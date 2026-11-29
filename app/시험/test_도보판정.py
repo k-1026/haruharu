@@ -130,5 +130,37 @@ class 저장창구연결시험(unittest.TestCase):
         self.assertEqual(이동캐시.읽기('삼덕통닭 동성로점 (치킨 옵션)','계산성당',파일=이동캐시.기본파일)['도보분'],18)
 
 
+def _시각코스(다음시각,종류='가정',다음='경상감영공원'):
+    return {'칸목록':[{'칸ID':'d','시간칸':'저녁','일차':1,'장소명':'원주통닭 (치킨 옵션)','시각':{'값':'18:00','종류':'가정'},'종료시각':{'값':'19:00','종류':'가정'}},
+                    {'칸ID':'n','시간칸':'밤','일차':1,'장소명':다음,'시각':{'값':다음시각,'종류':종류}}],
+            '식사목록':[{'칸ID':'d','식사기준장소':'원주통닭 (치킨 옵션)'}]}
+
+
+class 가정시각시험(unittest.TestCase):
+    def test_다음_일정이_가정_시각이면_오류대신_뒤로_미룬다고_안내한다(self):
+        from app.단계3_코스검토.식사선택 import 비교
+        r=비교(_시각코스('19:05'),'d','삼덕통닭 동성로점 (치킨 옵션)',{})
+        self.assertNotIn('다음 일정 시작까지 이동시간 부족',r['오류'])
+        self.assertTrue(any('늦게 시작' in w for w in r['확인필요']),r['확인필요'])
+
+    def test_다음_일정이_확정_시각이면_그대로_오류다(self):
+        from app.단계3_코스검토.식사선택 import 비교
+        r=비교(_시각코스('19:05','확정'),'d','삼덕통닭 동성로점 (치킨 옵션)',{})
+        self.assertIn('다음 일정 시작까지 이동시간 부족',r['오류'])
+
+    def test_미뤄도_다음_장소_운영이_끝나면_오류다(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 이동캐시
+        from app.단계3_코스검토.식사선택 import 비교
+        d=tempfile.TemporaryDirectory();self.addCleanup(d.cleanup)
+        p=patch.object(이동캐시,'기본파일',Path(d.name)/'c.json');p.start();self.addCleanup(p.stop)
+        이동캐시.쓰기('삼덕통닭 동성로점 (치킨 옵션)','서문시장 야시장',39,2500,파일=이동캐시.기본파일)
+        late=_시각코스('22:50',다음='서문시장 야시장');late['칸목록'][0]['종료시각']={'값':'22:45','종류':'가정'};late['칸목록'][0]['시각']={'값':'21:45','종류':'가정'}
+        r=비교(late,'d','삼덕통닭 동성로점 (치킨 옵션)',{})
+        self.assertIn('다음 일정 운영 종료 후 도착',r['오류'])
+
+
 if __name__=='__main__':
     unittest.main()
