@@ -92,7 +92,7 @@
     const legOf=(c,inbound)=>(c.후보이동||[]).find(l=>inbound?l.도착===c.장소명:l.출발===c.장소명);
     const cls={'통과':'ok','주의':'warn','경고':'err','대중교통 확인 필요':'err','미확인':'unk'};
     const word={'통과':'통과','주의':'조금 멂','경고':'가족에게 멂','대중교통 확인 필요':'교통 확인','미확인':'미확인'};
-    const cell=leg=>{const st=leg?.판정?.단계||(Number.isFinite(leg?.분)?(leg.분<=15?'통과':leg.분<=20?'주의':'대중교통 확인 필요'):'미확인');return `<span class="mv ${cls[st]||'unk'}"><b>${Number.isFinite(leg?.분)?leg.분+'분':'–'}</b><em>${word[st]||'미확인'}</em></span>`;};
+    const cell=leg=>{const st=leg?.판정?.단계||(Number.isFinite(leg?.분)?(leg.분<=15?'통과':leg.분<=20?'주의':'대중교통 확인 필요'):'미확인');const auto=/^자동/.test(leg?.시간근거||'')&&Number.isFinite(leg?.분)?`<small class="auto">자동${leg.사람확인?' · 확인 권장':''}</small>`:'';return `<span class="mv ${cls[st]||'unk'}"><b>${Number.isFinite(leg?.분)?leg.분+'분':'–'}</b><em>${word[st]||'미확인'}</em>${auto}</span>`;};
     const 선택=선택후보(s);
     const rows=active.map((n,k)=>{const i=idx(n),c=all[i],bad=(c.오류||[]).length;
       const sub=bad?`${safe(c.오류[0])} · 관광객에게 안 보여요`:[c.운영시간,c.휴무?'휴무 '+c.휴무:''].filter(Boolean).map(safe).join(' · ')||safe(c.상태||'');
@@ -581,6 +581,7 @@ function bindMealReview(stop,number,draftKey){
   if(suggest)suggest.onclick=()=>{apply((stop.제안후보||[]).filter(n=>all.some(c=>c.장소명===n)));say('지금 일정에 맞는 자동 추천으로 바꿨어요. 확인 후 변경 저장을 눌러 주세요.');};
   const retime=panel.querySelector('[data-meal-retime]');
   if(retime)retime.onclick=()=>openRetime(stop);
+  autoFillTravel(stop,number,rerender);
   mealLegend(stop);
   const view=$('mapView'),open=$('mealOpen');
   const fold=f=>{view.classList.toggle('meal-folded',f);if(open){open.hidden=!f;$('mealOpenCount').textContent=activeMeals(stop).length;}(f?open:panel.querySelector('[data-meal-collapse]'))?.focus();};
@@ -597,6 +598,30 @@ function openRetime(stop){
   const text=$('editText');
   if(text){text.value=`저녁 후보 식당에서 다음 일정(${stop.다음일정표시||'다음 일정'})까지 이동할 시간이 부족해요. 저녁 시간을 앞당기거나 다음 일정 시작을 늦춰 이동 시간을 20분 이상 확보해 주세요.`;text.dispatchEvent(new Event('input',{bubbles:true}));}
   (box||form).scrollIntoView({behavior:'smooth',block:'start'});text?.focus({preventScroll:true});
+}
+// 2단계 ①: 이동시간이 비어 있는 후보만 열 때 한 번씩 계산을 요청한다(서버의 경로보완 → 저장 창구).
+// 배포판은 서버가 외부 계산을 끄므로 같은 요청이 저장된 값만 돌려준다.
+function autoFillTravel(stop,number,rerender){
+  const rec=mealContext.rec;if(!rec||stop._자동계산중)return;
+  stop._자동시도=stop._자동시도||new Set();
+  const names=activeMeals(stop).filter(n=>{const c=(stop.식당후보||[]).find(x=>x.장소명===n);
+    return c&&c.좌표&&!stop._자동시도.has(n)&&(c.후보이동||[]).some(l=>!Number.isFinite(l.분));});
+  if(!names.length)return;
+  stop._자동계산중=true;const context=mealContext;
+  (async()=>{
+    for(const [k,name] of names.entries()){
+      stop._자동시도.add(name);
+      const msg=$('bundleMessage');if(msg)msg.textContent=`이동시간을 자동으로 계산하는 중… (${k+1}/${names.length})`;
+      try{
+        const report=await post('/api/plan/meal/preview',{시험id:context.id,안id:rec.안id,기준버전:rec.버전,칸ID:stop.칸ID,장소명:name});
+        if(context!==mealContext||$('mapView').hidden)return;
+        const i=(stop.식당후보||[]).findIndex(c=>c.장소명===name);
+        if(i>=0)stop.식당후보[i]={...stop.식당후보[i],후보이동:report.후보이동,오류:report.오류,확인필요:report.확인필요,분류:report.분류,상태:report.상태};
+      }catch{}
+    }
+    stop._자동계산중=false;
+    if(context===mealContext&&selectedStop===number&&!$('mapView').hidden)rerender();
+  })();
 }
 // 지도 위 안내 상자: 선택한(기본은 가장 먼) 후보를 고른 관광객의 길과 구간 시간.
 function mealLegend(stop){
