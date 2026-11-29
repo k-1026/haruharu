@@ -101,12 +101,14 @@
     const rest=all.map((c,i)=>({c,i})).filter(x=>x.c.장소명&&!active.includes(x.c.장소명));
     const v=묶음판정(all,active,s.다음일정);
     const far=v.가장먼후보?safe((all[idx(v.가장먼후보)]||{}).이름||v.가장먼후보):'';
-    const 문구={'통과':'어느 식당을 골라도 밤 장소까지 걸어갈 수 있어요','주의':'가장 먼 식당에서는 밤 장소까지 조금 걸어요','경고':'가장 먼 식당은 가족에게 먼 거리예요','대중교통 확인 필요':'가장 먼 식당에서는 대중교통 확인이 필요해요','미확인':'이동시간을 모르는 후보가 있어요','없음':'관광객에게 보여 줄 후보가 없어요'}[v.단계];
-    const verdict=`<div class="meal-verdict ${({'통과':'ok','주의':'warn','미확인':'unk','없음':'err'})[v.단계]||'err'}" id="mealVerdict" role="status"><span class="big">${v.최대분??'–'}${v.최대분!=null?'<small>분</small>':''}</span><span class="t">${문구}</span><span class="s">${far?`가장 먼 후보 ${far} → ${safe(s.다음일정||'다음 일정')}`:v.미확인후보.length?'이동 자료를 보완해 주세요':'뺀 후보를 다시 넣어 주세요'}</span></div>`;
+    const allBad=active.length>0&&v.단계==='없음';
+    const 문구={'통과':'어느 식당을 골라도 다음 일정까지 걸어갈 수 있어요','주의':'가장 먼 식당에서는 다음 일정까지 조금 걸어요','경고':'가장 먼 식당은 가족에게 먼 거리예요','대중교통 확인 필요':'가장 먼 식당에서는 대중교통 확인이 필요해요','미확인':'이동시간을 모르는 후보가 있어요','없음':allBad?'지금 후보는 모두 일정이나 영업 문제가 있어요':'관광객에게 보여 줄 후보가 없어요'}[v.단계];
+    const hint=far?`가장 먼 후보 ${far} → ${safe(s.다음일정표시||s.다음일정||'다음 일정')}`:v.미확인후보.length?'이동 자료를 보완해 주세요':allBad?'줄의 빨간 사유를 확인하고 일정을 조정해 주세요':'뺀 후보를 다시 넣어 주세요';
+    const verdict=`<div class="meal-verdict ${({'통과':'ok','주의':'warn','미확인':'unk','없음':'err'})[v.단계]||'err'}" id="mealVerdict" role="status"><span class="big">${v.최대분??'!'}${v.최대분!=null?'<small>분</small>':''}</span><span class="t">${문구}</span><span class="s">${hint}</span></div>`;
     const chicken=active.some(n=>{const c=all[idx(n)];return c.치킨&&!c.구역형;})?'':'<p class="meal-error">치킨 후보가 없어요. 아래에서 치킨 후보를 다시 넣어 주세요.</p>';
     const hid=active.filter(n=>(all[idx(n)].오류||[]).length).length;
     return `<section class="meal-review" data-meal-slot="${safe(s.시간칸)}"><h3>저녁 후보</h3><p class="note">위에서부터 관광객에게 보이는 순서예요. 번호를 끌어 순서를 바꾸고, 줄을 누르면 지도에 그 식당을 거쳐 가는 길이 보여요.</p>${verdict}${chicken}
-      <div class="meal-cols" aria-hidden="true"><span></span><span>식당</span><span>앞 일정에서</span><span>${safe(s.다음일정||'다음 일정')}까지</span><span></span></div>
+      <div class="meal-cols" aria-hidden="true"><span></span><span>식당</span><span>앞 일정에서</span><span>다음 일정까지</span><span></span></div>
       <ol class="meal-rows" id="mealRows">${rows||'<li class="note">보여 줄 후보가 없어요.</li>'}</ol>
       ${rest.length?`<div class="meal-removed"><span>뺀 후보</span>${rest.map(({c,i})=>`<button type="button" data-meal-restore="${i}" title="다시 넣기">↶ ${safe(c.이름||c.장소명)}</button>`).join('')}</div>`:''}
       <div class="meal-savebar"><span class="msg">${dirty?`<b>저장하지 않은 변경</b>${hid?` · ${hid}곳은 관광객에게 안 보여요`:''}`:(s.저장후보||[]).length?'직원이 저장한 후보예요.':'자동으로 구성했어요. 바꿀 때만 저장해요.'}</span>
@@ -475,45 +477,86 @@ function selectStop(number,fromMap=false){
   const view=$('mapView'),panel=$('placePanel');view.classList.add('place-open');panel.hidden=false;
   const draftKey=mealContext.id+'|'+(mealContext.rec?.안id||'')+'|'+stop.칸ID;
   if(mealDraft[draftKey])stop.임시선택=mealDraft[draftKey];else delete stop.임시선택;
+  const idx=explorerStops.indexOf(stop),next=explorerStops[idx+1];
+  stop.다음일정=next&&next.일차===stop.일차?(next.장소명||stopName(next)):null;stop.다음일정표시=stop.다음일정?stopName(next):null;
   panel.innerHTML=기획표시.장소패널(stop);
-  panel.querySelectorAll('[data-meal-option]').forEach(box=>box.onchange=()=>{
-    mealDraft[draftKey]=Array.from(panel.querySelectorAll('[data-meal-option]:checked')).map(n=>stop.식당후보[Number(n.dataset.mealOption)]?.장소명);});
+  panel.classList?.toggle('meal-wide',stop.시간칸==='저녁'&&!!stop.식사권역);
+  bindMealReview(stop,number,draftKey);
   view.querySelectorAll('[data-stop]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.stop)===number)));
-  panel.querySelector('[data-place-close]').onclick=()=>{
-    mealRequest++;if(mealPreview){mealPreview=null;draw(explorerStops);}
-    panel.hidden=true;view.classList.remove('place-open');view.querySelector(`[data-stop="${number}"]`)?.focus();
-  };
+  panel.querySelector('[data-place-close]').onclick=closePlacePanel(number);
   const report=panel.querySelector('[data-place-report]');
   if(report)report.onsubmit=async e=>{e.preventDefault();const msg=report.querySelector('[data-report-msg]');
     try{const r=await post('/api/place-review/report',{장소명:stop.장소명,내용:report.내용.value});msg.textContent=r.안내;report.내용.value='';}
     catch(err){msg.textContent=err.message;}};
   panel.querySelectorAll('[data-explore-candidate]').forEach(button=>button.onclick=()=>showCandidate(number,Number(button.dataset.exploreCandidate)));
-  const save=panel.querySelector('#mealBundleSave');
-  if(save)save.onclick=()=>saveMealBundle(number);
   const tourist=panel.querySelector('#mealTouristPreview');
   if(tourist)tourist.onclick=()=>showTouristPreview(number);
   if(!fromMap)mapController?.selectStop?.(number,{notify:false});
 }
+function activeMeals(stop){
+  const all=stop.식당후보||[],ok=n=>all.some(c=>c.장소명===n);
+  const base=(stop.저장후보||[]).length?stop.저장후보:(stop.제안후보||[]);
+  return (Array.isArray(stop.임시선택)?stop.임시선택:base).filter(ok);
+}
+function closePlacePanel(number){
+  return ()=>{const view=$('mapView'),panel=$('placePanel');mealRequest++;if(mealPreview){mealPreview=null;draw(explorerStops);}
+    panel.hidden=true;view.classList.remove('place-open');view.querySelector(`[data-stop="${number}"]`)?.focus();};
+}
+// 2단계 저녁 후보 검토: 직원은 빼기·순서 바꾸기·다시 넣기만 한다. 임시 순서는 mealDraft에 두고 저장 때만 서버에 보낸다.
+function bindMealReview(stop,number,draftKey){
+  const panel=$('placePanel'),list=panel.querySelector('#mealRows');if(!list?.querySelectorAll)return;
+  const all=stop.식당후보||[],nameAt=i=>all[Number(i)]?.장소명;
+  const rerender=(focusIndex,lifted)=>{
+    const keep=panel.scrollTop;panel.innerHTML=기획표시.장소패널(stop);
+    panel.querySelector('[data-place-close]').onclick=closePlacePanel(number);bindMealReview(stop,number,draftKey);panel.scrollTop=keep;
+    if(focusIndex!=null){const g=panel.querySelector(`[data-meal-grip="${focusIndex}"]`);g?.focus();if(lifted)g?.closest('.meal-row')?.classList.add('lifted');}
+  };
+  const apply=(names,focusIndex,lifted)=>{mealDraft[draftKey]=names;stop.임시선택=names;rerender(focusIndex,lifted);};
+  const say=t=>{const m=$('bundleMessage');if(m)m.textContent=t;};
+  list.querySelectorAll('[data-meal-row]').forEach(row=>{
+    const i=Number(row.dataset.mealRow),name=nameAt(i);
+    row.onclick=e=>{if(e.target.closest('button'))return;list.querySelectorAll('.meal-row').forEach(r=>r.classList.toggle('sel',r===row));showCandidate(number,i);};
+    row.ondragstart=e=>{row.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));};
+    row.ondragend=()=>row.classList.remove('dragging');
+    row.ondragover=e=>{e.preventDefault();row.classList.add('over');};
+    row.ondragleave=()=>row.classList.remove('over');
+    row.ondrop=e=>{e.preventDefault();row.classList.remove('over');const from=nameAt(e.dataTransfer.getData('text/plain'));
+      if(!from||from===name)return;const names=activeMeals(stop).filter(n=>n!==from);names.splice(names.indexOf(name),0,from);apply(names);};
+  });
+  list.querySelectorAll('[data-meal-grip]').forEach(g=>g.onkeydown=e=>{
+    const i=Number(g.dataset.mealGrip),name=nameAt(i),row=g.closest('.meal-row');
+    if(e.key===' '||e.key==='Enter'){e.preventDefault();const up=!row.classList.contains('lifted');row.classList.toggle('lifted',up);say(up?'위아래 화살표로 옮기고 스페이스로 내려놓으세요.':'순서를 옮겼어요.');return;}
+    if(row.classList.contains('lifted')&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();const names=activeMeals(stop),k=names.indexOf(name),t=k+(e.key==='ArrowUp'?-1:1);
+      if(t<0||t>=names.length)return;names.splice(k,1);names.splice(t,0,name);apply(names,i,true);}
+  });
+  list.querySelectorAll('[data-meal-remove]').forEach(b=>b.onclick=()=>{
+    const name=nameAt(b.dataset.mealRemove),names=activeMeals(stop),isChicken=n=>{const x=all.find(y=>y.장소명===n);return !!(x?.치킨&&!x.구역형);};
+    if(isChicken(name)&&names.filter(isChicken).length<=1){say('치킨 후보는 1곳 이상 있어야 해요.');return;}
+    apply(names.filter(n=>n!==name));
+  });
+  panel.querySelectorAll('[data-meal-restore]').forEach(b=>b.onclick=()=>apply([...activeMeals(stop),nameAt(b.dataset.mealRestore)]));
+  const reset=panel.querySelector('#mealBundleReset');
+  if(reset)reset.onclick=()=>{delete mealDraft[draftKey];delete stop.임시선택;rerender();};
+  const save=panel.querySelector('#mealBundleSave');
+  if(save)save.onclick=()=>saveMealBundle(number);
+}
 async function saveMealBundle(number){
   const stop=explorerStops.find(s=>s.순번===number),context=mealContext,rec=context.rec;
   const msg=$('bundleMessage'),button=$('mealBundleSave');if(!rec||!stop)return;
-  const boxes=Array.from($('placePanel').querySelectorAll('[data-meal-option]:checked'));
-  const names=boxes.map(n=>stop.식당후보[Number(n.dataset.mealOption)]?.장소명);
-  const lunch=stop.시간칸==='점심',least=lunch?1:2;
-  if(names.length&&(stop.저장후보||[]).length===names.length&&names.every(n=>stop.저장후보.includes(n))){msg.textContent=`이미 저장된 후보 ${names.length}곳입니다 · ${rec.안id}안 v${rec.버전}`;return;}
-  if(names.length<least){msg.textContent=`관광객이 고를 후보를 ${least}개 이상 체크해 주세요.`;return;}
-  if(!lunch&&!boxes.some(n=>n.dataset.chicken==='1')){msg.textContent='저녁 후보 세트에는 치킨 후보를 1곳 이상 체크해 주세요.';return;}
-  if(boxes.some(n=>{const c=stop.식당후보[Number(n.dataset.mealOption)];return c.오류?.length||c.확인필요?.length;})&&!$('bundleAcknowledge')?.checked){msg.textContent='시간·운영·이동 확인이 남아 있습니다. 위의 검토용 초안 저장 항목을 체크해 주세요.';return;}
-  const request=++mealRequest;button.disabled=true;msg.textContent=`선택한 후보 ${names.length}곳의 도보 이동시간·운영 정보를 조회하는 중… 처음 조회하는 후보가 있으면 수십 초 걸릴 수 있어요.`;
+  const names=activeMeals(stop),all=stop.식당후보||[],pick=n=>all.find(c=>c.장소명===n)||{};
+  if(names.length<2){msg.textContent='관광객이 고를 후보를 2곳 이상 남겨 주세요.';return;}
+  if(!names.some(n=>pick(n).치킨&&!pick(n).구역형)){msg.textContent='치킨 후보를 1곳 이상 다시 넣어 주세요.';return;}
+  const 확인남음=names.some(n=>(pick(n).오류||[]).length||(pick(n).확인필요||[]).length);
+  const request=++mealRequest;button.disabled=true;msg.textContent=`후보 ${names.length}곳의 이동시간·운영 정보를 확인하는 중… 처음 조회하는 후보가 있으면 수십 초 걸릴 수 있어요.`;
   try{
     await post('/api/plan/meal/bundle',{시험id:context.id,안id:rec.안id,기준버전:rec.버전,칸ID:stop.칸ID,
-      후보:names,미확인동의:!!$('bundleAcknowledge')?.checked});
+      후보:names,미확인동의:확인남음});
     delete mealDraft[context.id+'|'+rec.안id+'|'+stop.칸ID];
     if(context!==mealContext||request!==mealRequest||$('mapView').hidden)return;
     const next=await get('/api/plan/record?id='+encodeURIComponent(context.id)+'&안='+encodeURIComponent(rec.안id));
     if(context!==mealContext||request!==mealRequest||$('mapView').hidden)return;
     showRecord(context.id,context.cond||{},next);openMap(next.요약.일정,{...context,rec:next});selectStop(number);
-    $('bundleMessage').textContent=`저장 완료 · 후보 ${names.length}곳 · ${next.안id}안 v${next.버전}. ${names.join(' · ')}. 후보 핀에서 경유 동선을 비교할 수 있습니다.`;
+    $('bundleMessage').textContent=`저장했어요 · 후보 ${names.length}곳 · ${next.안id}안 v${next.버전}`;
   }catch(e){if(msg.isConnected){msg.textContent=e.message;button.disabled=false;}}
 }
 async function showTouristPreview(number){
