@@ -128,6 +128,19 @@ class 기획실행:
                 continue
         return max(기획들, key=lambda v: (v.get('시작시각') or '', v.get('기획id') or ''), default=None)
 
+    def 산책자료(self, 시험id, 안id=None, 버전=None):
+        """직원의 관광객 화면 미리보기용 (코스, 조건). 저장·AI 실행 없음."""
+        from app.공통 import 기획기록 as 기록모듈
+        from app.공통 import 총괄
+        self.코스._시험(시험id)
+        기록 = 기록모듈.읽기(self.runs, 시험id.split('/')[-1])
+        정리 = 총괄.정리(기록)
+        안id = 안id if any(a['안id'] == 안id for a in 정리['안']) else 정리['안'][0]['안id']
+        버전들 = 기록모듈.버전목록(기록, 안id)
+        버전 = int(버전) if str(버전 or '').isdigit() and int(버전) in 버전들 else max(버전들)
+        코스 = next(x for x in 기록['코스안'] if x.get('안id') == 안id and x.get('버전', 1) == 버전)['코스']
+        return 코스, 기록모듈.적용조건(기록, 안id)['조건'], 안id, 버전
+
     def 기록보기(self, 시험id, 안id=None, 버전=None):
         """화면의 코스 보기용: 안(A·B…)·버전별 요약, 세 가지 분류, 대안 설명, 희망 반영, 사람이 정할 것."""
         from app.공통 import 기획기록 as 기록모듈

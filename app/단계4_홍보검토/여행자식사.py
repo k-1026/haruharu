@@ -14,7 +14,9 @@ def 저녁목록(course, conditions):
         chosen=sorted([r for r in reports if r['장소명'] in names],key=lambda r:(not r.get('치킨'),bool(r.get('오류'))))
         result.append({'id':row['칸ID'],'day':row.get('일차',1),'candidates':[
             {'id':r['장소명'],'name':r['이름'],'chicken':bool(r.get('치킨')),'point':r.get('좌표'),
-             'available':not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가' and r.get('반영가능',True)}
+             'available':not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가' and r.get('반영가능',True),
+             'walk':next((l.get('분') for l in r.get('후보이동',[]) if l.get('도착')==r['장소명']),None),
+             'night':next((l.get('분') for l in r.get('후보이동',[]) if l.get('출발')==r['장소명']),None)}
             for r in chosen if not r.get('구역형')]})
     return result
 

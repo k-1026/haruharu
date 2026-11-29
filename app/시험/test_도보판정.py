@@ -104,6 +104,8 @@ class 저장창구연결시험(unittest.TestCase):
         from app.단계3_코스검토 import 이동캐시
         d=tempfile.TemporaryDirectory();self.addCleanup(d.cleanup)
         p=patch.object(이동캐시,'기본파일',Path(d.name)/'c.json');p.start();self.addCleanup(p.stop)
+        from app.단계3_코스검토 import 식사선택 as _m
+        q=patch.object(_m,'_캐시',return_value={});q.start();self.addCleanup(q.stop)
 
     def test_공식값도_경로도_없으면_저장창구의_자동값을_쓴다(self):
         from app.단계3_코스검토 import 식사선택,이동캐시
