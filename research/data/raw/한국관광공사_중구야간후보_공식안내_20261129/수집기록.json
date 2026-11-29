@@ -1,0 +1,41 @@
+[
+  {
+    "장소명": "경상감영공원",
+    "URL": "https://access.visitkorea.or.kr/ms/detail.do?cotId=28076989-15fe-4244-b955-02e93961f11c",
+    "확인일": "2026-11-29",
+    "파일": "경상감영공원.html",
+    "SHA256": "5f53a5a3a7d9b2beb547e5bae999e7034d3cd0234337e0b590394cf1857a1506",
+    "좌표주변": [
+      "\n\n\tvar cotId = '28076989-15fe-4244-b955-02e93961f11c';\n\tvar locationX;\n\tvar locationY;\n\tvar geocoder;\n\n\tvar cosMap;\n\tvar cosMarkerObj = {};\n\tvar cosInfowindowObj = {};\n\n\tfunction ready() {\n\n\t\t//카카오맵\n\t\tKakao.ini",
+      "\";\n\t\tsImgId = '1d7c4552-306f-4f53-9ff5-bd670656125c&v=';\n\n\t\tlocationX = '35.8720084798947';\n\t\tlocationY = '128.592281308648';\n\t\tgetMyLocation();\n\n// \t\tif(loginYn == 'N') {\n\t\t\t$('.barrierfree_info .tit_area').re",
+      "28076989-15fe-4244-b955-02e93961f11c';\n\tvar locationX;\n\tvar locationY;\n\tvar geocoder;\n\n\tvar cosMap;\n\tvar cosMarkerObj = {};\n\tvar cosInfowindowObj = {};\n\n\tfunction ready() {\n\n\t\t//카카오맵\n\t\tKakao.init('9e96a2d65848e",
+      "9ff5-bd670656125c&v=';\n\n\t\tlocationX = '35.8720084798947';\n\t\tlocationY = '128.592281308648';\n\t\tgetMyLocation();\n\n// \t\tif(loginYn == 'N') {\n\t\t\t$('.barrierfree_info .tit_area').removeClass('active');\n// \t\t} else {"
+    ]
+  },
+  {
+    "장소명": "국채보상운동기념공원",
+    "URL": "https://access.visitkorea.or.kr/ms/detail.do?cotId=afcdb537-e776-4042-82ce-d387ad526847",
+    "확인일": "2026-11-29",
+    "파일": "국채보상운동기념공원.html",
+    "SHA256": "572127dc81a96edd481a919433c97a20e600dd7c9a80e26fcfe6963c560fd86e",
+    "좌표주변": [
+      "\n\n\tvar cotId = 'afcdb537-e776-4042-82ce-d387ad526847';\n\tvar locationX;\n\tvar locationY;\n\tvar geocoder;\n\n\tvar cosMap;\n\tvar cosMarkerObj = {};\n\tvar cosInfowindowObj = {};\n\n\tfunction ready() {\n\n\t\t//카카오맵\n\t\tKakao.ini",
+      "\";\n\t\tsImgId = '30a9d58d-52a3-4d16-890d-ceb3fa73d830&v=';\n\n\t\tlocationX = '35.8686';\n\t\tlocationY = '128.6016';\n\t\tgetMyLocation();\n\n// \t\tif(loginYn == 'N') {\n\t\t\t$('.barrierfree_info .tit_area').removeClass('active",
+      "afcdb537-e776-4042-82ce-d387ad526847';\n\tvar locationX;\n\tvar locationY;\n\tvar geocoder;\n\n\tvar cosMap;\n\tvar cosMarkerObj = {};\n\tvar cosInfowindowObj = {};\n\n\tfunction ready() {\n\n\t\t//카카오맵\n\t\tKakao.init('9e96a2d65848e",
+      "2a3-4d16-890d-ceb3fa73d830&v=';\n\n\t\tlocationX = '35.8686';\n\t\tlocationY = '128.6016';\n\t\tgetMyLocation();\n\n// \t\tif(loginYn == 'N') {\n\t\t\t$('.barrierfree_info .tit_area').removeClass('active');\n// \t\t} else {\n// \t\t\ti"
+    ]
+  },
+  {
+    "장소명": "대구 동성로거리",
+    "URL": "https://access.visitkorea.or.kr/ms/detail.do?cotId=a5a4e58c-c1be-4758-9703-5d065c7f8089",
+    "확인일": "2026-11-29",
+    "파일": "대구_동성로거리.html",
+    "SHA256": "23c152a5e6d2263f9e0ec7f15b9240f3da2c19716a3eb6509bdaac0e12f7d831",
+    "좌표주변": [
+      "\n\n\tvar cotId = 'a5a4e58c-c1be-4758-9703-5d065c7f8089';\n\tvar locationX;\n\tvar locationY;\n\tvar geocoder;\n\n\tvar cosMap;\n\tvar cosMarkerObj = {};\n\tvar cosInfowindowObj = {};\n\n\tfunction ready() {\n\n\t\t//카카오맵\n\t\tKakao.ini",
+      "\";\n\t\tsImgId = '29cda8cc-9de2-4596-ad59-daa2fd96b81d&v=';\n\n\t\tlocationX = '35.8701698428741';\n\t\tlocationY = '128.594058970429';\n\t\tgetMyLocation();\n\n// \t\tif(loginYn == 'N') {\n\t\t\t$('.barrierfree_info .tit_area').re",
+      "a5a4e58c-c1be-4758-9703-5d065c7f8089';\n\tvar locationX;\n\tvar locationY;\n\tvar geocoder;\n\n\tvar cosMap;\n\tvar cosMarkerObj = {};\n\tvar cosInfowindowObj = {};\n\n\tfunction ready() {\n\n\t\t//카카오맵\n\t\tKakao.init('9e96a2d65848e",
+      "ad59-daa2fd96b81d&v=';\n\n\t\tlocationX = '35.8701698428741';\n\t\tlocationY = '128.594058970429';\n\t\tgetMyLocation();\n\n// \t\tif(loginYn == 'N') {\n\t\t\t$('.barrierfree_info .tit_area').removeClass('active');\n// \t\t} else {"
+    ]
+  }
+]

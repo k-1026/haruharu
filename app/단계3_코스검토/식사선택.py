@@ -7,9 +7,10 @@ import json
 import math
 import re
 
-from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, _이름
+from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, 영업구간, _이름
 from app.단계3_코스검토.도로경로 import 키, 거리
 from app.단계3_코스검토.운영검토 import 휴무요일
+from app.단계3_코스검토.도보판정 import 도보판정, 묶음판정
 
 시장안내='구체 식당 미수집: 현장 선택'
 경로파일=Path(__file__).resolve().parents[1]/'담당자화면/road-routes.json'
@@ -33,14 +34,21 @@ def 구간(a,b):
     try:route=추가경로.get(키(pa,pb)) or _캐시(str(경로파일),경로파일.stat().st_mtime_ns).get(키(pa,pb),{})
     except (OSError,ValueError):route={}
     table=이동안내(a,b) or {}
-    seconds=route.get('durationSeconds')
-    minutes=table.get('도보분')
-    if not isinstance(minutes,(int,float)) or minutes<=0:
-        minutes=math.ceil(seconds/60) if isinstance(seconds,(int,float)) and math.isfinite(seconds) and seconds>0 else None
+    seconds=route.get('durationSeconds');meters=route.get('distance')
+    def ok(v):return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) and v>0
+    minutes=table.get('도보분');근거='보유 이동표·도보';확인=False
+    if not ok(minutes):
+        # 결정사항 2차 2항: 자동값은 거리÷4km/h×1.2. 판정 경계(13~22분)·도로 접점 25m 이상은 사람 확인.
+        if ok(meters):
+            minutes=math.ceil(meters/(4000/60)*1.2);근거='자동 계산(OSM 거리×1.2)'
+            snaps=[s for s in route.get('snapDistances') or [] if ok(s)]
+            확인=13<=minutes<=22 or max(snaps,default=0)>=25
+        elif ok(seconds):minutes=math.ceil(seconds/60);근거='OSRM 도보 예상';확인=True
+        else:minutes=None
     if minutes is None:return None
     return {'출발':a,'도착':b,'분':minutes,'경로':route.get('points'),
             '출처':table.get('출처') or route.get('source',''),'확인일':table.get('확인일') or route.get('fetchedAt',''),
-            '시간근거':'보유 이동표·도보' if table.get('도보분') else 'OSRM 도보 예상',
+            '시간근거':근거,'사람확인':확인,
             '주의':'대표 위치 기준 예상 이동시간 · 실제 방문일 재확인'}
 
 
@@ -107,10 +115,10 @@ def 비교(course,id,name,conditions):
     if not ap:errors.append('식사 권역 기준 위치 확인 필요')
     if meters is not None and meters>radius:errors.append(f'기존 식사 권역 밖: 기준점에서 {meters}m (반경 {radius}m)')
     hours=candidate.get('운영시간','')
-    spans=re.findall(r'(\d\d:\d\d)\s*[-~–]\s*(\d\d:\d\d)',hours)
+    spans=영업구간(hours)
     if start is None or end is None:warnings.append('식사 시각 미정: 방문일·시각 확정 후 영업과 이동 재확인')
     if len(spans)==1 and start is not None and end is not None:
-        opening,closing=map(_분,spans[0]);s,e=start,end
+        opening,closing=map(_분,spans[0][:2]);s,e=start,end
         if opening is not None and closing is not None:
             if closing<=opening:
                 closing+=1440
@@ -164,6 +172,8 @@ def 비교(course,id,name,conditions):
         if t is None:warnings.append(('이전' if incoming else '다음')+' 일정 시각 미정: 이동 여유 재확인')
         if incoming and t is not None and start is not None and t+leg['분']>start:errors.append('이전 일정 종료 후 식사 시작까지 이동시간 부족')
         if not incoming and t is not None and end is not None and end+leg['분']>t:errors.append('다음 일정 시작까지 이동시간 부족')
+    가족=_가족(conditions)
+    for leg in after:leg['판정']=도보판정(leg.get('분'),가족)
     selected=meal.get('경로선택후보')==name and (meal.get('선택검토') or {}).get('비교기준')==basis
     return {'장소명':name,'이름':_이름(name),'치킨':'(치킨 옵션)' in name,'좌표':list(cp) if cp else None,
             '칸ID':id,'시간칸':row['시간칸'],'반영가능':not errors,'오류':errors,'확인필요':list(dict.fromkeys(warnings)),
@@ -173,6 +183,19 @@ def 비교(course,id,name,conditions):
             '경로선택됨':selected,'비교기준':basis,'구역형':market,
             '분류':'불가' if errors else '확인후' if warnings else '바로',
             '상태':('비교 시 이동 조회' if all('앞뒤 이동시간 자료' in e for e in errors) else '선택 불가') if errors else '확인 후 선택' if warnings else '선택 가능'}
+
+
+def _가족(conditions):
+    return '가족' in str((conditions or {}).get('동행') or '')
+
+
+def 묶음이동판정(course,id,names,conditions):
+    """후보 묶음 → 다음 일정 이동을 가장 먼 후보 기준으로 판정한다. 저장하지 않는다."""
+    _,_,_,nxt=_행(course,id)
+    if nxt is None or not 위치(nxt.get('장소명','')):return {'다음일정':None,'판정':None}
+    target=nxt.get('장소명','')
+    minutes={n:(구간(n,target) or {}).get('분') for n in names}
+    return {'다음일정':target,'판정':묶음판정(minutes,_가족(conditions))}
 
 
 def 후보목록(course,row,conditions):
