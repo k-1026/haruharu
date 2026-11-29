@@ -770,3 +770,7 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .meal-review .eyebrow{font-size:11px!important;color:#8e9884;margin:0}
 .meal-review>h3{margin-top:2px!important}
 @media(max-width:1100px){.meal-mode .explorer-map{right:0;bottom:46vh}.meal-mode .place-panel.meal-wide{top:auto;height:46vh;width:100%;border-left:0;border-top:1px solid #ecdfca}.meal-mode.meal-folded .explorer-map{bottom:0}.meal-collapse{display:none}}
+.meal-fix{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #f1c9c3}
+.meal-fix .why{margin:0 0 6px;font-size:13px!important;line-height:1.6!important;color:#2a2522}
+.meal-fix .note{margin:0 0 8px}
+.meal-fix .acts{display:flex;gap:8px;flex-wrap:wrap}.meal-fix .btn{border-radius:999px;height:36px;padding:0 14px;font-weight:600;font-size:13px}

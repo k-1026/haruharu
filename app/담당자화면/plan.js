@@ -106,9 +106,23 @@
     const 문구={'통과':'어느 식당을 골라도 다음 일정까지 걸어갈 수 있어요','주의':'가장 먼 식당에서는 다음 일정까지 조금 걸어요','경고':'가장 먼 식당은 가족에게 먼 거리예요','대중교통 확인 필요':'가장 먼 식당에서는 대중교통 확인이 필요해요','미확인':'이동시간을 모르는 후보가 있어요','없음':allBad?'지금 후보는 모두 일정이나 영업 문제가 있어요':'관광객에게 보여 줄 후보가 없어요'}[v.단계];
     const hint=far?`가장 먼 후보 ${far} → ${safe(s.다음일정표시||s.다음일정||'다음 일정')}`:v.미확인후보.length?'이동 자료를 보완해 주세요':allBad?'줄의 빨간 사유를 확인하고 일정을 조정해 주세요':'뺀 후보를 다시 넣어 주세요';
     const verdict=`<div class="meal-verdict ${({'통과':'ok','주의':'warn','미확인':'unk','없음':'err'})[v.단계]||'err'}" id="mealVerdict" role="status"><span class="big">${v.최대분??'!'}${v.최대분!=null?'<small>분</small>':''}</span><span class="t">${문구}</span><span class="s">${hint}</span></div>`;
+    // 보여 줄 후보가 하나도 없을 때는 막다른 길이 되지 않도록 원인과 다음 행동(식당 다시 구성·일정 조정)을 함께 보여 준다.
+    const fixBox=allBad?(()=>{
+      const t=x=>typeof x==='string'?x:x?.값||'';
+      const 일정문제=active.filter(n=>(all[idx(n)].오류||[]).some(e=>/이동시간 부족/.test(e)));
+      const b=일정문제.length?all[idx(일정문제[0])].비교기준:null,end=t(b?.종료시각),nextAt=t(b?.인접일정?.[1]?.시각);
+      const mins=x=>{const m=/^(\d\d):(\d\d)$/.exec(x);return m?Number(m[1])*60+Number(m[2]):null;};
+      const gap=mins(end)!=null&&mins(nextAt)!=null?mins(nextAt)-mins(end):null;
+      const need=일정문제.map(n=>legOf(all[idx(n)],false)?.분).filter(Number.isFinite);
+      const range=need.length?(Math.min(...need)===Math.max(...need)?`${need[0]}분`:`${Math.min(...need)}~${Math.max(...need)}분`):'';
+      const why=gap!=null?`저녁이 ${safe(end)}에 끝나고 ${safe(s.다음일정표시||s.다음일정||'다음 일정')}은 ${safe(nextAt)}에 시작해서 이동할 시간이 ${gap}분이에요.${range?` 후보 식당에서는 ${range}이 걸려요.`:''}`:'후보마다 빨간 사유가 있어 관광객에게 보여 줄 식당이 없어요.';
+      const suggest=(s.제안후보||[]).filter(n=>idx(n)>=0);
+      const helps=suggest.some(n=>!(all[idx(n)].오류||[]).length)&&JSON.stringify(suggest)!==JSON.stringify(active);
+      return `<div class="meal-fix"><p class="why">${why}</p>${helps?'':'<p class="note">식당을 바꿔도 해결되지 않아요. 일정 시간을 조정해 주세요.</p>'}<div class="acts">${helps?'<button type="button" class="btn primary" data-meal-suggest>자동 추천으로 다시 구성</button>':''}<button type="button" class="btn" data-meal-retime>일정 시간 조정 요청</button></div></div>`;
+    })():'';
     const chicken=active.some(n=>{const c=all[idx(n)];return c.치킨&&!c.구역형;})?'':'<p class="meal-error">치킨 후보가 없어요. 아래에서 치킨 후보를 다시 넣어 주세요.</p>';
     const hid=active.filter(n=>(all[idx(n)].오류||[]).length).length;
-    return `<section class="meal-review" data-meal-slot="${safe(s.시간칸)}"><p class="eyebrow">${safe(s.일차)}일차 · 저녁</p><h3>저녁 후보</h3><p class="note">위에서부터 관광객에게 보이는 순서예요. 번호를 끌어 순서를 바꾸고, 줄을 누르면 지도에 그 식당을 거쳐 가는 길이 보여요.</p>${verdict}${chicken}
+    return `<section class="meal-review" data-meal-slot="${safe(s.시간칸)}"><p class="eyebrow">${safe(s.일차)}일차 · 저녁</p><h3>저녁 후보</h3><p class="note">위에서부터 관광객에게 보이는 순서예요. 번호를 끌어 순서를 바꾸고, 줄을 누르면 지도에 그 식당을 거쳐 가는 길이 보여요.</p>${verdict}${fixBox}${chicken}
       <div class="meal-cols" aria-hidden="true"><span></span><span>식당</span><span>앞 일정에서</span><span>다음 일정까지</span><span></span></div>
       <ol class="meal-rows" id="mealRows">${rows||'<li class="note">보여 줄 후보가 없어요.</li>'}</ol>
       ${rest.length?`<div class="meal-removed"><span>뺀 후보</span>${rest.map(({c,i})=>`<button type="button" data-meal-restore="${i}" title="다시 넣기">↶ ${safe(c.이름||c.장소명)}</button>`).join('')}</div>`:''}
@@ -563,11 +577,26 @@ function bindMealReview(stop,number,draftKey){
   if(reset)reset.onclick=()=>{delete mealDraft[draftKey];delete stop.임시선택;rerender();};
   const save=panel.querySelector('#mealBundleSave');
   if(save)save.onclick=()=>saveMealBundle(number);
+  const suggest=panel.querySelector('[data-meal-suggest]');
+  if(suggest)suggest.onclick=()=>{apply((stop.제안후보||[]).filter(n=>all.some(c=>c.장소명===n)));say('지금 일정에 맞는 자동 추천으로 바꿨어요. 확인 후 변경 저장을 눌러 주세요.');};
+  const retime=panel.querySelector('[data-meal-retime]');
+  if(retime)retime.onclick=()=>openRetime(stop);
   mealLegend(stop);
   const view=$('mapView'),open=$('mealOpen');
   const fold=f=>{view.classList.toggle('meal-folded',f);if(open){open.hidden=!f;$('mealOpenCount').textContent=activeMeals(stop).length;}(f?open:panel.querySelector('[data-meal-collapse]'))?.focus();};
   const collapse=panel.querySelector('[data-meal-collapse]');if(collapse)collapse.onclick=()=>fold(true);
   if(open)open.onclick=()=>fold(false);
+}
+// 일정 문제는 식당이 아니라 시각을 바꿔야 풀린다: 기존 코스 수정 요청 양식을 저녁 칸으로 미리 채워 연다.
+function openRetime(stop){
+  closeMap();
+  const form=$('courseEdit');if(!form)return;
+  const box=form.closest('details');if(box)box.open=true;
+  const target=form.querySelector(`input[name="editStop"][value="${CSS.escape(stop.칸ID||'')}"]`);
+  if(target&&!target.disabled){target.checked=true;target.dispatchEvent(new Event('change',{bubbles:true}));}
+  const text=$('editText');
+  if(text){text.value=`저녁 후보 식당에서 다음 일정(${stop.다음일정표시||'다음 일정'})까지 이동할 시간이 부족해요. 저녁 시간을 앞당기거나 다음 일정 시작을 늦춰 이동 시간을 20분 이상 확보해 주세요.`;text.dispatchEvent(new Event('input',{bubbles:true}));}
+  (box||form).scrollIntoView({behavior:'smooth',block:'start'});text?.focus({preventScroll:true});
 }
 // 지도 위 안내 상자: 선택한(기본은 가장 먼) 후보를 고른 관광객의 길과 구간 시간.
 function mealLegend(stop){

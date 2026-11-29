@@ -156,3 +156,22 @@ test('판정이 없는 옛 저장 구간도 분으로 15/20분 규칙을 적용�
  assert.match(html,/<b>26분<\/b><em>교통 확인<\/em>/);assert.match(html,/<b>22분<\/b><em>교통 확인<\/em>/);
  assert.match(html,/<b>16분<\/b><em>조금 멂<\/em>/);assert.doesNotMatch(html,/<b>26분<\/b><em>통과/);
 });
+function tightDinner(제안){
+ const basis={시각:{값:'19:00'},종료시각:{값:'20:30'},인접일정:[{장소명:'김광석길',시각:{값:'17:00'},종료시각:{값:'18:30'}},{장소명:'대구광역시 중구 서문시장 야시장',시각:{값:'20:45'}}]};
+ const mk=(n,o,ok)=>({장소명:n,이름:n,치킨:n.includes('통닭'),비교기준:basis,오류:ok?[]:['다음 일정 시작까지 이동시간 부족'],후보이동:[{출발:'김광석길',도착:n,분:10},{출발:n,도착:'대구광역시 중구 서문시장 야시장',분:o}]});
+ const c=[mk('원주통닭',26),mk('봉산찜갈비',37),mk('국일따로국밥',8,true),mk('삼덕통닭',12,true)];
+ return {일차:1,시간칸:'저녁',식사권역:true,다음일정:'대구광역시 중구 서문시장 야시장',다음일정표시:'서문시장 야시장',저장후보:['원주통닭','봉산찜갈비'],제안후보:제안,식당후보:c};
+}
+test('저장 후보가 모두 일정 문제면 원인을 시각으로 설명하고 두 가지 해결 버튼을 준다',()=>{
+ const html=display.장소패널(tightDinner(['삼덕통닭','국일따로국밥']));
+ assert.match(html,/저녁이 20:30에 끝나고 서문시장 야시장은 20:45에 시작해서 이동할 시간이 15분이에요/);
+ assert.match(html,/26~37분/);
+ assert.match(html,/data-meal-suggest/);assert.match(html,/data-meal-retime/);
+});
+test('자동 추천도 같은 문제면 식당 대신 일정 조정만 권한다',()=>{
+ const html=display.장소패널(tightDinner(['원주통닭','봉산찜갈비']));
+ assert.doesNotMatch(html,/data-meal-suggest/);assert.match(html,/식당을 바꿔도 해결되지 않아요/);assert.match(html,/data-meal-retime/);
+});
+test('문제가 없으면 해결 상자를 그리지 않는다',()=>{
+ assert.doesNotMatch(display.장소패널(dinner()),/meal-fix/);
+});
