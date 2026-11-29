@@ -10,6 +10,7 @@ import re
 from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, 영업구간, _이름
 from app.단계3_코스검토.도로경로 import 키, 거리
 from app.단계3_코스검토.운영검토 import 휴무요일
+from app.단계3_코스검토.도보판정 import 도보판정, 묶음판정
 
 시장안내='구체 식당 미수집: 현장 선택'
 경로파일=Path(__file__).resolve().parents[1]/'담당자화면/road-routes.json'
@@ -171,6 +172,8 @@ def 비교(course,id,name,conditions):
         if t is None:warnings.append(('이전' if incoming else '다음')+' 일정 시각 미정: 이동 여유 재확인')
         if incoming and t is not None and start is not None and t+leg['분']>start:errors.append('이전 일정 종료 후 식사 시작까지 이동시간 부족')
         if not incoming and t is not None and end is not None and end+leg['분']>t:errors.append('다음 일정 시작까지 이동시간 부족')
+    가족=_가족(conditions)
+    for leg in after:leg['판정']=도보판정(leg.get('분'),가족)
     selected=meal.get('경로선택후보')==name and (meal.get('선택검토') or {}).get('비교기준')==basis
     return {'장소명':name,'이름':_이름(name),'치킨':'(치킨 옵션)' in name,'좌표':list(cp) if cp else None,
             '칸ID':id,'시간칸':row['시간칸'],'반영가능':not errors,'오류':errors,'확인필요':list(dict.fromkeys(warnings)),
@@ -180,6 +183,19 @@ def 비교(course,id,name,conditions):
             '경로선택됨':selected,'비교기준':basis,'구역형':market,
             '분류':'불가' if errors else '확인후' if warnings else '바로',
             '상태':('비교 시 이동 조회' if all('앞뒤 이동시간 자료' in e for e in errors) else '선택 불가') if errors else '확인 후 선택' if warnings else '선택 가능'}
+
+
+def _가족(conditions):
+    return '가족' in str((conditions or {}).get('동행') or '')
+
+
+def 묶음이동판정(course,id,names,conditions):
+    """후보 묶음 → 다음 일정 이동을 가장 먼 후보 기준으로 판정한다. 저장하지 않는다."""
+    _,_,_,nxt=_행(course,id)
+    if nxt is None or not 위치(nxt.get('장소명','')):return {'다음일정':None,'판정':None}
+    target=nxt.get('장소명','')
+    minutes={n:(구간(n,target) or {}).get('분') for n in names}
+    return {'다음일정':target,'판정':묶음판정(minutes,_가족(conditions))}
 
 
 def 후보목록(course,row,conditions):
