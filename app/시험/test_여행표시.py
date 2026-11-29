@@ -32,6 +32,7 @@ class 여행표시시험(unittest.TestCase):
             page=이동영역({'칸목록':rows})
         self.assertEqual(len(legs),1)
         self.assertIn('/link/by/traffic/',legs[0]['대중교통길찾기'])
+        self.assertIn('/link/by/walk/',legs[0]['도보길찾기'])
         self.assertIn('급행2',page)
         self.assertIn('2026-11-20',page)
         self.assertNotIn('숙박 미정',page)

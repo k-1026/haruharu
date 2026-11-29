@@ -35,7 +35,8 @@ def 길찾기(a,pa,b,pb,mode='traffic'):
                 and -90<=p[0]<=90 and -180<=p[1]<=180)
     if not valid(pa) or not valid(pb):return None
     def point(name,p):return quote(str(name),safe='')+f',{p[0]},{p[1]}'
-    return f'https://map.kakao.com/link/by/{mode}/'+point(a,pa)+'/'+point(b,pb)
+    web_mode='walk' if mode=='foot' else mode
+    return f'https://map.kakao.com/link/by/{web_mode}/'+point(a,pa)+'/'+point(b,pb)
 
 
 def 이동목록(course):

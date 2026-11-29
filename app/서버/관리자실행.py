@@ -342,6 +342,40 @@ class 코스시험:
                 상태.update({'상태': '검사확인필요', '문제': 문제, '담당자확인대기': [], '담당자확정': False,
                            '안내': 'AI 주문서에 고칠 점이 있어 코스를 조립하지 않았습니다. 문제 목록을 확인하세요.'})
             else:
+                from app.단계3_코스검토.낮구성 import 구성점검, 구성보완
+                a_needs=[r for r in 구성점검(코스) if r['보완필요']]
+                b_original=(코스.get('대안제안') or {}).get('코스')
+                b_needs=[r for r in 구성점검(b_original or {}) if r['보완필요']]
+                if a_needs or b_needs:
+                    상태['안내']='오전·오후의 빈 구간을 가까운 후보로 한 번 더 검토하고 있습니다.'
+                    _저장(폴더,'통합시험_상태.json',상태)
+                    보완글=주문요청(표,입력,한안=한안,추가={'낮구성보완':{'A':a_needs,'B':b_needs},'초안주문서':주문,
+                        '보완규칙':'가까운 관광·산책으로 빈 구간을 보완한다. 예약 시각·필수 조건·A/B 차이를 유지하며 식당은 점심 방문으로 추가하지 않는다.'})
+                    보완원문=None
+                    try:
+                        응답=self.실행함수(주문지침,보완글)
+                        if inspect.isawaitable(응답):
+                            async def 보완한번():
+                                return await asyncio.wait_for(응답,timeout=제한초_읽기(설정_읽기(),주문지침))
+                            보완원문=asyncio.run(보완한번())
+                        else:보완원문=응답
+                        보완주문=주문서_읽기(보완원문) if isinstance(보완원문,str) else None
+                        보완코스,보완문제=조립(보완주문,표,입력) if 보완주문 else (None,['보완 주문서 응답 없음'])
+                    except Exception as 보완오류:
+                        from app.공통.오류기록 import 안전문장
+                        보완코스,보완문제=None,[안전문장(보완오류)]
+                    이전코스=코스
+                    코스,a_record=구성보완(이전코스,lambda _:보완코스)
+                    코스=dict(코스)
+                    코스['낮구성보완기록']=a_record
+                    if b_original:
+                        b_new=(보완코스 or {}).get('대안제안') or {}
+                        b_course,b_record=구성보완(b_original,lambda _:b_new.get('코스'))
+                        코스['대안제안']={**이전코스['대안제안'],'코스':{**b_course,'낮구성보완기록':b_record}}
+                    else:코스['대안제안']=이전코스.get('대안제안')
+                    _저장(폴더,'3단계_낮구성보완.json',{'원문':보완원문,'문제':보완문제,'A':a_record,
+                            'B':(코스.get('대안제안') or {}).get('코스',{}).get('낮구성보완기록'),
+                            '받은글자':len(보완글),'쓴글자':len(보완원문 or '')})
                 (폴더 / '3단계_결과.md').write_text(json.dumps(코스, ensure_ascii=False), encoding='utf-8')
                 self._결과검사(키, 입력, json.dumps(코스, ensure_ascii=False), 상태)
         except Exception as 오류:

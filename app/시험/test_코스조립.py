@@ -306,7 +306,9 @@ class 안조립시험(unittest.TestCase):
         코스 = 코스조립.파생_채우기(코스조립.안_조립(정상주문()['A'], 후보(입력), 입력), 후보(입력), 입력)
         식사 = next(r for r in 코스['식사목록'] if r['칸ID'] == '점심-1')
         self.assertEqual((식사['방식'], 식사['식당'], 식사['제안방식']), ('자유식', '', '자유식'))
-        self.assertEqual(식사['권역'], '')
+        self.assertIn('주변',식사['권역'])
+        self.assertEqual(식사['식당'],'')
+        self.assertEqual(식사['추천후보'],[])
         self.assertFalse([p for p in 단계연결.코스_검사(코스, 입력) if '담당자 식사 선택 변경 금지' in p])
 
     def test_조립본은_코스검사_필수필드_형식을_통과한다(self):

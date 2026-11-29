@@ -323,6 +323,10 @@ class 홍보실행:
         meals = {(m.get('안', '공통'),m.get('칸ID')):m for m in course.get('식사목록', [])}
         for row in b.get('시간표', []):
             row['식사권역'] = 식사권역(meals.get((row.get('안','공통'),row.get('칸ID')), {}))
+            if row.get('시간칸')=='점심':
+                from app.단계3_코스검토.낮구성 import 점심권역
+                original=next((r for r in course.get('칸목록',[]) if (r.get('안','공통'),r.get('칸ID'))==(row.get('안','공통'),row.get('칸ID'))),None)
+                if original:row['식사권역']=점심권역(course,original)['이름']
         record, _, _, version = self._코스(state['시험id'], state['안id'], state['버전'])
         confirmed_name = self._이름정보(record, state['안id'], version)
         if confirmed_name:

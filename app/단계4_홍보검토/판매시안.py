@@ -22,6 +22,7 @@ def 문서(bundle, course):
         elif safe.get('장소'):name,desc=safe['장소'],'권장 일정이에요. 실제 운영일과 이동 조건을 확인한 뒤 판매 일정을 확정해요.'
         elif slot=='밤':name,desc='야간 자유시간 · 세부 활동 미정','저녁 식사와 별개로 즐길 야간 활동을 검토해요. 현장 인증이나 보상은 제공하지 않아요.'
         else:name,desc='자유시간 · 세부 일정 조율 중','확정되지 않은 장소를 임의로 넣지 않아요.'
+        if slot=='점심' and safe.get('점심권역'):desc=safe['점심권역']+'의 자유 식사 권역 제안이에요. '+desc
         days[row.get('일차') or 1].append((time,name,desc))
     if not days:days[1].append(('일정','여행 일정 조율 중','실제 운영 조건을 확인한 뒤 안내해요.'))
     itinerary=''.join('<section class="day"><div class="day-label">DAY '+esc(day)+'</div><ol>'+''.join(
