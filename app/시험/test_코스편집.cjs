@@ -149,3 +149,10 @@ test('지도 안내 상자는 기본으로 다음 일정까지 가장 먼 후보
  assert.match(display.저녁길안내({...s,선택후보:'국일따로국밥'}),/선택한 후보/);
  assert.match(display.장소패널(s),/data-meal-collapse/);assert.doesNotMatch(display.장소패널(s),/placeTitle/);
 });
+test('판정이 없는 옛 저장 구간도 분으로 15/20분 규칙을 적용한다',()=>{
+ const c=[{장소명:'원주통닭 (치킨 옵션)',이름:'원주통닭',치킨:true,오류:[],후보이동:[{출발:'앞',도착:'원주통닭 (치킨 옵션)',분:22},{출발:'원주통닭 (치킨 옵션)',도착:'밤',분:26}]},
+  {장소명:'식당A',이름:'식당A',오류:[],후보이동:[{출발:'앞',도착:'식당A',분:10},{출발:'식당A',도착:'밤',분:16}]}];
+ const html=display.장소패널({일차:1,시간칸:'저녁',식사권역:true,다음일정:'밤',제안후보:['원주통닭 (치킨 옵션)','식당A'],식당후보:c});
+ assert.match(html,/<b>26분<\/b><em>교통 확인<\/em>/);assert.match(html,/<b>22분<\/b><em>교통 확인<\/em>/);
+ assert.match(html,/<b>16분<\/b><em>조금 멂<\/em>/);assert.doesNotMatch(html,/<b>26분<\/b><em>통과/);
+});

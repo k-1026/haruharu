@@ -92,7 +92,7 @@
     const legOf=(c,inbound)=>(c.후보이동||[]).find(l=>inbound?l.도착===c.장소명:l.출발===c.장소명);
     const cls={'통과':'ok','주의':'warn','경고':'err','대중교통 확인 필요':'err','미확인':'unk'};
     const word={'통과':'통과','주의':'조금 멂','경고':'가족에게 멂','대중교통 확인 필요':'교통 확인','미확인':'미확인'};
-    const cell=leg=>{const st=leg?.판정?.단계||(Number.isFinite(leg?.분)?'통과':'미확인');return `<span class="mv ${cls[st]||'unk'}"><b>${Number.isFinite(leg?.분)?leg.분+'분':'–'}</b><em>${word[st]||'미확인'}</em></span>`;};
+    const cell=leg=>{const st=leg?.판정?.단계||(Number.isFinite(leg?.분)?(leg.분<=15?'통과':leg.분<=20?'주의':'대중교통 확인 필요'):'미확인');return `<span class="mv ${cls[st]||'unk'}"><b>${Number.isFinite(leg?.분)?leg.분+'분':'–'}</b><em>${word[st]||'미확인'}</em></span>`;};
     const 선택=선택후보(s);
     const rows=active.map((n,k)=>{const i=idx(n),c=all[i],bad=(c.오류||[]).length;
       const sub=bad?`${safe(c.오류[0])} · 관광객에게 안 보여요`:[c.운영시간,c.휴무?'휴무 '+c.휴무:''].filter(Boolean).map(safe).join(' · ')||safe(c.상태||'');
