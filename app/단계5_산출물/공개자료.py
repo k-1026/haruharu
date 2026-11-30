@@ -88,7 +88,8 @@ def 공개묶음(bundle):
                 hour = re.match(r'(\d{1,2}):', old)
                 row[key] = (('오후' if int(hour[1]) >= 12 else '오전') if hour and row.get('시간칸') == '낮' else row.get('시간칸', '')) if key == '시각' else ''
                 excluded.append(f"{row.get('칸ID', '')} {key}: {old}")
-        if '미선택' in str(row.get('식사', '')):
+        # 12/1: 예전 저장본은 '식사 방식 미선택'이 식사 칸이 아니라 장소 글에만 있다. 그래도 저녁 칸을 지우지 않고 '저녁 고르기'로 남긴다.
+        if '미선택' in str(row.get('식사', '')) or (row.get('시간칸') == '저녁' and '미선택' in 원래장소):
             area = 공개문장(row.get('식사권역', ''))
             if row.get('시간칸') == '저녁':
                 # 11/30: 저녁은 치킨 포함 선택형 후보라 AI가 방식을 '미선택'으로 남겨도 '저녁 고르기'로 적는다(점심 자유식과 구분).
