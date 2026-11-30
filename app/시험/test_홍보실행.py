@@ -249,10 +249,36 @@ class 홍보시험(unittest.TestCase):
         self.assertNotIn('대구 저녁 고르기', page)  # 권역 이름으로 지도 검색하지 않음
         self.assertNotIn('bad()</script>', page)
         self.assertNotIn("id:'p7'", page)
-        self.assertNotIn('평화시장 닭똥집골목', page)
+        # 11/30 예진 새 틀: 예시 코스(PLACES)와 예시 저녁 후보는 남지 않는다. 치킨 이야기 원고 속
+        # '평화시장 닭똥집골목'(대구 전체 배경, 중구 일정 아님이라고 밝힘)은 예진 원고라 그대로 둔다.
+        self.assertNotIn("id:'pyeonghwa'", page)
+        self.assertNotIn("id:'wonju'", page)
+        self.assertNotIn('서문시장 야시장', page.split('const COURSE = ')[1].split(';\nconst PLACES')[0])
         self.assertIn('course-A-v1', page)
         self.assertIn('랜딩_이미지', page)
         self.assertNotIn('if(day===1) rows.push', page)
+
+    def test_랜딩_저녁칸에_실제_저녁후보를_고르기로_채우고_같은_메모키를_쓴다(self):
+        from app.단계4_홍보검토.디자인 import 랜딩
+        b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), {'문구목록': [], '번역목록': []}, self.값(코스이름='저녁 고르기 코스'))
+        저녁 = [{'id': '저녁-1', 'day': 1, 'candidates': [
+            {'id': '원주통닭 (대구광역시 중구)', 'name': '원주통닭', 'chicken': True, 'available': True, 'walk': 9},
+            {'id': '산호찜갈비 (대구광역시 중구)', 'name': '산호찜갈비', 'chicken': False, 'available': True, 'walk': None},
+            {'id': '먼 곳', 'name': '먼 곳', 'chicken': False, 'available': False}]}]
+        page = 랜딩(b, 'promo-key', '', 저녁)
+        data = json.loads(page.split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])
+        dinner = next(p for p in data['places'] if p.get('pick') == 'dinner')
+        self.assertEqual(dinner['mealId'], '저녁-1')  # 관광객 하루 미리보기와 같은 메모 칸
+        self.assertEqual([c['tag'] for c in dinner['candidates']], ['tagChicken', 'tagOther'])  # 고를 수 없는 후보는 뺌
+        self.assertEqual(dinner['candidates'][0]['id'], '원주통닭 (대구광역시 중구)')
+        self.assertEqual(dinner['candidates'][0]['ko'], '앞 일정에서 도보 약 9분')
+        self.assertIsNone(dinner.get('mapQ'))
+        self.assertIn("const DINNER_KEY = 'haruharu:dinner:'+COURSE_KEY;", page)
+        self.assertEqual(data['key'], 'promo-key')
+        self.assertNotIn('id="dinner"', page)  # 예전 별도 저녁 칸은 끼우지 않음
+        self.assertIn('&& !p.lodging;', page)  # 숙소는 다녀온 곳 체크에서 뺌
+        없음 = 랜딩(b, 'promo-key')
+        self.assertNotIn('"pick"', 없음.split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])
 
     def test_포스터에도_에이전트문구와_선택언어와_톤을_반영한다(self):
         from app.단계4_홍보검토.디자인 import 만들기
