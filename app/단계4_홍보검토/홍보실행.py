@@ -378,9 +378,49 @@ class 홍보실행:
         course=self._읽기(self._홍보폴더(홍보id),'3단계_확정.json')
         return 문서(b,course).encode('utf-8')
 
+    # ---------- 12/1 장소 사진 자동 찾기 ----------
+    @staticmethod
+    def _사진장소(b):
+        """홍보 카드에 사진이 들어가는 장소(점심 자유시간 · 저녁 고르기 · 숙박 제외)."""
+        return list(dict.fromkeys(str(r.get('장소') or '') for r in b.get('시간표', [])
+                                  if r.get('장소') and r.get('시간칸') not in ('점심', '저녁', '숙박')))
+
+    def _사진채우기(self, b):
+        from app.단계4_홍보검토 import 사진찾기
+        from app.단계4_홍보검토.디자인 import 손으로고른사진
+        사진찾기.채우기(self._사진장소(b), 손댐=lambda p: 손으로고른사진(p) is not None)
+
+    def 사진목록(self, 홍보id):
+        """직원 검토 화면용: 장소마다 사진을 어디서 가져왔는지(직접 고름 · 자동 · 뺌 · 없음)."""
+        from app.단계4_홍보검토 import 사진찾기
+        from app.단계4_홍보검토.디자인 import 손으로고른사진
+        b, _ = self._디자인자료(홍보id)
+        self._사진채우기(b)
+        saved = 사진찾기.목록()
+        out = []
+        for place in self._사진장소(b):
+            key = 사진찾기.이름정리(place)
+            mine = 손으로고른사진(place)
+            if mine:
+                out.append({'장소': key, '상태': '직접', '출처': mine[1]})
+            elif key in saved:
+                out.append(사진찾기.요약(key, saved[key]))
+            else:
+                out.append({'장소': key, '상태': '없음'})
+        return {'사진': out, '인터넷': 사진찾기.인터넷허용()}
+
+    def 사진바꾸기(self, 값):
+        from app.단계4_홍보검토 import 사진찾기
+        b, _ = self._디자인자료(str(값.get('홍보id', '')))
+        place = 사진찾기.이름정리(값.get('장소'))
+        if place not in [사진찾기.이름정리(p) for p in self._사진장소(b)]:
+            raise ValueError('이 홍보물에 나오는 장소가 아닙니다.')
+        return 사진찾기.바꾸기(place, str(값.get('동작', '')))
+
     def 디자인문서(self, 홍보id, 기본주소, 언어='한국어'):
         from app.단계4_홍보검토.디자인 import 만들기, 미리보기
         b, state = self._디자인자료(홍보id)
+        self._사진채우기(b)
         url = self.랜딩주소(홍보id, 기본주소)
         if 언어 not in ['한국어', *b.get('언어', [])]:
             raise ValueError('이 홍보물의 번역 언어를 확인하세요.')
@@ -412,6 +452,7 @@ class 홍보실행:
     def 디자인묶음(self, 홍보id, 기본주소):
         from app.단계4_홍보검토.디자인 import 만들기, 미리보기
         b, _ = self._디자인자료(홍보id)
+        self._사진채우기(b)
         url = self.랜딩주소(홍보id, 기본주소)
         output = io.BytesIO()
         with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as z:

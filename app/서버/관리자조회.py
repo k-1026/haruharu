@@ -233,6 +233,12 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(200, {'목록': 홍보서비스.목록(인자.get('id', [''])[0])})
                 if 경로.path == '/api/promo/result':
                     return self.응답(200, 홍보서비스.결과(인자.get('id', [''])[0]))
+                if 경로.path == '/api/promo/photos':
+                    return self.응답(200, 홍보서비스.사진목록(인자.get('id', [''])[0]))
+                if 경로.path == '/plan/photo':
+                    from app.단계4_홍보검토.사진찾기 import 그림파일
+                    data = 그림파일(인자.get('name', [''])[0])
+                    return self.응답(200, data, 'image/jpeg') if data else self.응답(404, {'오류': '사진이 없습니다.'})
                 if 경로.path in ['/plan/design', '/plan/design.zip']:
                     hid = 인자.get('id', [''])[0]
                     origin = f'http://127.0.0.1:{self.server.server_port}'
@@ -385,6 +391,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(201, 기획서비스.식사반영(값))
                 if self.path == '/api/plan/meal/bundle':
                     return self.응답(201, 기획서비스.식사묶음반영(값))
+                if self.path == '/api/promo/photo':
+                    return self.응답(200, 홍보서비스.사진바꾸기(값))
                 if self.path == '/api/promo/start':
                     return self.응답(202, 홍보서비스.시작(값))
                 if self.path == '/api/plan/confirm':

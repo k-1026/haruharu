@@ -408,15 +408,22 @@ def _v3아이콘(root, kind, x, y):
         _추가(root, 'circle', cx=x+9, cy=y-8, r=19, fill=YELLOW)
 
 
-def _v3장소사진(place):
-    name = _장소명(place)
+def 손으로고른사진(place):
+    """사람이 직접 고른 사진(예진 _V3사진 · 랜딩 사진). (그림, 출처) 또는 None."""
+    name = _장소명(_장소명(place))  # '대구광역시 중구 대구 동성로거리'처럼 '대구'가 두 번 붙은 이름
     for key, file, credit in _V3사진:
         if key in name and _원본사진(file):
             return _원본사진(file), credit
     photo = _장소사진(place) or _사진목록().get({'동성로거리': '동성로', '동성로 거리': '동성로'}.get(name, ''))
     if photo:
         return _그림(Path(photo[0]).name), f"사진: {photo[1]['author']} · {photo[1]['license']}"
-    return None, ''
+    return None
+
+
+def _v3장소사진(place):
+    # 12/1: 직접 고른 사진이 없으면 자동으로 찾아 둔 사진(사진찾기.py, 인터넷 없이 저장본만)을 쓴다.
+    from app.단계4_홍보검토.사진찾기 import 저장된사진
+    return 손으로고른사진(place) or 저장된사진(place)
 
 
 # 12/1 저녁: 팀장 의견("아무도 안 볼 것 같다")으로 '여행 다이어리' 디자인으로 다시 그림(사용자 선택).

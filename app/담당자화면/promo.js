@@ -127,6 +127,22 @@ function 장면카드(c,시안,칸,번역,lang,톤){
       :tr===undefined&&lang!=='한국어'?`<p class="warn">이 장면의 ${esc(lang)} 번역이 없어요.</p>`:`<h4>${esc(c.제목)}</h4><p>${esc(c.본문)}</p>${bubble}`}
     <p class="meta">사실 근거 ${esc(factText(c.사실근거))||'—'} · 경고 <span class="${c.경고&&c.경고!=='없음'?'warn':''}">${esc(text(c.경고)||'없음')}</span> · 주연 ${esc(주연)} · ${esc(시안?.배치세트||'')} · ${esc(시안?.포즈||'')}</p></div></article>`;
 }
+// 12/1 장소 사진: 직접 고른 사진이 없는 장소는 앱이 위키미디어에서 자동으로 찾아 둔다. 직원은 여기서 바꾸거나 뺀다.
+const 사진상태={직접:'직접 고른 사진',자동:'자동으로 고른 사진 · 확인 필요',확정:'자동 사진 · 확인함',뺌:'사진 뺌 · 빈 바탕',없음:'맞는 사진 못 찾음 · 빈 바탕'};
+async function 사진검토(홍보id){
+  const box=$('photoReview');if(!box)return;
+  let d;try{d=await get('/api/promo/photos?id='+encodeURIComponent(홍보id));}catch(e){box.innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}
+  const 단추=(x,동작,글)=>`<button class="btn" type="button" data-place="${esc(x.장소)}" data-act="${동작}">${글}</button>`;
+  box.innerHTML=`<h4>장소 사진</h4><p class="note">직접 고른 사진이 없는 장소는 위키미디어에서 쓸 수 있는 조건(CC BY · CC BY-SA · CC0 · 공공 영역)이 분명한 사진을 자동으로 찾아 넣어요. 출처는 원본에 적힌 그대로예요. 자동 사진은 장소와 맞는지 꼭 확인해 주세요.${d.인터넷?'':' 지금은 인터넷 찾기가 꺼져 있어 저장된 사진만 보여요.'}</p>
+    <ul class="photo-list">${d.사진.map(x=>`<li class="ph-${esc(x.상태)}">${x.그림?`<img src="${esc(x.그림)}" alt="${esc(x.장소)} 사진" loading="lazy">`:'<span class="ph-empty"></span>'}<div><b>${esc(x.장소)}</b> <small>${esc(사진상태[x.상태]||x.상태)}</small>${x.출처?`<br><small>${esc(x.출처)}${x.원본페이지?` · <a href="${esc(x.원본페이지)}" target="_blank" rel="noopener">원본 보기</a>`:''}</small>`:''}
+      ${x.상태==='자동'?`<div class="ph-actions">${단추(x,'확정','이대로 쓰기')}${x.후보수>1?단추(x,'다음',`다른 후보 (${x.선택}/${x.후보수})`):''}${단추(x,'빼기','사진 빼기')}</div>`:''}
+      ${x.상태==='확정'?`<div class="ph-actions">${x.후보수>1?단추(x,'다음','다른 후보'):''}${단추(x,'빼기','사진 빼기')}</div>`:''}
+      ${x.상태==='뺌'?`<div class="ph-actions">${단추(x,'되돌리기','다시 넣기')}</div>`:''}</div></li>`).join('')}</ul><span class="err" id="photoErr" role="alert"></span>`;
+  box.querySelectorAll('button[data-act]').forEach(b=>b.onclick=async()=>{b.disabled=true;$('photoErr').textContent='';
+    try{await post('/api/promo/photo',{홍보id,장소:b.dataset.place,동작:b.dataset.act});
+      const frame=document.querySelector('.design-preview iframe');if(frame)frame.src=frame.src;await 사진검토(홍보id);}
+    catch(e){$('photoErr').textContent=e.message;b.disabled=false;}});
+}
 function 홍보화면(홍보id,r,ctx){
   const h=r.홍보,확인=r.확인||{},card=h.코스카드||{};const 톤=확인.톤앤매너||'A';
   const 칸=Object.fromEntries((r.칸||[]).map(x=>[(x.안||'공통')+'|'+x.칸ID,x]));
@@ -142,7 +158,7 @@ function 홍보화면(홍보id,r,ctx){
     <div class="course-card t-${esc(톤.replace('+',''))}"><p class="who">${esc(text(card.대상문장))}</p><p class="flow">${esc(text(card.한눈에))}</p><p><b>식사</b> 식사는 개별 선택·개별 결제입니다.</p>${(()=>{const w=Array.isArray(card.남은경고)?card.남은경고:card.남은경고&&card.남은경고!=='없음'?[card.남은경고]:[];
       return w.length?`<details class="card-warn"><summary><b>남은 경고 ${w.length}건</b> · 담당자 검토용 (펼쳐 보기)</summary><ul>${w.map(x=>`<li>${esc(text(x))}</li>`).join('')}</ul></details>`:'<p><b>남은 경고</b> 없음</p>';})()}</div>
     ${검사.length?`<details class="check-box" open><summary>검사에서 남은 문제 ${검사.length}건 · 담당자 검토용</summary><ul>${검사.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:'<p class="ok-line">앱 검사 통과 · 장면 ID·후보 식당·용어집 표기·출처 ID 기준 (번역의 자연스러움은 사람이 검토해요)</p>'}
-    ${r.디자인?`<section class="design-preview"><h3>이 코스로 만든 홍보물 디자인</h3><p class="note">홍보물에는 구매자용 모바일 웹 QR을 넣지 않습니다. 여행사 판매 시안과 구매 후 여행 안내는 별도 화면입니다.</p><div class="design-actions"><a class="btn" href="${esc(r.디자인.미리보기)}" target="_blank" rel="noopener">디자인 크게 보기 · 인쇄</a><a class="btn primary" href="${esc(r.디자인.다운로드)}" download>홍보물 내려받기 (ZIP)</a>${r.디자인.판매시안?`<a class="btn" href="${esc(r.디자인.판매시안)}" target="_blank" rel="noopener">여행사 판매 페이지 시안</a>`:''}<a class="btn" href="${esc(r.디자인.랜딩)}" target="_blank" rel="noopener">구매자 모바일 웹 미리보기</a></div><iframe title="실제 코스 홍보물 디자인" src="${esc(r.디자인.미리보기)}" loading="lazy"></iframe></section>`:''}
+    ${r.디자인?`<section class="design-preview"><h3>이 코스로 만든 홍보물 디자인</h3><p class="note">홍보물에는 구매자용 모바일 웹 QR을 넣지 않습니다. 여행사 판매 시안과 구매 후 여행 안내는 별도 화면입니다.</p><div class="design-actions"><a class="btn" href="${esc(r.디자인.미리보기)}" target="_blank" rel="noopener">디자인 크게 보기 · 인쇄</a><a class="btn primary" href="${esc(r.디자인.다운로드)}" download>홍보물 내려받기 (ZIP)</a>${r.디자인.판매시안?`<a class="btn" href="${esc(r.디자인.판매시안)}" target="_blank" rel="noopener">여행사 판매 페이지 시안</a>`:''}<a class="btn" href="${esc(r.디자인.랜딩)}" target="_blank" rel="noopener">구매자 모바일 웹 미리보기</a></div><iframe title="실제 코스 홍보물 디자인" src="${esc(r.디자인.미리보기)}" loading="lazy"></iframe><div id="photoReview" class="photo-review"><p class="note">장소 사진을 확인하는 중이에요…</p></div></section>`:''}
     <details class="check-box" id="reviewNotes"><summary>담당자 검토 사항 · 공개에서 제외되는 안내</summary><p class="note">아래 내용은 공개 화면과 제출 파일에 넣지 않습니다. 제외가 적절한지 확인하고 필요한 내용은 코스 또는 문구를 수정해 주세요. 제외는 확인 완료를 뜻하지 않습니다.</p><ul>${(r.검토사항||[]).map(w=>`<li>${esc(w.경고)} · ${esc(w.대상)}</li>`).join('')}</ul><h4>공개에서 제외한 안내</h4><ul>${(r.공개제외||[]).map(w=>`<li>${esc(w)}</li>`).join('')||'<li>없음</li>'}</ul></details>
     <div class="lang-tabs" role="tablist">${langs.map((l,i)=>`<button role="tab" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l)}</button>`).join('')}</div>
     <details class="check-box"><summary>담당자용 문구·번역 원문과 근거 검토</summary><div class="scenes" id="scenes">${render('한국어')}</div></details>
@@ -158,6 +174,7 @@ function 홍보화면(홍보id,r,ctx){
       <label class="agree check"><input type="checkbox" name="홍보확인"> 문구·번역과 공개에서 제외되는 안내를 검토했어요. 내부 검토 기록은 별도로 보관돼요.</label>
       <div class="go"><span class="err" id="deliverErr"></span><button class="btn link" type="button" id="remake">문구·번역 새로 생성</button><button class="btn primary big" id="deliverGo" type="submit" ${r.다시확인필요||!r.코스확정?'disabled':''}>${r.다시확인필요?'최신 코스로 홍보물 재작성 필요':!r.코스확정?'위에서 사용할 코스 확정 필요':산?'변경사항으로 파일 갱신':'결재 파일 · 제안서 · 홍보물 묶음 만들기'}</button></div>
     </form></section>`;
+  if(r.디자인)사진검토(홍보id);
   $('backCourse').onclick=()=>ctx.돌아가기();$('remake').onclick=()=>확인화면({...ctx,id:r.진행.시험id,
     rec:{...ctx.rec,안id:r.진행.안id,버전:r.현재코스버전},이전확인:r.확인,이전버전:r.진행.버전});
   document.querySelectorAll('.lang-tabs .pill').forEach(b=>b.onclick=()=>{document.querySelectorAll('.lang-tabs .pill').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('scenes').innerHTML=render(b.dataset.lang);const frame=document.querySelector('.design-preview iframe');if(frame&&r.디자인)frame.src=r.디자인.미리보기+'&lang='+encodeURIComponent(b.dataset.lang);});
