@@ -109,6 +109,11 @@ def 내용검사(promo,course,evidence=None):
         if header and len(row)>=len(header):glossary.append((header,row))
     for row in promo.get('번역목록',[]):
         language={'영어권':'영어'}.get(row.get('언어'),row.get('언어'))
+        bubbles=row.get('말풍선')  # 12/1: 말풍선 번역(선택). 있으면 캐릭터별 글, 한글 없이
+        if bubbles is not None and not (isinstance(bubbles,dict) and all(k in ('포롱이','여울이') and isinstance(v,str) for k,v in bubbles.items())):
+            problems.append(f'번역 말풍선 형식: {row.get("장면ID")} {row.get("언어")} 말풍선은 {{"포롱이": 글, "여울이": 글}} 객체')
+        elif bubbles and any(re.search(r'[가-힣]',v) for v in bubbles.values()):
+            problems.append(f'번역 말풍선에 한글이 섞임: {row.get("장면ID")} {row.get("언어")}')
         source=next((r for r in promo.get('문구목록',[]) if (r.get('안','공통'),r.get('장면ID'))==(row.get('안','공통'),row.get('장면ID'))),{})
         original=_문장([source.get('제목',''),source.get('본문','')])
         translated=str(row.get('번역',''))

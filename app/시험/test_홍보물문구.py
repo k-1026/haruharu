@@ -129,16 +129,89 @@ class 디자인시험(unittest.TestCase):
             for 금지 in ['할인', '예약하세요', '혜택', '보상']:
                 self.assertNotIn(금지, x)
 
-    def test_SNS_표지는_가을만_사진을_깔고_다른_계절은_남색(self):
+    def test_SNS_표지는_가을만_단풍사진을_붙이고_사진마다_출처를_적는다(self):
+        # 12/1 여행 다이어리 디자인: 표지에 폴라로이드 사진(가을이면 단풍 + 코스 장소 사진, 두 장까지). 출처는 사진 아래 여백에.
+        import re
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         b['조건'] = {**b['조건'], '계절': '여름'}
         cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
         self.assertIn('여름 대구,', cover)
-        self.assertNotIn('image/jpeg', cover)
+        self.assertNotIn('대구광역시 남구', cover)  # 단풍 사진(고산골) 출처가 없어야 한다
         b['조건'] = {**b['조건'], '계절': '가을'}
         cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
-        self.assertIn('image/jpeg', cover)
-        self.assertIn('공공누리', cover)
+        self.assertIn('대구광역시 남구', cover)
+        사진 = len(re.findall(r'<image href="data:image/(?:jpeg|webp)', cover)) - 2  # 포롱이 그림 · 머리띠 얼굴 빼기
+        출처 = len(re.findall(r'>사진: ', cover))
+        self.assertTrue(1 <= 사진 <= 2)
+        self.assertEqual(사진, 출처)
+
+    def test_SNS_사진없는_장소는_남색_빈바탕이_아니라_캐릭터_폴라로이드(self):
+        from app.단계4_홍보검토.디자인 import _SNS장소
+        import xml.etree.ElementTree as ET
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        scene = {'시간칸': '낮', '장소': '사진없는 시험 장소', '문구': {'제목': '시험 제목', '본문': '시험 본문', '말풍선': {'여울이': '시험 말풍선이야.'}}}
+        svg = ET.tostring(_SNS장소(b, scene, '한국어', {'일차': 1, '시각': '낮', '머무는시간': 60}), encoding='unicode')
+        self.assertIn('#fff8ea', svg)          # 낮 = 크림 종이
+        self.assertIn('#ffc93c', svg)          # 노란 폴라로이드 칸
+        self.assertIn('image/webp', svg)       # 캐릭터 그림
+        self.assertNotIn('사진:', svg)         # 사진이 없으니 출처도 없다
+        for 글 in ['시험 제목', '시험 본문', '시험 말풍선이야.', '머무는 시간', '약 60분']:
+            self.assertIn(글, svg)
+
+    def test_SNS는_톤앤매너대로_종이색이_바뀐다(self):
+        # 12/1: A 크림 · B 남색 · C 흰 종이 · A+B 낮 크림 · 저녁·밤 남색. 첫 rect가 종이 바탕.
+        import re
+        def 바탕(톤):
+            b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+            b['확인'] = {**b['확인'], '톤앤매너': 톤}
+            b['저녁후보'] = [{'day': 1, '후보': [{'이름': '원주통닭', '치킨': True}]}]
+            return [re.search(r'<rect width="1080" height="1350" fill="([^"]+)"', x)[1] for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
+        self.assertEqual(set(바탕('A')), {'#fff8ea'})
+        self.assertEqual(set(바탕('B')), {'#273251'})
+        self.assertEqual(set(바탕('C')), {'#ffffff'})
+        ab = 바탕('A+B')
+        self.assertEqual(ab[0], '#fff8ea')
+        self.assertEqual(ab[-1], '#273251')  # 밤 엔딩
+
+    def test_SNS는_1박2일_일정과_장마다_머리띠_장번호(self):
+        import re
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        sns = [re.sub(r'href="data:[^"]*"', '', x) for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
+        for i, x in enumerate(sns):
+            self.assertIn('포롱이와 여울이의', x)
+            if i:
+                self.assertIn(f'{i + 1} / {len(sns)}', x)
+
+    def test_SNS_일본어판_말풍선은_AI_번역을_쓰고_없으면_캐릭터만(self):
+        from app.단계4_홍보검토.디자인 import _SNS장소
+        import xml.etree.ElementTree as ET
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        scene = {'시간칸': '낮', '장소': '사진없는 시험 장소', '문구': {'제목': '제목', '본문': '본문', '말풍선': {'여울이': '시험 말풍선이야.'}},
+                 '번역': [{'언어': '일본어', '번역': 'タイトル：題 本文：本文', '말풍선': {'여울이': 'テストの吹き出しだよ。'}}]}
+        svg = ET.tostring(_SNS장소(b, scene, '일본어', {'일차': 1, '시각': '낮'}), encoding='unicode')
+        self.assertIn('テストの吹き出しだよ。', svg)
+        self.assertNotIn('시험 말풍선이야.', svg)
+        scene['번역'][0].pop('말풍선')
+        svg = ET.tostring(_SNS장소(b, scene, '일본어', {'일차': 1, '시각': '낮'}), encoding='unicode')
+        self.assertNotIn('시험 말풍선이야.', svg)  # 번역이 없으면 한국어를 대신 넣지 않는다
+
+    def test_말풍선_번역은_공개사본에_남고_한글이_섞이면_검사에_걸린다(self):
+        h = 홍보(짧은글())
+        for t in h.get('번역목록', []):
+            t['말풍선'] = {'여울이': '한글 섞인 吹き出し'}
+        self.assertTrue(any('번역 말풍선에 한글이 섞임' in p for p in 내용검사(h, 코스())))
+        for t in h.get('번역목록', []):
+            t['말풍선'] = '포롱이: 글'
+        self.assertTrue(any('번역 말풍선 형식' in p for p in 내용검사(h, 코스())))
+        # 공개 사본: 원문 말풍선이 있는 캐릭터의 번역만 남는다
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        scene = next(s for s in b['장면'] if s.get('번역') and s.get('문구'))
+        who = '여울이'
+        scene['문구']['말풍선'] = {'여울이': '사실 한 줄이야.'}
+        scene['번역'][0]['말풍선'] = {who: '吹き出し', '포롱이': '原文がないので消える'}
+        p = 공개묶음(b)
+        out = next(s for s in p['장면'] if s.get('장면ID') == scene['장면ID'])
+        self.assertEqual(out['번역'][0]['말풍선'], {who: '吹き出し'})
 
     def test_일본어는_번역을_쓰고_번역이_없으면_예전_문장을_쓴다(self):
         ja = 만들기(묶음(짧은글()), 'http://localhost/tour?c=t', '일본어')
