@@ -80,8 +80,10 @@ class 끝까지시험(unittest.TestCase):
         self.assertFalse(p['단계'][0]['AI'])
         self.assertTrue(all(s.get('시작') and s.get('끝') for s in p['단계']))
         self.assertIsNone(p['일하는중'])
-        self.assertEqual([a for a, _ in 본], ['.claude/agents/수요요약.md', '.claude/agents/코스주문.md', '.claude/agents/코스주문.md', '.claude/agents/검증.md'])
-        self.assertIn('B안보완요청', 본[2][1])  # 예전 A-only 저장 응답에는 B만 한 번 보완한다
+        # 모의 응답의 저녁이 앞뒤 일정과 멀어 저녁 동선 보완을 한 번 더 요청한다(11/30 B안). 같은 응답이라 초안을 유지한다.
+        self.assertEqual([a for a, _ in 본], ['.claude/agents/수요요약.md'] + ['.claude/agents/코스주문.md'] * 3 + ['.claude/agents/검증.md'])
+        self.assertEqual(sum('저녁동선보완' in r for _, r in 본[1:4]), 1)
+        self.assertEqual(sum('B안보완요청' in r for _, r in 본[1:4]), 1)  # 예전 A-only 저장 응답에는 B만 한 번 보완한다
         폴더 = Path(self.d.name) / 시작['기획id']
         for 이름 in ['1단계_선택.json', '2단계_선택.json']:
             self.assertIn('자동 진행', json.loads((폴더 / 이름).read_text(encoding='utf-8'))['자동처리'])

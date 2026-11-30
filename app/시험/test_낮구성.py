@@ -42,6 +42,41 @@ class 낮구성시험(unittest.TestCase):
         changed['체크리스트']=[{'C번호':'C4','결과':'경고','메모':'30분 초과: 관광A→산책 50분'}]
         self.assertFalse(구성보완(c,lambda _:changed)[1]['반영'])
 
+    def test_4F4_새로생긴_가까운구간의_이동미확인은_채택을_막지않는다(self):
+        from app.단계3_코스검토.낮구성 import 구성보완
+        c=course();c['미확인사항']=[{'종류':'이동 시간 미확인','내용':'관광A → 옛 점심 식당 이동 기록 없음'}]
+        c['체크리스트']=[{'C번호':'C4','결과':'확인 불가','메모':'이동 시간 미확인: a→l'}]
+        better=copy.deepcopy(c)
+        better['칸목록'].insert(1,{'칸ID':'a2','일차':1,'시간칸':'낮','장소명':'근처 산책','머무는시간':30})
+        better['칸목록'].insert(4,{'칸ID':'b2','일차':1,'시간칸':'낮','장소명':'근처 박물관','머무는시간':40})
+        better['미확인사항']=c['미확인사항']+[{'종류':'이동 시간 미확인','내용':'관광A → 근처 산책 이동 기록 없음'},
+                                         {'종류':'이동 시간 미확인','내용':'관광B → 근처 박물관 이동 기록 없음'}]
+        better['체크리스트']=[{'C번호':'C4','결과':'확인 불가','메모':'이동 시간 미확인: a→a2, a2→l, b→b2'}]
+        가까움={'관광A':(35.870,128.590),'근처 산책':(35.872,128.592),'옛 점심 식당':(35.871,128.594),
+               '관광B':(35.869,128.596),'근처 박물관':(35.868,128.598),'저녁 권역':(35.866,128.597)}
+        with patch('app.단계3_코스검토.장소정보.좌표',side_effect=lambda n:가까움.get(n)):
+            self.assertTrue(구성보완(c,lambda _:better)[1]['반영'])
+        # 새 구간이 1km를 넘거나 위치를 모르면 예전처럼 채택하지 않는다
+        멂={**가까움,'근처 박물관':(35.900,128.650)}
+        with patch('app.단계3_코스검토.장소정보.좌표',side_effect=lambda n:멂.get(n)):
+            self.assertFalse(구성보완(c,lambda _:better)[1]['반영'])
+        모름={k:v for k,v in 가까움.items() if k!='근처 산책'}
+        with patch('app.단계3_코스검토.장소정보.좌표',side_effect=lambda n:모름.get(n)):
+            self.assertFalse(구성보완(c,lambda _:better)[1]['반영'])
+
+    def test_4F4_처리기_낮보완_요청에도_1km_규칙이_있다(self):
+        import inspect
+        from app.단계3_코스검토 import 처리기
+        self.assertIn('가까움규칙',inspect.getsource(처리기))
+        from pathlib import Path
+        self.assertIn('1km',Path('.claude/agents/코스주문.md').read_text(encoding='utf-8'))
+
+    def test_4F4_같은장소로_이어지는_구간은_이동미확인으로_세지않는다(self):
+        from app.단계3_코스검토 import 코스조립
+        import inspect
+        src=inspect.getsource(코스조립)
+        self.assertIn("번호들[a['칸ID']] == 번호들[b['칸ID']]",src)
+
     def test_실제초기실행은_AB중부족한안만_한번보완하고_B를_잃지않는다(self):
         import json
         import tempfile
@@ -66,6 +101,9 @@ class 낮구성시험(unittest.TestCase):
             self.assertTrue(result['낮구성보완기록']['반영'])
             self.assertEqual(result['대안제안']['코스']['칸목록'],b['칸목록'])
             self.assertIn('낮구성원칙',service.실행함수.call_args_list[0].args[1])
+            # 4-F4(11/30): 더하는 방문은 앞뒤 장소와 1km 안이라는 규칙을 첫 요청과 보완 요청 모두에 담는다
+            self.assertIn('1km',service.실행함수.call_args_list[0].args[1])
+            self.assertIn('1km',service.실행함수.call_args_list[1].args[1])
 
     def test_확정종료시각도_보완으로_밀지않는다(self):
         from app.단계3_코스검토.낮구성 import 구성보완

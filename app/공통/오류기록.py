@@ -20,9 +20,18 @@ def 안전문장(value):
     return text[:4000]
 
 
+def 오류문장(error):
+    """직원 기록에 남길 오류 이유. 메시지가 빈 예외(asyncio 시간초과 등)도 빈칸으로 남기지 않는다(11/30 실측)."""
+    text=안전문장(str(error)).strip()
+    if text:return text
+    if isinstance(error,TimeoutError):
+        return 'AI가 제한 시간 안에 응답하지 않아 중단했습니다. 잠시 뒤 다시 실행하거나 남은 작업을 확인하세요.'
+    return f'{type(error).__name__}: 설명 없는 오류가 났습니다. 오류 기록(AI_오류.json)을 확인하세요.'
+
+
 def 진단(error,**context):
     result={'시각':datetime.now().astimezone().isoformat(),'종류':type(error).__name__,
-            '메시지':안전문장(str(error))}
+            '메시지':오류문장(error)}
     for key in ('제공자','모델','단계','경과초'):
         if key in context:result[key]=안전문장(context[key]) if isinstance(context[key],str) else context[key]
     fields={'api_error_status':'HTTP상태','status_code':'HTTP상태','code':'코드',

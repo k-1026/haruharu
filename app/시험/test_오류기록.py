@@ -67,4 +67,24 @@ class 오류기록시험(unittest.TestCase):
             저장(path,RuntimeError('failure'))
             self.assertIn('failure',결과저장소(folder).파일('20261124_100000/01회차/AI_오류.json')['본문'])
 
+class 빈오류문구시험(unittest.TestCase):
+    """11/30 실측: asyncio 시간초과는 메시지가 비어 직원 기록의 '문제'가 빈칸으로 남았다."""
+    def test_메시지없는_시간초과도_이유를_문장으로_남긴다(self):
+        import asyncio
+        from app.공통.오류기록 import 오류문장
+        for error in [asyncio.TimeoutError(),TimeoutError()]:
+            text=오류문장(error)
+            self.assertTrue(text.strip());self.assertIn('제한 시간',text)
+        self.assertIn('ValueError',오류문장(ValueError()))
+        self.assertEqual(오류문장(ValueError('형식 오류')),'형식 오류')
+        self.assertTrue(진단(asyncio.TimeoutError())['메시지'].strip())
+
+    def test_보완_요청이_시간초과면_문제칸에_이유가_남는다(self):
+        import inspect
+        from app.서버 import 관리자실행
+        코드=inspect.getsource(관리자실행)
+        self.assertNotIn('[안전문장(보완오류)]',코드)
+        self.assertIn('오류문장(보완오류)',코드)
+
+
 if __name__=='__main__':unittest.main()

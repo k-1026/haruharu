@@ -6,12 +6,12 @@ from app.단계4_홍보검토.여행자식사 import 저녁목록, 선택영역
 
 
 class 여행자식사시험(unittest.TestCase):
-    def test_미저장저녁은_자동다섯후보이고_직원저장목록을_보존한다(self):
+    def test_미저장저녁은_자동후보3에서4곳이고_직원저장목록을_보존한다(self):
         course={'칸목록':[{'칸ID':'d','시간칸':'저녁','일차':1}],'식사목록':[]}
         reports=[{'장소명':str(i),'이름':str(i),'치킨':i==6,'좌표':[35,128],'권역거리m':100+i,'오류':[]} for i in range(8)]
         with patch('app.단계3_코스검토.식사선택.후보목록',return_value=reports):
             result=저녁목록(course,{})[0]['candidates']
-            self.assertEqual(len(result),5)
+            self.assertEqual(len(result),3)  # 4-F1: 치킨 1 + 다른 음식 2(이동 자료 없음 = 가까움으로 봄)
             self.assertTrue(result[0]['chicken'])
             course['식사목록']=[{'칸ID':'d','후보묶음':{'후보':['6','7']}}]
             before=copy.deepcopy(course)

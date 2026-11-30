@@ -15,11 +15,30 @@ class 여행표시시험(unittest.TestCase):
         reports=[{'장소명':str(i),'치킨':i==6,'권역거리m':i*30,'오류':[],'후보이동':[{'분':10}]} for i in range(8)]
         before=copy.deepcopy(reports)
         names=자동후보(reports)
-        self.assertEqual(len(names),5)
+        self.assertEqual(names,['6','0','1'])  # 4-F1(11/30): 치킨 1~2 + 다른 음식 1~2, 총 3~4곳(치킨이 하나뿐이면 3곳)
         self.assertIn('6',names)
         self.assertEqual(reports,before)
         far={'장소명':'먼치킨','치킨':True,'권역거리m':3000,'오류':[],'후보이동':[{'분':50}]}
         self.assertNotIn('먼치킨',자동후보(reports+[far]))
+
+    def test_4F1_자동후보는_치킨1에서2_다른음식1에서2_가까운후보를_먼저(self):
+        from app.단계3_코스검토.식사선택 import 자동후보
+        def r(name,chicken,before,after,m=300):
+            return {'장소명':name,'치킨':chicken,'권역거리m':m,'오류':[],'후보이동':[{'분':before},{'분':after}]}
+        # 11/30 실측 A안: 찜갈비 2곳이 저녁 뒤 21·22분이라 '대중교통 확인' 경고가 났다
+        실측=[r('원주통닭',True,8,8),r('삼덕통닭',True,8,15),r('국일따로국밥',False,13,3),
+              r('산호찜갈비',False,9,21),r('봉산찜갈비',False,10,22)]
+        self.assertEqual(자동후보(실측),['원주통닭','삼덕통닭','국일따로국밥'])
+        # 가까운 다른 음식이 둘이면 4곳까지
+        self.assertEqual(자동후보(실측+[r('대백손칼국수',False,10,12)]),['원주통닭','삼덕통닭','대백손칼국수','국일따로국밥'])  # 다른 음식도 가까운 순
+        # 두 번째 치킨이 멀면 넣지 않는다. 첫 치킨은 멀어도 넣는다(치킨 포함 선택형)
+        먼치킨=[r('먼통닭1',True,25,10),r('먼통닭2',True,26,10),r('국밥',False,5,5),r('칼국수',False,6,6)]
+        self.assertEqual(자동후보(먼치킨),['먼통닭1','국밥','칼국수'])
+        # 다른 음식이 모두 멀면 가장 가까운 한 곳만
+        먼음식=[r('통닭',True,5,5),r('찜갈비1',False,25,5),r('찜갈비2',False,30,5)]
+        self.assertEqual(자동후보(먼음식),['통닭','찜갈비1'])
+        # 치킨이 없으면 억지로 채우지 않는다
+        self.assertEqual(자동후보([r('국밥',False,5,5),r('칼국수',False,6,6),r('찜갈비',False,7,7)]),['국밥','칼국수'])
 
     def test_이동안내는_같은날_실제장소만_연결하고_원본보존(self):
         from app.공통.여행표시 import 이동목록, 이동영역
