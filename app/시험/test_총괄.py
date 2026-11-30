@@ -96,6 +96,34 @@ class 속도시험(unittest.TestCase):
         self.assertEqual(불린.count('총괄.md'),2)
         self.assertEqual(steps[4].get('판단','규칙'),'규칙')
 
+    def test_C5_코스재작성이_두번_실패하면_그안은_더_고쳐쓰지않는다(self):
+        r=rec();코스(r,1);반려(r,1,'코스','점심 식사 장소 확인')
+        self.assertEqual(총괄.다음_할일(r)['행동'],'코스')
+        기록모듈.실행_기록(r,'에이전트:코스','코스','A안 2버전','주문서 문제: 안 점심-2: 식사 장소 반복 P2','실패')
+        d=총괄.다음_할일(r)
+        self.assertEqual((d['행동'],d['대상']),('코스','A'))  # 한 번은 다시 시도하되
+        self.assertTrue(any('직전 시도 실패' in x and '반복 P2' in x for x in 총괄._보완요청(r,'A')))  # 실패 이유를 알려 준다
+        기록모듈.실행_기록(r,'에이전트:코스','코스','A안 2버전','주문서 문제: 안 점심-2: 식사 장소 반복 P2','실패')
+        d=총괄.다음_할일(r)
+        self.assertEqual(d['행동'],'담당자에게');self.assertIn('2번 실패',d['이유'])
+        상황값=총괄.상황(r)
+        self.assertIn('실패',총괄._검사(r,{'행동':'코스','대상':'A'},상황값))
+
+    def test_C5_실패뒤_재시도와_멈춤은_AI판단없이_진행한다(self):
+        from unittest import mock
+        r=rec();코스(r,1);반려(r,1,'코스','점심 식사 장소 확인')
+        불린=[]
+        def fn(p,i):
+            불린.append(Path(p).name)
+            return json.dumps({'행동':'코스','대상':'A','지시':'점심 고치기','이유':'AI 수정 남음'},ensure_ascii=False)
+        def 실패하는_코스짜기(기록,안id,runs루트,보완요청,실행함수=None,**k):
+            기록모듈.실행_기록(기록,'에이전트:코스','코스',f'{안id}안 2버전','주문서 문제: 안 점심-2: 식사 장소 반복 P2','실패')
+            return False
+        with mock.patch.object(총괄.처리기,'코스짜기',실패하는_코스짜기):
+            steps=총괄.돌리기(r,Path('.'),실행함수=fn,AI판단=True,빠른진행=True)
+        self.assertEqual([s['행동'] for s in steps],['코스','코스','담당자에게'])
+        self.assertEqual(불린.count('총괄.md'),1)  # 첫 결정만 AI, 실패 뒤 재시도·멈춤은 규칙
+
 
 class 동시검증시험(unittest.TestCase):
     def 두안(self):
