@@ -92,7 +92,10 @@ function drawScene(hop){
   if(to&&model.tourism(s)&&model.tourism(to)&&!to.이전연결없음)link('네이버지도 길찾기 ↗',model.naverRoute(s,to,'foot'),model.directions(s,to,'foot'));
   const point=s.시간칸==='점심'?s.자유권역?.중심:s.좌표;
   const 이름=s.시간칸==='점심'?s.자유권역?.이름:name(s);
-  if(model.valid(point))link(s.시간칸==='점심'?'자유 권역 지도 보기 ↗':'이 장소 지도 보기 ↗',model.naverPlace(이름,point),'https://map.kakao.com/link/map/'+encodeURIComponent(이름)+','+point.join(','));
+  // 11/30: 밤에 코스 장소가 아닌 다른 후보를 골랐으면 그 곳을 지도에서 찾게 한다(좌표가 없어 이름 검색).
+  const nightPick=night&&night.candidates.find(c=>c.id===nightChoices[night.id]&&c!==night.candidates[0]);
+  if(nightPick){const q=nightPick.q||nightPick.name;link('고른 곳 지도에서 보기 ↗',model.naverSearch('대구 '+q),model.kakaoSearch(q));}
+  else if(model.valid(point))link(s.시간칸==='점심'?'자유 권역 지도 보기 ↗':'이 장소 지도 보기 ↗',model.naverPlace(이름,point),'https://map.kakao.com/link/map/'+encodeURIComponent(이름)+','+point.join(','));
   // 점심은 식당을 정하지 않는다. 관광객이 지도 앱에서 직접 근처 음식점을 찾게 한다.
   if(s.시간칸==='점심'&&s.자유권역?.이름){const q=s.자유권역.이름.replace(/\s*주변$/,'')+' 음식점';link('근처 음식점 찾기 ↗',model.naverSearch(q),model.kakaoSearch(q));}
   const prev=rows[i-1],next=rows[i+1];
