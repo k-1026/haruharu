@@ -39,6 +39,17 @@ def 길찾기(a,pa,b,pb,mode='traffic'):
     return f'https://map.kakao.com/link/by/{web_mode}/'+point(a,pa)+'/'+point(b,pb)
 
 
+네이버앱이름='haruharu'
+
+
+def 네이버길찾기(a,pa,b,pb,mode='traffic'):
+    """11/30: 관광객 화면은 네이버지도 앱(nmap:// 공식 연결, appname 필수)으로 연다. 앱이 없을 때는 카카오 웹(길찾기)을 함께 둔다."""
+    if not 길찾기(a,pa,b,pb,mode):return None
+    from urllib.parse import urlencode
+    q={'slat':pa[0],'slng':pa[1],'sname':str(a),'dlat':pb[0],'dlng':pb[1],'dname':str(b),'appname':네이버앱이름}
+    return 'nmap://route/'+('walk' if mode=='foot' else 'public')+'?'+urlencode(q,quote_via=quote)
+
+
 def 이동목록(course):
     from app.단계3_코스검토.장소정보 import 좌표, 대표위치, 이동안내
     rows=course.get('칸목록',[]);result=[]
@@ -52,11 +63,14 @@ def 이동목록(course):
         url=길찾기(start,pa,end,pb)
         if not url:continue
         leg=이동안내(start,end) or {}
+        # 사람 확인 전 ODsay 수집·직선거리 추정값은 담당자 화면 참고용이라 구매자 안내에 내보내지 않는다.
+        if leg.get('상태') in ('API수집','도보추정'):leg={}
         result.append({'출발':start,'도착':end,'일차':a.get('일차',1),
                        '대표위치':bool(ra or rb),
                        '노선':leg.get('노선',''),'출처':leg.get('출처',''),'확인일':leg.get('확인일',''),
                        '대중교통분':leg.get('대중교통분'),'도보분':leg.get('도보분'),
-                       '대중교통길찾기':url,'도보길찾기':길찾기(start,pa,end,pb,'foot')})
+                       '대중교통길찾기':url,'도보길찾기':길찾기(start,pa,end,pb,'foot'),
+                       '네이버대중교통':네이버길찾기(start,pa,end,pb),'네이버도보':네이버길찾기(start,pa,end,pb,'foot')})
     return result
 
 
@@ -68,8 +82,10 @@ def 이동영역(course):
         date=('<small>보유 이동표 · '+esc(leg['출처'])+' · 확인 '+esc(leg['확인일'])+'</small>') if leg['확인일'] else ''
         area='<small>권역 대표 위치 기준 · 실제 입구와 다를 수 있습니다.</small>' if leg['대표위치'] else ''
         cards.append('<article><h3>'+esc(leg['출발'])+' → '+esc(leg['도착'])+'</h3><p>'+route+'</p>'+date+area+
-                     '<p><a target="_blank" rel="noopener" href="'+esc(leg['대중교통길찾기'])+'">대중교통 길찾기 ↗</a> · '+
-                     '<a target="_blank" rel="noopener" href="'+esc(leg['도보길찾기'])+'">도보 길찾기 ↗</a></p></article>')
+                     '<p>네이버지도: <a rel="noopener" href="'+esc(leg['네이버대중교통'])+'">대중교통 길찾기 ↗</a> · '+
+                     '<a rel="noopener" href="'+esc(leg['네이버도보'])+'">도보 길찾기 ↗</a></p>'+
+                     '<p><small>앱이 없으면 웹 지도: <a target="_blank" rel="noopener" href="'+esc(leg['대중교통길찾기'])+'">대중교통</a> · '+
+                     '<a target="_blank" rel="noopener" href="'+esc(leg['도보길찾기'])+'">도보</a></small></p></article>')
     return ('<section id="transport"><h2>구간별 이동 안내</h2><p>보유 자료의 노선 참고 정보입니다. 탑승 정류장·방향·버스 번호·배차는 출발할 때 지도에서 다시 확인하세요. 자유 식사와 숙소 이동은 실제 목적지를 정한 뒤 확인하세요.</p>'+
             (''.join(cards) or '<p>연결 가능한 장소 구간이 없습니다. 장소 카드의 지도에서 목적지를 확인하세요.</p>')+
             '<style>#transport{scroll-margin-top:70px;overflow-wrap:anywhere}#transport article{border:1px solid #e8dfd0;padding:14px;border-radius:12px;margin:12px 0}#transport h3{font-size:16px}#transport a{display:inline-block;padding:10px 0}#transport small{display:block}</style></section>')

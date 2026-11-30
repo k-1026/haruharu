@@ -112,6 +112,20 @@ class 식사후보시험(unittest.TestCase):
         late=next(x for x in rows if '치킨D' in x['장소명'])
         self.assertFalse(late['반영가능'])
 
+    def test_팀보류_식당은_저녁후보와_관광객화면에_나오지_않는다(self):
+        # 11/30: 뉴욕통닭은 '1981년 개업' 원출처 미확보로 팀 보류. 장소 자료는 그대로 두고 후보에서만 뺀다.
+        cond={'지역':['중구']}
+        saved=self.m.묶음반영(self.c,'m',['식당A','치킨C (치킨 옵션)'],cond,True)
+        with patch.object(self.m,'보류후보',frozenset({'치킨C'})):
+            rows=self.m.후보목록(self.c,self.c['칸목록'][1],cond)
+            self.assertNotIn('치킨C (치킨 옵션)',[x['장소명'] for x in rows])
+            self.assertNotIn('치킨C (치킨 옵션)',self.m.자동후보(rows))
+            pack=self.m.관광객묶음(saved,cond)[0]
+        held=next(x for x in pack['후보'] if x['장소명']=='치킨C (치킨 옵션)')
+        self.assertFalse(held['선택가능'])
+        self.assertEqual(saved['식사목록'][0]['후보묶음']['후보'],['식당A','치킨C (치킨 옵션)'])
+        self.assertEqual(self.m.보류후보,frozenset({'뉴욕통닭'}))
+
     def test_선택한_식사만_수정하고_시간권역과_나머지_전부_보존(self):
         before=copy.deepcopy(self.c)
         result=self.m.반영(self.c,'m','식당B',{'지역':['중구']},미확인동의=True)

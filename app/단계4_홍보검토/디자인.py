@@ -220,6 +220,16 @@ def _판(kind, template=0):
     return out, w, h
 
 
+def _짧은글(b, kind, slot, language, 기본):
+    """11/30 홍보물 종류별 짧은 글. 공개 사본에 이 언어 글이 있으면 쓰고, 없으면 예전 고정 문장을 그대로 쓴다."""
+    for row in b.get('홍보물문구') or []:
+        if row.get('홍보물') == kind and row.get('칸') == slot:
+            text = (row.get('글') or {}).get(language)
+            if text:
+                return ' '.join(text) if isinstance(text, list) else text
+    return 기본
+
+
 def _원문(scene, language):
     c = scene.get('문구') or {}
     if language == '한국어':
@@ -303,7 +313,11 @@ def 만들기(b, landing_url, language='한국어'):
                 _문자(root, head, 55, 1100, 620, 22, ink, '700')
                 _문자(root, body, 55, 1150, 620, 17, ink)
             _둘(root, True, 735, 1080, 200, 180)
-            _문자(root, '대구의 밤도 함께', 700, 1310, 285, 17, ink)
+            # 자리 폭·글자 크기는 홍보검사.홍보물칸과 같다(포스터 큰문장 285px·17px·1줄, 작은문장 13px·2줄).
+            _문자(root, _짧은글(b, kind, '큰문장', language, '대구의 밤도 함께'), 700, 1310, 285, 17, ink, '700')
+            small = _짧은글(b, kind, '작은문장', language, '')
+            if small:
+                _문자(root, small, 700, 1336, 285, 13, ink)
             _문자(root, '식사는 개별 선택·개별 결제입니다.', 55, 1370, 650, 18, ink)
         else:
             _문자(root, '포롱이 · 여울이의 대구 탐험', 28, 40, w-56, 15, ink)
@@ -313,11 +327,25 @@ def 만들기(b, landing_url, language='한국어'):
             _문자(root, title, 28, 95, w-56, title_size, ink, '700')
             _둘(root, False, 25, h*.37, w-50, h*.29)
             _문자(root, b['조건'].get('체류기간', '') + ' 여행', 28, h*.73, w-150, 15, ink)
-            _문자(root, '대구의 낮과 밤을 만나요', 28, h-40, w-56, 16, ink)
+            cover = _짧은글(b, kind, '표지한줄', language, '대구의 낮과 밤을 만나요') if kind in ['SNS 카드뉴스', '스탬프 투어 북'] else '대구의 낮과 밤을 만나요'
+            _문자(root, cover, 28, h-40 if len(_줄(cover, w-56, 16)) < 2 else h-58, w-56, 16, ink)
         pages.append(root)
         for i, s in enumerate(scenes if kind != '포스터' else []):
             # A3 포스터와 리플릿에도 원문을 빠짐없이 담는 상세 면을 둔다.
             pages.extend(_장면쪽(kind, s, rows[i], i+1, tone, language, url))
+        if kind == 'SNS 카드뉴스':
+            # 11/30: 하루를 정리하는 마지막 장. AI 글(마지막한줄·해시태그)이 하나라도 있을 때만 만든다.
+            last = _짧은글(b, kind, '마지막한줄', language, '')
+            tags = _짧은글(b, kind, '해시태그', language, '')
+            if last or tags:
+                end, w2, h2 = _판(kind)
+                next(x for x in end if x.tag == _tag('rect')).set('style', 'fill:'+bg)
+                _문자(end, '포롱이 · 여울이의 대구 탐험', 28, 40, w2-56, 15, ink)
+                y = _문자(end, last or '대구의 낮과 밤을 만나요', 28, 110, w2-56, 26, ink, '700')
+                if tags:
+                    _문자(end, tags, 28, y+18, w2-56, 15, ink)
+                _둘(end, True, 25, h2*.5, w2-50, h2*.36)
+                pages.append(end)
         if kind == '리플릿':
             # 바깥쪽: 뒤표지·코스 요약·표지 / 안쪽: 장소별 상세 3면씩.
             info, _, _ = _판(kind)
@@ -393,6 +421,11 @@ def 랜딩(b, key, notice=''):
         c = s.get('문구') or {}
         name = _장소명(row['장소'])
         ja_name = _일본어표기().get(name, {'점심 자유시간':'昼食・自由時間','자유식':'自由食','중구 자유식':'中区・自由食','동구 자유식':'東区・自由食'}.get(name, name))
+        # 11/30: 저녁 칸은 산출물에서 '저녁 고르기 · 권역'으로 온다. 권역 하나로 지도 검색하지 않고 일본어도 맞춘다.
+        저녁고르기 = name.startswith('저녁 고르기')
+        if 저녁고르기:
+            권역 = re.sub(r'^저녁 고르기\s*·\s*', '', name)
+            ja_name = '夕食えらび' + ('・' + _일본어표기().get(권역, {'중구':'中区','동구':'東区'}.get(권역, 권역)) if 권역 else '')
         duration = row.get('머무는시간')
         duration_text = f'약 {duration}분' if isinstance(duration, (int, float)) and duration>0 else str(duration or '')
         common = {'time': _랜딩시각(row,s), 'slot': f"{row.get('일차') or 1}일차", 'stay': duration_text,
@@ -400,7 +433,7 @@ def 랜딩(b, key, notice=''):
         p = {'id': f'p{i}', 'day': row.get('일차') or 1, 'n': i, 'night': s['시간칸'] in ['저녁','밤'], 'lead':'both',
              'stampEligible':s['시간칸']=='밤' and not row.get('식사'),'freeTime':s['시간칸']=='점심',
              '원본장소':row['장소'], '원본시각':row['시각'], 'short':{'ko':_짧은이름(name),'ja':_짧은이름(ja_name)}, 'photo':None,
-             'mapQ': None if s['시간칸']=='점심' or '자유식' in name else '대구 ' + name, 'ko': {**common, 'name': name, 'desc': title+' · '+desc,
+             'mapQ': None if s['시간칸']=='점심' or '자유식' in name or 저녁고르기 else '대구 ' + name, 'ko': {**common, 'name': name, 'desc': title+' · '+desc,
              'bub': list((c.get('말풍선') or {}).items())}, 'ja': {**common, 'name': ja_name, 'desc': ja_title+' · '+ja_desc}}
         if isinstance(duration,(int,float)) and duration>0:
             p['ja']['stay'] = f'約{duration}分'

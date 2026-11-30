@@ -21,6 +21,19 @@ function dinner(extra={}){
   {장소명:'삼덕통닭 동성로점 (치킨 옵션)',이름:'삼덕통닭 동성로점',치킨:true,오류:[],후보이동:[leg('김광석길','삼덕통닭 동성로점 (치킨 옵션)',10,'통과'),leg('삼덕통닭 동성로점 (치킨 옵션)','동성로거리',15,'통과')]}];
  return {일차:1,시간칸:'저녁',식사권역:true,다음일정:'동성로거리',제안후보:['원주통닭 (치킨 옵션)','국일따로국밥','봉산찜갈비'],식당후보:c,...extra};
 }
+test('저녁 검토 표의 앞 일정 칸에 대중교통 시간을 보여 주고 사람 확인 전 값은 확인 전으로 표시한다',()=>{
+ const s=dinner();
+ s.식당후보[0].이동={대중교통분:14,상태:'확인',노선:'410'};
+ s.식당후보[1].이동={대중교통분:16,상태:'API수집',출처:'ODsay API'};
+ s.식당후보[2].이동={도보분:5,상태:'도보추정'};
+ const html=display.장소패널(s);
+ const row=i=>html.split('data-meal-row="'+i+'"')[1].split('</li>')[0];
+ assert.match(row(0),/대중교통 14분/);assert.doesNotMatch(row(0),/확인 전/);
+ assert.match(row(1),/대중교통 16분/);assert.match(row(1),/확인 전/);
+ assert.doesNotMatch(row(2),/대중교통 \d+분/);
+ // 판정 색은 도보 기준 그대로(대중교통 값이 통과·주의를 바꾸지 않는다)
+ assert.match(row(1),/class="mv warn"/);
+});
 test('저녁 검토 패널은 관광객에게 보일 순서대로 줄을 그리고 뺀 후보를 다시 넣기로 보여 준다',()=>{
  const html=display.장소패널(dinner());
  const rows=[...html.matchAll(/data-meal-row="(\d+)"/g)].map(m=>m[1]);

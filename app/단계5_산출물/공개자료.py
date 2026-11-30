@@ -28,6 +28,46 @@ def 식사권역(meal):
     return area
 
 
+def 홍보물문구공개(rows, excluded):
+    """11/30 홍보물 종류별 짧은 글의 공개 사본. 근거·검토 칸은 빼고, 공개 기준이나 자리(줄 수)에 맞지 않는 글은 빼서
+    디자인이 기본 문장을 쓰게 한다. 빠진 글은 담당자 검토용 공개 제외 내역에 남긴다(AI를 다시 부르지 않는다)."""
+    from app.단계4_홍보검토.홍보검사 import 홍보물칸, 해시태그금지, 약속금지
+    from app.단계4_홍보검토.디자인 import _줄
+    out = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        kind, slot = row.get('홍보물'), row.get('칸')
+        spec = 홍보물칸.get(kind, {}).get(slot)
+        if not spec:
+            continue
+        width, size, most = spec
+        tr = row.get('번역') if isinstance(row.get('번역'), dict) else {}
+        texts = {}
+        for language, value in [('한국어', row.get('문구')), *tr.items()]:
+            if slot == '해시태그':
+                given = [t for t in (value if isinstance(value, list) else []) if isinstance(t, str)]
+                kept = [t for t in given if re.fullmatch(r'#\S+', t) and not 해시태그금지.search(t) and not 약속금지.search(t)
+                        and not _내부표현.search(t) and (language == '한국어' or not re.search(r'[가-힣]', t))]
+                if len(kept) < len(given):
+                    excluded.append(f"{kind} {slot} {language}: 공개 기준에 맞지 않는 해시태그 제외 ({' '.join(t for t in given if t not in kept)})")
+                text = ' '.join(kept)
+            else:
+                text = '' if not isinstance(value, str) or 약속금지.search(value) else 공개문장(value)
+                if language != '한국어' and re.search(r'[가-힣]', text):
+                    text = ''
+                if value and not text:
+                    excluded.append(f'{kind} {slot} {language}: 공개 기준에 맞지 않아 기본 문장 사용 ({value})')
+            if text and len(_줄(text, width, size)) > most:
+                excluded.append(f'{kind} {slot} {language}: 자리에 맞지 않아 기본 문장 사용 ({text})')
+                continue
+            if text:
+                texts[language] = text.split(' ') if slot == '해시태그' else text
+        if texts:
+            out.append({'홍보물': kind, '칸': slot, '글': texts})
+    return out
+
+
 def 공개묶음(bundle):
     """내부 경고는 해결 처리하지 않는다. 공개 사본에서는 안내·시각·문구를 선별한다."""
     b = copy.deepcopy(bundle)
@@ -41,6 +81,7 @@ def 공개묶음(bundle):
     for row in b.get('시간표', []):
         from app.공통.여행표시 import 시간표시
         표시시간=시간표시(row)
+        원래장소 = str(row.get('장소') or '')
         for key in ['시각', '장소']:
             old = str(row.get(key) or '')
             if _내부표현.search(old) or '(가정)' in old:
@@ -49,7 +90,17 @@ def 공개묶음(bundle):
                 excluded.append(f"{row.get('칸ID', '')} {key}: {old}")
         if '미선택' in str(row.get('식사', '')):
             area = 공개문장(row.get('식사권역', ''))
-            row['장소'] = area or '자유식'
+            if row.get('시간칸') == '저녁':
+                # 11/30: 저녁은 치킨 포함 선택형 후보라 AI가 방식을 '미선택'으로 남겨도 '저녁 고르기'로 적는다(점심 자유식과 구분).
+                gu = re.search(r'(중구|동구)', area + ' ' + 원래장소)
+                row['장소'] = '저녁 고르기' + (' · ' + gu[1] if gu else '')
+            else:
+                row['장소'] = area or '자유식'
+        if row.get('시간칸') == '숙박' and not row.get('장소'):
+            # 11/30: 숙박 칸은 일정에 있는 칸이다. '업체 미고정' 같은 내부 표현만 빼고 행은 남긴다(빠지면 결재 일정이 숙박 없이 끝남).
+            inside = re.search(r'\(([^)]*)\)', 원래장소)
+            zone = ', '.join(p.strip() for p in (inside[1].split(',') if inside else []) if p.strip() and not _내부표현.search(p))
+            row['장소'] = '숙박' + (' · ' + zone if zone else '')
         row['식비포함'] = ''
         row['시각'] = 표시시간
         row['식사'] = 식사안내 if row.get('식사') else ''
@@ -105,6 +156,7 @@ def 공개묶음(bundle):
         return 공개문장(re.sub(r'\([^)]*\[U\][^)]*\)', '', str(value))).strip()
     b['운영주체후보'] = [협력후보(o) for o in b.get('운영주체후보', []) if 협력후보(o)]
     b['받는쪽'] = 협력후보(b.get('받는쪽', ''))
+    b['홍보물문구'] = 홍보물문구공개(b.get('홍보물문구'), excluded)
     b['남은경고'] = []; b['표현필터'] = []
     b['_공개제외'] = excluded
     return b
