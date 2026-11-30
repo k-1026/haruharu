@@ -21,7 +21,7 @@ PLACES = {
         who='여울이',                                  # 사실 말풍선 → 여울이
         bubble=['1912년엔 선남상업은행이', '있던 자리래.'],  # 11_스토리_검증 '사용' (KTO-HC·KTO-GC)
         desc=['2014년 전시문화공간으로 바뀐 곳',          # 같은 행 '사용'
-              '🕛 11~3월 09:00–18:00 · 월요일 휴관'],   # 운영정보 S70 공식, 2026-11-18 확인
+              '11~3월 09:00–18:00 · 월요일 휴관'],   # 운영정보 S70 공식, 2026-11-18 확인
         # addr='…',  # 📍 주소: 공식 원문 확인 후 넣기 (저장소에 확인된 주소 없음)
     ),
     '근대골목': dict(
@@ -44,11 +44,11 @@ PLACES = {
         who='포롱이',                                  # 시장 = 발견 세트 → 포롱이, 말풍선은 감탄만 (사실은 설명 박스)
         bubble=['와, 구경할 게', '끝이 없겠다!'],
         desc=['대구 성곽 서쪽에 있어 붙은 이름이에요',             # 11_스토리_검증 '사용' (KTO-SM)
-              '🌙 야시장 금 · 토 · 일 19:00–23:00 · 바뀔 수 있어요'],  # 운영정보 S69 공식(nightseomun.com), 2026-11-18 확인. 원문 "동계·악천후·명절 변경 가능"
+              '야시장 금 · 토 · 일 19:00–23:00 · 바뀔 수 있어요'],  # 운영정보 S69 공식(nightseomun.com), 2026-11-18 확인. 원문 "동계·악천후·명절 변경 가능"
         # 낮 시장 운영시간은 개인 출처(S67)뿐이라 넣지 않음
     ),
     '김광석길': dict(
-        out='08_김광석길_v2', day='', num='', area='중구',
+        out='07_김광석길_v2', day='', num='', area='중구',
         # 공공누리 63309 "김광석 다시 그리기길 콘서트 벽화" (대구광역시 2020, 제1유형). 원본은 로그인해야 받을 수 있어 사용자가 전달
         photo='김광석길_콘서트벽화.jpg',
         credit='사진: 대구광역시 · 공공누리 제1유형(출처표시) · 잘라 씀',
@@ -84,14 +84,14 @@ def card(p):
     char_file = {'여울이': 'E_여울이_낮.png', '포롱이': 'C_포롱이_낮.png'}[p['who']]
     ch, (cw, chh) = b64(CH / char_file, 480)
     cw, chh = cw * 0.62, chh * 0.62
-    cx, cy = 1080 - cw - 20, 1350 - chh - 250          # 캐릭터: 오른쪽, 설명 박스 위
+    cx, cy = 1080 - cw - 64, 1350 - chh - 250          # 캐릭터: 오른쪽, 설명 박스 위
     # 말풍선: 캐릭터 왼쪽, 꼬리는 오른쪽
     bw = max(len(s) for s in p['bubble']) * 34 + 70
     bh = 44 * len(p['bubble']) + 40
     bx, by = cx - bw - 10, cy + 40
     # 여울이(사실) = 남색 바탕 흰 글씨, 포롱이(감탄) = 크림 바탕 남색 글씨
     fill, line, ink = (CREAM, NAVY, NAVY) if p['who'] == '포롱이' else (NAVY, CREAM, '#fff')
-    lines = ''.join(text(bx + bw / 2, by + 54 + i * 44, s, 32, ink, anchor='middle') for i, s in enumerate(p['bubble']))
+    lines = ''.join(text(bx + bw / 2, by + 54 + i * 44, s, 34, ink, anchor='middle') for i, s in enumerate(p['bubble']))  # 말풍선 34px: 모든 카드 공통 (11/30)
     tail_y = by + bh / 2
     bubble = (f'<g filter="url(#sh)"><rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="34" fill="{fill}" stroke="{line}" stroke-width="5"/>'
               f'<path d="M{bx+bw-2} {tail_y-18} L{bx+bw+32} {tail_y+6} L{bx+bw-2} {tail_y+20} Z" fill="{fill}" stroke="{line}" stroke-width="5" stroke-linejoin="round"/>'
@@ -110,8 +110,8 @@ def card(p):
 <rect y="800" width="1080" height="550" fill="url(#bot)"/>
 
 <!-- 위: 장소 이름 박스 (일차 · 순번 · 시리즈 번호는 넣지 않음: 코스는 앱 결과로 정해짐, 2026-11-30 사용자) -->
-<rect x="48" y="56" width="{name_w}" height="104" rx="14" fill="{YELLOW}" filter="url(#sh)"/>
-{text(80, 132, p['out'].split('_')[1], 64, NAVY)}
+<rect x="64" y="64" width="{name_w}" height="104" rx="14" fill="{YELLOW}" filter="url(#sh)"/>
+{text(96, 140, p['out'].split('_')[1], 64, NAVY)}
 
 <!-- 캐릭터 + 사실 말풍선 -->
 <image href="{ch}" x="{cx:.0f}" y="{cy:.0f}" width="{cw:.0f}" height="{chh:.0f}"/>
@@ -119,11 +119,11 @@ def card(p):
 
 
 <!-- 아래: 설명 박스 (📍주소는 확인된 것만, 없으면 줄을 뺀다) -->
-<rect x="48" y="{1170-dy}" width="984" height="{124+dy}" rx="18" fill="{CREAM}" filter="url(#sh)"/>
-{text(80, 1222-dy, p['desc'][0], 36, NAVY)}
-{text(80, 1270-dy, p['desc'][1], 30, '#4a5170', 400)}
-{text(80, 1270, '📍 ' + p['addr'], 30, '#4a5170', 400) if p.get('addr') else ''}
-{text(1032, 1330, p['credit'], 20, '#e3e6f2', 400, 'end')}
+<rect x="64" y="{1162-dy}" width="952" height="{124+dy}" rx="18" fill="{CREAM}" filter="url(#sh)"/>
+{text(96, 1214-dy, p['desc'][0], 36, NAVY)}
+{text(96, 1262-dy, p['desc'][1], 32, '#4a5170', 400)}
+{text(96, 1262, '📍 ' + p['addr'], 30, '#4a5170', 400) if p.get('addr') else ''}
+{text(1016, 1326, p['credit'], 24, '#e3e6f2', 400, 'end')}
 </svg>'''
 
 for key in (sys.argv[2:] or PLACES):

@@ -52,11 +52,11 @@ def title(y, parts, size=104):
     spans = ''.join(f'<tspan fill="{c}">{t}</tspan>' for t, c in parts)
     shadow = ''.join(f'<tspan>{t}</tspan>' for t, _ in parts)
     st = f'{F};font-size:{size}px;font-weight:700;letter-spacing:-2px'
-    return (f'<text x="66" y="{y+7}" style="{st}" fill="{INK}">{shadow}</text>'
-            f'<text x="60" y="{y}" style="{st}">{spans}</text>')
+    return (f'<text x="70" y="{y+7}" style="{st}" fill="{INK}">{shadow}</text>'
+            f'<text x="64" y="{y}" style="{st}">{spans}</text>')
 
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" role="img">
-<title>가을 대구, 골목과 시장을 따라 — 포롱이와 여울이의 탐험</title>
+<title>가을 대구, 낮부터 밤까지 — 포롱이와 여울이의 탐험</title>
 <defs>
   <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0b1022" flood-opacity=".45"/></filter>
   <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{NAVY}" stop-opacity=".85"/><stop offset=".6" stop-color="{NAVY}" stop-opacity=".45"/><stop offset="1" stop-color="{NAVY}" stop-opacity="0"/></linearGradient>
@@ -67,24 +67,28 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" vie
 <rect width="1080" height="560" fill="url(#top)"/>
 <rect y="980" width="1080" height="370" fill="url(#bot)"/>
 
-<!-- 위: 코스 칩 -->
-<rect x="60" y="58" width="420" height="62" rx="31" fill="{YELLOW}"/>
-<text x="270" y="101" text-anchor="middle" style="{F};font-size:32px;font-weight:700" fill="{NAVY}">대구 중구 · 1박 2일 코스</text>
+<!-- 위: 칩 (11/30 사용자: 지역 · 기간 고정 안 함, 중구 뺌) -->
+<rect x="64" y="64" width="300" height="62" rx="31" fill="{YELLOW}"/>
+<text x="214" y="107" text-anchor="middle" style="{F};font-size:32px;font-weight:700" fill="{NAVY}">대구 하루 여행</text>
 
 <!-- 제목 -->
 {title(262, [('가을 대구,', '#fff')])}
-{title(384, [('골목', YELLOW), ('과 ', '#fff'), ('시장', YELLOW), ('을 따라', '#fff')])}
-<text x="62" y="452" style="{F};font-size:40px;font-weight:700;paint-order:stroke;stroke:{INK};stroke-width:6px;stroke-linejoin:round" fill="{CREAM}">포롱이와 여울이의 탐험</text>
+{title(384, [('낮부터 밤', YELLOW), ('까지', '#fff')])}
+<text x="64" y="452" style="{F};font-size:40px;font-weight:700;paint-order:stroke;stroke:{INK};stroke-width:6px;stroke-linejoin:round" fill="{CREAM}">포롱이와 여울이의 탐험</text>
 
 
-<!-- 캐릭터 + 말풍선 (포롱이: 감탄 / 여울이: 사실) -->
-<image href="{porong}" x="30" y="955" width="{pw*0.62:.0f}" height="{ph*0.62:.0f}"/>
-<image href="{yeouri}" x="780" y="975" width="{yw*0.58:.0f}" height="{yh*0.58:.0f}"/>
-{bubble(290, 1110, 300, 80, ('down', 330), CREAM, NAVY, NAVY, ['와, 가을 대구다!'])}
-{bubble(350, 1205, 410, 80, ('right', 1240), NAVY, '#fff', CREAM, ['골목부터 시장까지 걷자'])}
+<!-- 캐릭터 + 말풍선 (포롱이: 감탄 / 여울이: 사실). 좌우 · 아래 여백 64px = 모든 카드 공통 (11/30 디자인 점검) (11/30 사용자) -->
+<image href="{porong}" x="64" y="{1286-ph*0.56:.0f}" width="{pw*0.56:.0f}" height="{ph*0.56:.0f}"/>
+<image href="{yeouri}" x="{1016-yw*0.52:.0f}" y="{1286-yh*0.52:.0f}" width="{yw*0.52:.0f}" height="{yh*0.52:.0f}"/>
+{bubble(310, 1055, 300, 80, ('down', 350), CREAM, NAVY, NAVY, ['와, 가을 대구다!'])}
+{bubble(326, 1150, 410, 80, ('right', 1185), NAVY, '#fff', CREAM, ['저녁은 후보 중에 골라'])}  <!-- 11/30 사용자: 골목 · 시장 고정 표현 뺌, 여울이 = 이용 정보 한 줄 -->
+
+<!-- 넘기기 신호 (11/30 Social Media Skills 점검: 표지에 → 신호) -->
+<rect x="{1016-250}" y="64" width="250" height="62" rx="31" fill="{NAVY}" opacity=".88"/>
+<text x="{1016-125}" y="107" text-anchor="middle" style="{F};font-size:32px;font-weight:700" fill="{CREAM}">넘겨 보세요 <tspan fill="{YELLOW}">→</tspan></text>
 
 <!-- 사진 출처 -->
-<text x="560" y="1334" text-anchor="middle" style="{F};font-size:20px" fill="#e3e6f2" opacity=".9">사진: 대구광역시 남구 · 공공누리 제1유형(출처표시)</text>
+<text x="540" y="1326" text-anchor="middle" style="{F};font-size:24px" fill="#e3e6f2" opacity=".9">사진: 대구광역시 남구 · 공공누리 제1유형(출처표시)</text>
 </svg>'''
 
 OUT.write_text(svg, encoding='utf-8')

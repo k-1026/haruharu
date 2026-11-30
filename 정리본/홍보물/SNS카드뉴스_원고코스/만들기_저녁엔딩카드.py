@@ -60,8 +60,8 @@ def dinner():
           f'<g filter="url(#sh)"><rect x="{M}" y="{cy+70:.0f}" width="520" height="96" rx="40" fill="{CREAM}"/>'
           f'<path d="M{M+518} {cy+100:.0f} L{M+556} {cy+118:.0f} L{M+518} {cy+136:.0f} Z" fill="{CREAM}"/></g>',
           text(M + 260, cy + 130, '킁킁, 오늘 저녁은 뭐 먹지?', 34, NAVY, anchor='middle'),
-          text(M, 1350 - 104, '예약은 아니에요 · 방문 전 영업시간 · 휴무 확인', 30, CREAM, 400),
-          text(M, 1350 - M, '저녁 후보: 앱 3단계 식사 후보 · 원주통닭 메뉴: 한국관광공사(S127, 확인 2026-11-26)', 22, CREAM, 400),
+          text(M, 1350 - 104, '예약은 아니에요 · 방문 전 영업시간 · 휴무 확인', 32, CREAM, 400),
+          text(M, 1350 - M, '저녁 후보: 앱 3단계 식사 후보 · 원주통닭 메뉴: 한국관광공사(S127, 확인 2026-11-26)', 24, CREAM, 400),
           '</svg>']
     return ''.join(s)
 
@@ -74,18 +74,21 @@ def ending():
          text(540, M + 90, '저녁 다음,', 72, CREAM, anchor='middle'),
          text(540, M + 180, '밤 산책까지', 72, YELLOW, anchor='middle'),
          text(540, M + 250, '별랜턴을 켜고 밤 산책도 골라요', 36, CREAM, 400, 'middle'),
-         f'<image href="{ch}" x="{M}" y="{340}" width="{w}" height="{min(h, 640):.0f}" preserveAspectRatio="xMidYMid meet"/>',
-         text(540, 1050, '포롱이와 여울이가 함께 걷는 밤', 36, YELLOW, anchor='middle'),
-         text(540, 1104, '저녁과 밤을 골라 나만의 하루를 이어요', 32, CREAM, 400, 'middle'),
+         f'<image href="{ch}" x="{M}" y="{340}" width="{w}" height="{min(h, 600):.0f}" preserveAspectRatio="xMidYMid meet"/>',
+         text(540, 1000, '포롱이와 여울이가 함께 걷는 밤', 36, YELLOW, anchor='middle'),
+         text(540, 1052, '저녁과 밤을 골라 나만의 하루를 이어요', 32, CREAM, 400, 'middle'),
+         # 저장 유도 한 줄 (11/30 Social Media Skills 점검, QR · 주소 아님)
+         f'<rect x="{540-300}" y="1082" width="600" height="60" rx="30" fill="{YELLOW}"/>',
+         text(540, 1123, '저장해 두고 여행 계획할 때 꺼내 봐요', 30, NAVY, anchor='middle'),
          f'<line x1="{M}" y1="1170" x2="{1080-M}" y2="1170" stroke="{CREAM}" stroke-opacity=".4"/>',
          text(M, 1214, '출처', 24, CREAM),
-         text(M, 1250, '사진 출처는 각 카드 아래에 적었어요 · 저녁 후보: 앱 3단계 식사 후보', 22, CREAM, 400),
-         text(M, 1282, '운영시간 · 휴무는 바뀔 수 있어 방문 전 확인이 필요해요', 22, CREAM, 400),
+         text(M, 1250, '사진 출처는 각 카드 아래에 적었어요 · 저녁 후보: 앱 3단계 식사 후보', 24, CREAM, 400),
+         text(M, 1282, '운영시간 · 휴무는 바뀔 수 있어 방문 전 확인이 필요해요', 24, CREAM, 400),
          '</svg>']
     return ''.join(s)
 
 
-for name, fn in (('07_저녁선택', dinner), ('10_밤엔딩', ending)):
+for name, fn in (('08_저녁선택', dinner), ('10_밤엔딩', ending)):
     out = DIR / f'{name}.svg'
     out.write_text(fn(), encoding='utf-8')
     print(out)
