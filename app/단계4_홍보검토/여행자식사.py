@@ -3,7 +3,7 @@ import json
 
 
 def 저녁목록(course, conditions):
-    from app.단계3_코스검토.식사선택 import 후보목록, 자동후보
+    from app.단계3_코스검토.식사선택 import 후보목록, 자동후보, 이야기치킨
     meals={m.get('칸ID'):m for m in course.get('식사목록',[])}
     result=[]
     for row in course.get('칸목록',[]):
@@ -12,11 +12,17 @@ def 저녁목록(course, conditions):
         saved=(meals.get(row.get('칸ID'),{}).get('후보묶음') or {}).get('후보',[])
         names=saved or 자동후보(reports)
         chosen=sorted([r for r in reports if r['장소명'] in names],key=lambda r:(not r.get('치킨'),bool(r.get('오류'))))
+        # 11/30 사용자 결정: 치킨 이야기 카드의 원주통닭이 자동 후보에서 빠졌으면(걸어서 20분 초과) 관광객 화면에만 맨 뒤
+        # '조금 멀어요' 후보로 붙인다. 직원이 저장한 후보 묶음이 있으면 그것을 그대로 따른다. 직원 저장·판정은 바꾸지 않는다.
+        far=set()
+        if not saved and not any(이야기치킨 in r['장소명'] for r in chosen):
+            story=[r for r in reports if 이야기치킨 in r['장소명'] and r.get('치킨') and not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가']
+            if story:chosen.append(story[0]);far.add(story[0]['장소명'])
         result.append({'id':row['칸ID'],'day':row.get('일차',1),'candidates':[
             {'id':r['장소명'],'name':r['이름'],'chicken':bool(r.get('치킨')),'point':r.get('좌표'),
              'available':not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가' and r.get('반영가능',True),
              'walk':next((l.get('분') for l in r.get('후보이동',[]) if l.get('도착')==r['장소명']),None),
-             'night':next((l.get('분') for l in r.get('후보이동',[]) if l.get('출발')==r['장소명']),None)}
+             'night':next((l.get('분') for l in r.get('후보이동',[]) if l.get('출발')==r['장소명']),None),'far':r['장소명'] in far}
             for r in chosen if not r.get('구역형')]})
     return result
 
@@ -35,7 +41,7 @@ function render(){
  document.querySelector('#dinner h2').textContent=ja?'夕食はお好きなお店で':'저녁은 원하는 곳에서';
  document.querySelector('[data-dinner-intro]').textContent=ja?'チキンなどの候補を参考に、ほかのお店も自由に選べます。食事は各自で選び、お支払いください。':'치킨을 포함한 후보를 참고하거나 다른 곳에서 자유롭게 식사하세요. 식사는 개별 선택·개별 결제입니다.';
  document.querySelector('[data-dinner-note]').textContent=ja?'この端末の食事メモです。予約・試食券ではありません。営業時間と移動をご確認ください。':'선택은 이 기기의 식사 메모입니다. 예약·시식권·공통 일정 변경이 아니며, 영업시간과 이동을 확인하고 이용하세요.';
- root.innerHTML=data.meals.map((m,i)=>`<h3>DAY ${esc(m.day)} · ${ja?'夕食':'저녁'}</h3><div class="dinner-options">${m.candidates.map((c,j)=>`<div class="dinner-row"><button data-dinner="${i}" data-choice="${j}" aria-pressed="${selected[m.id]===c.id}" ${c.available?'':'disabled'}>${c.chicken?(ja?'チキン · ':'치킨 · '):''}${esc(c.name)}${c.available?'':`<small>${ja?'この日程では選択できません':'현재 일정에서는 선택하기 어려운 후보입니다'}</small>`}</button>${c.point?`<a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(c.name)},${c.point[0]},${c.point[1]}">${ja?'地図':'위치'}</a>`:''}</div>`).join('')}<button data-dinner="${i}" data-choice="free" aria-pressed="${selected[m.id]==='free'}">${ja?'ほかのお店で自由に食事':'다른 곳에서 자유롭게 식사'}</button></div>`).join('') || '<p>이 코스에는 저녁 일정이 없습니다.</p>';
+ root.innerHTML=data.meals.map((m,i)=>`<h3>DAY ${esc(m.day)} · ${ja?'夕食':'저녁'}</h3><div class="dinner-options">${m.candidates.map((c,j)=>`<div class="dinner-row"><button data-dinner="${i}" data-choice="${j}" aria-pressed="${selected[m.id]===c.id}" ${c.available?'':'disabled'}>${c.chicken?(ja?'チキン · ':'치킨 · '):''}${esc(c.name)}${c.available?'':`<small>${ja?'この日程では選択できません':'현재 일정에서는 선택하기 어려운 후보입니다'}</small>`}</button>${c.point?`<a rel="noopener" href="nmap://place?lat=${c.point[0]}&lng=${c.point[1]}&name=${encodeURIComponent(c.name)}&appname=haruharu">${ja?'NAVER地図':'네이버지도'}</a> <small><a target="_blank" rel="noopener" href="https://map.kakao.com/link/map/${encodeURIComponent(c.name)},${c.point[0]},${c.point[1]}">${ja?'アプリがない場合':'앱이 없으면 웹'}</a></small>`:''}</div>`).join('')}<button data-dinner="${i}" data-choice="free" aria-pressed="${selected[m.id]==='free'}">${ja?'ほかのお店で自由に食事':'다른 곳에서 자유롭게 식사'}</button></div>`).join('') || '<p>이 코스에는 저녁 일정이 없습니다.</p>';
 }
 root.addEventListener('click',e=>{const b=e.target.closest('[data-dinner]');if(!b||b.disabled)return;const m=data.meals[Number(b.dataset.dinner)],choice=b.dataset.choice==='free'?'free':m.candidates[Number(b.dataset.choice)]?.id;if(!choice)return;
  try{const next={...selected,[m.id]:choice};localStorage.setItem(key,JSON.stringify(next));selected=next;render();message.textContent=document.documentElement.lang==='ja'?'この端末に保存しました。予約・特典の利用とは別です。':'이 기기에 저녁 선택을 저장했습니다. 식당 이용·예약·혜택 사용은 별도입니다.';}catch{message.textContent='이 브라우저에서 개인 선택을 저장할 수 없습니다.';}

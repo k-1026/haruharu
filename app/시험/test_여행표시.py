@@ -40,6 +40,16 @@ class 여행표시시험(unittest.TestCase):
         # 치킨이 없으면 억지로 채우지 않는다
         self.assertEqual(자동후보([r('국밥',False,5,5),r('칼국수',False,6,6),r('찜갈비',False,7,7)]),['국밥','칼국수'])
 
+    def test_사람확인전_API수집_이동값은_관광객_안내에_쓰지않는다(self):
+        # ODsay 수집·직선거리 추정값은 담당자 화면 참고용. 구매자 화면에는 노선·출처·확인일을 내보내지 않는다.
+        from app.공통.여행표시 import 이동목록, 이동영역
+        rows=[{'칸ID':'a','일차':1,'시간칸':'낮','장소명':'근대골목'},{'칸ID':'b','일차':1,'시간칸':'밤','장소명':'서문시장 야시장'}]
+        api={'노선':'급행2','출처':'ODsay API','확인일':'2026-11-30','대중교통분':17,'도보분':49,'상태':'API수집','도보추정':True}
+        with patch('app.단계3_코스검토.장소정보.좌표',return_value=(35.8,128.6)), patch('app.단계3_코스검토.장소정보.이동안내',return_value=api):
+            legs=이동목록({'칸목록':rows});page=이동영역({'칸목록':rows})
+        self.assertEqual((legs[0]['노선'],legs[0]['출처'],legs[0]['대중교통분'],legs[0]['도보분']),('','',None,None))
+        self.assertNotIn('ODsay',page);self.assertNotIn('급행2',page)
+
     def test_이동안내는_같은날_실제장소만_연결하고_원본보존(self):
         from app.공통.여행표시 import 이동목록, 이동영역
         rows=[{'칸ID':'a','일차':1,'시간칸':'낮','장소명':'근대골목'},
@@ -52,6 +62,10 @@ class 여행표시시험(unittest.TestCase):
         self.assertEqual(len(legs),1)
         self.assertIn('/link/by/traffic/',legs[0]['대중교통길찾기'])
         self.assertIn('/link/by/walk/',legs[0]['도보길찾기'])
+        # 11/30 관광객 지도는 네이버지도 앱으로 통일, 앱이 없으면 카카오 웹
+        self.assertTrue(legs[0]['네이버대중교통'].startswith('nmap://route/public?'))
+        self.assertTrue(legs[0]['네이버도보'].startswith('nmap://route/walk?'))
+        self.assertIn('nmap://route/public?',page);self.assertIn('앱이 없으면',page)
         self.assertIn('급행2',page)
         self.assertIn('2026-11-20',page)
         self.assertNotIn('숙박 미정',page)

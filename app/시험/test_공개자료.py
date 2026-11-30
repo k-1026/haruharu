@@ -73,6 +73,25 @@ class 공개자료시험(unittest.TestCase):
         self.assertNotIn('미확인',결재파일(b))
         self.assertEqual(b,original)
 
+    def test_숙박은_업체미고정이어도_행을_남기고_저녁미선택은_저녁고르기로(self):
+        # 11/30 예진 피드백: 결재 파일 일정표에 저녁·숙박 행이 빠짐. 숙소명 '업체 미고정'이 내부 표현이라
+        # 장소 칸이 비면서 행이 통째로 버려졌다. 숙박 칸 자체는 확정된 일정이라 내부 표현만 빼고 남긴다.
+        from app.단계5_산출물.공개자료 import 공개묶음
+        b=self.bundle()
+        b['시간표'].append({'칸ID':'숙박-1','일차':1,'시간칸':'숙박','장소':'숙소 (중구 도심, 업체 미고정)','시각':'','식사':''})
+        b['시간표'].append({'칸ID':'숙박-2','일차':1,'시간칸':'숙박','장소':'[미확인: 숙소]','시각':'','식사':''})
+        b['시간표'].append({'칸ID':'저녁-1','일차':1,'시간칸':'저녁','장소':'식사 방식 미선택 · 권역 후보: 대구광역시 중구 삼덕통닭 동성로점',
+                          '식사':'식사 방식 미선택','식사권역':'중구 자유식','시각':''})
+        original=copy.deepcopy(b)
+        rows={r['칸ID']:r for r in 공개묶음(b)['시간표']}
+        self.assertEqual(rows['숙박-1']['장소'],'숙박 · 중구 도심')
+        self.assertEqual(rows['숙박-2']['장소'],'숙박')
+        self.assertEqual(rows['저녁-1']['장소'],'저녁 고르기 · 중구')
+        html=결재파일(b)
+        for text in ['숙박 · 중구 도심','저녁 고르기 · 중구']:self.assertIn(text,html)
+        self.assertNotIn('미고정',html)
+        self.assertEqual(b,original)
+
 
 if __name__ == '__main__':
     unittest.main()
