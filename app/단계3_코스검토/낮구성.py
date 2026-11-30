@@ -57,18 +57,25 @@ def _구간들(course):
     return {(a.get('장소명',''),b.get('장소명','')) for a,b in zip(rows,rows[1:]) if a.get('일차',1)==b.get('일차',1)}
 
 
-def _새구간거리(course,candidate):
-    """후보 코스에 새로 생긴 같은 날 구간과 직선 거리(m). 위치를 모르면 None."""
+def 직선(a,b):
+    """두 장소의 직선 거리(m). 근대골목·서문시장 같은 권역은 대표 위치 중심을 쓴다(점심 권역과 같은 방식). 위치를 모르면 None."""
     from app.단계3_코스검토.장소정보 import 좌표, 대표위치
     from app.단계3_코스검토.도로경로 import 거리
-    def 위치(name):  # 근대골목·서문시장 같은 권역은 대표 위치 중심을 쓴다(점심 권역과 같은 방식)
+    def 위치(name):
         return 좌표(name) or (대표위치(name) or {}).get('중심')
-    out=[]
-    for a,b in sorted(_구간들(candidate)-_구간들(course)):
-        if a==b:continue
-        pa,pb=위치(a),위치(b)
-        out.append((a,b,거리(pa,pb) if pa and pb else None))
-    return out
+    pa,pb=위치(a),위치(b)
+    return 거리(pa,pb) if pa and pb else None
+
+
+def 먼구간_문장(a,b,d):
+    """20분(직선 1.3km)을 넘는 구간의 직원용 안내. 원인과 다음 행동을 함께 쓴다."""
+    return (f"{_짧게(a)} → {_짧게(b)} 직선 약 {round(d/100)/10}km(걸어서 20분 넘게 예상). "
+            "걷기에는 멀어요. 대중교통 안내를 붙이거나 가까운 장소로 순서를 바꿔 주세요.")
+
+
+def _새구간거리(course,candidate):
+    """후보 코스에 새로 생긴 같은 날 구간과 직선 거리(m). 위치를 모르면 None."""
+    return [(a,b,직선(a,b)) for a,b in sorted(_구간들(candidate)-_구간들(course)) if a!=b]
 
 
 def 새구간_가까움(course,candidate):
