@@ -640,7 +640,11 @@ def 랜딩(b, key, notice='', 저녁=None):
             p.update({'pick': 'dinner', 'mealId': row.get('칸ID'), 'candidates': _저녁후보(meal)})
             p['ko']['phText'], p['ja']['phText'] = '저녁 고르기', '夕食を選ぶ'
         if s['시간칸'] == '밤' and not row.get('식사') and not any(x.get('pick') == 'night' for x in places):
-            p.update({'pick': 'night', 'candidates': _밤후보(name, b['조건'].get('지역'))})
+            nights = _밤후보(name, b['조건'].get('지역'))
+            # 도보분은 원주통닭 출발 값이다. 저녁 후보에 원주통닭이 없으면 분을 떼고 '공원 산책' 같은 종류만 남긴다.
+            if not any('원주통닭' in c.get('name', '') for x in places if x.get('pick') == 'dinner' for c in x['candidates']):
+                nights = [{**c, 'ko': c['ko'].split(' · ')[0], 'ja': c['ja'].split('・')[0]} for c in nights]
+            p.update({'pick': 'night', 'candidates': nights})
             p['ko']['desc'] += ' ' + _비올때['ko']
             p['ja']['rainNote'] = _비올때['ja']
         if isinstance(duration,(int,float)) and duration>0:
