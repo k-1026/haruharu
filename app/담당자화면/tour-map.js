@@ -52,30 +52,32 @@ function drawTrack(){
 const WALK={p:'/plan/characters/transparent/raccoon-side.png',y:'/plan/characters/transparent/weasel-side.png'};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 function walkBetween(from,to,done){
-  // from·to: 출발·도착 정류장의 캐릭터 자리(화면 좌표). 지도는 움직이지 않으므로 두 점 사이를 곧게 걷는다.
+  // from: 이전 정류장 표시, to: 새 캐릭터 그림. 두 점 사이를 곧게 걷는다(실제 길 아님).
   if(!from||!to||calm.matches){done();return;}
-  const a={x:from.left+from.width/2,y:from.bottom},b={x:to.left+to.width/2,y:to.bottom};
-  const dist=Math.hypot(b.x-a.x,b.y-a.y);if(dist<6){done();return;}
-  const w=document.createElement('div');w.className='tour-walker'+(b.x<a.x?' left':'');w.setAttribute('aria-hidden','true');
+  // to: 도착 캐릭터 그림(숨긴 채 자리만 잡힘). 지도가 확대·이동하는 동안 도착점이 바뀌므로 매 프레임 다시 읽는다.
+  const start=()=>{const r=from.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+8};};let a=start();const at=()=>{const r=to.getBoundingClientRect();return {x:r.left+r.width/2,y:r.bottom};};
+  let b=at();const dist=Math.hypot(b.x-a.x,b.y-a.y);if(dist<6){done();return;}
+  const w=document.createElement('div');w.className='tour-walker';w.setAttribute('aria-hidden','true');
   w.innerHTML=`<img src="${WALK.y}" alt=""><img src="${WALK.p}" alt="">`;document.body.append(w);
   const t0=performance.now(),D=Math.min(1400,Math.max(700,dist*6));   // 가까우면 짧게, 멀면 조금 길게
   (function step(now){
     if(!w.isConnected){done();return;}
-    const k=Math.min(1,(now-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    const k=Math.min(1,(now-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;b=at();a=start();w.classList.toggle('left',b.x<a.x);
     w.style.left=(a.x+(b.x-a.x)*e)+'px';w.style.top=(a.y+(b.y-a.y)*e)+'px';
     if(k<1)requestAnimationFrame(step);else{w.remove();done();}
   })(t0);
 }
 function placeCharacter(scene,hop){
-  const prev=document.querySelector('.tour-pair');const from=hop&&prev?prev.getBoundingClientRect():null;
+  // 출발점: 이전 정류장 표시(지도가 움직여도 함께 움직이는 요소). 지도 밖 카드에 있었으면 걷지 않는다.
+  const prev=document.querySelector('.tour-pair.on-map');const from=hop&&prev?prev.parentElement:null;
   document.querySelectorAll('.tour-walker').forEach(x=>x.remove());
   document.querySelectorAll('.tour-pair').forEach(x=>{x.parentElement?.classList.remove('has-pair');x.remove();});
   const img=document.createElement('img');img.className='tour-pair'+(hop?' hop':'');img.alt='포롱이와 여울이';img.src=IMG[scene.image];
   const marker=document.querySelector('#mapbox .stop-marker.is-focused')||document.querySelector(`#mapbox [data-map-stop="${current.순번}"]`);
   if(marker&&marker.tagName!=='g'){
     img.classList.add('on-map');marker.classList.add('has-pair');marker.append(img);
-    if(from){img.classList.remove('hop');img.style.animation='none';img.style.visibility='hidden';const to=img.getBoundingClientRect();
-      walkBetween(from,to,()=>{img.style.visibility='';img.style.animation='';});}
+    if(from){img.classList.remove('hop');img.style.animation='none';img.style.visibility='hidden';
+      walkBetween(from,img,()=>{img.style.visibility='';img.style.animation='';});}
   }
   else{img.classList.add('in-card');$('tourScene').prepend(img);}
 }
