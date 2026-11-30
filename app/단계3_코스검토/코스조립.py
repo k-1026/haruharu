@@ -9,7 +9,7 @@ import csv
 import re
 from pathlib import Path
 
-from app.단계3_코스검토.장소정보 import _이름, 장소_기본파일, 이동_기본파일
+from app.단계3_코스검토.장소정보 import _이름, 장소_기본파일, 이동_기본파일, 보류후보
 from app.단계3_코스검토.운영검토 import 휴무요일
 
 저장소 = Path(__file__).resolve().parents[2]
@@ -60,7 +60,8 @@ def _장소고르기(입력, 이전코스, 장소행, 상한):
     지역 = set((입력.get('조건') or {}).get('지역') or [])
     치킨 = (입력.get('코스작성조건') or {}).get('치킨선택') == '선택'
     남은 = [r for r in 장소행
-            if (not 지역 or r.get('구') in 지역) and (치킨 or not 치킨장소인가(r.get('장소명')))]
+            if (not 지역 or r.get('구') in 지역) and (치킨 or not 치킨장소인가(r.get('장소명')))
+            and _이름(r.get('장소명') or '') not in 보류후보]
     이전 = _이전장소이름(이전코스)
     먼저 = [r for r in 남은 if _이름(r['장소명']) in 이전]
     나머지 = sorted([r for r in 남은 if r not in 먼저], key=_매일휴무)  # 안정 정렬: 원래 순서 유지
