@@ -362,8 +362,8 @@ class 코스시험:
                         보완주문=주문서_읽기(보완원문) if isinstance(보완원문,str) else None
                         보완코스,보완문제=조립(보완주문,표,입력) if 보완주문 else (None,['보완 주문서 응답 없음'])
                     except Exception as 보완오류:
-                        from app.공통.오류기록 import 안전문장
-                        보완코스,보완문제=None,[안전문장(보완오류)]
+                        from app.공통.오류기록 import 오류문장
+                        보완코스,보완문제=None,[오류문장(보완오류)]
                     이전코스=코스
                     코스,a_record=구성보완(이전코스,lambda _:보완코스)
                     코스=dict(코스)
@@ -425,8 +425,8 @@ class 코스시험:
             보완주문 = 주문서_읽기(보완원문) if isinstance(보완원문, str) else None
             보완코스, 보완문제 = 조립(보완주문, 표, 입력) if 보완주문 else (None, ['보완 주문서 응답 없음'])
         except Exception as 보완오류:
-            from app.공통.오류기록 import 안전문장
-            보완코스, 보완문제 = None, [안전문장(보완오류)]
+            from app.공통.오류기록 import 오류문장
+            보완코스, 보완문제 = None, [오류문장(보완오류)]
         if 보완문제: 보완코스 = None
         이전코스 = 코스
         코스, a_record = 보완(이전코스, 조건, lambda _: 보완코스)
