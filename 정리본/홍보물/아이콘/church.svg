@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>church</title>
+  <circle cx="32" cy="32" r="30" fill="#FFF8EA" stroke="#E98B1F" stroke-width="2.5"/>
+  <path d="M15 28 L20 12 L25 28 Z M39 28 L44 12 L49 28 Z" fill="#B5523B"/>
+  <path d="M44 6 V12 M41.5 8.5 H46.5" stroke="#273251" stroke-width="1.6"/>
+  <path d="M20 6 V12 M17.5 8.5 H22.5" stroke="#273251" stroke-width="1.6"/>
+  <rect x="15" y="28" width="10" height="22" fill="#B5523B"/><rect x="39" y="28" width="10" height="22" fill="#B5523B"/>
+  <path d="M25 30 L32 22 L39 30 V50 H25 Z" fill="#C8644A"/>
+  <path d="M29 50 V40 a3 3 0 0 1 6 0 V50 Z" fill="#273251"/>
+  <circle cx="32" cy="32" r="3" fill="#FFD45C"/>
+  <rect x="18" y="33" width="4" height="6" rx="2" fill="#FFF8EA"/><rect x="42" y="33" width="4" height="6" rx="2" fill="#FFF8EA"/>
+</svg>

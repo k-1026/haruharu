@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>hanok</title>
+  <circle cx="32" cy="32" r="30" fill="#FFF8EA" stroke="#E98B1F" stroke-width="2.5"/>
+  <path d="M8 28 C16 26 20 20 24 16 H40 C44 20 48 26 56 28 C48 29 16 29 8 28 Z" fill="#273251"/>
+  <path d="M14 28 H50" stroke="#273251" stroke-width="2"/>
+  <rect x="16" y="29" width="32" height="18" fill="#FFF8EA" stroke="#9A4F1C" stroke-width="1.6"/>
+  <path d="M24 29 V47 M40 29 V47" stroke="#9A4F1C" stroke-width="2"/>
+  <rect x="28" y="34" width="8" height="13" fill="#E98B1F"/>
+  <path d="M32 34 V47" stroke="#9A4F1C" stroke-width="1"/>
+  <rect x="12" y="47" width="40" height="4" rx="1" fill="#9A4F1C"/>
+</svg>
