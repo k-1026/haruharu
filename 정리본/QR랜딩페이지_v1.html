@@ -556,7 +556,7 @@ function renderMap(){
   const cut = name=>name.replace(' 권역','').replace('エリア','').replace(' 다시그리기길','길').replace(' 닭똥집골목','').replace('大邱平和市場タクトンチプ屋通り','平和市場').replace('서문시장 야시장','야시장').replace('西門市場夜市','夜市').replace(' 산책','').replace('さんぽ','').replace('大邱近代通り','近代通り').replace('金光石の路','金光石');
   const done = store.get('stars',[]);
   let html='', d=0;
-  PLACES.forEach(p=>{
+  PLACES.forEach((p)=>{  // 점심 자유시간도 번호를 그대로 보여 준다(점선 동그라미). 빼면 번호가 1 · 2 · 4처럼 건너뛴다
     if(d!==p.day){
       if(d) html+=`<li class="sep" aria-hidden="true">${lang==='ja'?'宿泊':'숙박'}</li>`;
       html+=`<li class="day" aria-hidden="true">DAY ${p.day}</li>`; d=p.day;
