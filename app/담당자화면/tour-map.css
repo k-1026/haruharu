@@ -44,7 +44,7 @@
 .tour-share pre{white-space:pre-wrap;font:13px/1.6 inherit;background:#f4ebdc;border-radius:12px;padding:10px 12px;margin:10px 0 0}.tour-share p{margin:6px 0 0;font-size:12px;color:#7a6c5d}
 .day-preview .tour-footnote{font-size:11px;color:#7a6c5d}
 .tour-pair{pointer-events:none;width:72px;height:auto;filter:drop-shadow(0 3px 3px #0003);transform-origin:50% 100%}
-.tour-pair.on-map{position:absolute;left:50%;bottom:100%;margin-left:-36px;margin-bottom:2px;animation:pairSway 2.4s ease-in-out infinite}
+.tour-pair.on-map{position:absolute;left:50%;bottom:100%;margin-left:-36px;margin-bottom:-8px;animation:pairSway 2.4s ease-in-out infinite}
 .tour-pair.on-map.hop{animation:pairHop .9s cubic-bezier(.3,1.5,.5,1) 1,pairSway 2.4s ease-in-out .9s infinite}
 .tour-pair.in-card{float:right;width:64px;margin:-4px -4px 0 8px}
 @keyframes pairHop{0%{transform:translateY(-34px) scale(.85);opacity:0}45%{transform:translateY(-14px) rotate(-5deg);opacity:1}70%{transform:translateY(0) rotate(4deg)}100%{transform:translateY(0) rotate(0)}}
@@ -57,6 +57,6 @@
 .day-preview .tour-directions a.web-alt,.tour-directions a.web-alt{background:none;color:#8b8578;font-weight:400;font-size:12px;padding:6px 4px;text-decoration:underline}
 .tour-pick-lead{font-size:14px;font-weight:700;color:#3b2f25;margin:4px 0 8px}
 /* 11/30 짧게 걸어가는 점프: 정류장 사이 약 1초 걷는 그림(곧은 이동, 실제 길 아님) */
-.tour-walker{position:fixed;z-index:40;display:flex;gap:0;transform:translate(-50%,-100%);pointer-events:none}
-.tour-walker img{width:44px;height:auto;display:block}
+.tour-walker{position:fixed;z-index:40;display:flex;gap:0;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 3px 3px #0003)}
+.tour-walker img{width:40px;height:auto;display:block;margin:0 -4px}
 .tour-walker.left img{transform:scaleX(-1)}
