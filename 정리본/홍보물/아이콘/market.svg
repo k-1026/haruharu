@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>market</title>
+  <circle cx="32" cy="32" r="30" fill="#FFF8EA" stroke="#E98B1F" stroke-width="2.5"/>
+  <rect x="14" y="30" width="36" height="20" rx="2" fill="#273251"/>
+  <rect x="22" y="38" width="20" height="12" fill="#FFF8EA"/>
+  <path d="M12 20 H52 L50 30 H14 Z" fill="#FFF8EA" stroke="#E98B1F" stroke-width="1.8"/>
+  <path d="M18 20 L17 30 M26 20 L26 30 M34 20 L34 30 M42 20 L43 30" stroke="#E98B1F" stroke-width="5"/>
+  <circle cx="27" cy="44" r="3" fill="#D9452B"/><circle cx="34" cy="45" r="3" fill="#E98B1F"/><circle cx="31" cy="42" r="2.6" fill="#FFD45C"/>
+</svg>
