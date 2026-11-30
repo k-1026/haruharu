@@ -47,11 +47,35 @@ function drawTrack(){
   $('tourTrack').querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>selectStep(Number(b.dataset.stop)));
   $('tourCaption').innerHTML=`<b><span>${i+1}/${rows.length}</span>${esc(chosenName(current))}</b><small>${esc(nextLegText(i))}</small>`;
 }
+// 11/30 사용자 승인 '짧게 걸어가는 점프': 정류장을 바꾸면 약 1초 동안 걷는 그림으로 다음 정류장까지 곧게 이동한다.
+// 실제 길을 따라가지 않는다(길 안내로 오해하지 않게). 움직임 줄이기 설정이면 바로 이동한다.
+const WALK={p:'/plan/characters/transparent/raccoon-side.png',y:'/plan/characters/transparent/weasel-side.png'};
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+function walkBetween(from,target,done){
+  // target: 도착 표시(지도 이름표). 지도가 새 정류장으로 움직이는 동안 도착점이 바뀌므로 매 프레임 다시 읽는다.
+  if(!from||!target||calm.matches){done();return;}
+  const a={x:from.left+from.width/2,y:from.top+from.height/2},end=()=>{const r=target.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top};};
+  const w=document.createElement('div');w.className='tour-walker';w.setAttribute('aria-hidden','true');
+  w.innerHTML=`<img src="${WALK.y}" alt=""><img src="${WALK.p}" alt="">`;document.body.append(w);
+  const t0=performance.now(),D=950;
+  (function step(now){
+    if(!w.isConnected){done();return;}
+    const k=Math.min(1,(now-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,b=end();
+    w.classList.toggle('left',b.x<a.x);
+    w.style.left=(a.x+(b.x-a.x)*e)+'px';w.style.top=(a.y+(b.y-a.y)*e)+'px';
+    if(k<1)requestAnimationFrame(step);else{w.remove();done();}
+  })(t0);
+}
 function placeCharacter(scene,hop){
+  const prev=document.querySelector('.tour-pair');const from=hop&&prev?prev.getBoundingClientRect():null;
+  document.querySelectorAll('.tour-walker').forEach(x=>x.remove());
   document.querySelectorAll('.tour-pair').forEach(x=>{x.parentElement?.classList.remove('has-pair');x.remove();});
   const img=document.createElement('img');img.className='tour-pair'+(hop?' hop':'');img.alt='포롱이와 여울이';img.src=IMG[scene.image];
   const marker=document.querySelector('#mapbox .stop-marker.is-focused')||document.querySelector(`#mapbox [data-map-stop="${current.순번}"]`);
-  if(marker&&marker.tagName!=='g'){img.classList.add('on-map');marker.classList.add('has-pair');marker.append(img);}
+  if(marker&&marker.tagName!=='g'){
+    img.classList.add('on-map');marker.classList.add('has-pair');marker.append(img);
+    if(from){img.classList.remove('hop');img.style.visibility='hidden';walkBetween(from,marker,()=>{img.style.visibility='';img.classList.add('hop');});}
+  }
   else{img.classList.add('in-card');$('tourScene').prepend(img);}
 }
 function drawScene(hop){

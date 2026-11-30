@@ -268,7 +268,8 @@ export async function mount(host,stops,options={}){
     if(item.kind==='area')select(number);else{select(null);detail.textContent=globalThis.코스지도모델.label(item);}
     setView('overview');if(item.point){target.copy(project(item.point));distance=item.kind==='area'?Math.max(360,...item.candidates.filter(c=>c.좌표).map(c=>project(c.좌표).distanceTo(project(item.point))*2.5)):Math.min(homeDistance,210);}
     highlight(number);
-    sceneMinutes=globalThis.코스지도모델.clockMinutes(item.시각);
+    // 11/30: 관광객 화면은 시각이 '저녁'처럼 시간대 글자로 온다. 확정 시각이 없으면 시간대 대표 시각으로 하늘색만 정한다(표시 시각 아님).
+    sceneMinutes=globalThis.코스지도모델.clockMinutes(item.시각)??{오전:600,낮:780,점심:750,오후:900,저녁:1110,밤:1230,숙박:1320}[item.시간칸]??null;
     hud.textContent='';transitNext.hidden=true;
     if(notify)options.onSelect?.(number);
   }
