@@ -152,7 +152,7 @@ async function selectStep(number){
     for(const b of $('tourDays').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.day===String(day)));
     drawTrack();drawScene(false);
     try{
-      const created=await mount($('mapbox'),dayRows(),{tourist:true,onSelect(n,event){if(!event?.playback&&n!==current?.순번)selectStep(n);}});
+      const created=await mount($('mapbox'),dayRows().map(r=>J()&&jaOf(r).이름&&!['점심','저녁','숙박'].includes(r.시간칸)?{...r,표시명:jaOf(r).이름}:r),{tourist:true,onSelect(n,event){if(!event?.playback&&n!==current?.순번)selectStep(n);}});
       if(token!==mountToken){created?.destroy();return;}controller=created;
     }catch{if(token!==mountToken)return;$('mapbox').textContent=L('지도를 불러오지 못했어요. 아래 정류장과 지도 앱 링크로 확인할 수 있어요.','地図を読み込めませんでした。下の停留所と地図アプリのリンクで確認できます。');}
   }
@@ -204,7 +204,7 @@ if(JA_OK){
   const box=document.createElement('div');box.id='tourLang';box.className='tour-lang';
   box.innerHTML='<button type="button" data-lang="ko">한국어</button><button type="button" data-lang="ja">日本語</button>';
   box.onclick=e=>{const b=e.target.closest('[data-lang]');if(!b||b.dataset.lang===lang)return;lang=b.dataset.lang;
-    try{localStorage.setItem(data.언어키,JSON.stringify(lang));}catch{}applyLang();if(current){drawTrack();drawScene(false);}};
+    try{localStorage.setItem(data.언어키,JSON.stringify(lang));}catch{}applyLang();if(current){day=null;selectStep(current.순번);}};  // 지도 이름표도 바꾸려고 지도를 다시 그린다
   document.querySelector('.tour-header').append(box);
 }
 applyLang();
