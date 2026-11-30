@@ -1,8 +1,8 @@
 # 카드뉴스 02 소개 · 03 하루 흐름 카드 (1080×1350, 만들기_저녁엔딩카드.py와 같은 색 · 글꼴 · 여백)
 # 사용: python 만들기_소개코스카드.py <저장소 루트>
 # - 코스 순서 · 장소 · 일차는 넣지 않는다: 코스는 앱 결과로 정해짐 (2026-11-30 사용자)
-# - 02 = '이런 여행이에요'(11/30 사용자): 표지 · 03과 겹치는 '낮→저녁→밤' 대신 앱 공통 원칙만(캐릭터 지도 미리보기 · 저녁 선택형).
-#   '누구와' · 기간은 앱 결과(1단계 대상 · 체류기간)가 나오면 채운다. 숙소 · 가격 · 포함 혜택은 미정이라 넣지 않음
+# - 02 = '이런 여행이에요'(11/30 사용자, 1안 + 3안): 고르기(저녁 · 밤 산책) + "저녁은 정해 주지 않아요, 후보 중에 골라요".
+#   '누구와'(대상)는 앱 결과마다 달라 넣지 않음, '미리 보기'(구매자 지도)는 판매 조건 전이라 뺌. 숙소 · 가격 · 포함 혜택도 미정이라 넣지 않음
 # - 03 = 하루 흐름 4칸(낮 관광 → 점심 자유 → 저녁 고르기 → 밤 산책), 사용자 선택 11/30
 import base64, io, sys
 from pathlib import Path
@@ -46,15 +46,15 @@ def intro():
     s = [HEAD.format(title='대구 하루 여행', NAVY=NAVY),
          f'<rect x="{M}" y="{M}" width="500" height="104" rx="14" fill="{YELLOW}" filter="url(#sh)"/>',
          text(M + 32, M + 76, '대구 하루 여행', 64, NAVY),
-         text(M, 290, '이런 여행이에요', 68, CREAM),
-         pill(M, 344, '미리 보는 것'),
-         text(M, 456, '캐릭터 지도로 하루를 둘러봐요', 44, CREAM),
-         pill(M, 506, '고르는 것'),
-         text(M, 618, '저녁은 정해 주지 않아요,', 44, CREAM),
-         text(M, 678, '치킨 포함 후보 중에 골라요', 44, YELLOW),
-         f'<image href="{ch}" x="{M}" y="730" width="{w}" height="390" preserveAspectRatio="xMidYMid meet"/>',
-         text(540, 1196, '포롱이와 여울이를 따라', 40, CREAM, 400, 'middle'),
-         text(540, 1254, '대구에서 하루를 보내요', 40, CREAM, 400, 'middle'),
+         text(M, 300, '이런 여행이에요', 68, CREAM),
+         # 정보 한 줄 = 08 카드처럼 크림 상자 + 남색 라벨. '미리 보기'(구매자 지도)는 판매 조건 전이라 뺌 (11/30 사용자)
+         f'<rect x="{M}" y="350" width="{w}" height="112" rx="24" fill="{CREAM}" filter="url(#sh)"/>',
+         f'<rect x="{M+32}" y="378" width="132" height="56" rx="28" fill="{NAVY}"/>',
+         text(M + 98, 417, '고르기', 30, '#fff', anchor='middle'),
+         text(M + 196, 422, '저녁 · 밤 산책', 44, NAVY),
+         text(M, 572, '저녁은 정해 주지 않아요,', 52, YELLOW),
+         text(M, 642, '후보 중에 골라요', 52, YELLOW),
+         f'<image href="{ch}" x="{M}" y="700" width="{w}" height="586" preserveAspectRatio="xMidYMid meet"/>',
          '</svg>']
     return ''.join(s)
 
