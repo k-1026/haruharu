@@ -252,7 +252,8 @@ def 자동후보(reports,최대=4,가까움분=20):
     # 11/30 사용자 승인: 관광객 화면 치킨 이야기 카드(원주통닭 1978·S127)와 저녁 후보를 맞춘다.
     # 이야기 가게가 쓸 수 있는 상태(오류·불가 아님)면 치킨 첫 자리에 둔다. 다른 치킨은 기존 규칙대로 두 번째로만.
     chickens=[r for r in ranked if r.get('치킨')]
-    story=[r for r in chickens if 이야기치킨 in r['장소명'] and not r.get('오류') and r.get('분류')!='불가']
+    story=[r for r in chickens if 이야기치킨 in r['장소명'] and not r.get('오류') and r.get('분류')!='불가' and travel(r)<=가까움분]
+    # 11/30 사용자 결정: 이야기 가게라도 걸어서 20분(가까움분)을 넘으면 앞세우지 않는다(저녁 이동 '대중교통 확인' 방지).
     chickens=story[:1]+[r for r in chickens if r not in story[:1]]
     chosen=pick(chickens)+pick([r for r in ranked if not r.get('치킨')])
     return list(dict.fromkeys(r['장소명'] for r in chosen))[:max(최대,0)]

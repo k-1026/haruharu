@@ -19,6 +19,10 @@ class 이야기치킨_밤후보(unittest.TestCase):
         got = 자동후보([_r('뉴욕통닭 (치킨 옵션)', True, 3, 100), _r('원주통닭 (치킨 옵션)', True, 12, 400, 분류='불가')])
         self.assertEqual(got[0], '뉴욕통닭 (치킨 옵션)')
 
+    def test_원주통닭이_20분_넘으면_앞세우지_않음(self):
+        got = 자동후보([_r('뉴욕통닭 (치킨 옵션)', True, 12, 100), _r('원주통닭 (치킨 옵션)', True, 23, 400)])
+        self.assertEqual(got[0], '뉴욕통닭 (치킨 옵션)')
+
     def test_밤후보_중구는_야외_산책을_붙임(self):
         names = [c['name'] for c in _밤후보('서문시장 야시장', '대구 중구')]
         self.assertEqual(names[0], '서문시장 야시장')
