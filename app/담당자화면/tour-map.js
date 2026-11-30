@@ -64,7 +64,7 @@ function drawScene(hop){
     const meal=(data.저녁||[]).find(m=>m.id===s.칸ID)||(data.저녁||[]).find(m=>m.day===s.일차),pick=choices[meal.id];
     $('tourDinner').innerHTML=`<div class="tour-cards">${scene.dinner.map(c=>`<button type="button" class="tour-card-pick" data-pick="${esc(c.id)}" aria-pressed="${pick===c.id}" ${c.available?'':'disabled'}><b>${c.chicken?'<span class="chk">대구 치킨</span>':''}${esc(c.name)}</b><span class="min">${c.walk!=null?`걸어서 ${c.walk}분`:''}</span><small>${c.available?'방문 전 영업시간을 확인해 주세요':'이 일정에서는 고를 수 없어요'}</small></button>`).join('')}</div>
       <button type="button" class="tour-free" data-pick="free" aria-pressed="${pick==='free'}">다른 곳에서 먹을게요</button>
-      <p class="tour-memo">${pick?pick==='free'?'다른 곳에서 먹기로 메모했어요.':`${esc(scene.dinner.find(c=>c.id===pick)?.name||'')}을(를) 골랐어요.`:'아직 고르지 않았어요.'} 이 휴대폰에만 저장돼요.</p>`;
+      <p class="tour-memo">${esc(model.dinnerMemo(meal,pick))} 이 휴대폰에만 저장돼요.</p>`;
     $('tourDinner').querySelectorAll('[data-pick]').forEach(btn=>btn.onclick=()=>{choices={...choices,[meal.id]:btn.dataset.pick};save();drawTrack();drawScene(false);});
   }
   $('tourNight').hidden=!scene.nightText;$('tourNight').textContent=scene.nightText||'';
