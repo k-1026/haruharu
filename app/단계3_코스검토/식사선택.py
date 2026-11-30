@@ -35,6 +35,8 @@ def 구간(a,b):
     try:route=추가경로.get(키(pa,pb)) or _캐시(str(경로파일),경로파일.stat().st_mtime_ns).get(키(pa,pb),{})
     except (OSError,ValueError):route={}
     table=이동안내(a,b) or {}
+    # 사람 확인 전 ODsay 수집·직선거리 추정값은 화면 참고용이라 판정에는 수기 이동표('확인')만 쓴다.
+    if table.get('상태')!='확인':table={}
     seconds=route.get('durationSeconds');meters=route.get('distance')
     def ok(v):return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) and v>0
     minutes=table.get('도보분');근거='보유 이동표·도보';확인=False

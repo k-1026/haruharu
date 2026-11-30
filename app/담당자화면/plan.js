@@ -720,6 +720,11 @@ async function showTouristPreview(number){
 async function showCandidate(number,index){
   const stop=explorerStops.find(s=>s.순번===number),candidate=stop?.식당후보?.[index];if(!candidate)return;
   if(selectedStop!==number)selectStop(number,true);
+  const move=candidate.이동,api=move?.상태==='API수집'||move?.상태==='도보추정';
+  const parts=[];
+  if(move?.대중교통분)parts.push(`대중교통 약 ${esc(move.대중교통분)}분${move.노선?' · '+esc(move.노선):''}`);
+  if(move?.도보분)parts.push(`도보 약 ${esc(move.도보분)}분${move.도보추정?'(직선거리 추정)':''}`);
+  const moveText=parts.length?`<p class="note">앞 일정에서 ${parts.join(' / ')}${move.도보권장?' · <b>도보 권장</b>':''} · ${esc(move.출처||'출처 미상')}${api?' 수집값(사람 확인 전'+(move.좌표기준?', '+esc(move.좌표기준)+' 기준':'')+')':''}${move.확인일?' · '+esc(move.확인일):''}</p>`:'<p class="note">앞 일정에서 오는 이동 시간 자료가 아직 없습니다.</p>';
   const panel=$('candidatePreview'),rec=mealContext.rec,request=++mealRequest;
   if(mealPreview){mealPreview=null;draw(explorerStops);}
   if(!rec||!candidate.장소명){if(panel)panel.textContent='기획 기록이 있는 최신 코스에서 후보를 비교해 주세요.';return;}
@@ -728,7 +733,7 @@ async function showCandidate(number,index){
   try{
     const report=await post('/api/plan/meal/preview',value);
     if(request!==mealRequest||selectedStop!==number||$('mapView').hidden)return;
-    mealPreview={number,report};panel.innerHTML=기획표시.식사비교(report);
+    mealPreview={number,report};panel.innerHTML=moveText+기획표시.식사비교(report);
     if(report.권역반경m)panel.insertAdjacentHTML('afterbegin',`<p class="note">기존 식사 기준점 반경 ${Number(report.권역반경m)}m 안에서 비교하는 초안 기준입니다. 권역·다른 일정은 자동 확장하지 않습니다.</p>`);
     if(report.좌표)draw(코스지도모델.candidateStops(explorerStops,number,report));
     $('mealCancel').onclick=()=>{mealRequest++;mealPreview=null;draw(explorerStops);selectStop(number,true);};
