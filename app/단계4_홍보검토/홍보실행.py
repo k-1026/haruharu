@@ -342,7 +342,10 @@ class 홍보실행:
         # 11/30 스탬프북 v2 '내가 고른 저녁' 칸: 관광객 화면과 같은 저녁 후보(고를 수 있는 것만) 이름.
         try:
             from app.단계4_홍보검토.여행자식사 import 저녁목록
-            b['저녁후보'] = [{'day': m.get('day', 1), '이름': [c['name'] for c in m.get('candidates', []) if c.get('available')]}
+            # 12/1 SNS 저녁 카드: 치킨 여부·도보 분·멀다 표시도 같은 후보에서 함께 넘긴다(새 정보 만들지 않음).
+            b['저녁후보'] = [{'day': m.get('day', 1), '이름': [c['name'] for c in m.get('candidates', []) if c.get('available')],
+                           '후보': [{'이름': c['name'], '치킨': bool(c.get('chicken')), '도보': c.get('walk'), '멀다': bool(c.get('far'))}
+                                  for c in m.get('candidates', []) if c.get('available')]}
                           for m in 저녁목록(course, b.get('조건', {}))]
         except Exception:
             b['저녁후보'] = []  # 후보를 못 읽어도 스탬프북은 '다른 곳' 칸으로 그린다
