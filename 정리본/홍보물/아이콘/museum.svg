@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>museum</title>
+  <circle cx="32" cy="32" r="30" fill="#FFF8EA" stroke="#E98B1F" stroke-width="2.5"/>
+  <path d="M10 25 L32 12 L54 25 Z" fill="#E98B1F"/>
+  <rect x="12" y="25" width="40" height="4" fill="#273251"/>
+  <rect x="16" y="30" width="5" height="16" fill="#273251"/><rect x="26" y="30" width="5" height="16" fill="#273251"/>
+  <rect x="35" y="30" width="5" height="16" fill="#273251"/><rect x="44" y="30" width="5" height="16" fill="#273251"/>
+  <rect x="11" y="46" width="42" height="5" rx="1" fill="#E98B1F"/>
+  <circle cx="32" cy="20" r="2" fill="#FFF8EA"/>
+</svg>

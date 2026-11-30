@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>gukbap</title>
+  <circle cx="32" cy="32" r="30" fill="#FFF8EA" stroke="#E98B1F" stroke-width="2.5"/>
+  <path d="M26 18 q-3 4 0 8 M36 16 q-3 4 0 8" fill="none" stroke="#E98B1F" stroke-width="2" stroke-linecap="round"/>
+  <path d="M12 30 H52 C52 42 43 50 32 50 C21 50 12 42 12 30 Z" fill="#273251"/>
+  <ellipse cx="32" cy="30" rx="20" ry="4" fill="#E9A04B"/>
+  <ellipse cx="26" cy="30" rx="4" ry="1.5" fill="#D9452B"/><ellipse cx="37" cy="30" rx="5" ry="1.5" fill="#F3D7B0"/>
+  <path d="M44 14 L36 31" stroke="#9A4F1C" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

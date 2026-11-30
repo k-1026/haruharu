@@ -185,7 +185,7 @@ export async function mount(host,stops,options={}){
   const box=new THREE.Box3().setFromPoints(positions.length?positions:[new THREE.Vector3(-100,0,-100),new THREE.Vector3(100,0,100)]);
   box.getCenter(target);target.y=0;
   const size=new THREE.Vector3();box.getSize(size);
-  const homeDistance=Math.max(280,Math.max(size.x,size.z)*1.5);distance=homeDistance;
+  const homeDistance=Math.max(options.tourist?200:280,Math.max(size.x,size.z)*(options.tourist?1.05:1.5));distance=homeDistance;  // 11/30: 관광객 화면은 하루 정류장에 꼭 맞게 더 가깝게
   const viewTarget=target.clone();let viewDistance=distance;
   const roadBounds=new THREE.Box3().setFromPoints(['major','mid','minor','walk'].flatMap(k=>(geo[k]||[]).flatMap(row=>row.map(p=>new THREE.Vector3(p[0]*U,0,-p[1]*U)))));
   const floorSize=roadBounds.getSize(new THREE.Vector3()),floorCenter=roadBounds.getCenter(new THREE.Vector3());
@@ -266,13 +266,23 @@ export async function mount(host,stops,options={}){
     const item=model.entries.find(s=>s.순번===number);if(!item)return;
     player.pause();syncPlayControls();
     if(item.kind==='area')select(number);else{select(null);detail.textContent=globalThis.코스지도모델.label(item);}
-    setView('overview');if(item.point){target.copy(project(item.point));distance=item.kind==='area'?Math.max(360,...item.candidates.filter(c=>c.좌표).map(c=>project(c.좌표).distanceTo(project(item.point))*2.5)):Math.min(homeDistance,210);}
+    // 11/30: 관광객 하루 미리보기는 지도를 움직이지 않는다. 하루 전체가 그대로 보여야 캐릭터가 어디서 어디로 가는지 보인다.
+    if(!options.tourist){setView('overview');if(item.point){target.copy(project(item.point));distance=item.kind==='area'?Math.max(360,...item.candidates.filter(c=>c.좌표).map(c=>project(c.좌표).distanceTo(project(item.point))*2.5)):Math.min(homeDistance,210);}}
+    else if(item.point){
+      // 11/30 사용자 승인 '가까우면 확대': 이 정류장 가까이(하루 지도 폭의 18% 안)에 다른 정류장이 있으면 그 동네로 부드럽게 확대하고,
+      // 없으면 하루 전체 보기로 돌아간다. 겹친 핀이 펼쳐지고 짧은 걷기도 보이게 하려는 것.
+      const here=project(item.point),near=model.entries.filter(s=>s.point&&s.순번!==number).map(s=>project(s.point)).filter(p=>p.distanceTo(here)<homeDistance*.18);
+      if(near.length){const b=new THREE.Box3().setFromPoints([here,...near]);b.getCenter(target);target.y=0;const sz=b.getSize(new THREE.Vector3());distance=Math.max(140,Math.max(sz.x,sz.z)*2.4);}
+      else setView('overview');
+    }
     highlight(number);
-    sceneMinutes=globalThis.코스지도모델.clockMinutes(item.시각);
+    // 11/30: 관광객 화면은 시각이 '저녁'처럼 시간대 글자로 온다. 확정 시각이 없으면 시간대 대표 시각으로 하늘색만 정한다(표시 시각 아님).
+    sceneMinutes=globalThis.코스지도모델.clockMinutes(item.시각)??{오전:600,낮:780,점심:750,오후:900,저녁:1110,밤:1230,숙박:1320}[item.시간칸]??null;
     hud.textContent='';transitNext.hidden=true;
     if(notify)options.onSelect?.(number);
   }
-  function highlight(number){for(const row of allPins)row.el.classList.toggle('is-focused',row.number===number);}
+  let focusedStop=null;
+  function highlight(number){focusedStop=number;for(const row of allPins)row.el.classList.toggle('is-focused',row.number===number);}
   function previewCandidate(number,index){const area=model.areas.find(s=>s.순번===number);if(area){select(number);candidatePreview(area,index);}}
   for(const item of model.freeAreas||[]){
     const mat=new THREE.MeshBasicMaterial({color:'#e6ae56',transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide});resources.push(mat);
@@ -414,10 +424,15 @@ export async function mount(host,stops,options={}){
       visible:Math.abs(p.x)<=1&&Math.abs(p.y)<=1&&Math.abs(p.z)<=1,
       x:(p.x+1)/2*stage.clientWidth,y:(-p.y+1)/2*stage.clientHeight,
       w:row.fullWidth||(row.fullWidth=row.el.offsetWidth||100),h:row.el.offsetHeight||28};});
+    const placed=[];  // 11/30: 관광객 화면에서 거의 같은 자리의 번호 핀(예: 이웃한 두 고택)은 옆으로 펼친다.
     for(const layout of globalThis.코스지도모델.labelLayout(projections.filter(p=>p.visible),stage.clientWidth,stage.clientHeight,selected)){
-      const row=layout.row;row.el.hidden=!layout.showPin||(!row.number&&!layout.showName);
-      row.el.classList.toggle('is-compact',!!row.number&&!layout.showName);
-      row.el.style.left=layout.x+'px';row.el.style.top=layout.y+'px';
+      // 11/30: 관광객 화면은 번호 핀을 숨기지 않는다(겹치면 이름만 접는다). 숨기면 정류장이 지도에서 사라진 것처럼 보인다.
+      const row=layout.row;row.el.hidden=(!layout.showPin&&!(options.tourist&&row.number))||(!row.number&&!layout.showName);
+      // 11/30: 관광객 화면은 지금 정류장만 이름을 보이고 나머지는 번호만(이름표가 밀려 엉뚱한 핀 옆에 붙는 것 방지).
+      row.el.classList.toggle('is-compact',!!row.number&&(!layout.showName||(options.tourist&&row.number!==focusedStop)));
+      let lx=layout.x;
+      if(options.tourist&&row.number&&!row.el.hidden){while(placed.some(q=>Math.abs(q.x-lx)<22&&Math.abs(q.y-layout.y)<22))lx+=26;placed.push({x:lx,y:layout.y});}
+      row.el.style.left=lx+'px';row.el.style.top=layout.y+'px';
     }
     for(const p of projections)if(!p.visible)p.row.el.hidden=true;
     for(const [i,row] of motionSprites.entries()){

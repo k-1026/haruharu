@@ -95,12 +95,12 @@
     const legOf=(c,inbound)=>(c.후보이동||[]).find(l=>inbound?l.도착===c.장소명:l.출발===c.장소명);
     const cls={'통과':'ok','주의':'warn','경고':'err','대중교통 확인 필요':'err','미확인':'unk'};
     const word={'통과':'통과','주의':'조금 멂','경고':'가족에게 멂','대중교통 확인 필요':'교통 확인','미확인':'미확인'};
-    const cell=leg=>{const st=leg?.판정?.단계||(Number.isFinite(leg?.분)?(leg.분<=15?'통과':leg.분<=20?'주의':'대중교통 확인 필요'):'미확인');const auto=/^자동/.test(leg?.시간근거||'')&&Number.isFinite(leg?.분)?`<small class="auto">자동${leg.사람확인?' · 확인 권장':''}</small>`:'';return `<span class="mv ${cls[st]||'unk'}"><b>${Number.isFinite(leg?.분)?leg.분+'분':'–'}</b><em>${word[st]||'미확인'}</em>${auto}</span>`;};
+    const cell=(leg,move)=>{const st=leg?.판정?.단계||(Number.isFinite(leg?.분)?(leg.분<=15?'통과':leg.분<=20?'주의':'대중교통 확인 필요'):'미확인');const bus=Number.isFinite(move?.대중교통분)?`<small class="bus" title="${safe([move.노선,move.출처,move.확인일].filter(Boolean).join(' · '))}">대중교통 ${move.대중교통분}분${move.상태==='확인'?'':' · 확인 전'}</small>`:'';const auto=/^자동/.test(leg?.시간근거||'')&&Number.isFinite(leg?.분)?`<small class="auto">자동${leg.사람확인?' · 확인 권장':''}</small>`:'';return `<span class="mv ${cls[st]||'unk'}"><b>${Number.isFinite(leg?.분)?leg.분+'분':'–'}</b><em>${word[st]||'미확인'}</em>${auto}${bus}</span>`;};
     const 선택=선택후보(s);
     const rows=active.map((n,k)=>{const i=idx(n),c=all[i],bad=(c.오류||[]).length;
       const sub=bad?`${safe(c.오류[0])} · 관광객에게 안 보여요`:[c.운영시간,c.휴무?'휴무 '+c.휴무:''].filter(Boolean).map(safe).join(' · ')||safe(c.상태||'');
       return `<li class="meal-row${bad?' hidden-t':''}${선택===n?' sel':''}" data-meal-row="${i}" draggable="true"><span class="rank"><span class="n">${k+1}</span><button type="button" class="grip" data-meal-grip="${i}" aria-label="${safe(c.이름||n)} 순서 옮기기 (스페이스로 들고 위아래 화살표)">⋮⋮</button></span>
-        <span class="nm"><b>${c.치킨&&!c.구역형?'<span class="chk">대구 치킨</span>':''}${safe(c.이름||n)}</b><small class="${bad?'bad':''}">${sub}</small></span>${cell(legOf(c,true))}${cell(legOf(c,false))}
+        <span class="nm"><b>${c.치킨&&!c.구역형?'<span class="chk">대구 치킨</span>':''}${safe(c.이름||n)}</b><small class="${bad?'bad':''}">${sub}</small></span>${cell(legOf(c,true),c.이동)}${cell(legOf(c,false))}
         <button type="button" class="rm" data-meal-remove="${i}" aria-label="${safe(c.이름||n)} 후보에서 빼기" title="후보에서 빼기">✕</button></li>`;}).join('');
     const rest=all.map((c,i)=>({c,i})).filter(x=>x.c.장소명&&!active.includes(x.c.장소명));
     const v=묶음판정(all,active,s.다음일정);
@@ -466,7 +466,8 @@ function showRecord(id,cond,rec){
       ${이전?'<div class="review-status state-대기"><b>이전 수정본을 보고 있어요</b><p>최신 코스로 돌아가서 현재 검토 내용을 확인해 주세요.</p><button class="btn" id="latestPlan">최신 코스 보기</button></div>':''}
       <div class="review-status state-${상태.종류}" role="status"><b>${esc(상태.제목)}</b><p>${esc(상태.설명)}</p>${주요확인.length?`<ul>${주요확인.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>
       ${s.출발가능요일?.length?`<p class="departure"><b>출발 요일 참고</b> ${esc(s.출발가능요일.join(' · '))}<span class="note">정기휴무 기준이에요. 운영 변경 여부는 출발 전 확인해 주세요.</span></p>`:''}
-      ${s.낮구성점검?.length?`<section class="day-density"><h3>오전·오후 구성</h3>${s.낮구성점검.map(x=>`<p>${esc(x.일차)}일차 ${esc(x.시간대)} · 관광 ${esc(x.방문수)}곳 · 관람 약 ${esc(x.관람분)}분<br><small>${esc(x.설명)}</small></p>`).join('')}${s.낮구성점검.some(x=>x.보완필요)?'<p class="note">짧은 방문만 있는 구간이 있습니다. 저장 코스는 그대로 두고 아래 코스 수정에서 가까운 관광·산책을 보완할 수 있습니다.</p>':''}</section>`:''}
+      ${s.이동주의?.length?`<section class="day-density move-caution" role="note">${[['이동 멂','이동 멂 · 걸어서 20분 넘게 예상'],['이동 주의','이동 주의 · 걸어서 15~20분 예상']].map(([kind,title])=>{const rows=s.이동주의.filter(x=>(x.종류||'이동 주의')===kind);return rows.length?`<h3>${title}</h3>${rows.map(x=>`<p>${esc(x.내용)}</p>`).join('')}`:'';}).join('')}<p class="note">직선거리로 추정한 값이에요. 출발 전에 지도 앱으로 실제 도보 시간을 확인해 주세요.</p></section>`:''}
+      ${s.낮구성점검?.length?`<section class="day-density"><h3>오전·오후 구성</h3>${s.낮구성점검.map(x=>`<p>${esc(x.일차)}일차 ${esc(x.시간대)} · ${Number(x.방문수)?`관광 ${esc(x.방문수)}곳 · 관람 약 ${esc(x.관람분)}분`:'일정 없음'}<br><small>${esc(x.설명)}</small></p>`).join('')}${s.낮구성점검.some(x=>x.보완필요)?`<p class="note">${s.낮구성점검.some(x=>x.보완필요&&!Number(x.방문수))?'일정이 없거나 ':''}짧은 방문만 있는 구간이 있습니다. 저장 코스는 그대로 두고 아래 코스 수정에서 가까운 관광·산책을 보완할 수 있습니다.</p>`:''}</section>`:''}
       ${묶음변경||부분}${alt}${required}</div></div></section>
     <section class="card freedom"><h3>어디까지 자유롭게 이용하나요?</h3><p>표시된 순서와 시각은 권장 일정이에요. 관광·식사는 장소의 운영시간 안에서 선택할 수 있도록 기획합니다.</p><p class="note">예약이나 이용권에 실제로 정해진 시간이 있다면 그 조건을 따라야 해요. 미정인 사용처·유효시간·포함 혜택은 아직 확정된 상품 조건이 아니에요. 집결·해산이나 숙소 예약을 먼저 입력할 필요는 없어요.</p></section>
     ${wish}
@@ -521,7 +522,7 @@ function openMap(stops,context={}){
     return heading+`<button type="button" class="explorer-stop slot-${칸색(s)}" data-stop="${s.순번}" aria-pressed="false"><span class="stop-order">${s.순번}</span><span><small>${esc(s.시간표시||s.시간칸||'자유시간')}${(s.저장후보||[]).length?' · 후보 '+s.저장후보.length+'곳 저장':''}</small><b>${기획표시.치킨장소(stopName(s))?기획표시.닭:''}${esc(stopName(s))}</b></span></button>${segment}`;
   }).join('');
   view.innerHTML=`<header class="explorer-header"><button type="button" class="btn" id="backCompare">← 코스 비교</button><h1>${current?esc(current)+'안':'저장 코스'} · 지도 탐색</h1><nav aria-label="비교할 코스">${tabs}</nav>${plans.length&&!plans.some(a=>a.안id==='B')?'<span class="note">B안 아직 없음</span>':''}</header>
-    <div class="explorer-body"><nav class="explorer-list" aria-label="방문 순서"><h2>방문 순서</h2>${list}</nav>
+    <div class="explorer-body"><nav class="explorer-list" aria-label="방문 순서"><h2>방문 순서</h2><p class="walk-caution-summary" id="walkCautionSummary" hidden></p>${list}</nav>
     <div class="explorer-map"><div id="mapbox"></div><div class="meal-legend" id="mealLegend" hidden></div><button type="button" class="meal-open" id="mealOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>저녁 후보 <span id="mealOpenCount"></span></button><p class="map-reference-note">시설·권역의 대표 위치 기준 · 코스 이해용으로 정리한 동선(실제 보행 안내와 다를 수 있음) · 이동시간은 원본 자료 기준 · 대중교통 경로 미연결</p></div>
     <aside class="place-panel" id="placePanel" aria-label="선택한 장소 설명" aria-live="polite" hidden></aside></div>`;
   view.hidden=false;view.classList.remove('place-open');document.body.classList.add('map-open');setView('map');
@@ -750,13 +751,22 @@ function draw(stops){
   }).then(controller=>{
     if(!controller)return;if(version!==mapVersion){controller.destroy();return;}
     mapController=controller;if(selectedStop!==null)controller.selectStop?.(selectedStop,{notify:false});
+    const cautions=[];
     for(const node of $('mapView').querySelectorAll('[data-route-time]')){
       const leg=controller.routes?.find(leg=>leg.from===Number(node.dataset.routeTime));
       if(!leg){const i=stops.findIndex(x=>x.순번===Number(node.dataset.routeTime));node.textContent=코스지도모델.legFallbackLabel(stops[i],stops[i+1]);continue;}
       const bus=leg.mode==='transit'||leg.mode==='ride';
       const alt=bus?코스지도모델.timeLabel(leg.walkSeconds):leg.transitSeconds?'대중교통 약 '+Math.round(leg.transitSeconds/60)+'분':'대중교통 자료 없음';
-      node.innerHTML=`<b class="mode-primary ${bus?'transit':'foot'}">${esc(코스지도모델.legTimeLabel(leg))}</b><small class="mode-alt">${esc(alt)}</small>`;
+      const stage=코스지도모델.walkStage(leg);
+      if(stage){const i=stops.findIndex(x=>x.순번===leg.from);cautions.push({stage,from:stops[i],to:stops[i+1]});}
+      node.innerHTML=`<b class="mode-primary ${bus?'transit':'foot'}">${esc(코스지도모델.legTimeLabel(leg))}</b>${stage?`<small class="walk-caution ${stage.단계==='주의'?'caution':'over'}">${esc(stage.문구)} — ${esc(stage.안내)}</small>`:''}<small class="mode-alt">${esc(alt)}</small>`;
       const t=leg.transport||{};node.title=[t.노선,t.출처,t.기준요일,t.기준출발시각,t.확인일,t.비고].filter(Boolean).join(' · ');
+    }
+    const summary=$('walkCautionSummary');
+    if(summary&&cautions.length){
+      // 원인(어느 구간이 몇 분)과 다음 행동을 함께 보여 준다.
+      summary.innerHTML=`<b>걷기 긴 구간 ${cautions.length}곳</b>`+cautions.map(c=>`<span>${esc(stopName(c.from||{}))} → ${esc(stopName(c.to||{}))} · 도보 약 ${c.stage.분}분 (${esc(c.stage.단계)})</span>`).join('')+'<small>지도 앱으로 길을 확인하고, 20분을 넘으면 대중교통이나 순서 조정을 검토하세요.</small>';
+      summary.hidden=false;
     }
     for(const button of $('mapView').querySelectorAll('[data-play-segment]')){
       const leg=controller.routes?.find(leg=>leg.from===Number(button.dataset.playSegment));button.disabled=!leg;

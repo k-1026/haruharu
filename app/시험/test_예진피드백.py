@@ -50,4 +50,14 @@ class 피드백시험(unittest.TestCase):
         p['번역목록'][0].update({'언어':'일본어','번역':'鄕村文化館'})
         self.assertEqual(홍보_검사(p,c,[{'근거ID':'R01','출처ID':'S1'}]),[])
 
+    def test_한자가_섞인_출처ID도_허용값이_아니면_잡는다(self):
+        # 11/30 예진 피드백: AI가 '연결문장' 대신 '연結문장'을 써도 그동안 검사를 그냥 통과했다.
+        c=코스();p=홍보()
+        for bad in ['연結문장','S1연결','미정?!']:
+            p['문구목록'][0].update({'사실근거':{'근거ID':['R01'],'출처ID':[bad]}})
+            problems=홍보_검사(p,c,[{'근거ID':'R01','출처ID':'S1'}])
+            self.assertTrue(any('허용되지 않은 출처ID' in x and bad in x for x in problems),(bad,problems))
+        p['문구목록'][0].update({'사실근거':{'근거ID':['R01'],'출처ID':['연결문장','S1, 미정']}})
+        self.assertEqual(홍보_검사(p,c,[{'근거ID':'R01','출처ID':'S1'}]),[])
+
 if __name__=='__main__':unittest.main()

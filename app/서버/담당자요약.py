@@ -100,6 +100,8 @@ def 코스요약(코스, 조건):
     for 앞,뒤 in zip(일정,일정[1:]):
         if 앞['일차']==뒤['일차']:
             앞['다음이동']=이동안내(앞['장소명'],뒤['장소명'])
+            # 식당 후보마다 앞 일정에서 오는 시간을 붙인다. 없으면 None(추정하지 않음).
+            for 후보 in 뒤['식당후보']:후보['이동']=이동안내(앞['장소명'],후보['이름'])
     for meal in 일정:
         report=meal.get('식사선택기록') or {}
         for leg in report.get('후보이동',[]):
@@ -113,7 +115,17 @@ def 코스요약(코스, 조건):
     except Exception:
         가능=None
     from app.단계3_코스검토.낮구성 import 구성점검
-    return {'낮구성점검':구성점검(코스),'조건':조건,'일정':일정,'출발가능요일':가능,'확인할것':list(dict.fromkeys(확인)),'코스있음':bool(일정)}
+    return {'낮구성점검':구성점검(코스),'이동주의':이동주의(코스),'조건':조건,'일정':일정,'출발가능요일':가능,'확인할것':list(dict.fromkeys(확인)),'코스있음':bool(일정)}
+
+
+def 이동주의(코스):
+    """'이동 멂'(걸어서 20분 넘게)과 '이동 주의'(걸어서 15~20분 예상) 구간을 직원 화면에 넘긴다. 먼 것부터.
+    칸ID 키는 기록마다 '대상칸ID'·'대상 칸ID' 두 가지라 둘 다 읽는다. 같은 문장은 한 번만."""
+    rows=[];seen=set()
+    for r in 코스.get('미확인사항') or []:
+        if not isinstance(r,dict) or r.get('종류') not in ('이동 멂','이동 주의') or not r.get('내용') or r['내용'] in seen:continue
+        seen.add(r['내용']);rows.append({'종류':r['종류'],'칸ID':r.get('대상칸ID') or r.get('대상 칸ID'),'내용':r['내용']})
+    return sorted(rows,key=lambda x:x['종류']!='이동 멂')
 
 
 def 요약_불러오기(실행서비스, 시험id):
