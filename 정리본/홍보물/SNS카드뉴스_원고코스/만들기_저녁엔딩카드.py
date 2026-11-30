@@ -36,11 +36,10 @@ def dinner():
     cands = [('대구 치킨', '원주통닭', '동성로', '튀김통닭 · 양념통닭'),
              ('다른 대구 음식', '산호찜갈비', '동인동 일대', '찜갈비'),
              ('다른 대구 음식', '봉산찜갈비', '동인동 일대', '찜갈비')]
-    s = [HEAD.format(title='DAY 1 저녁 · 골라요', NAVY=NAVY),
+    s = [HEAD.format(title='저녁 · 골라요', NAVY=NAVY),
          f'<rect x="{M}" y="{M}" width="480" height="104" rx="14" fill="{YELLOW}" filter="url(#sh)"/>',
          text(M + 32, M + 76, '저녁은 골라요', 64, NAVY),
-         f'<rect x="{1080-M-250}" y="{M+16}" width="250" height="58" rx="29" fill="{NAVY}" stroke="{CREAM}" stroke-width="3"/>',
-         text(1080 - M - 125, M + 56, 'DAY 1 · 저녁', 30, '#fff', anchor='middle'),
+         # 일차 칩(DAY 1 · 저녁)은 넣지 않음: 코스는 앱 결과로 정해짐 (2026-11-30 사용자)
          text(M, 250, '후보 중 하나, 또는 다른 곳도 좋아요', 36, CREAM, 400)]
     for i, (tag, name, where, what) in enumerate(cands):  # 모든 후보 같은 크기 · 라벨 줄(용인 위클리 뉴스 참고)
         y = 300 + i * 176
