@@ -243,7 +243,7 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                 if 경로.path in ['/plan/walk','/tour/walk']:
                     from app.서버.코스산책 import 문서
                     from app.단계4_홍보검토.여행자식사 import 저녁목록
-                    저녁,메모키=[],''
+                    저녁,메모키,밤,밤메모키=[],'',[],''
                     if 경로.path == '/tour/walk':
                         hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])
                         b,state=홍보서비스._디자인자료(hid)
@@ -255,6 +255,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                         rows=rec['요약']['일정']
                         rec['요약']['일정']=[{**r,'이전연결없음':i>0 and rows[i-1].get('칸ID') not in visible} for i,r in enumerate(rows) if r.get('칸ID') in visible]
                         저녁,메모키=저녁목록(course,b['조건']),'haruharu:dinner:'+hid
+                        from app.단계4_홍보검토.디자인 import 밤목록
+                        밤,밤메모키=밤목록(b,저녁),'haruharu:night:'+hid
                     else:
                         rid,aid,ver=인자.get('id',[''])[0],인자.get('안',['A'])[0],인자.get('버전',[None])[0]
                         rec=기획서비스.기록보기(rid,aid,ver)
@@ -262,7 +264,7 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                             course,cond,aid,ver=기획서비스.산책자료(rid,aid,ver)
                             저녁,메모키=저녁목록(course,cond),f'haruharu:dinner:preview:{rid}:{aid}:{ver}'
                         except (OSError,ValueError,KeyError,StopIteration,AttributeError):pass
-                    return self.응답(200,문서(rec['요약']['일정'],저녁=저녁,메모키=메모키),'text/html; charset=utf-8',
+                    return self.응답(200,문서(rec['요약']['일정'],저녁=저녁,메모키=메모키,밤=밤,밤메모키=밤메모키),'text/html; charset=utf-8',
                         "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'")
                 if 경로.path == '/product':
                     hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])

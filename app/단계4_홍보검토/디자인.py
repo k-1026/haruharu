@@ -603,6 +603,21 @@ def _밤후보(name, 지역):
     return [{**c, 'tag': 'tagNight'} for c in out]
 
 
+def 밤목록(b, 저녁=None, 칸ID=None):
+    """랜딩과 하루 미리보기(캐릭터 화면)가 같이 쓰는 밤 고르기 후보. 첫 밤 칸(식사 아닌 칸) 하나만 만든다.
+    저녁 = 여행자식사.저녁목록 결과. 도보분은 원주통닭 출발 값이라 저녁 후보에 원주통닭이 없으면 분을 뗀다."""
+    from app.단계5_산출물.공개자료 import 공개묶음
+    bb = 공개묶음(b)
+    for s, row in zip(bb['장면'], bb['시간표']):
+        if s['시간칸'] != '밤' or row.get('식사') or (칸ID and row.get('칸ID') != 칸ID):
+            continue
+        nights = _밤후보(_장소명(row['장소']), bb['조건'].get('지역'))
+        if not any('원주통닭' in str(c.get('name', '')) for m in (저녁 or []) for c in m.get('candidates', []) if c.get('available')):
+            nights = [{**c, 'ko': c['ko'].split(' · ')[0], 'ja': c['ja'].split('・')[0]} for c in nights]
+        return [{'id': row.get('칸ID'), 'day': row.get('일차') or 1, 'candidates': nights, 'rain': _비올때['ko']}]
+    return []
+
+
 def 랜딩(b, key, notice='', 저녁=None):
     """예진 랜딩 틀(정리본/QR랜딩페이지_v1.html)의 UI·이미지·출처를 유지하며 예시 데이터(PLACES)만 코스 값으로 바꾼다.
     11/30 새 틀은 앱 데이터 이름(stampEligible·freeTime·pick/candidates·mealId·short)을 직접 읽으므로 화면 코드는 거의 고치지 않는다.
@@ -645,11 +660,8 @@ def 랜딩(b, key, notice='', 저녁=None):
             p.update({'pick': 'dinner', 'mealId': row.get('칸ID'), 'candidates': _저녁후보(meal)})
             p['ko']['phText'], p['ja']['phText'] = '저녁 고르기', '夕食を選ぶ'
         if s['시간칸'] == '밤' and not row.get('식사') and not any(x.get('pick') == 'night' for x in places):
-            nights = _밤후보(name, b['조건'].get('지역'))
-            # 도보분은 원주통닭 출발 값이다. 저녁 후보에 원주통닭이 없으면 분을 떼고 '공원 산책' 같은 종류만 남긴다.
-            if not any('원주통닭' in c.get('name', '') for x in places if x.get('pick') == 'dinner' for c in x['candidates']):
-                nights = [{**c, 'ko': c['ko'].split(' · ')[0], 'ja': c['ja'].split('・')[0]} for c in nights]
-            p.update({'pick': 'night', 'candidates': nights})
+            night = next(iter(밤목록(b, 저녁, row.get('칸ID'))), None)
+            p.update({'pick': 'night', 'mealId': row.get('칸ID'), 'candidates': night['candidates'] if night else []})
             p['ko']['desc'] += ' ' + _비올때['ko']
             p['ja']['rainNote'] = _비올때['ja']
         if isinstance(duration,(int,float)) and duration>0:

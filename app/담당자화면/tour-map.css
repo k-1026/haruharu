@@ -53,3 +53,4 @@
 .day-preview .tourist-map .stop-marker.has-pair{overflow:visible!important;z-index:5}
 /* 11/30 네이버지도 앱 링크 옆의 카카오 웹 대체 링크는 작게 */
 .day-preview .tour-directions a.web-alt,.tour-directions a.web-alt{background:none;color:#8b8578;font-weight:400;font-size:12px;padding:6px 4px;text-decoration:underline}
+.tour-pick-lead{font-size:14px;font-weight:700;color:#3b2f25;margin:4px 0 8px}
