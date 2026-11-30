@@ -1,4 +1,4 @@
-# 스탬프북 A5 v2 (구매자 물품) — 지침 4단계 7_시안_캐릭터.md 2-5: ③ 지도 + 장소별 인증 칸 + "내가 고른 저녁 · 밤" 칸
+# 스탬프북 A5 v2 (구매자 물품) — 지침 4단계 7_시안_캐릭터.md 2-5: ③ 지도 + 다녀온 곳 체크(낮) + 야간 스탬프(밤 칸만) + "내가 고른 저녁 · 밤" 칸
 # QR · 판매 · 예약 · 혜택 문구 없음. 인증 방법 미정(11/29 제안 3절) → "정해지면 안내"
 # 실행: python 만들기_스탬프북_v2.py → 스탬프북_A5_구매자용_시안_v2.svg (A5 펼침 2면)
 import base64, pathlib
@@ -57,28 +57,30 @@ legend = ["DAY 1  1 근대골목 → 2 점심 자유시간 → 3 김광석길", 
 s += [t(x + S + (58 if i == 1 else 0), y + 610 + i * 28, ln.strip(), 15, INK if i < 3 else GRAY) for i, ln in enumerate(legend)]
 s.append(t(x + S, y + PH - S, "그림 지도예요 · 실제 거리 · 축척과 달라요 · 실제 길은 지도 앱에서 확인해요", 12, GRAY))
 
-# ── 오른쪽 면: 장소별 인증 칸 + "내가 고른 저녁 · 밤" 칸
+# ── 오른쪽 면: 다녀온 곳 체크(낮) + 야간 스탬프(밤 칸만) + "내가 고른 저녁 · 밤" 칸
+# 2026-11-30 사람2: 스탬프는 밤 칸만(앱 stampEligible · 야간스탬프_운영검토 11/29와 같음). 낮 장소는 스탬프가 아닌 체크 메모
 x = 40 + PW
 s += [f'<rect x="{x}" y="{y}" width="{PW}" height="{PH}" fill="#fff"/>',
       f'<line x1="{x}" y1="{y}" x2="{x}" y2="{y+PH}" stroke="#d9c7a3" stroke-dasharray="6 6"/>',
-      t(x + S, y + S + 30, "방문 인증", 26, INK, 700),
-      t(x + S, y + S + 58, "인증 방법은 정해지면 안내해요", 15, GRAY)]
-stamps = [(1, "근대골목"), (3, "김광석길"), (5, "서문시장 야시장"), (6, "동성로"), (7, "신천 산책")]
-cw = (PW - 2 * S - 2 * 16) // 3
-for i, (n, name) in enumerate(stamps):
-    cx = x + S + (i % 3) * (cw + 16)
-    cy = y + 120 + (i // 3) * 170
-    night = n == 5
-    s += [f'<rect x="{cx}" y="{cy}" width="{cw}" height="150" rx="16" fill="{CREAM}" stroke="{NAVY if night else "#d9c7a3"}" stroke-width="2"/>',
-          f'<circle cx="{cx+cw//2}" cy="{cy+66}" r="44" fill="#fff" stroke="{NAVY if night else ORANGE}" stroke-width="2" stroke-dasharray="5 5"/>',
-          t(cx + 14, cy + 26, f"{n}" + (" ★" if night else ""), 15, NAVY if night else ORANGE, 700),
-          t(cx + cw // 2, cy + 136, name, 15, INK, 700, "middle")]
-# 6번째 칸: 점심 자유시간은 인증하지 않는다는 안내
-cx, cy = x + S + 2 * (cw + 16), y + 120 + 170
-s += [f'<rect x="{cx}" y="{cy}" width="{cw}" height="150" rx="16" fill="#fff" stroke="#d9c7a3" stroke-width="2" stroke-dasharray="4 4"/>',
-      t(cx + cw // 2, cy + 64, "2 점심은", 15, GRAY, 700, "middle"),
-      t(cx + cw // 2, cy + 88, "자유시간이라", 14, GRAY, 400, "middle"),
-      t(cx + cw // 2, cy + 110, "인증 칸이 없어요", 14, GRAY, 400, "middle")]
+      t(x + S, y + S + 30, "다녀온 곳 체크", 24, INK, 700),
+      t(x + S, y + S + 56, "낮에 들른 곳을 표시하는 내 메모예요 · 스탬프나 인증이 아니에요", 13, GRAY)]
+visits = [(1, "근대골목"), (3, "김광석길"), (6, "동성로"), (7, "신천 산책")]
+for i, (n, name) in enumerate(visits):
+    vx = x + S + 10 + (i % 2) * 250
+    vy = y + 130 + (i // 2) * 40
+    s += [f'<rect x="{vx}" y="{vy-18}" width="22" height="22" rx="4" fill="#fff" stroke="{INK}" stroke-width="1.5"/>',
+          t(vx + 34, vy, f"{n} {name}", 16, INK)]
+s.append(t(x + S + 10, y + 222, "2 점심은 자유시간이라 칸이 없어요", 13, GRAY))
+
+# 야간 스탬프 (서문시장 야시장 = 밤 칸)
+ny = y + 250
+s += [f'<rect x="{x+S}" y="{ny}" width="{PW-2*S}" height="200" rx="18" fill="{NAVY}"/>',
+      t(x + S + 22, ny + 40, "★ 야간 스탬프", 22, "#FED665", 700),
+      t(x + S + 22, ny + 72, "밤 일정에서만 찍어요", 15, "#fff"),
+      t(x + S + 22, ny + 98, "식당 이용 · 구매와 상관없어요", 15, "#fff"),
+      t(x + S + 22, ny + 124, "인증 방법은 정해지면 안내해요", 13, "#cfd3e2"),
+      f'<circle cx="{x+PW-S-110}" cy="{ny+92}" r="62" fill="none" stroke="#FED665" stroke-width="2.5" stroke-dasharray="6 6"/>',
+      t(x + PW - S - 110, ny + 178, "5 서문시장 야시장", 15, "#fff", 700, "middle")]
 
 # 내가 고른 저녁 · 밤 (포롱이 주연 = 먹거리)
 by = y + 480
