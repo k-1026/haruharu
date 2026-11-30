@@ -102,6 +102,22 @@ class 낮구성시험(unittest.TestCase):
         모름={k:v for k,v in 가까움.items() if k!='근처 산책'}
         with patch('app.단계3_코스검토.장소정보.좌표',side_effect=lambda n:모름.get(n)):
             self.assertFalse(구성보완(c,lambda _:better)[1]['반영'])
+        # 11/30 저녁: 저녁 기준과 같게 1km(15분)~1.3km(20분)는 채택하되 '이동 주의'를 남긴다
+        조금멂={**가까움,'근처 박물관':(35.859,128.596)}  # 관광B에서 약 1.1km
+        with patch('app.단계3_코스검토.장소정보.좌표',side_effect=lambda n:조금멂.get(n)):
+            result,record=구성보완(c,lambda _:better)
+        self.assertTrue(record['반영'])
+        주의=[x for x in result['미확인사항'] if x['종류']=='이동 주의']
+        self.assertEqual(len(주의),1)
+        self.assertEqual(주의[0]['대상칸ID'],'b2')
+        self.assertIn('관광B → 근처 박물관',주의[0]['내용'])
+        self.assertIn('지도 앱',주의[0]['내용'])  # 원인과 다음 행동을 함께
+        self.assertIn('이동 주의',record['안내'])
+        self.assertFalse([x for x in better['미확인사항'] if x['종류']=='이동 주의'])  # AI 후보 원본은 그대로
+        # 1.3km(20분)를 넘으면 채택하지 않는다
+        넘음={**가까움,'근처 박물관':(35.8555,128.596)}  # 관광B에서 약 1.5km
+        with patch('app.단계3_코스검토.장소정보.좌표',side_effect=lambda n:넘음.get(n)):
+            self.assertFalse(구성보완(c,lambda _:better)[1]['반영'])
 
     def test_4F4_처리기_낮보완_요청에도_1km_규칙이_있다(self):
         import inspect
