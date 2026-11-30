@@ -399,7 +399,7 @@ const PLACES = [
     photo:'랜딩_이미지/장소_김광석길.webp', fit:'contain',  // 원본이 201×162이라 늘리지 않음
     credit:{label:'김광석길', author:'대구광역시', license:'공공누리 제1유형(출처표시)', url:'https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=63313&division=img'}},
   {id:'p4', day:1, n:4, night:true, lead:'p', pick:'dinner',  // 저녁 정류장: 치킨 이야기 → 후보 카드 → 다른 곳 (11/29 2차 결정)
-    /* 앱이 채울 칸: 저녁 후보 = 치킨 1~2곳 + 다른 대구 음식 1~2곳 = 3~4곳. 아래는 예시 값
+    /* 앱이 채울 칸: mealId = 관광객 미리보기의 저녁 칸 id(기기 메모 키를 함께 쓰려고. 없으면 'p4'). 저녁 후보 = 치킨 1~2곳 + 다른 대구 음식 1~2곳 = 3~4곳. 아래는 예시 값
        (앱 3단계 식사 후보 산호찜갈비 · 봉산찜갈비 · 원주통닭 + 평화시장 동구 선택). 메뉴는 확인된 것만 (원주통닭 = S127) */
     candidates:[
       {id:'wonju', tag:'tagChicken', name:'원주통닭', ko:'동성로 · 튀김통닭 · 양념통닭', ja:'東城路・フライドチキン・ヤンニョムチキン', q:'원주통닭'},
@@ -470,7 +470,7 @@ const CHICKEN = (DINNER && DINNER.story) || CHICKEN_DEFAULT;
 const HAS_CHICKEN = !!DINNER && (DINNER.candidates||[]).some(o=>o.tag==='tagChicken');
 
 function pickHtml(kind){
-  const got = store.get('pick_'+kind, null);
+  const got = pickGet(kind);
   const name = got==='other' ? t(OTHER[kind]) : (PICKS[kind].find(o=>o.id===got)||{}).name;
   return `<p class="picked">${name?`${esc(t('picked'))}: <b>${esc(name)}</b>`:''}</p>
     <div class="pick" data-kind="${kind}">${PICKS[kind].map(o=>`<button type="button" data-pick="${o.id}" aria-pressed="${got===o.id}">
@@ -485,11 +485,32 @@ const CREDITS = PLACES.filter(p=>p.credit).map(p=>typeof p.credit==='object' ? p
 
 /* ---------- 상태 ---------- */
 /* 브라우저 저장이 막힌 환경(비공개 창 등)에서는 이 화면을 연 동안만 기억한다 */
+/* 기기 메모 키 (2026-11-30 사람1 · 사람2 합의):
+   저녁 선택 = 'haruharu:dinner:<코스 key>' — 관광객 하루 미리보기(app/단계4_홍보검토/여행자식사.py)와 같은 키 · 같은 모양
+               {저녁 칸 id: 고른 후보 id 또는 'free'}. 저녁 칸 id는 PLACES 저녁 칸의 mealId(앱이 채울 칸), 없으면 그 칸의 id
+   그 밖(언어 · 별 · 다녀온 곳 · 밤 선택 · 저장) = 'haruharu:landing:<코스 key>:<이름>'
+   코스 key는 앱 결과의 COURSE.key. 이 원본(예시 코스)에서는 'example' */
+const COURSE_KEY = (typeof COURSE!=='undefined' && COURSE && COURSE.key) || 'example';
 const mem = {};
 const store = {
-  get(k,d){ try{ const v=localStorage.getItem('dgx_'+k); if(v!==null) return JSON.parse(v);}catch(e){} return k in mem ? mem[k] : d; },
-  set(k,v){ mem[k]=v; try{ localStorage.setItem('dgx_'+k, JSON.stringify(v)); }catch(e){} }
+  get(k,d){ try{ const v=localStorage.getItem('haruharu:landing:'+COURSE_KEY+':'+k); if(v!==null) return JSON.parse(v);}catch(e){} return k in mem ? mem[k] : d; },
+  set(k,v){ mem[k]=v; try{ localStorage.setItem('haruharu:landing:'+COURSE_KEY+':'+k, JSON.stringify(v)); }catch(e){} }
 };
+const DINNER_KEY = 'haruharu:dinner:'+COURSE_KEY;
+function dinnerMemo(){ try{ const v=JSON.parse(localStorage.getItem(DINNER_KEY)||'{}'); if(v && typeof v==='object' && !Array.isArray(v)) return v; }catch(e){} return mem[DINNER_KEY]||{}; }
+/* 고르기 값: 저녁은 미리보기와 같은 키에 저장('other' ↔ 'free'), 밤은 랜딩 메모 */
+function pickGet(kind){
+  if(kind!=='dinner') return store.get('pick_'+kind, null);
+  const D = PLACES.find(p=>p.pick==='dinner'); if(!D) return null;
+  const v = dinnerMemo()[D.mealId||D.id]; return v==='free' ? 'other' : (v ?? null);
+}
+function pickSet(kind, v){
+  if(kind!=='dinner') return store.set('pick_'+kind, v);
+  const D = PLACES.find(p=>p.pick==='dinner'); if(!D) return;
+  const memo = dinnerMemo(), id = D.mealId||D.id;
+  if(v==null) delete memo[id]; else memo[id] = v==='other' ? 'free' : v;
+  mem[DINNER_KEY] = memo; try{ localStorage.setItem(DINNER_KEY, JSON.stringify(memo)); }catch(e){}
+}
 const qs = new URLSearchParams(location.search);
 const FROM = (qs.get('from')||'').toLowerCase();
 let lang = qs.get('lang') || store.get('lang', null) || ((navigator.language||'').toLowerCase().startsWith('ja') ? 'ja' : 'ko');
@@ -647,8 +668,8 @@ $('#visits').addEventListener('click',e=>{
 $('#places').addEventListener('click',e=>{
   const b=e.target.closest('[data-pick]'); if(!b || e.target.closest('a')) return;
   const kind=b.parentElement.dataset.kind, id=b.dataset.pick;
-  const cur=store.get('pick_'+kind,null), v = cur===id ? null : id;   // 같은 것을 다시 누르면 취소
-  store.set('pick_'+kind, v); renderPlaces(); toast(v ? t('savedMsg') : t('unsavedMsg'));
+  const cur=pickGet(kind), v = cur===id ? null : id;   // 같은 것을 다시 누르면 취소
+  pickSet(kind, v); renderPlaces(); toast(v ? t('savedMsg') : t('unsavedMsg'));
 });
 $('#btnSave').addEventListener('click',()=>{ const v=!store.get('saved',false); store.set('saved',v); renderSave(); toast(v?t('savedMsg'):t('unsavedMsg')); });
 function shareUrl(){ const u=new URL(location.href); u.searchParams.delete('from'); u.searchParams.set('from','share'); return u.toString(); }
