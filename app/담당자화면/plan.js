@@ -6,6 +6,9 @@
     const countNote=interest&&/((?:19|20)\d{2})\s*년?\s*\d+\s*번/.test(text)&&!/실제 방문.*아니/.test(text);
     text=text.replace(/((?:19|20)\d{2})\s*년?\s*(\d+)\s*번/g,(_,year,n)=>
       interest?`${year}년 관심 관광지 목록에 ${n}회 등장`:`${year}년 자료에 ${n}회 기록`);
+    // 4-F3(11/30): 'R114는 …'처럼 ID 바로 뒤에 조사가 붙으면 ID만 지울 때 조사만 남아 문장이 깨진다. 그 자리는 '근거 자료'로 바꾼다.
+    const 조사={은:'는',는:'는',이:'가',가:'가',을:'를',를:'를',와:'와',과:'와',으로:'로',로:'로',의:'의',에서:'에서',도:'도'};
+    text=text.replace(/\b(?:S3-[A-Z]+\d*|[RWSO]\d+)(?:[~～·,\s]*(?:[RWSO]\d+))*(으로|에서|은|는|이|가|을|를|와|과|로|의|도)(?=[\s,.)]|$)/g,(_,p)=>'근거 자료'+조사[p]);
     text=text
       .replace(/\b(?:S3-[A-Z]+\d*|[RWSO]\d+)(?:[~～·,\s]*(?:[RWSO]\d+))*/g,'')
       .replace(/(?:희망|후보)-\d+\s*(?:반영)?/g,'')
@@ -427,7 +430,8 @@ function showRecord(id,cond,rec){
   const tabs=정리.안.map(a=>{
     const active=a.안id===rec.안id;
     const label=a.안id==='A'?'A안 · 내 요청을 우선한 안':`${a.안id}안 · 구성을 조정한 안`;
-    const reason=a.대안설명?.왜||a.이유||a.설명||'저장된 코스의 동선과 일정을 확인해 보세요.';
+    // 4-F3: 카드에는 이 대안이 A안과 어떻게 다른지(안의 이유)를 먼저 보여 준다. 최신 버전의 대안설명은 고쳐 쓴 과정 메모일 수 있다.
+    const reason=a.이유||a.대안설명?.왜||a.설명||'저장된 코스의 동선과 일정을 확인해 보세요.';
     return `<button class="tab plan-choice ${active?'on':''}" aria-pressed="${active}" data-plan="${esc(a.안id)}"><span class="choice-top"><b>${esc(label)}</b><span class="choice-badge">${active?'보고 있는 코스':'다른 코스 보기'}</span></span><small>${short(reason)}</small></button>`;
   }).join('')+(!정리.안.some(a=>a.안id==='B')?`<div class="tab plan-choice missing-plan"><span class="choice-top"><b>B안 · 구성을 조정한 안</b><span class="choice-badge">미생성</span></span><small>${esc(정리.대안상태?.이유||'이 저장 기록에는 B안과 미생성 사유가 저장되지 않았어요.')}</small></div>`:'');
   const vers=(안.버전들||[]).length>1?`<div class="vers"><span>수정 이력</span> ${안.버전들.map(v=>`<button class="pill" aria-pressed="${v===rec.버전}" data-v="${v}">${v}번째 초안${v===안.버전?' · 최신':''}</button>`).join('')}</div>`:'';
@@ -435,7 +439,7 @@ function showRecord(id,cond,rec){
   const 설명=안.대안설명||{};
   const alt=바꾼.length||안.대안설명?`<div class="alternative-note"><h3>이 대안은 이렇게 달라요</h3>
     ${바꾼.map(([k,v])=>`<p class="chg"><s>${plain(원희망[k]||'원래 희망')}</s> → <b>${plain(v)}</b></p>`).join('')}
-    <p>${short(설명.왜||안.이유||'변경 이유는 팀 검토가 필요해요.')}</p>
+    <p>${short(안.이유||설명.왜||'변경 이유는 팀 검토가 필요해요.')}</p>
     ${설명.남은문제?`<p class="note">더 확인할 점: ${short(설명.남은문제)}</p>`:''}</div>`:'';
   // 이전 버전에는 최신 버전의 희망 반영 설명을 붙이지 않는다.
   const wish=!이전&&(안.희망반영||[]).length?`<section class="card request-card"><h3>요청을 이렇게 반영했어요</h3><ul class="wish">${안.희망반영.map(h=>{
