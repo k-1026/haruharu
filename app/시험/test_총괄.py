@@ -96,6 +96,24 @@ class 속도시험(unittest.TestCase):
         self.assertEqual(불린.count('총괄.md'),2)
         self.assertEqual(steps[4].get('판단','규칙'),'규칙')
 
+    def test_C6_자료수집을_끄면_수집하지않고_AI가_골라도_거절한다(self):
+        불린=[]
+        def fn(p,i):
+            불린.append(Path(p).name)
+            if p.endswith('총괄.md'):return json.dumps({'행동':'수집','대상':'A','지시':'평일 밤 후보','이유':'자료 부족'},ensure_ascii=False)
+            return '{"통과":true,"문제":[]}'
+        r=rec();코스(r,1);반려(r,1)
+        steps=총괄.돌리기(r,Path('.'),실행함수=fn,AI판단=True,빠른진행=True,자료수집=False)
+        self.assertNotIn('수집',[s['행동'] for s in steps])
+        self.assertNotIn('자료수집.md',불린)          # 30초씩 끊기던 수집 AI를 부르지 않는다
+        self.assertEqual(steps[-1]['행동'],'담당자에게')  # 자료 부족은 담당자 확인으로 넘긴다
+        self.assertEqual(총괄.다음_할일(r)['행동'],'수집')  # 끄지 않은 기본값은 그대로
+
+    def test_화면_코스생성은_자료수집을_끄고_총괄을_돌린다(self):
+        import inspect
+        from app.공통 import 기획실행
+        self.assertIn('자료수집=False',inspect.getsource(기획실행))
+
     def test_C5_코스재작성이_두번_실패하면_그안은_더_고쳐쓰지않는다(self):
         r=rec();코스(r,1);반려(r,1,'코스','점심 식사 장소 확인')
         self.assertEqual(총괄.다음_할일(r)['행동'],'코스')
