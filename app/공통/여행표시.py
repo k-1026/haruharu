@@ -87,5 +87,7 @@ def 이동영역(course):
                      '<p><small>앱이 없으면 웹 지도: <a target="_blank" rel="noopener" href="'+esc(leg['대중교통길찾기'])+'">대중교통</a> · '+
                      '<a target="_blank" rel="noopener" href="'+esc(leg['도보길찾기'])+'">도보</a></small></p></article>')
     return ('<section id="transport"><h2>구간별 이동 안내</h2><p>보유 자료의 노선 참고 정보입니다. 탑승 정류장·방향·버스 번호·배차는 출발할 때 지도에서 다시 확인하세요. 자유 식사와 숙소 이동은 실제 목적지를 정한 뒤 확인하세요.</p>'+
-            (''.join(cards) or '<p>연결 가능한 장소 구간이 없습니다. 장소 카드의 지도에서 목적지를 확인하세요.</p>')+
-            '<style>#transport{scroll-margin-top:70px;overflow-wrap:anywhere}#transport article{border:1px solid #e8dfd0;padding:14px;border-radius:12px;margin:12px 0}#transport h3{font-size:16px}#transport a{display:inline-block;padding:10px 0}#transport small{display:block}</style></section>')
+            # 11/30 랜딩 길이 줄이기: 구간 카드는 접어 두고 누르면 펼친다.
+            ('<details><summary>구간 '+str(len(cards))+'개 펼쳐 보기</summary>'+''.join(cards)+'</details>' if cards
+             else '<p>연결 가능한 장소 구간이 없습니다. 장소 카드의 지도에서 목적지를 확인하세요.</p>')+
+            '<style>#transport{scroll-margin-top:70px;overflow-wrap:anywhere}#transport article{border:1px solid #e8dfd0;padding:14px;border-radius:12px;margin:12px 0}#transport h3{font-size:16px}#transport a{display:inline-block;padding:10px 0}#transport small{display:block}#transport summary{cursor:pointer;font-weight:700;padding:10px 0}</style></section>')

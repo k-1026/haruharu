@@ -571,6 +571,11 @@ def _저녁후보(meal):
         if not c.get('available'):
             continue
         walk = c.get('walk')
+        if c.get('far'):
+            out.append({'id': c['id'], 'tag': 'tagChicken', 'name': c['name'], 'q': c['name'],
+                        'ko': '조금 멀어요' + (f' · 도보 약 {walk}분' if isinstance(walk, (int, float)) else '') + ' · 택시나 버스 추천',
+                        'ja': '少し遠いです' + (f'・徒歩約{walk}分' if isinstance(walk, (int, float)) else '') + '・タクシーやバスがおすすめ'})
+            continue
         out.append({'id': c['id'], 'tag': 'tagChicken' if c.get('chicken') else 'tagOther', 'name': c['name'], 'q': c['name'],
                     'ko': f'앞 일정에서 도보 약 {walk}분' if isinstance(walk, (int, float)) else '',
                     'ja': f'前の日程から徒歩約{walk}分' if isinstance(walk, (int, float)) else ''})
