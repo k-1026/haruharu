@@ -491,3 +491,99 @@ class 홍보시험(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+_원래코스 = 코스
+
+
+def 이틀코스():
+    c = _원래코스()
+    c['칸목록'].append({'칸ID': '낮-2', '일차': 2, '시간칸': '낮', '안': '공통', '장소명': '근대골목 (대구광역시 중구)',
+                     '시각': {'값': '10:00', '종류': '가정'}, '근거ID': ['R01'], '운영주체후보': ['O1']})
+    return c
+
+
+def 나눠쓰는가짜(지연=0.3, 실패일차=None, 깨진일차=None):
+    """담당장면ID만 쓰는 가짜 홍보 AI. 동시에 몇 개가 돌았는지 센다."""
+    import threading
+    기본 = 가짜홍보()
+    잠금 = threading.Lock()
+    def fn(agent, req):
+        d = json.loads(req.split('입력 JSON:\n', 1)[1].split('\n\n이전 결과')[0])
+        담당 = d.get('담당장면ID')
+        일차 = d.get('담당일차')
+        with 잠금:
+            fn.호출 += 1
+            fn.동시 += 1
+            fn.최대동시 = max(fn.최대동시, fn.동시)
+            fn.요청.append(d)
+        try:
+            time.sleep(지연)
+            if 일차 == 실패일차:
+                raise TimeoutError('시험용 시간 초과')
+            if 일차 == 깨진일차 and fn.호출 <= 2:
+                return '형식이 깨진 응답'
+            원문 = 기본(agent, req)
+            out = json.loads(원문.split('```json\n', 1)[1].rsplit('\n```', 1)[0])
+            if 담당 is not None:
+                for 이름 in ['대응표', '문구목록', '번역목록', '표현필터']:
+                    out[이름] = [r for r in out[이름] if r['장면ID'] in 담당]
+                out['시안']['장면별'] = [r for r in out['시안']['장면별'] if r['장면ID'] in 담당]
+            return '```json\n' + json.dumps(out, ensure_ascii=False) + '\n```'
+        finally:
+            with 잠금:
+                fn.동시 -= 1
+    fn.호출 = fn.동시 = fn.최대동시 = 0
+    fn.요청 = []
+    return fn
+
+
+class 홍보나눠쓰기시험(unittest.TestCase):
+    """P1: 1박2일은 일차별로 장면을 나눠 동시에 쓰고, 합친 뒤 기존 검사를 그대로 한다."""
+    def setUp(self):
+        with mock.patch(__name__ + '.코스', 이틀코스):
+            홍보시험.setUp(self)
+
+    tearDown = 홍보시험.tearDown if hasattr(홍보시험, 'tearDown') else (lambda self: self.tmp.cleanup())
+    서비스 = 홍보시험.서비스
+    값 = 홍보시험.값
+    기다리기 = 홍보시험.기다리기
+
+    def test_일차별로_동시에_부르고_합친뒤_검사한다(self):
+        fn = 나눠쓰는가짜()
+        s = self.서비스(fn)
+        hid = s.시작(self.값())['홍보id']
+        st = self.기다리기(s, hid)
+        self.assertEqual(st['상태'], '홍보완료', st)
+        self.assertEqual(fn.호출, 2)
+        self.assertEqual(fn.최대동시, 2)  # 두 일차가 동시에 돌았다
+        self.assertEqual(sorted(tuple(d['담당장면ID']) for d in fn.요청), [('낮-1', '저녁-1'), ('낮-2',)])
+        for d in fn.요청:  # 전체 코스·말투 지침은 양쪽에 같이 준다
+            self.assertEqual(len(d['확정코스']['칸목록']), 3)
+        r = s.결과(hid)
+        self.assertEqual([x['장면ID'] for x in r['홍보']['문구목록']], ['낮-1', '저녁-1', '낮-2'])  # 코스 순서
+        self.assertEqual(r['검사']['검사결과'], ['통과'])
+        폴더 = self.runs / hid
+        for 일차 in [1, 2]:
+            self.assertTrue((폴더 / f'4단계_결과_1회_{일차}일차.md').is_file())
+        self.assertTrue((폴더 / '4단계_결과_1회.md').is_file())  # 합친 결과도 같은 이름으로 남김
+        입력 = json.loads((폴더 / '4단계_입력.json').read_text(encoding='utf-8'))
+        self.assertNotIn('담당장면ID', 입력)
+
+    def test_한쪽이_멈추면_실패로_남기고_5단계로_넘기지않는다(self):
+        fn = 나눠쓰는가짜(실패일차=2)
+        s = self.서비스(fn)
+        hid = s.시작(self.값())['홍보id']
+        self.assertEqual(self.기다리기(s, hid)['상태'], '실패')
+        self.assertTrue((self.runs / hid / 'AI_오류.json').is_file())
+        with self.assertRaises(ValueError):
+            s.산출물({'홍보id': hid, '홍보확인': True})
+
+    def test_한쪽_형식이_깨지면_문제를_알려_한번만_다시_부른다(self):
+        fn = 나눠쓰는가짜(지연=0.05, 깨진일차=2)
+        s = self.서비스(fn)
+        hid = s.시작(self.값())['홍보id']
+        st = self.기다리기(s, hid)
+        self.assertEqual(st['상태'], '홍보완료', st)
+        self.assertEqual(fn.호출, 4)
+        self.assertTrue((self.runs / hid / '4단계_결과_2회_2일차.md').is_file())
