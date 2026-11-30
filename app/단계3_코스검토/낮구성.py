@@ -9,8 +9,9 @@ import re
 가까움m=1000
 가까움규칙='더하는 관광·산책은 앞뒤 장소와 직선 1km(걸어서 약 15분) 안인 곳만 고른다. 후보표 이동이 15분을 넘거나 위치가 먼 곳은 넣지 않는다.'
 구성원칙+=' '+가까움규칙
-# 4-F6(11/30 사용자 결정): 체류를 늘리는 상품이라, 종료 시각이 정해지지 않았으면 마지막 날도 점심 뒤 오후 관광을 넣는다.
-마지막날규칙='여러 날 코스에서 담당자가 마지막 날 이른 종료 시각을 정하지 않았으면, 마지막 날도 점심에서 끝내지 말고 점심 뒤 오후 관광·산책 1~2곳을 넣는다.'
+# 4-F6(11/30 사용자 결정): 하룻밤 숙박이 핵심이라 마지막 날은 '오전 관광 → 점심'으로 마무리가 기본이다(귀가 부담을 줄임).
+# 15:59 실측에서 AI가 2일차 오전을 비우고 점심부터 시작한 적이 있어, 오전을 비우지 말라고 함께 알린다.
+마지막날규칙='여러 날 코스에서 마지막 날은 오전 관광 → 점심으로 마무리한다. 숙박 다음 날 오전을 비우지 않는다. 담당자가 마지막 날 종료 시각을 늦게 정했을 때만 점심 뒤 오후 관광을 넣는다.'
 구성원칙+=' '+마지막날규칙
 
 
@@ -22,19 +23,14 @@ def _minutes(value):
 
 def 구성점검(course):
     rows=course.get('칸목록',[]);result=[]
-    days=list(dict.fromkeys(r.get('일차',1) for r in rows))
     ending=course.get('코스시작종료') or {}
-    for day in days:
+    for day in dict.fromkeys(r.get('일차',1) for r in rows):
         daily=[r for r in rows if r.get('일차',1)==day]
         lunch=next((i for i,r in enumerate(daily) if r.get('시간칸')=='점심'),None)
         if lunch is None:continue
         end=next((i for i in range(lunch+1,len(daily)) if daily[i].get('시간칸') in ['저녁','밤','숙박']),len(daily))
-        segments=[('오전',daily[:lunch])]
-        # 4-F6: 여러 날 코스의 마지막 날이 점심에서 끝나면, 확정된 이른 종료(14시 전)가 없는 한 빈 오후로 본다.
-        끝시각=_minutes(ending.get('종료시각')) if str(ending.get('종료일차'))==str(day) else None
-        마지막날빈오후=(len(days)>1 and day==days[-1] and end==lunch+1==len(daily)
-                    and not (끝시각 is not None and 끝시각<14*60))
-        if end>lunch+1 or end<len(daily) and daily[end].get('시간칸')=='저녁' or 마지막날빈오후:segments.append(('오후',daily[lunch+1:end]))
+        segments=[('오전',daily[:lunch])]  # 4-F6: 오전이 비면(점심부터 시작) 방문 0으로 보완필요가 된다
+        if end>lunch+1 or end<len(daily) and daily[end].get('시간칸')=='저녁':segments.append(('오후',daily[lunch+1:end]))
         for period,segment in segments:
             visits=[r for r in segment if r.get('시간칸') in ['낮','낮오후','2일차오전'] and not re.search('자유시간|휴식',r.get('장소명',''))]
             duration=sum(r.get('머무는시간') or 0 for r in visits if type(r.get('머무는시간')) in (int,float))
@@ -46,7 +42,7 @@ def 구성점검(course):
             sparse=len(visits)<2 and duration<120 and not rest and not late and not short
             reason=('명시된 휴식·자유시간 유지' if rest else '확정된 늦은 시작 유지' if late else '확정된 이른 종료 유지' if short else
                     '충분한 관람·체험 시간' if duration>=120 else
-                    '마지막 날 오후 일정 없음 · 가까운 관광·산책 보완 검토' if sparse and not segment else
+                    f'{period} 일정 없음 · 가까운 관광·산책 보완 검토' if sparse and not segment else
                     '가까운 관광·산책 보완 검토' if sparse else '여러 방문으로 구성')
             result.append({'일차':day,'시간대':period,'방문수':len(visits),'관람분':duration,'보완필요':sparse,'설명':reason})
     return result
