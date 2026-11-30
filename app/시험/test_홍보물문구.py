@@ -110,7 +110,37 @@ class 디자인시험(unittest.TestCase):
         self.assertIn('路地の先で出会う夜', poster)
         self.assertNotIn('근대골목을 걷고', poster)  # 작은문장은 일본어 번역이 없어 비움
         self.assertIn('#大邱旅行 #大邱近代通り', self.svg(ja, 'SNS 카드뉴스')[-1])
-        self.assertIn('대구의 낮과 밤을 만나요', self.svg(ja, '스탬프 투어 북')[0])
+        self.assertIn('大邱の昼と夜に出会う', self.svg(ja, '스탬프 투어 북')[0])  # 스탬프북 v2 일본어 기본 문장
+
+    def test_스탬프북은_v2_두면으로_실제코스를_그리고_스탬프는_밤칸만(self):
+        b = 묶음(짧은글(), 종류=('스탬프 투어 북',))
+        b['저녁후보'] = [{'day': 1, '이름': ['원주통닭', '산호찜갈비']}]
+        pages = self.svg(만들기(b, 'http://localhost/tour?c=t'), '스탬프 투어 북')
+        self.assertEqual(len(pages), 2)
+        left, right = pages
+        self.assertIn('대구 탐험 스탬프북', left)
+        self.assertIn('근대골목', left)
+        self.assertIn('그림 지도예요', left)
+        self.assertIn('다녀온 곳 체크', right)
+        self.assertIn('1 근대골목', right)          # 낮 장소는 체크 칸
+        self.assertIn('이 코스에는 야간', right)  # 시험 코스에는 밤 칸이 없음(문장은 두 줄로 나뉨)
+        self.assertIn('원주통닭', right)
+        self.assertIn('다른 곳 :', right)
+        import re
+        for page in pages:
+            글자 = re.sub(r'href="data:[^"]*"', '', page)  # 그림 데이터 안의 우연한 글자는 빼고 본다
+            self.assertNotIn('QR', 글자)
+            self.assertNotIn('crispEdges', page)
+            for 금지 in ['할인', '예약하세요', '혜택', '보상']:
+                self.assertNotIn(금지, page)
+
+    def test_해시태그는_태그_중간에서_줄을_바꾸지_않는다(self):
+        from app.단계4_홍보검토.디자인 import 태그줄, _줄
+        tags = ['#大邱中区', '#秋の旅', '#1泊2日', '#大邱近代通り', '#東城路']  # 11/30 실제 AI 결과
+        text = 태그줄(tags, 364, 15)
+        self.assertEqual(text.replace('\n', ' ').split(' '), tags)
+        self.assertTrue(all(len(_줄(line, 364, 15)) == 1 for line in text.split('\n')))
+        self.assertIn('\n#東城路', text)
 
     def test_짧은글이_없으면_예전과_같다(self):
         기본 = 만들기(묶음(), 'http://localhost/tour?c=t')

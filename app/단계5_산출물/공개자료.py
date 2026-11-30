@@ -32,7 +32,7 @@ def 홍보물문구공개(rows, excluded):
     """11/30 홍보물 종류별 짧은 글의 공개 사본. 근거·검토 칸은 빼고, 공개 기준이나 자리(줄 수)에 맞지 않는 글은 빼서
     디자인이 기본 문장을 쓰게 한다. 빠진 글은 담당자 검토용 공개 제외 내역에 남긴다(AI를 다시 부르지 않는다)."""
     from app.단계4_홍보검토.홍보검사 import 홍보물칸, 해시태그금지, 약속금지
-    from app.단계4_홍보검토.디자인 import _줄
+    from app.단계4_홍보검토.디자인 import _줄, 태그줄
     out = []
     for row in rows if isinstance(rows, list) else []:
         if not isinstance(row, dict):
@@ -58,7 +58,7 @@ def 홍보물문구공개(rows, excluded):
                     text = ''
                 if value and not text:
                     excluded.append(f'{kind} {slot} {language}: 공개 기준에 맞지 않아 기본 문장 사용 ({value})')
-            if text and len(_줄(text, width, size)) > most:
+            if text and len(_줄(태그줄(text.split(' '), width, size) if slot == '해시태그' else text, width, size)) > most:
                 excluded.append(f'{kind} {slot} {language}: 자리에 맞지 않아 기본 문장 사용 ({text})')
                 continue
             if text:

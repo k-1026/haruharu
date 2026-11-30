@@ -7,7 +7,7 @@ import json
 import math
 import re
 
-from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, 영업구간, _이름, 보류후보
+from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, 영업구간, _이름
 from app.단계3_코스검토.도로경로 import 키, 거리
 from app.단계3_코스검토.운영검토 import 휴무요일
 from app.단계3_코스검토.도보판정 import 도보판정, 묶음판정
@@ -108,7 +108,7 @@ def _등록후보(course,row,conditions):
     excluded={_이름(x.get('대상명','')) for x in (course.get('운영검토기록') or {}).get('운영확인',[])
               if x.get('칸ID')==row['칸ID'] and x.get('처리')=='제외'}
     return [p for p in 장소목록() if p.get('장소유형') in ['식당','식당가','시장']
-            and _이름(p.get('장소명','')) not in excluded|보류후보
+            and _이름(p.get('장소명','')) not in excluded
             and row['시간칸'] in p.get('코스칸','') and (not regions or p.get('구') in regions)
             and (not gu or p.get('구')==gu)
             and (row['시간칸']=='저녁' or '(치킨 옵션)' not in p.get('장소명',''))]

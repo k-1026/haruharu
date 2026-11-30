@@ -339,6 +339,13 @@ class 홍보실행:
             if isinstance(target, str):
                 b['코스카드']['대상문장'] = target.replace('[코스 이름 미정]', confirmed_name['코스이름'])
         b['버전안내'] = f"{state['안id']}안 · {state['버전']}버전" + (' · 이전 코스: 다시 확인 필요' if state.get('다시확인필요') else '')
+        # 11/30 스탬프북 v2 '내가 고른 저녁' 칸: 관광객 화면과 같은 저녁 후보(고를 수 있는 것만) 이름.
+        try:
+            from app.단계4_홍보검토.여행자식사 import 저녁목록
+            b['저녁후보'] = [{'day': m.get('day', 1), '이름': [c['name'] for c in m.get('candidates', []) if c.get('available')]}
+                          for m in 저녁목록(course, b.get('조건', {}))]
+        except Exception:
+            b['저녁후보'] = []  # 후보를 못 읽어도 스탬프북은 '다른 곳' 칸으로 그린다
         return b, state
 
     @staticmethod
@@ -379,16 +386,18 @@ class 홍보실행:
     def 랜딩문서(self, 홍보id, 오프라인=False):
         from app.단계4_홍보검토.디자인 import 랜딩, _그림, ROOT
         b, state = self._디자인자료(홍보id)
-        page = 랜딩(b, 홍보id, state.get('재확인안내', '') if state.get('다시확인필요') else '')
-        from app.단계4_홍보검토.여행자식사 import 선택영역
+        from app.단계4_홍보검토.여행자식사 import 저녁목록
         course=self._읽기(self._홍보폴더(홍보id),'3단계_확정.json')
+        # 11/30 예진 새 틀: 저녁 후보 고르기는 저녁 칸 안(#pick-dinner)에 있다. 예전처럼 별도 '저녁은 원하는 곳에서' 칸을 끼우지 않는다.
+        # 기기 메모 키는 둘 다 'haruharu:dinner:'+홍보id, 값은 {저녁 칸ID: 후보 장소명 | 'free'}로 관광객 하루 미리보기와 같다.
+        저녁 = 저녁목록(course, b['조건'])
+        page = 랜딩(b, 홍보id, state.get('재확인안내', '') if state.get('다시확인필요') else '', 저녁)
         from app.공통.여행표시 import 이동영역
         page=page.replace('<section id="stamp">',이동영역(course)+'<section id="stamp">',1)
-        page=page.replace('<section id="stamp">',선택영역(course,b['조건'],홍보id)+'<section id="stamp">',1)
         if not 오프라인:
             import html
             walk=self.랜딩주소(홍보id).replace('/tour?','/tour/walk?')
-            button='<a class="btn" href="#dinner">저녁 후보 보기</a><a class="btn" href="#transport">구간별 이동 안내</a><a class="btn" href="'+html.escape(walk,quote=True)+'">캐릭터와 코스 둘러보기 ↗</a>'
+            button=('<a class="btn" href="#pick-dinner">저녁 후보 보기</a>' if 저녁 else '')+'<a class="btn" href="#transport">구간별 이동 안내</a><a class="btn" href="'+html.escape(walk,quote=True)+'">캐릭터와 코스 둘러보기 ↗</a>'
             anchor='<a class="btn" href="#map" data-t="openMap"></a>'
             page=page.replace(anchor,anchor+button,1)
         if 오프라인:

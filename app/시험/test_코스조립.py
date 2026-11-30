@@ -5,13 +5,6 @@ import unittest
 from pathlib import Path
 
 from app.단계3_코스검토 import 코스조립
-from unittest.mock import patch
-
-# 이 파일의 시험 자료는 뉴욕통닭을 '일반 치킨 후보' 예시로 쓴다. 실제 팀 보류 목록과 분리하고,
-# 보류 동작은 test_팀보류_후보는_치킨을_골라도_후보표에_없다에서 따로 본다.
-_보류끔 = patch.object(코스조립, '보류후보', frozenset())
-def setUpModule(): _보류끔.start()
-def tearDownModule(): _보류끔.stop()
 
 저장소 = Path(__file__).resolve().parents[2]
 
@@ -81,11 +74,6 @@ class 후보표시험(unittest.TestCase):
     def test_치킨_미선택이면_치킨옵션_장소가_빠진다(self):
         self.assertFalse([n for n in 이름들(후보()) if '(치킨 옵션)' in n])
         self.assertIn('뉴욕통닭 (치킨 옵션)', 이름들(후보(시험입력(치킨='선택'))))
-
-    def test_팀보류_후보는_치킨을_골라도_후보표에_없다(self):
-        # 11/30: 뉴욕통닭은 '1981년 개업' 원출처 미확보로 팀 보류. 장소 자료는 보존한다.
-        with patch.object(코스조립, '보류후보', frozenset({'뉴욕통닭'})):
-            self.assertNotIn('뉴욕통닭 (치킨 옵션)', 이름들(후보(시험입력(치킨='선택'))))
 
     def test_상태가_미입력이어도_후보에_남는다(self):
         표 = 후보()
@@ -292,6 +280,24 @@ class 안조립시험(unittest.TestCase):
         self.assertIn('자유시간', 식사['이동시간']['적용조건'])
         self.assertEqual(식사['이후연결'], '')
         self.assertEqual(식사['추천후보'], [])
+
+    def test_점심에_식당을_골라도_칸이름은_앞_관광지로_맞추고_원래선택은_보존한다(self):
+        # 11/30 사용자 결정 ①: 점심은 식당 지정 없는 자유 권역. 직원 목록·거리 판정에 식당 이름이 끼지 않게 한다.
+        입력 = 시험입력()
+        표 = 후보(입력, 장소행=시험장소() + [장소(16, '대백손칼국수', 칸='점심·저녁', 유형='식당')])
+        식당 = next(p for p, r in 표['장소'].items() if '대백손칼국수' in r['장소명'])
+        주문 = 정상주문()
+        next(r for r in 주문['A']['칸'] if r['칸ID'] == '점심-1')['장소'] = 식당
+        코스 = 코스조립.안_조립(주문['A'], 표, 입력)
+        점심 = 칸(코스, '점심-1')
+        self.assertEqual(점심['장소명'], 칸(코스, '낮-1')['장소명'])  # 앞 관광지(근대골목)
+        self.assertEqual(점심['운영주체후보'], [])
+        self.assertEqual(코스['_장소번호']['점심-1'], 식당)  # 시각 계산용 번호는 그대로
+        self.assertIn('대백손칼국수', 코스['점심기준변경']['점심-1']['AI선택장소'])
+        # 시장(서문시장)은 관광 권역이기도 해서 그대로 둔다
+        시장 = self.조립()
+        self.assertIn('서문시장', 칸(시장, '점심-1')['장소명'])
+        self.assertNotIn('점심기준변경', 시장)
 
     def test_담당자가_고른_식사방식과_식비를_따른다(self):
         입력 = 시험입력()
