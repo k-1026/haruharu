@@ -365,6 +365,21 @@ class 파생시험(unittest.TestCase):
         행 = [x for x in self.완성()['미확인사항'] if x['종류'] == '운영정보 미확인']
         self.assertIn('낮-1', [x['대상 칸ID'] for x in 행])
 
+    def test_이동기록이_없고_직선13km를_넘으면_이동멂을_남긴다(self):
+        from unittest import mock
+        입력 = 시험입력()
+        표 = 후보(입력, 이동행=[x for x in 시험이동() if (x['출발장소'], x['도착장소']) != ('서문시장', '김광석길')])
+        with mock.patch('app.단계3_코스검토.낮구성.직선', return_value=1900):
+            코스 = self.완성(입력, 표=표)
+        먼 = [x for x in 코스['미확인사항'] if x['종류'] == '이동 멂']
+        self.assertTrue(먼)
+        self.assertIn('서문시장 → 김광석길 직선 약 1.9km(걸어서 20분 넘게 예상)', 먼[0]['내용'])
+        self.assertIn('대중교통 안내', 먼[0]['내용'])  # 원인과 다음 행동
+        self.assertTrue([x for x in 코스['미확인사항'] if x['종류'] == '이동 시간 미확인'])  # 기존 표시는 그대로
+        for 거리m in (1200, None):  # 1.3km 안이거나 위치를 모르면 남기지 않는다
+            with self.subTest(거리m=거리m), mock.patch('app.단계3_코스검토.낮구성.직선', return_value=거리m):
+                self.assertFalse([x for x in self.완성(입력, 표=표)['미확인사항'] if x['종류'] == '이동 멂'])
+
     def test_이름대응_불명확은_미확인사항(self):
         입력 = 시험입력()
         표 = 후보(입력, 장소행=시험장소() + [장소(99, '서문시장 (2지구)', 칸='점심', 유형='시장')])

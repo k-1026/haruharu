@@ -119,13 +119,13 @@ def 코스요약(코스, 조건):
 
 
 def 이동주의(코스):
-    """낮 구성 보완이 남긴 '이동 주의'(걸어서 15~20분 예상 구간)를 직원 화면에 넘긴다.
+    """'이동 멂'(걸어서 20분 넘게)과 '이동 주의'(걸어서 15~20분 예상) 구간을 직원 화면에 넘긴다. 먼 것부터.
     칸ID 키는 기록마다 '대상칸ID'·'대상 칸ID' 두 가지라 둘 다 읽는다. 같은 문장은 한 번만."""
     rows=[];seen=set()
     for r in 코스.get('미확인사항') or []:
-        if not isinstance(r,dict) or r.get('종류')!='이동 주의' or not r.get('내용') or r['내용'] in seen:continue
-        seen.add(r['내용']);rows.append({'칸ID':r.get('대상칸ID') or r.get('대상 칸ID'),'내용':r['내용']})
-    return rows
+        if not isinstance(r,dict) or r.get('종류') not in ('이동 멂','이동 주의') or not r.get('내용') or r['내용'] in seen:continue
+        seen.add(r['내용']);rows.append({'종류':r['종류'],'칸ID':r.get('대상칸ID') or r.get('대상 칸ID'),'내용':r['내용']})
+    return sorted(rows,key=lambda x:x['종류']!='이동 멂')
 
 
 def 요약_불러오기(실행서비스, 시험id):

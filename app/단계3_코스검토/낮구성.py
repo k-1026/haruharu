@@ -57,18 +57,25 @@ def _구간들(course):
     return {(a.get('장소명',''),b.get('장소명','')) for a,b in zip(rows,rows[1:]) if a.get('일차',1)==b.get('일차',1)}
 
 
-def _새구간거리(course,candidate):
-    """후보 코스에 새로 생긴 같은 날 구간과 직선 거리(m). 위치를 모르면 None."""
+def 직선(a,b):
+    """두 장소의 직선 거리(m). 근대골목·서문시장 같은 권역은 대표 위치 중심을 쓴다(점심 권역과 같은 방식). 위치를 모르면 None."""
     from app.단계3_코스검토.장소정보 import 좌표, 대표위치
     from app.단계3_코스검토.도로경로 import 거리
-    def 위치(name):  # 근대골목·서문시장 같은 권역은 대표 위치 중심을 쓴다(점심 권역과 같은 방식)
+    def 위치(name):
         return 좌표(name) or (대표위치(name) or {}).get('중심')
-    out=[]
-    for a,b in sorted(_구간들(candidate)-_구간들(course)):
-        if a==b:continue
-        pa,pb=위치(a),위치(b)
-        out.append((a,b,거리(pa,pb) if pa and pb else None))
-    return out
+    pa,pb=위치(a),위치(b)
+    return 거리(pa,pb) if pa and pb else None
+
+
+def 먼구간_문장(a,b,d):
+    """20분(직선 1.3km)을 넘는 구간의 직원용 안내. 원인과 다음 행동을 함께 쓴다."""
+    return (f"{_짧게(a)} → {_짧게(b)} 직선 약 {round(d/100)/10}km(걸어서 20분 넘게 예상). "
+            "걷기에는 멀어요. 대중교통 안내를 붙이거나 가까운 장소로 순서를 바꿔 주세요.")
+
+
+def _새구간거리(course,candidate):
+    """후보 코스에 새로 생긴 같은 날 구간과 직선 거리(m). 위치를 모르면 None."""
+    return [(a,b,직선(a,b)) for a,b in sorted(_구간들(candidate)-_구간들(course)) if a!=b]
 
 
 def 새구간_가까움(course,candidate):
@@ -150,6 +157,23 @@ def 이동주의_이어받기(이전,course):
         if key in segments and r.get('내용') not in have:
             have.add(r.get('내용'))
             add.append({**{k:v for k,v in r.items() if k!='대상 칸ID'},'대상칸ID':names.get(segments[key])})
+    if not add:return course
+    course=dict(course);course['미확인사항']=list(course.get('미확인사항') or [])+add
+    return course
+
+
+def 고쳐쓴판_이동주의(이전,course):
+    """고쳐 쓴 판에서 새로 생긴 같은 날 구간 중 직선 1~1.3km(걸어서 15~20분 예상)에 '이동 주의'를 붙인다.
+    고쳐 쓰기는 낮 구성 보완을 다시 하지 않아 새 구간이 이 점검을 받지 않았다(11/30 22:25 실측). AI를 다시 부르지 않는 계산이다.
+    이미 같은 구간의 이동 주의가 있으면(이어받은 것 포함) 다시 붙이지 않는다."""
+    have={tuple(r.get('구간') or ()) for r in course.get('미확인사항') or [] if isinstance(r,dict) and r.get('종류')=='이동 주의'}
+    have|={(m.group(1),m.group(2)) for r in course.get('미확인사항') or [] if isinstance(r,dict) and r.get('종류')=='이동 주의'
+           for m in [re.match(r'(.+?) → (.+?) 직선',r.get('내용') or '')] if m}
+    names={}
+    for r in course.get('칸목록',[]):names.setdefault(r.get('장소명'),r.get('칸ID'))
+    add=[{'종류':'이동 주의','대상칸ID':names.get(b),'구간':[_짧게(a),_짧게(b)],
+          '내용':f"{_짧게(a)} → {_짧게(b)} 직선 약 {round(d/100)/10}km(걸어서 15~20분 예상). 코스를 고쳐 쓰며 새로 생긴 구간이니 지도 앱으로 실제 도보 시간을 확인하세요."}
+         for a,b,d in 새구간_주의(이전 or {},course) if (_짧게(a),_짧게(b)) not in have]
     if not add:return course
     course=dict(course);course['미확인사항']=list(course.get('미확인사항') or [])+add
     return course

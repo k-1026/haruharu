@@ -397,7 +397,8 @@ class 홍보실행:
         if not 오프라인:
             import html
             walk=self.랜딩주소(홍보id).replace('/tour?','/tour/walk?')
-            button=('<a class="btn" href="#pick-dinner">저녁 후보 보기</a>' if 저녁 else '')+'<a class="btn" href="#transport">구간별 이동 안내</a><a class="btn" href="'+html.escape(walk,quote=True)+'">캐릭터와 코스 둘러보기 ↗</a>'
+            # 11/30: 저녁·밤 고르기는 캐릭터 화면이 맡는다(고른 곳이 정류장에 이어짐). 버튼 이름도 그 일을 말한다.
+            button='<a class="btn" href="'+html.escape(walk,quote=True)+'">'+('캐릭터와 저녁·밤 고르기' if 저녁 else '캐릭터와 코스 둘러보기')+'</a><a class="btn" href="#transport">구간별 이동 안내</a>'
             anchor='<a class="btn" href="#map" data-t="openMap"></a>'
             page=page.replace(anchor,anchor+button,1)
         if 오프라인:

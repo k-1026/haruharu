@@ -571,10 +571,64 @@ def _저녁후보(meal):
         if not c.get('available'):
             continue
         walk = c.get('walk')
+        if c.get('far'):
+            out.append({'id': c['id'], 'tag': 'tagChicken', 'name': c['name'], 'q': c['name'],
+                        'ko': '조금 멀어요' + (f' · 도보 약 {walk}분' if isinstance(walk, (int, float)) else '') + ' · 택시나 버스 추천',
+                        'ja': '少し遠いです' + (f'・徒歩約{walk}分' if isinstance(walk, (int, float)) else '') + '・タクシーやバスがおすすめ'})
+            continue
         out.append({'id': c['id'], 'tag': 'tagChicken' if c.get('chicken') else 'tagOther', 'name': c['name'], 'q': c['name'],
                     'ko': f'앞 일정에서 도보 약 {walk}분' if isinstance(walk, (int, float)) else '',
                     'ja': f'前の日程から徒歩約{walk}分' if isinstance(walk, (int, float)) else ''})
     return out
+
+
+# 11/30 사용자 승인: 밤 고르기 = 야외 장소가 주인공, 실내는 '비 올 때' 작은 안내.
+# 야외 추가 후보는 crosscheck C62~C64(S134~S136, 상시 개방·연중무휴 공식 안내, 사람 검토 전)만 쓴다. 조명·공연·행사는 말하지 않는다.
+# 중구 코스에만 붙인다(조사 범위). 도보분은 C69 실제 지도 큰길우선 원주통닭 출발 값이다.
+_밤야외 = [
+    {'id': '경상감영공원', 'name': '경상감영공원', 'q': '경상감영공원', 'ko': '공원 산책 · 원주통닭에서 도보 약 14분', 'ja': '公園さんぽ・ウォンジュトンダクから徒歩約14分'},
+    {'id': '국채보상운동기념공원', 'name': '국채보상운동기념공원', 'q': '국채보상운동기념공원', 'ko': '공원 산책 · 원주통닭에서 도보 약 8분', 'ja': '公園さんぽ・ウォンジュトンダクから徒歩約8分'},
+    {'id': '동성로거리', 'name': '동성로 거리', 'q': '동성로', 'ko': '거리 산책 · 원주통닭에서 도보 약 8분', 'ja': '通りさんぽ・ウォンジュトンダクから徒歩約8分'},
+]
+# 실내 대체: C77(S157·S158 인문자료실 평일 09~22시, 토·일 09~17시, 휴관일 있음) · C79(S162·S163 더현대 대구 휴게공간, 점포 20시/20:30까지)
+_비올때 = {'ko': '비가 오면 실내로: 국채보상운동기념도서관 4층 인문자료실(평일 22시까지 · 주말 17시까지) · 더현대 대구 휴게공간(20시 무렵까지). 휴관일 · 운영시간은 방문 전 확인해요.',
+          'ja': '雨の日は屋内へ：国債報償運動記念図書館4階 人文資料室（平日22時まで・週末17時まで）・ザ・現代大邱の休憩スペース（20時ごろまで）。休館日・営業時間は訪問前にご確認ください。'}
+
+
+def _밤후보(name, 지역):
+    """코스의 밤 장소를 첫 카드로, 중구면 출처가 있는 야외 산책 후보를 뒤에 붙인다(같은 곳은 한 번만)."""
+    out = [{'id': name, 'tag': 'tagNight', 'name': name, 'q': name, 'ko': '오늘 코스의 밤 장소', 'ja': '今日のコースの夜の場所'}]
+    if '중구' in str(지역 or ''):
+        out += [c for c in _밤야외 if c['name'].replace(' ', '') not in name.replace(' ', '')]
+    return [{**c, 'tag': 'tagNight'} for c in out]
+
+
+def 미리보기일본어(b):
+    """하루 미리보기(캐릭터 화면) 일본어판용 {칸ID: {이름, 소개}}. 랜딩과 같은 용어집 표기와 확정 번역만 쓴다(없으면 빈 값 → 화면이 한국어 이름 유지)."""
+    from app.단계5_산출물.공개자료 import 공개묶음
+    bb = 공개묶음(b)
+    out = {}
+    for s, row in zip(bb['장면'], bb['시간표']):
+        name = _장소명(row['장소'])
+        ja = _일본어표기().get(name, '')
+        title, desc = _원문(s, '일본어') if s.get('번역') else ('', '')
+        out[row.get('칸ID')] = {'이름': ja, '소개': (str(desc).strip() if s.get('번역') else '')}
+    return out
+
+
+def 밤목록(b, 저녁=None, 칸ID=None):
+    """랜딩과 하루 미리보기(캐릭터 화면)가 같이 쓰는 밤 고르기 후보. 첫 밤 칸(식사 아닌 칸) 하나만 만든다.
+    저녁 = 여행자식사.저녁목록 결과. 도보분은 원주통닭 출발 값이라 저녁 후보에 원주통닭이 없으면 분을 뗀다."""
+    from app.단계5_산출물.공개자료 import 공개묶음
+    bb = 공개묶음(b)
+    for s, row in zip(bb['장면'], bb['시간표']):
+        if s['시간칸'] != '밤' or row.get('식사') or (칸ID and row.get('칸ID') != 칸ID):
+            continue
+        nights = _밤후보(_장소명(row['장소']), bb['조건'].get('지역'))
+        if not any('원주통닭' in str(c.get('name', '')) for m in (저녁 or []) for c in m.get('candidates', []) if c.get('available')):
+            nights = [{**c, 'ko': c['ko'].split(' · ')[0], 'ja': c['ja'].split('・')[0]} for c in nights]
+        return [{'id': row.get('칸ID'), 'day': row.get('일차') or 1, 'candidates': nights, 'rain': _비올때['ko'], 'rainJa': _비올때['ja']}]
+    return []
 
 
 def 랜딩(b, key, notice='', 저녁=None):
@@ -618,12 +672,19 @@ def 랜딩(b, key, notice='', 저녁=None):
         if s['시간칸'] == '저녁' and meal and not any(x.get('pick') == 'dinner' for x in places):
             p.update({'pick': 'dinner', 'mealId': row.get('칸ID'), 'candidates': _저녁후보(meal)})
             p['ko']['phText'], p['ja']['phText'] = '저녁 고르기', '夕食を選ぶ'
+        if s['시간칸'] == '밤' and not row.get('식사') and not any(x.get('pick') == 'night' for x in places):
+            night = next(iter(밤목록(b, 저녁, row.get('칸ID'))), None)
+            p.update({'pick': 'night', 'mealId': row.get('칸ID'), 'candidates': night['candidates'] if night else []})
+            p['ko']['desc'] += ' ' + _비올때['ko']
+            p['ja']['rainNote'] = _비올때['ja']
         if isinstance(duration,(int,float)) and duration>0:
             p['ja']['stay'] = f'約{duration}分'
         p['ja']['slot'] = f"DAY {row.get('일차') or 1}"
         p['ja']['hl'] = ['食事は各自で選び、お支払いください。'] if row.get('식사') else []
         if not s.get('번역'):
             p['ja']['desc'] = ''
+        if p['ja'].get('rainNote'):
+            p['ja']['desc'] = (p['ja']['desc'] + ' ' + p['ja'].pop('rainNote')).strip()
         if s['시간칸']=='점심' and row.get('점심권역'):
             p['ja']['desc']+=' 自由昼食エリア（目安）: '+str(row['점심권역'])+'。お店の指定はありません。'
         p['ja']['time'] = {'오전':'午前','낮':'日中','오후':'午後','점심':'お昼','저녁':'夕方','밤':'夜','숙박':'宿泊','2일차오전':'午前'}.get(common['time'],common['time']).replace(' · 고정',' · 時刻指定')
