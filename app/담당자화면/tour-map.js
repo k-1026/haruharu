@@ -60,7 +60,7 @@ function drawScene(hop){
   $('tourStep').textContent=`DAY ${s.일차} · ${s.시각||s.시간칸||'관광'}`;
   $('tourTitle').textContent=name(s);
   $('tourDescription').textContent=s.시간칸==='점심'?`${s.자유권역?.이름||'주변'}에서 자유롭게 식사해요. 식당이나 다시 모일 곳을 정하지 않아요.`:
-    s.시간칸==='저녁'?'저녁은 원하는 곳에서 먹어요. 마음에 드는 곳을 골라 두면 밤 일정까지 이어서 보여 드려요.':
+    s.시간칸==='저녁'?'저녁은 원하는 곳에서 먹어요. 식사는 각자 결제해요.':
     s.시간칸==='숙박'?'숙소는 여행 상품 안내를 따라 주세요.':'';
   $('tourDescription').hidden=!$('tourDescription').textContent;
   const b=scene.bubble;$('tourBubble').hidden=!b;
@@ -68,7 +68,7 @@ function drawScene(hop){
   $('tourDinner').hidden=!scene.dinner;
   if(scene.dinner){
     const meal=(data.저녁||[]).find(m=>m.id===s.칸ID)||(data.저녁||[]).find(m=>m.day===s.일차),pick=choices[meal.id];
-    $('tourDinner').innerHTML=`<p class="tour-pick-lead">저녁 먹을 곳을 하나 골라 주세요. 고른 곳에서 밤 일정으로 이어져요.</p><div class="tour-cards">${scene.dinner.map(c=>`<button type="button" class="tour-card-pick" data-pick="${esc(c.id)}" aria-pressed="${pick===c.id}" ${c.available?'':'disabled'}><b>${c.chicken?'<span class="chk">대구 치킨</span>':''}${esc(c.name)}</b><span class="min">${c.walk!=null?`걸어서 ${c.walk}분`:''}</span><small>${c.available?'방문 전 영업시간을 확인해 주세요':'이 일정에서는 고를 수 없어요'}</small></button>`).join('')}</div>
+    $('tourDinner').innerHTML=`<p class="tour-pick-lead">저녁 먹을 곳을 하나 골라 주세요. 고른 곳에서 밤 일정으로 이어져요.</p><div class="tour-cards">${scene.dinner.map(c=>`<button type="button" class="tour-card-pick" data-pick="${esc(c.id)}" aria-pressed="${pick===c.id}" ${c.available?'':'disabled'}><b>${c.chicken?'<span class="chk">대구 치킨</span>':''}${esc(c.name)}</b><span class="min">${c.walk!=null?`걸어서 ${c.walk}분`:''}</span><small>${!c.available?'이 일정에서는 고를 수 없어요':c.far?'조금 멀어요 · 택시나 버스 추천':'방문 전 영업시간을 확인해 주세요'}</small></button>`).join('')}</div>
       <button type="button" class="tour-free" data-pick="free" aria-pressed="${pick==='free'}">다른 곳에서 먹을게요</button>
       <p class="tour-memo">${esc(model.dinnerMemo(meal,pick))} 이 휴대폰에만 저장돼요.</p>`;
     $('tourDinner').querySelectorAll('[data-pick]').forEach(btn=>btn.onclick=()=>{choices={...choices,[meal.id]:btn.dataset.pick};save();drawTrack();drawScene(false);});
