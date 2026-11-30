@@ -127,6 +127,19 @@
     const p=(s,c)=>encodeURIComponent(s.표시명||s.장소명)+','+c.join(',');
     return 'https://map.kakao.com/link/by/'+(mode==='foot'?'walk':mode)+'/'+p(from,a)+'/'+p(to,b);
   }
+  // 11/30 사용자 결정: 관광객 화면 지도는 네이버지도 앱(일본어 지원)으로 통일하고, 앱이 없을 때는 카카오 웹 링크를 함께 둔다.
+  // 네이버 공식 연결 방식은 앱 URL Scheme(nmap://)이며 모든 링크에 appname이 필요하다. 직원 화면은 카카오 그대로.
+  const NAVER_APP='haruharu';
+  const nmap=(action,params)=>'nmap://'+action+'?'+Object.entries({...params,appname:NAVER_APP}).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+  function naverRoute(from,to,mode='traffic'){
+    if(['점심','저녁','숙박','2일차오전'].some(s=>[from.시간칸,to.시간칸].includes(s)))return null;
+    const a=from.point||from.좌표,b=to.point||to.좌표;
+    if(!valid(a)||!valid(b)||from.일차!==to.일차)return null;
+    return nmap('route/'+(mode==='foot'?'walk':'public'),{slat:a[0],slng:a[1],sname:from.표시명||from.장소명,dlat:b[0],dlng:b[1],dname:to.표시명||to.장소명});
+  }
+  function naverPlace(name,point){return valid(point)?nmap('place',{lat:point[0],lng:point[1],name}):null;}
+  function naverSearch(query){return nmap('search',{query});}
+  function kakaoSearch(query){return 'https://map.kakao.com/link/search/'+encodeURIComponent(query);}
   function travelInfo(info,walkSeconds){
     const seconds=n=>typeof n==='number'&&Number.isFinite(n)&&n>0?n*60:null;
     const source=info||{},tableWalk=seconds(source.도보분),transitSeconds=seconds(source.대중교통분);
@@ -288,6 +301,13 @@
     if(slot==='밤')out.nightText=chosen&&Number.isFinite(chosen.night)?`${chosen.name}에서 걸어서 ${chosen.night}분이에요.${chosen.night>20?' 버스·지하철도 지도 앱에서 확인해 보세요.':''}`:'저녁 구역에서 출발한다고 보고 보여 드려요.';
     return out;
   }
+  // 4-F1(11/30): 기기 메모에 남은 식당이 직원 검토·자동 구성 변경으로 후보에서 빠졌으면 다시 고르라고 안내한다.
+  function dinnerMemo(meal,pick){
+    if(!pick)return '아직 고르지 않았어요.';
+    if(pick==='free')return '다른 곳에서 먹기로 메모했어요.';
+    const c=((meal&&meal.candidates)||[]).find(x=>x.id===pick);
+    return c?`${c.name}을(를) 골랐어요.`:'골라 둔 식당이 후보에서 빠졌어요. 다시 골라 주세요.';
+  }
   function shareText(rows,dinner,choices,url){
     const meal=(dinner||[])[0],picked=meal&&(choices||{})[meal.id];
     const c=picked&&picked!=='free'?meal.candidates.find(x=>x.id===picked):null;
@@ -298,6 +318,6 @@
     if(url)lines.push(`여행 안내 보기 → ${url}`);
     return lines.join(String.fromCharCode(10));
   }
-  root.코스지도모델={tourScene,shareText,tourism,tourSteps,labelLayout,directions,model,preview,candidateStops,personalMeals,valid,label,motionView,routeKey,routesFor,track,sample,timeLabel,playback,roadStrip,clockMinutes,courseMinutes,sceneTime,previewSeconds,travelInfo,legTimeLabel,tableLabel,legFallbackLabel,dashRows,playableLegs,simplifyPath,characterMotion,walkingRoadRows};
+  root.코스지도모델={tourScene,dinnerMemo,shareText,naverRoute,naverPlace,naverSearch,kakaoSearch,tourism,tourSteps,labelLayout,directions,model,preview,candidateStops,personalMeals,valid,label,motionView,routeKey,routesFor,track,sample,timeLabel,playback,roadStrip,clockMinutes,courseMinutes,sceneTime,previewSeconds,travelInfo,legTimeLabel,tableLabel,legFallbackLabel,dashRows,playableLegs,simplifyPath,characterMotion,walkingRoadRows};
   if(typeof module!=='undefined')module.exports=root.코스지도모델;
 })(typeof globalThis!=='undefined'?globalThis:this);

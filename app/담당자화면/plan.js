@@ -6,6 +6,9 @@
     const countNote=interest&&/((?:19|20)\d{2})\s*년?\s*\d+\s*번/.test(text)&&!/실제 방문.*아니/.test(text);
     text=text.replace(/((?:19|20)\d{2})\s*년?\s*(\d+)\s*번/g,(_,year,n)=>
       interest?`${year}년 관심 관광지 목록에 ${n}회 등장`:`${year}년 자료에 ${n}회 기록`);
+    // 4-F3(11/30): 'R114는 …'처럼 ID 바로 뒤에 조사가 붙으면 ID만 지울 때 조사만 남아 문장이 깨진다. 그 자리는 '근거 자료'로 바꾼다.
+    const 조사={은:'는',는:'는',이:'가',가:'가',을:'를',를:'를',와:'와',과:'와',으로:'로',로:'로',의:'의',에서:'에서',도:'도'};
+    text=text.replace(/\b(?:S3-[A-Z]+\d*|[RWSO]\d+)(?:[~～·,\s]*(?:[RWSO]\d+))*(으로|에서|은|는|이|가|을|를|와|과|로|의|도)(?=[\s,.)]|$)/g,(_,p)=>'근거 자료'+조사[p]);
     text=text
       .replace(/\b(?:S3-[A-Z]+\d*|[RWSO]\d+)(?:[~～·,\s]*(?:[RWSO]\d+))*/g,'')
       .replace(/(?:희망|후보)-\d+\s*(?:반영)?/g,'')
@@ -128,12 +131,33 @@
       const helps=suggest.some(n=>!(all[idx(n)].오류||[]).length)&&JSON.stringify(suggest)!==JSON.stringify(active);
       return `<div class="meal-fix"><p class="why">${why}</p>${helps||!allBad?'':'<p class="note">식당을 바꿔도 해결되지 않아요. 일정 시간을 조정해 주세요.</p>'}<div class="acts">${helps&&allBad?'<button type="button" class="btn primary" data-meal-suggest>자동 추천으로 다시 구성</button>':''}<button type="button" class="btn" data-meal-retime>일정 시간 조정 요청</button></div></div>`;
     })():'';
+    // 4-F2(11/30): 일부 후보만 멀어 경고가 나면 원인과 함께 다음 행동(어느 후보를 빼면 통과하는지, 빼기 버튼, 일정 조정)을 보여 준다.
+    const trimBox=(!allBad&&!fixBox&&['주의','경고','대중교통 확인 필요'].includes(v.단계))?(()=>{
+      const shownN=active.filter(n=>!(all[idx(n)].오류||[]).length);
+      const outMin=n=>legOf(all[idx(n)],false)?.분;
+      const isChicken=n=>{const c=all[idx(n)];return !!(c.치킨&&!c.구역형);};
+      const farN=shownN.filter(n=>Number.isFinite(outMin(n))&&outMin(n)>15);
+      const chickens=shownN.filter(isChicken);
+      const keepChicken=chickens.length&&chickens.every(n=>farN.includes(n))?chickens.reduce((a,b)=>outMin(b)<outMin(a)?b:a):null;
+      const trim=farN.filter(n=>n!==keepChicken);
+      const left=shownN.filter(n=>!trim.includes(n));
+      const nm=n=>safe(all[idx(n)].이름||n);
+      const 받침=w=>{const c=String(w).charCodeAt(String(w).length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0;};
+      const josa=(w,a,b)=>w+(받침(w)?a:b);
+      const retime='<button type="button" class="btn" data-meal-retime>일정 시간 조정 요청</button>';
+      if(trim.length&&left.length){
+        const after=Math.max(...left.map(outMin).filter(Number.isFinite));
+        const note=keepChicken?` ${josa(nm(keepChicken),'은','는')} 마지막 치킨 후보라 남겨 둬요.`:'';
+        return `<div class="meal-fix"><p class="why">${josa(trim.map(nm).join('·'),'을','를')} 빼면 가장 먼 후보가 ${after}분으로 줄어요.${note} 빼지 않으려면 일정 시간을 조정해 주세요.</p><div class="acts"><button type="button" class="btn primary" data-meal-trim="${trim.map(idx).join(',')}">먼 후보 빼기</button>${retime}</div></div>`;
+      }
+      return keepChicken?`<div class="meal-fix"><p class="why">${josa(nm(keepChicken),'은','는')} 마지막 치킨 후보라 뺄 수 없어요. 일정 시간을 조정하거나 다음 일정을 가까운 곳으로 바꿔 주세요.</p><div class="acts">${retime}</div></div>`:'';
+    })():'';
     const chicken=active.some(n=>{const c=all[idx(n)];return c.치킨&&!c.구역형;})?'':'<p class="meal-error">치킨 후보가 없어요. 아래에서 치킨 후보를 다시 넣어 주세요.</p>';
     const hid=active.filter(n=>(all[idx(n)].오류||[]).length).length;
     // ③ 직원이 저장한 묶음이 있으면 자동 추천으로 돌아갈 길을 항상 보여 준다. 이미 같으면 버튼 대신 상태를 말한다.
     const sugList=(s.제안후보||[]).filter(n=>idx(n)>=0);
     const sugBar=(s.저장후보||[]).length&&sugList.length?(JSON.stringify(sugList)===JSON.stringify(active)?'<span class="sug-state">자동 추천과 같은 목록이에요</span>':'<button type="button" class="btn ghost sug" data-meal-suggest>자동 추천으로 바꾸기</button>'):'';
-    return `<section class="meal-review" data-meal-slot="${safe(s.시간칸)}"><p class="eyebrow">${safe(s.일차)}일차 · 저녁</p><h3>저녁 후보</h3><p class="note">위에서부터 관광객에게 보이는 순서예요. 번호를 끌어 순서를 바꾸고, 줄을 누르면 지도에 그 식당을 거쳐 가는 길이 보여요.</p>${verdict}${fixBox}${chicken}
+    return `<section class="meal-review" data-meal-slot="${safe(s.시간칸)}"><p class="eyebrow">${safe(s.일차)}일차 · 저녁</p><h3>저녁 후보</h3><p class="note">위에서부터 관광객에게 보이는 순서예요. 번호를 끌어 순서를 바꾸고, 줄을 누르면 지도에 그 식당을 거쳐 가는 길이 보여요.</p>${verdict}${fixBox}${trimBox}${chicken}
       <div class="meal-cols" aria-hidden="true"><span></span><span>식당</span><span>앞 일정에서</span><span>다음 일정까지</span><span></span></div>
       <ol class="meal-rows" id="mealRows">${rows||'<li class="note">보여 줄 후보가 없어요.</li>'}</ol>
       ${rest.length?`<div class="meal-removed"><span>뺀 후보</span>${rest.map(({c,i})=>`<button type="button" data-meal-restore="${i}" title="다시 넣기">↶ ${safe(c.이름||c.장소명)}</button>`).join('')}</div>`:''}
@@ -406,7 +430,8 @@ function showRecord(id,cond,rec){
   const tabs=정리.안.map(a=>{
     const active=a.안id===rec.안id;
     const label=a.안id==='A'?'A안 · 내 요청을 우선한 안':`${a.안id}안 · 구성을 조정한 안`;
-    const reason=a.대안설명?.왜||a.이유||a.설명||'저장된 코스의 동선과 일정을 확인해 보세요.';
+    // 4-F3: 카드에는 이 대안이 A안과 어떻게 다른지(안의 이유)를 먼저 보여 준다. 최신 버전의 대안설명은 고쳐 쓴 과정 메모일 수 있다.
+    const reason=a.이유||a.대안설명?.왜||a.설명||'저장된 코스의 동선과 일정을 확인해 보세요.';
     return `<button class="tab plan-choice ${active?'on':''}" aria-pressed="${active}" data-plan="${esc(a.안id)}"><span class="choice-top"><b>${esc(label)}</b><span class="choice-badge">${active?'보고 있는 코스':'다른 코스 보기'}</span></span><small>${short(reason)}</small></button>`;
   }).join('')+(!정리.안.some(a=>a.안id==='B')?`<div class="tab plan-choice missing-plan"><span class="choice-top"><b>B안 · 구성을 조정한 안</b><span class="choice-badge">미생성</span></span><small>${esc(정리.대안상태?.이유||'이 저장 기록에는 B안과 미생성 사유가 저장되지 않았어요.')}</small></div>`:'');
   const vers=(안.버전들||[]).length>1?`<div class="vers"><span>수정 이력</span> ${안.버전들.map(v=>`<button class="pill" aria-pressed="${v===rec.버전}" data-v="${v}">${v}번째 초안${v===안.버전?' · 최신':''}</button>`).join('')}</div>`:'';
@@ -414,7 +439,7 @@ function showRecord(id,cond,rec){
   const 설명=안.대안설명||{};
   const alt=바꾼.length||안.대안설명?`<div class="alternative-note"><h3>이 대안은 이렇게 달라요</h3>
     ${바꾼.map(([k,v])=>`<p class="chg"><s>${plain(원희망[k]||'원래 희망')}</s> → <b>${plain(v)}</b></p>`).join('')}
-    <p>${short(설명.왜||안.이유||'변경 이유는 팀 검토가 필요해요.')}</p>
+    <p>${short(안.이유||설명.왜||'변경 이유는 팀 검토가 필요해요.')}</p>
     ${설명.남은문제?`<p class="note">더 확인할 점: ${short(설명.남은문제)}</p>`:''}</div>`:'';
   // 이전 버전에는 최신 버전의 희망 반영 설명을 붙이지 않는다.
   const wish=!이전&&(안.희망반영||[]).length?`<section class="card request-card"><h3>요청을 이렇게 반영했어요</h3><ul class="wish">${안.희망반영.map(h=>{
@@ -441,7 +466,7 @@ function showRecord(id,cond,rec){
       ${이전?'<div class="review-status state-대기"><b>이전 수정본을 보고 있어요</b><p>최신 코스로 돌아가서 현재 검토 내용을 확인해 주세요.</p><button class="btn" id="latestPlan">최신 코스 보기</button></div>':''}
       <div class="review-status state-${상태.종류}" role="status"><b>${esc(상태.제목)}</b><p>${esc(상태.설명)}</p>${주요확인.length?`<ul>${주요확인.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>
       ${s.출발가능요일?.length?`<p class="departure"><b>출발 요일 참고</b> ${esc(s.출발가능요일.join(' · '))}<span class="note">정기휴무 기준이에요. 운영 변경 여부는 출발 전 확인해 주세요.</span></p>`:''}
-      ${s.낮구성점검?.length?`<section class="day-density"><h3>오전·오후 구성</h3>${s.낮구성점검.map(x=>`<p>${esc(x.일차)}일차 ${esc(x.시간대)} · 관광 ${esc(x.방문수)}곳 · 관람 약 ${esc(x.관람분)}분<br><small>${esc(x.설명)}</small></p>`).join('')}${s.낮구성점검.some(x=>x.보완필요)?'<p class="note">짧은 방문만 있는 구간이 있습니다. 저장 코스는 그대로 두고 아래 코스 수정에서 가까운 관광·산책을 보완할 수 있습니다.</p>':''}</section>`:''}
+      ${s.낮구성점검?.length?`<section class="day-density"><h3>오전·오후 구성</h3>${s.낮구성점검.map(x=>`<p>${esc(x.일차)}일차 ${esc(x.시간대)} · ${Number(x.방문수)?`관광 ${esc(x.방문수)}곳 · 관람 약 ${esc(x.관람분)}분`:'일정 없음'}<br><small>${esc(x.설명)}</small></p>`).join('')}${s.낮구성점검.some(x=>x.보완필요)?`<p class="note">${s.낮구성점검.some(x=>x.보완필요&&!Number(x.방문수))?'일정이 없거나 ':''}짧은 방문만 있는 구간이 있습니다. 저장 코스는 그대로 두고 아래 코스 수정에서 가까운 관광·산책을 보완할 수 있습니다.</p>`:''}</section>`:''}
       ${묶음변경||부분}${alt}${required}</div></div></section>
     <section class="card freedom"><h3>어디까지 자유롭게 이용하나요?</h3><p>표시된 순서와 시각은 권장 일정이에요. 관광·식사는 장소의 운영시간 안에서 선택할 수 있도록 기획합니다.</p><p class="note">예약이나 이용권에 실제로 정해진 시간이 있다면 그 조건을 따라야 해요. 미정인 사용처·유효시간·포함 혜택은 아직 확정된 상품 조건이 아니에요. 집결·해산이나 숙소 예약을 먼저 입력할 필요는 없어요.</p></section>
     ${wish}
@@ -584,6 +609,10 @@ function bindMealReview(stop,number,draftKey){
     apply(names.filter(n=>n!==name));
   });
   panel.querySelectorAll('[data-meal-restore]').forEach(b=>b.onclick=()=>apply([...activeMeals(stop),nameAt(b.dataset.mealRestore)]));
+  panel.querySelectorAll('[data-meal-trim]').forEach(b=>b.onclick=()=>{
+    const drop=b.dataset.mealTrim.split(',').map(nameAt);apply(activeMeals(stop).filter(n=>!drop.includes(n)));
+    say('먼 후보를 뺐어요. 확인한 뒤 변경 저장을 눌러 주세요.');
+  });
   const reset=panel.querySelector('#mealBundleReset');
   if(reset)reset.onclick=()=>{delete mealDraft[draftKey];delete stop.임시선택;rerender();};
   const save=panel.querySelector('#mealBundleSave');
@@ -691,6 +720,11 @@ async function showTouristPreview(number){
 async function showCandidate(number,index){
   const stop=explorerStops.find(s=>s.순번===number),candidate=stop?.식당후보?.[index];if(!candidate)return;
   if(selectedStop!==number)selectStop(number,true);
+  const move=candidate.이동,api=move?.상태==='API수집'||move?.상태==='도보추정';
+  const parts=[];
+  if(move?.대중교통분)parts.push(`대중교통 약 ${esc(move.대중교통분)}분${move.노선?' · '+esc(move.노선):''}`);
+  if(move?.도보분)parts.push(`도보 약 ${esc(move.도보분)}분${move.도보추정?'(직선거리 추정)':''}`);
+  const moveText=parts.length?`<p class="note">앞 일정에서 ${parts.join(' / ')}${move.도보권장?' · <b>도보 권장</b>':''} · ${esc(move.출처||'출처 미상')}${api?' 수집값(사람 확인 전'+(move.좌표기준?', '+esc(move.좌표기준)+' 기준':'')+')':''}${move.확인일?' · '+esc(move.확인일):''}</p>`:'<p class="note">앞 일정에서 오는 이동 시간 자료가 아직 없습니다.</p>';
   const panel=$('candidatePreview'),rec=mealContext.rec,request=++mealRequest;
   if(mealPreview){mealPreview=null;draw(explorerStops);}
   if(!rec||!candidate.장소명){if(panel)panel.textContent='기획 기록이 있는 최신 코스에서 후보를 비교해 주세요.';return;}
@@ -699,7 +733,7 @@ async function showCandidate(number,index){
   try{
     const report=await post('/api/plan/meal/preview',value);
     if(request!==mealRequest||selectedStop!==number||$('mapView').hidden)return;
-    mealPreview={number,report};panel.innerHTML=기획표시.식사비교(report);
+    mealPreview={number,report};panel.innerHTML=moveText+기획표시.식사비교(report);
     if(report.권역반경m)panel.insertAdjacentHTML('afterbegin',`<p class="note">기존 식사 기준점 반경 ${Number(report.권역반경m)}m 안에서 비교하는 초안 기준입니다. 권역·다른 일정은 자동 확장하지 않습니다.</p>`);
     if(report.좌표)draw(코스지도모델.candidateStops(explorerStops,number,report));
     $('mealCancel').onclick=()=>{mealRequest++;mealPreview=null;draw(explorerStops);selectStop(number,true);};

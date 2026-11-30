@@ -64,17 +64,22 @@ function drawScene(hop){
     const meal=(data.저녁||[]).find(m=>m.id===s.칸ID)||(data.저녁||[]).find(m=>m.day===s.일차),pick=choices[meal.id];
     $('tourDinner').innerHTML=`<div class="tour-cards">${scene.dinner.map(c=>`<button type="button" class="tour-card-pick" data-pick="${esc(c.id)}" aria-pressed="${pick===c.id}" ${c.available?'':'disabled'}><b>${c.chicken?'<span class="chk">대구 치킨</span>':''}${esc(c.name)}</b><span class="min">${c.walk!=null?`걸어서 ${c.walk}분`:''}</span><small>${c.available?'방문 전 영업시간을 확인해 주세요':'이 일정에서는 고를 수 없어요'}</small></button>`).join('')}</div>
       <button type="button" class="tour-free" data-pick="free" aria-pressed="${pick==='free'}">다른 곳에서 먹을게요</button>
-      <p class="tour-memo">${pick?pick==='free'?'다른 곳에서 먹기로 메모했어요.':`${esc(scene.dinner.find(c=>c.id===pick)?.name||'')}을(를) 골랐어요.`:'아직 고르지 않았어요.'} 이 휴대폰에만 저장돼요.</p>`;
+      <p class="tour-memo">${esc(model.dinnerMemo(meal,pick))} 이 휴대폰에만 저장돼요.</p>`;
     $('tourDinner').querySelectorAll('[data-pick]').forEach(btn=>btn.onclick=()=>{choices={...choices,[meal.id]:btn.dataset.pick};save();drawTrack();drawScene(false);});
   }
   $('tourNight').hidden=!scene.nightText;$('tourNight').textContent=scene.nightText||'';
   $('tourRest').hidden=true;
   $('tourDirections').replaceChildren();
-  const link=(text,url)=>{if(!url)return;const a=document.createElement('a');a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener';$('tourDirections').append(a);};
+  // 11/30: 네이버지도 앱(일본어 지원)을 먼저 열고, 앱이 없을 때를 위해 카카오 웹 지도를 작게 함께 둔다.
+  const link=(text,url,web)=>{if(!url)return;const a=document.createElement('a');a.textContent=text;a.href=url;a.rel='noopener';$('tourDirections').append(a);
+    if(web){const w=document.createElement('a');w.className='web-alt';w.textContent='앱이 없으면 웹 지도 ↗';w.href=web;w.target='_blank';w.rel='noopener';$('tourDirections').append(w);}};
   const to=rows[i+1];
-  if(to&&model.tourism(s)&&model.tourism(to)&&!to.이전연결없음)link('지도 앱 길찾기 ↗',model.directions(s,to,'foot'));
+  if(to&&model.tourism(s)&&model.tourism(to)&&!to.이전연결없음)link('네이버지도 길찾기 ↗',model.naverRoute(s,to,'foot'),model.directions(s,to,'foot'));
   const point=s.시간칸==='점심'?s.자유권역?.중심:s.좌표;
-  if(model.valid(point))link(s.시간칸==='점심'?'자유 권역 지도 보기 ↗':'이 장소 지도 보기 ↗','https://map.kakao.com/link/map/'+encodeURIComponent(s.시간칸==='점심'?s.자유권역.이름:name(s))+','+point.join(','));
+  const 이름=s.시간칸==='점심'?s.자유권역?.이름:name(s);
+  if(model.valid(point))link(s.시간칸==='점심'?'자유 권역 지도 보기 ↗':'이 장소 지도 보기 ↗',model.naverPlace(이름,point),'https://map.kakao.com/link/map/'+encodeURIComponent(이름)+','+point.join(','));
+  // 점심은 식당을 정하지 않는다. 관광객이 지도 앱에서 직접 근처 음식점을 찾게 한다.
+  if(s.시간칸==='점심'&&s.자유권역?.이름){const q=s.자유권역.이름.replace(/\s*주변$/,'')+' 음식점';link('근처 음식점 찾기 ↗',model.naverSearch(q),model.kakaoSearch(q));}
   const prev=rows[i-1],next=rows[i+1];
   $('tourPrev').disabled=!prev;$('tourPrev').textContent='‹ 이전';$('tourPrev').onclick=()=>prev&&selectStep(prev.순번);
   $('tourNext').disabled=!next;$('tourNext').textContent=next?(next.시간칸==='저녁'?'저녁 고르기 ›':'다음 ›'):'오늘 끝';$('tourNext').onclick=()=>next&&selectStep(next.순번);

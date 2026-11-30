@@ -62,6 +62,14 @@ class 자동도보계산시험(unittest.TestCase):
         self.assertEqual(leg['분'],15)
         self.assertFalse(leg['사람확인'])
 
+    def test_사람확인전_API수집_도보값은_판정에_쓰지않는다(self):
+        # ODsay 수집·직선거리 추정값은 담당자 화면 참고용. 판정은 수기 이동표 → OSM 거리 순서를 지킨다.
+        from unittest.mock import patch
+        api={'도보분':29,'대중교통분':10,'상태':'API수집','도보추정':True,'출처':'ODsay API','확인일':'2026-11-30'}
+        with patch('app.단계3_코스검토.식사선택.이동안내',return_value=api):
+            leg=self._넣기('원주통닭 (치킨 옵션)','계산성당',1000)
+        self.assertEqual((leg['분'],leg['시간근거']),(18,'자동 계산(OSM 거리×1.2)'))
+
 
 class 저녁비교시험(unittest.TestCase):
     def test_삼덕_저녁비교_익일마감_충돌없음(self):

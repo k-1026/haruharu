@@ -9,7 +9,7 @@ import csv
 import re
 from pathlib import Path
 
-from app.단계3_코스검토.장소정보 import _이름, 장소_기본파일, 이동_기본파일
+from app.단계3_코스검토.장소정보 import _이름, 장소_기본파일, 이동_기본파일, 보류후보
 from app.단계3_코스검토.운영검토 import 휴무요일
 
 저장소 = Path(__file__).resolve().parents[2]
@@ -60,7 +60,8 @@ def _장소고르기(입력, 이전코스, 장소행, 상한):
     지역 = set((입력.get('조건') or {}).get('지역') or [])
     치킨 = (입력.get('코스작성조건') or {}).get('치킨선택') == '선택'
     남은 = [r for r in 장소행
-            if (not 지역 or r.get('구') in 지역) and (치킨 or not 치킨장소인가(r.get('장소명')))]
+            if (not 지역 or r.get('구') in 지역) and (치킨 or not 치킨장소인가(r.get('장소명')))
+            and _이름(r.get('장소명') or '') not in 보류후보]
     이전 = _이전장소이름(이전코스)
     먼저 = [r for r in 남은 if _이름(r['장소명']) in 이전]
     나머지 = sorted([r for r in 남은 if r not in 먼저], key=_매일휴무)  # 안정 정렬: 원래 순서 유지
@@ -154,7 +155,9 @@ def 주문요청(후보표, 입력, 한안, 추가=None):
     짧은.update(추가 or {})
     from app.단계3_코스검토.낮구성 import 구성원칙
     짧은['낮구성원칙']=구성원칙
-    형식 = ('한 안 주문서 {"안":{...}} 하나로 답한다.' if 한안 else
+    from app.단계3_코스검토.저녁동선 import 동선원칙
+    짧은['저녁동선원칙']=동선원칙
+    형식 =('한 안 주문서 {"안":{...}} 하나로 답한다.' if 한안 else
           'A/B 주문서 {"A":{...},"B":{...바뀐 칸만...}} 하나로 답한다.')
     return (형식 + ' 후보표의 P·R·O 번호만 쓴다.\n입력 JSON:\n'
             + json.dumps(짧은, ensure_ascii=False, separators=(',', ':')) + '\n\n' + 후보표_글(후보표))
@@ -617,6 +620,8 @@ def 파생_채우기(코스, 후보표, 입력, 안이름='공통'):
     for a, b in zip(순서, 순서[1:]):
         if a['일차'] != b['일차']:
             continue
+        if 번호들[a['칸ID']] == 번호들[b['칸ID']]:
+            continue  # 4-F4: 같은 장소에서 이어지는 구간(예: 관광 뒤 같은 곳 주변 점심)은 이동 0분이라 미확인으로 세지 않는다
         이동 = 이동찾기(후보표, 번호들[a['칸ID']], 번호들[b['칸ID']])
         if 이동 is None:
             없음.append(f"{a['칸ID']}→{b['칸ID']}")

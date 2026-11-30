@@ -7,6 +7,10 @@ from app.공통.설정 import 설정_읽기, 자료_파일
 
 장소_기본파일='장소운영정보_중구동구_데모코스_2026.csv'
 이동_기본파일='이동시간_중구동구_데모코스_2026.csv'
+# 팀 보류 후보(괄호 뺀 이름): 장소 자료·좌표는 보존하고 코스 후보표·저녁 후보(자동·직원 목록·관광객 화면)에만 내지 않는다.
+# 뉴욕통닭(11/30 예진 피드백): '1981년 개업' 원출처 미확보로 보류. 공식 원문을 찾으면 여기서 빼면 된다.
+# 근거 상태: research/industry_food/치킨_노포_중구.md 5절.
+보류후보=frozenset({'뉴욕통닭'})
 
 
 def _이름(name):
@@ -40,12 +44,15 @@ def 장소찾기(name):
     return matches[0] if len(matches)==1 else None
 
 
+def _구간이름(value):
+    text=re.sub(r'^식사 방식 미선택\s*·\s*권역 후보:\s*','',str(value or ''))
+    return _이름(re.split(r'\s+[—–]\s+',text,maxsplit=1)[0])
+
+
 def 이동안내(출발, 도착):
     from app.단계3_코스검토.도보판정 import 도보판정
     """기존 이동표의 같은 방향·정확한 장소 쌍만 반환한다. 역방향/유사 권역을 추정하지 않는다."""
-    def 이름(value):
-        text=re.sub(r'^식사 방식 미선택\s*·\s*권역 후보:\s*','',str(value or ''))
-        return _이름(re.split(r'\s+[—–]\s+',text,maxsplit=1)[0])
+    이름=_구간이름
     def 분(value):
         return int(value) if re.fullmatch(r'\d+',str(value or '').strip()) and int(value)>0 else None
     if not 이름(출발) or not 이름(도착):return None
@@ -54,14 +61,36 @@ def 이동안내(출발, 도착):
         with path.open(encoding='utf-8-sig',newline='') as f:
             rows=[r for r in csv.DictReader(f) if 이름(r.get('출발장소'))==이름(출발)
                   and 이름(r.get('도착장소'))==이름(도착) and r.get('상태')=='확인']
-    except OSError:return None
-    if len(rows)!=1:return None
+    except OSError:rows=[]
+    if len(rows)!=1:return _API이동안내(이름(출발),이름(도착)) if not rows else None
     row=rows[0]
     return {'도보분':분(row.get('도보_분')),'대중교통분':분(row.get('대중교통_분')),
             '노선':row.get('이용노선',''),'출처':row.get('도구',''),'확인일':row.get('확인일',''),
             '기준요일':row.get('기준요일',''),'기준출발시각':row.get('기준출발시각',''),
             '비고':row.get('비고',''),'자료파일':path.name,'도보기준분':20,
-            '판정':도보판정(분(row.get('도보_분')))}
+            '판정':도보판정(분(row.get('도보_분'))),'상태':'확인'}
+
+
+def _분(value):
+    return int(value) if re.fullmatch(r'\d+',str(value or '').strip()) and int(value)>0 else None
+
+
+def _API이동안내(출발, 도착):
+    """수기 이동표에 없을 때만 ODsay 수집 기록을 본다. 사람 확인 전 값이라 상태를 'API수집'으로 돌려준다."""
+    path=자료_파일(설정_읽기(),'HARUHARU_TRANSIT_API_FILE','이동시간_API수집_중구동구_2026.csv')
+    try:
+        with path.open(encoding='utf-8-sig',newline='') as f:
+            rows=[r for r in csv.DictReader(f) if _구간이름(r.get('출발장소'))==출발
+                  and _구간이름(r.get('도착장소'))==도착 and r.get('상태') in ('API수집','도보추정')]
+    except OSError:return None
+    # 같은 쌍을 여러 번 모았으면 가장 최근 확인일 하나만 쓴다.
+    rows=[r for r in rows if _분(r.get('대중교통_분')) or _분(r.get('도보_분'))]
+    if not rows:return None
+    row=max(rows,key=lambda r:r.get('확인일',''))
+    return {'도보분':_분(row.get('도보_분')),'대중교통분':_분(row.get('대중교통_분')),'도보권장':row.get('도보권장')=='O',
+            '도보추정':True,'노선':row.get('이용노선',''),'출처':row.get('도구',''),
+            '확인일':row.get('확인일',''),'기준요일':'','기준출발시각':'','비고':row.get('비고',''),
+            '자료파일':path.name,'도보기준분':20,'상태':row.get('상태'),'좌표기준':row.get('좌표기준','')}
 
 
 def 진입안내(name):

@@ -7,7 +7,7 @@ import json
 import math
 import re
 
-from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, 영업구간, _이름
+from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, 영업구간, _이름, 보류후보
 from app.단계3_코스검토.도로경로 import 키, 거리
 from app.단계3_코스검토.운영검토 import 휴무요일
 from app.단계3_코스검토.도보판정 import 도보판정, 묶음판정
@@ -35,6 +35,8 @@ def 구간(a,b):
     try:route=추가경로.get(키(pa,pb)) or _캐시(str(경로파일),경로파일.stat().st_mtime_ns).get(키(pa,pb),{})
     except (OSError,ValueError):route={}
     table=이동안내(a,b) or {}
+    # 사람 확인 전 ODsay 수집·직선거리 추정값은 화면 참고용이라 판정에는 수기 이동표('확인')만 쓴다.
+    if table.get('상태')!='확인':table={}
     seconds=route.get('durationSeconds');meters=route.get('distance')
     def ok(v):return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) and v>0
     minutes=table.get('도보분');근거='보유 이동표·도보';확인=False
@@ -106,7 +108,7 @@ def _등록후보(course,row,conditions):
     excluded={_이름(x.get('대상명','')) for x in (course.get('운영검토기록') or {}).get('운영확인',[])
               if x.get('칸ID')==row['칸ID'] and x.get('처리')=='제외'}
     return [p for p in 장소목록() if p.get('장소유형') in ['식당','식당가','시장']
-            and _이름(p.get('장소명','')) not in excluded
+            and _이름(p.get('장소명','')) not in excluded|보류후보
             and row['시간칸'] in p.get('코스칸','') and (not regions or p.get('구') in regions)
             and (not gu or p.get('구')==gu)
             and (row['시간칸']=='저녁' or '(치킨 옵션)' not in p.get('장소명',''))]
@@ -228,8 +230,11 @@ def 후보목록(course,row,conditions):
     return sorted(rows,key=lambda x:(not x['반영가능'],not x['경로선택됨'],x['치킨'],x['권역거리m'] if x['권역거리m'] is not None else float('inf')))
 
 
-def 자동후보(reports,최대=5):
-    """치킨 포함 소수 후보. 조회/생성에 공통 사용하며 저장·검토 판정을 바꾸지 않는다."""
+def 자동후보(reports,최대=4,가까움분=20):
+    """치킨 포함 소수 후보. 조회/생성에 공통 사용하며 저장·검토 판정을 바꾸지 않는다.
+    4-F1(11/30): 결정사항대로 치킨 1~2곳 + 다른 대구 음식 1~2곳, 총 최대 4곳. 첫 치킨·첫 다른 음식은 가장 가까운 곳을 넣고,
+    두 번째는 앞뒤 이동이 모두 가까움분(20분, 저녁 판정의 '주의' 상한) 안일 때만 넣는다. 멀리 있는 후보 하나가 저녁 전체를
+    '대중교통 확인'으로 만들기 때문이다(실측: 찜갈비 2곳 21·22분). 치킨이 없으면 억지로 채우지 않는다."""
     def distance(r):return r.get('권역거리m') if r.get('권역거리m') is not None else float('inf')
     def travel(r):
         times=[l['분'] for l in r.get('후보이동',[]) if isinstance(l.get('분'),(int,float))]
@@ -239,10 +244,12 @@ def 자동후보(reports,최대=5):
     if not nearby:nearby=[r for r in reports if not r.get('구역형') and r.get('권역거리m') is None and travel(r)<=30]
     nearby=[r for r in nearby if r.get('치킨') or (not r.get('오류') and r.get('분류')!='불가')]
     ranked=sorted(nearby,key=lambda r:(bool(r.get('오류')) or r.get('분류')=='불가',not r.get('치킨'),travel(r),distance(r),r['장소명']))
-    chosen=ranked[:최대]
-    chicken=next((r for r in ranked if r.get('치킨')),None)
-    if chicken and 최대>0 and not any(r.get('치킨') for r in chosen):chosen=chosen[:최대-1]+[chicken]
-    return list(dict.fromkeys(r['장소명'] for r in chosen))
+    def pick(group):
+        group=[r for r in group];out=group[:1]
+        out+=[r for r in group[1:] if travel(r)<=가까움분][:1]
+        return out
+    chosen=pick([r for r in ranked if r.get('치킨')])+pick([r for r in ranked if not r.get('치킨')])
+    return list(dict.fromkeys(r['장소명'] for r in chosen))[:max(최대,0)]
 
 
 def 제안(course,id,conditions,도보분=20,최대=5,rows=None):

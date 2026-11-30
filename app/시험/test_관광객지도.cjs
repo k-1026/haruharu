@@ -93,3 +93,23 @@ test('밤까지 20분이 넘으면 대중교통 확인을 함께 안내한다',(
  const far=[{...dinnerData[0],candidates:[{...dinnerData[0].candidates[0],night:34}]}];
  assert.equal(m.tourScene(dayRows,3,far,{d:'원주통닭 (치킨 옵션)'}).nightText,'원주통닭에서 걸어서 34분이에요. 버스·지하철도 지도 앱에서 확인해 보세요.');
 });
+test('4-F1: 골라 둔 식당이 후보에서 빠지면 이름 없는 문장 대신 다시 고르라고 안내한다',()=>{
+ const meal=dinnerData[0];
+ assert.equal(m.dinnerMemo(meal,'원주통닭 (치킨 옵션)'),'원주통닭을(를) 골랐어요.');
+ assert.equal(m.dinnerMemo(meal,'free'),'다른 곳에서 먹기로 메모했어요.');
+ assert.equal(m.dinnerMemo(meal,undefined),'아직 고르지 않았어요.');
+ assert.equal(m.dinnerMemo(meal,'빠진식당'),'골라 둔 식당이 후보에서 빠졌어요. 다시 골라 주세요.');
+});
+test('네이버지도 통일(11/30): 관광객 길찾기·장소·검색은 네이버 앱 링크, 앱이 없을 때는 카카오 웹 링크를 함께 만든다',()=>{
+ const a={일차:1,시간칸:'낮',장소명:'근대골목',좌표:[35.8685,128.5834]},b={일차:1,시간칸:'낮',장소명:'국채보상운동기념관',좌표:[35.8683,128.5937]};
+ const walk=m.naverRoute(a,b,'foot');
+ assert.match(walk,/^nmap:\/\/route\/walk\?/);
+ assert.match(walk,/slat=35\.8685&slng=128\.5834&sname=%EA%B7%BC/);assert.match(walk,/dlat=35\.8683&dlng=128\.5937/);assert.match(walk,/appname=haruharu/);
+ assert.match(m.naverRoute(a,b),/^nmap:\/\/route\/public\?/);
+ assert.equal(m.naverRoute(a,{...b,시간칸:'점심'}),null);assert.equal(m.naverRoute(a,{...b,일차:2}),null);
+ assert.match(m.naverPlace('근대골목',[35.8685,128.5834]),/^nmap:\/\/place\?lat=35\.8685&lng=128\.5834&name=%EA/);
+ assert.equal(m.naverPlace('x',null),null);
+ assert.match(m.naverSearch('근대골목 음식점'),/^nmap:\/\/search\?query=%EA%B7%BC.*&appname=haruharu$/);
+ assert.match(m.kakaoSearch('근대골목 음식점'),/^https:\/\/map\.kakao\.com\/link\/search\/%EA/);
+ assert.match(m.directions(a,b,'foot'),/^https:\/\/map\.kakao\.com\/link\/by\/walk\//);  // 직원 화면·웹 대체는 카카오 그대로
+});

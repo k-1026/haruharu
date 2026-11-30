@@ -240,8 +240,13 @@ class 홍보시험(unittest.TestCase):
     def test_랜딩은_실제일정과_번역을_사용하고_예시코스를_남기지않는다(self):
         from app.단계4_홍보검토.디자인 import 랜딩
         b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), {'문구목록': [], '번역목록': []}, self.값(코스이름='현재 코스 </script><script>bad()</script>'))
+        저녁 = next(r for r in b['시간표'] if r['시간칸'] == '저녁')  # 제출 파일 시간표도 같은 말
+        self.assertEqual(저녁['장소'], '저녁 고르기 · 동성로')
+        self.assertIn('저녁 고르기 (치킨 포함 후보 중 선택', 저녁['식사'])
         page = 랜딩(b, 'course-A-v1')
-        self.assertIn('자유식 · 동성로', page)
+        self.assertIn('저녁 고르기 · 동성로', page)  # 11/30: 저녁 칸은 직원·관광객 화면과 같은 말
+        self.assertIn('夕食えらび・', page)
+        self.assertNotIn('대구 저녁 고르기', page)  # 권역 이름으로 지도 검색하지 않음
         self.assertNotIn('bad()</script>', page)
         self.assertNotIn("id:'p7'", page)
         self.assertNotIn('평화시장 닭똥집골목', page)

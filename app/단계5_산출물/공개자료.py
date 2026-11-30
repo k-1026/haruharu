@@ -41,6 +41,7 @@ def 공개묶음(bundle):
     for row in b.get('시간표', []):
         from app.공통.여행표시 import 시간표시
         표시시간=시간표시(row)
+        원래장소 = str(row.get('장소') or '')
         for key in ['시각', '장소']:
             old = str(row.get(key) or '')
             if _내부표현.search(old) or '(가정)' in old:
@@ -49,7 +50,17 @@ def 공개묶음(bundle):
                 excluded.append(f"{row.get('칸ID', '')} {key}: {old}")
         if '미선택' in str(row.get('식사', '')):
             area = 공개문장(row.get('식사권역', ''))
-            row['장소'] = area or '자유식'
+            if row.get('시간칸') == '저녁':
+                # 11/30: 저녁은 치킨 포함 선택형 후보라 AI가 방식을 '미선택'으로 남겨도 '저녁 고르기'로 적는다(점심 자유식과 구분).
+                gu = re.search(r'(중구|동구)', area + ' ' + 원래장소)
+                row['장소'] = '저녁 고르기' + (' · ' + gu[1] if gu else '')
+            else:
+                row['장소'] = area or '자유식'
+        if row.get('시간칸') == '숙박' and not row.get('장소'):
+            # 11/30: 숙박 칸은 일정에 있는 칸이다. '업체 미고정' 같은 내부 표현만 빼고 행은 남긴다(빠지면 결재 일정이 숙박 없이 끝남).
+            inside = re.search(r'\(([^)]*)\)', 원래장소)
+            zone = ', '.join(p.strip() for p in (inside[1].split(',') if inside else []) if p.strip() and not _내부표현.search(p))
+            row['장소'] = '숙박' + (' · ' + zone if zone else '')
         row['식비포함'] = ''
         row['시각'] = 표시시간
         row['식사'] = 식사안내 if row.get('식사') else ''
