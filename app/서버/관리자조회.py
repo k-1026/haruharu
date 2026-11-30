@@ -254,7 +254,7 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                         visible={r['칸ID'] for r in 공개묶음(b)['시간표']}
                         rows=rec['요약']['일정']
                         rec['요약']['일정']=[{**r,'이전연결없음':i>0 and rows[i-1].get('칸ID') not in visible} for i,r in enumerate(rows) if r.get('칸ID') in visible]
-                        저녁,메모키=저녁목록(course,b['조건']),'haruharu:dinner:'+hid
+                        저녁,메모키=홍보서비스.관광객저녁(hid,course,b['조건']),'haruharu:dinner:'+hid
                         from app.단계4_홍보검토.디자인 import 밤목록
                         밤,밤메모키=밤목록(b,저녁),'haruharu:night:'+hid
                         from app.단계4_홍보검토.디자인 import 미리보기일본어
