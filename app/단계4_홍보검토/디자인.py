@@ -549,7 +549,7 @@ def _v3장소사진(place):
     for key, file, credit in _V3사진:
         if key in name and _원본사진(file):
             return _원본사진(file), credit
-    photo = _장소사진(place)
+    photo = _장소사진(place) or _사진목록().get({'동성로거리': '동성로', '동성로 거리': '동성로'}.get(name, ''))
     if photo:
         return _그림(Path(photo[0]).name), f"사진: {photo[1]['author']} · {photo[1]['license']}"
     return None, ''
