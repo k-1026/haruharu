@@ -1,0 +1,493 @@
+"""4단계 홍보 실행 · 5단계 산출물 시험. 실제 AI·네트워크 없이 가짜 응답으로 확인한다."""
+import json
+import tempfile
+import time
+import unittest
+from unittest import mock
+from pathlib import Path
+
+from app.공통 import 기획기록 as 기록모듈
+from app.서버.관리자조회 import 결과저장소
+from app.서버.관리자실행 import 코스시험
+from app.공통.기획실행 import 기획실행
+from app.단계4_홍보검토.홍보실행 import 홍보실행
+from app.단계5_산출물 import 산출물
+
+시험id = '20261125_100000/01회차/통합시험_100001_000001'
+
+
+def 코스():
+    return {'확정조건': {'시작종료확정': False, '겹침처리': False, '2일차오전선택': False},
+            '코스시작종료': {'시작지점': '미확인', '시작시각': '미확인', '종료지점': '미확인', '종료시각': '미확인'},
+            '시작종료후보': {'시작': {'장소': '근대골목 (코스 첫 장소)', '시각': '10:00'}},
+            '칸목록': [{'칸ID': '낮-1', '일차': 1, '시간칸': '낮', '안': '공통', '장소명': '근대골목 (대구광역시 중구)', '시각': {'값': '10:00', '종류': '가정'}, '근거ID': ['R01'], '운영주체후보': ['O1']},
+                    {'칸ID': '저녁-1', '일차': 1, '시간칸': '저녁', '안': '공통', '장소명': '자유식 · 동성로 권역', '시각': {'값': '18:00', '종류': '가정'}, '근거ID': [], '운영주체후보': []}],
+            '식사목록': [{'칸ID': '저녁-1', '방식': '자유식', '시각': {'값': '18:00', '종류': '가정'}, '권역': '동성로', '식당': '', '추천후보': ['산호찜갈비'], '식비포함': '미정'}],
+            '운영방식': '미정', '2일차오전구성': '해당없음', '장소스토리': [], '대체이력': [], '담당자결정': [],
+            '겹침이력': [{'장소': '근대골목', '상품ID': 'G2', '선택': '미선택', '문구': '골목투어와 겹침'}],
+            '남은경고': [{'경고ID': 'W1', '적용근거ID': ['R01'], '문구': '대구 전체 자료'}], '미확인사항': [], '체크리스트': []}
+
+
+def 입력2():
+    return {'조건': {'방문객': '외국인', '계절': '가을', '언어권': ['일본어'], '지역': ['중구'], '체류기간': '당일'},
+            '확정체류기간': '당일', '요약': '가을 일본 방문객 근거는 간접 근거입니다.',
+            '근거목록': [{'근거ID': 'R01', '항목': '좋았던 점', '수치_원문': '23.0%', '출처': 'S12', '표본': 'n=83'}],
+            '경고목록': [{'경고ID': 'W1', '종류': '간접 근거', '문구': '대구 전체 자료', '적용근거ID': ['R01']}],
+            '담당자선택_E3': '경고를남기고진행'}
+
+
+def 가짜홍보(번역='大邱近代通りを歩く', 경고='근거 없음'):
+    def fn(agent, req):
+        d = json.loads(req.split('입력 JSON:\n', 1)[1].split('\n\n이전 결과')[0])
+        칸 = d['확정코스']['칸목록']
+        out = {'코스카드': {'대상문장': '가을 일본어권 당일 여행자라면 → 이 코스', '코스이름': d['담당자선택']['코스이름'],
+                         '한눈에': '근대골목 → 자유식 · 동성로', '식사안내': '저녁-1 자유식 · 추천 후보 외 선택 가능', '남은경고': ['W1 대구 전체 자료']},
+               '대응표': [{'장면ID': r['칸ID'], '장소': r['장소명'], '홍보물': 'SNS 카드뉴스', '상태': '초안'} for r in 칸],
+               '문구목록': [{'장면ID': r['칸ID'], '제목': '근대골목 산책' if r['칸ID'] == '낮-1' else '동성로 저녁', '본문': '약 10:00 출발',
+                          '사실근거': {'출처ID': 'S12', '근거ID목록': ['R01']} if r['근거ID'] else '연결문장', '경고': '없음' if r['근거ID'] else 경고} for r in 칸],
+               '번역목록': [{'장면ID': r['칸ID'], '언어': '일본어', '번역': 번역 if r['칸ID'] == '낮-1' else '東城路で夕食', '역번역': '근대골목 걷기', '상태': 'AI초안'} for r in 칸],
+               '표현필터': [{'장면ID': '낮-1', '표현': '인기', '종류': '근거 없는 스토리', '처리': '미처리'}],
+               '코스변경': [], '시안': {'톤앤매너': 'A', '장면별': [{'장면ID': r['칸ID'], '주연': '너구리', '배치세트': '발견', '포즈': '새 포즈 필요'} for r in 칸], '배치점검': '없음'}}
+        fn.호출 += 1
+        return '```json\n' + json.dumps(out, ensure_ascii=False) + '\n```'
+    fn.호출 = 0
+    return fn
+
+
+class 홍보시험(unittest.TestCase):
+    def test_중간수정후에는_최신버전을_확정해야_그코스로_홍보를_만든다(self):
+        import copy
+        s=self.서비스(가짜홍보())
+        record=기록모듈.읽기(self.runs,시험id.split('/')[-1])
+        changed=copy.deepcopy(record['코스안'][0]['코스'])
+        changed['칸목록'][0]['머무는시간']=45
+        기록모듈.추가(record,'코스안',{'안id':'A','버전':2,'코스':changed},'에이전트:시험')
+        기록모듈.저장(record,self.runs)
+        for version in [1,2]:
+            with self.assertRaises(ValueError):s.시작(self.값(버전=version))
+        s.코스확정(self.값(버전=2))
+        before=기록모듈.읽기(self.runs,시험id.split('/')[-1])
+        hid=s.시작({'시험id':시험id,'안id':'A','버전':2,'톤앤매너':'B','홍보물':['리플릿']})['홍보id']
+        self.기다리기(s,hid)
+        self.assertEqual(json.loads((self.runs/hid/'3단계_확정.json').read_text(encoding='utf8')),changed)
+        self.assertEqual(기록모듈.읽기(self.runs,시험id.split('/')[-1]),before)
+
+    def test_확정코스를_중복입력없이_그대로_홍보에_전달한다(self):
+        import copy
+        fn=가짜홍보();s=self.서비스(fn)
+        s.코스확정({'시험id':시험id,'안id':'A','버전':1,'확인동의':True})
+        before=기록모듈.읽기(self.runs,시험id.split('/')[-1])
+        original=copy.deepcopy(before['코스안'][0]['코스'])
+        hid=s.시작({'시험id':시험id,'안id':'A','버전':1,'톤앤매너':'A','홍보물':['SNS 카드뉴스'],
+                  '시작지점':'무시할 입력','종료시각':'23:59','2일차오전구성':'후보일정추가','겹침처리':'피하기'})['홍보id']
+        self.기다리기(s,hid)
+        snapshot=json.loads((self.runs/hid/'3단계_확정.json').read_text(encoding='utf8'))
+        agent_input=json.loads((self.runs/hid/'4단계_입력.json').read_text(encoding='utf8'))
+        self.assertEqual(snapshot,original)
+        self.assertEqual(agent_input['확정코스'],original)
+        self.assertEqual(기록모듈.읽기(self.runs,시험id.split('/')[-1]),before)
+        self.assertFalse(snapshot['확정조건']['시작종료확정'])
+
+    def test_확정하지않은_코스는_홍보입력으로_자동확정하지않는다(self):
+        s=self.서비스(가짜홍보())
+        record=기록모듈.읽기(self.runs,시험id.split('/')[-1])
+        record.pop('홍보코스확정',None);record.pop('홍보코스확정이력',None)
+        기록모듈.저장(record,self.runs)
+        with self.assertRaisesRegex(ValueError,'확정'):
+            s.시작(self.값())
+        self.assertFalse(list((self.runs/시험id.split('/')[0]/'01회차').glob('홍보_*')))
+
+    def test_표현_미처리는_최종파일을_막고_파일갱신은_AI를_호출하지않는다(self):
+        fn=가짜홍보();s=self.서비스(fn)
+        hid=s.시작(self.값())['홍보id'];self.기다리기(s,hid)
+        raw=(self.runs/hid/'4단계_구조화.json').read_bytes()
+        key=s.결과(hid)['필터키'][0]
+        for decision in [{},{key:'미처리'},{key:'고침필요'}]:
+            with self.assertRaisesRegex(ValueError,'홍보 표현'):
+                s.산출물({'홍보id':hid,'홍보확인':True,'표현처리':decision})
+        self.assertFalse((self.runs/hid/'산출물').exists())
+        args={'홍보id':hid,'홍보확인':True,'표현처리':{key:'그대로둠'}}
+        s.산출물(args);s.산출물(args)
+        self.assertEqual(fn.호출,1)
+        self.assertEqual(s.결과(hid)['산출물선택']['표현처리'],{key:'그대로둠'})
+        self.assertEqual((self.runs/hid/'4단계_구조화.json').read_bytes(),raw)
+
+    def test_랜딩_실제장소는_유지하며_짧은표기와_단위와_빈칩을_정리한다(self):
+        from app.단계4_홍보검토.디자인 import 랜딩
+        c=코스();c['칸목록'][0].update({'장소명':'대구광역시 중구 김광석길','머무는시간':60,'시각':{'값':'13:01','종류':'가정'}})
+        b=산출물.묶기(입력2()['조건'],입력2(),c,{'문구목록':[],'번역목록':[]},self.값())
+        page=랜딩(b,'layout-test')
+        data=json.loads(page.split('const COURSE = ',1)[1].split(';\nconst PLACES',1)[0])
+        first=data['places'][0]
+        self.assertEqual(first['ko']['name'],'김광석 다시그리기길')
+        self.assertEqual(first['ja']['name'],'金光石の路')
+        self.assertEqual(first['ko']['stay'],'약 60분')
+        self.assertEqual(first['ko']['hl'],[])
+        self.assertEqual(first['short']['ko'],'김광석길')
+        self.assertEqual(first['ko']['time'],'오후')
+        self.assertEqual(first['원본시각'],'오후')
+        self.assertNotIn("p[lang].name;\n  const lp",page)
+
+    def test_확정은_동시식사수정의_잠금을_기다리고_새버전을_덮어쓰지않는다(self):
+        import threading
+        s=self.서비스(가짜홍보());started=threading.Event();done=threading.Event();errors=[]
+        def confirm():
+            started.set()
+            try:s.코스확정({'시험id':시험id,'안id':'A','버전':1,'코스이름':'확정 이름','확인동의':True})
+            except ValueError as e:errors.append(str(e))
+            finally:done.set()
+        with s.기획.잠금:
+            t=threading.Thread(target=confirm);t.start();started.wait(1)
+            self.assertFalse(done.wait(.1),'식사 수정 잠금 중 확정이 먼저 저장됨')
+            record=기록모듈.읽기(self.runs,시험id.split('/')[-1])
+            기록모듈.추가(record,'코스안',{'안id':'A','버전':2,'코스':코스()},'코드:시험')
+            기록모듈.저장(record,self.runs)
+        t.join(2)
+        self.assertTrue(errors)
+        self.assertEqual(기록모듈.버전목록(기록모듈.읽기(self.runs,시험id.split('/')[-1]),'A'),[1,2])
+
+    def test_이름미정인_기존홍보는_확정전_새산출물을_만들지않는다(self):
+        s=self.서비스(가짜홍보());hid=s.시작(self.값())['홍보id'];self.기다리기(s,hid)
+        record=기록모듈.읽기(self.runs,시험id.split('/')[-1])
+        record.pop('홍보코스확정',None);record.pop('홍보코스확정이력',None);기록모듈.저장(record,self.runs)
+        with self.assertRaisesRegex(ValueError,'확정'):
+            s.산출물({'홍보id':hid,'홍보확인':True,'표현처리':{k:'그대로둠' for k in s.결과(hid)['필터키']}})
+
+    def test_코스확정은_이름과_안버전을_저장하고_AI없이_다음단계에_전달한다(self):
+        fn=가짜홍보(); s=self.서비스(fn)
+        auto=s.코스확정({'시험id':시험id,'안id':'A','버전':1,'코스이름':'','확인동의':True})
+        self.assertEqual(auto['코스이름'],'중구 가을 당일 여행')
+        before=기록모듈.읽기(self.runs,시험id.split('/')[-1])
+        saved=s.코스확정({'시험id':시험id,'안id':'A','버전':1,'코스이름':'내가 정한 코스','확인동의':True})
+        self.assertEqual(saved['코스이름'],'내가 정한 코스')
+        self.assertEqual(fn.호출,0)
+        after=기록모듈.읽기(self.runs,시험id.split('/')[-1])
+        self.assertEqual(before['코스안'],after['코스안'])
+        self.assertEqual(s.준비(시험id,'A')['기본값']['코스이름'],'내가 정한 코스')
+        기록모듈.추가(after,'코스안',{'안id':'A','버전':2,'코스':코스()},'코드:시험')
+        기록모듈.저장(after,self.runs)
+        self.assertIsNone(s.준비(시험id,'A')['코스확정'])
+        with self.assertRaises(ValueError):
+            s.코스확정({'시험id':시험id,'안id':'A','버전':1,'코스이름':'옛 버전','확인동의':True})
+
+    def test_기존미정홍보도_명시적인코스이름확정후_원문보존하며_표시한다(self):
+        s=self.서비스(가짜홍보())
+        hid=s.시작(self.값())['홍보id'];self.기다리기(s,hid)
+        before=(self.runs/hid/'4단계_구조화.json').read_bytes()
+        s.코스확정({'시험id':시험id,'안id':'A','버전':1,'코스이름':'담당자가 정한 이름','확인동의':True})
+        self.assertEqual(s.결과(hid)['확인']['코스이름'],'담당자가 정한 이름')
+        b,_=s._디자인자료(hid)
+        self.assertEqual(b['코스카드']['코스이름'],'담당자가 정한 이름')
+        self.assertEqual((self.runs/hid/'4단계_구조화.json').read_bytes(),before)
+        s.산출물({'홍보id':hid,'홍보확인':True,'표현처리':{k:'그대로둠' for k in s.결과(hid)['필터키']}})
+        bundle=json.loads((self.runs/hid/'산출물/5단계_묶음.json').read_text(encoding='utf8'))
+        self.assertEqual(bundle['코스카드']['코스이름'],'담당자가 정한 이름')
+
+    def test_최신디자인은_실제문구를_유지하고_구매자주소와_QR을_넣지않는다(self):
+        from app.단계4_홍보검토.디자인 import 만들기
+        홍보 = json.loads(가짜홍보()('', '입력 JSON:\n' + json.dumps({'확정코스': 코스(), '담당자선택': {'코스이름': '실제 코스'}})).split('```json\n')[1].split('```')[0])
+        확인 = self.값(코스이름='실제 코스', 홍보물=['SNS 카드뉴스', '리플릿', '포스터', '스탬프 투어 북'])
+        b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), 홍보, 확인)
+        원본 = json.dumps(b, ensure_ascii=False)
+        from unittest.mock import patch
+        with patch('app.단계4_홍보검토.디자인.QR',side_effect=AssertionError('홍보물 QR 생성 금지')):
+            결과 = 만들기(b, 'http://127.0.0.1:8790/tour?id=course-A-v1')
+        self.assertEqual({x['종류'] for x in 결과}, set(확인['홍보물']))
+        for x in 결과:
+            self.assertNotIn('랜딩주소', x)
+            self.assertNotIn('course-A-v1', x['svg'])
+            self.assertNotIn('crispEdges', x['svg'])
+            self.assertNotIn('QR에서', x['svg'])
+            self.assertIn('<svg', x['svg'])
+            self.assertNotIn('평화시장', x['svg'])
+            self.assertNotIn('memorismo3o-glitch', x['svg'])
+        self.assertIn('실제 코스', ''.join(x['svg'] for x in 결과))
+        self.assertIn('근대골목 산책', ''.join(x['svg'] for x in 결과))
+        self.assertEqual(json.dumps(b, ensure_ascii=False), 원본)
+
+    def test_화면과_내려받기는_같은코스의_디자인과_랜딩으로_연결된다(self):
+        import io
+        import zipfile
+        s = self.서비스(가짜홍보())
+        s.코스확정(self.값(코스이름='연결된 실제 코스'))
+        hid = s.시작(self.값(코스이름='연결된 실제 코스'))['홍보id']
+        self.기다리기(s, hid)
+        result = s.결과(hid)
+        self.assertIn('디자인', result)
+        self.assertTrue(result['디자인']['판매시안'].startswith('/product?c='))
+        self.assertNotEqual(result['디자인']['판매시안'],result['디자인']['랜딩'])
+        sales=s.판매시안문서(hid).decode()
+        self.assertIn('판매가 미정',sales)
+        self.assertNotIn('/tour?',sales)
+        from urllib.parse import parse_qs, urlsplit
+        key = parse_qs(urlsplit(result['디자인']['랜딩']).query)['c'][0]
+        self.assertEqual(s.랜딩기록(key), hid)
+        before = (self.runs / hid / '4단계_구조화.json').read_bytes()
+        preview = s.디자인문서(hid, 'http://127.0.0.1:8790').decode()
+        self.assertIn('data:image/svg+xml;base64,', preview)
+        with zipfile.ZipFile(io.BytesIO(s.디자인묶음(hid, 'http://127.0.0.1:8790'))) as z:
+            self.assertIn('홍보물.html', z.namelist())
+            self.assertNotIn('랜딩페이지.html', z.namelist())
+            self.assertTrue(any(n.endswith('.svg') for n in z.namelist()))
+            self.assertIn('연결된 실제 코스', z.read('코스와_문구.json').decode())
+        self.assertEqual((self.runs / hid / '4단계_구조화.json').read_bytes(), before)
+        unsafe=json.loads(before)
+        unsafe['번역목록'].append({**unsafe['번역목록'][0],'언어':'../외부'})
+        (self.runs/hid/'4단계_구조화.json').write_text(json.dumps(unsafe,ensure_ascii=False),encoding='utf8')
+        with zipfile.ZipFile(io.BytesIO(s.디자인묶음(hid,'http://127.0.0.1:8790'))) as z:
+            self.assertTrue(all('..' not in Path(n).parts and not n.startswith('/') for n in z.namelist()))
+
+    def test_랜딩은_실제일정과_번역을_사용하고_예시코스를_남기지않는다(self):
+        from app.단계4_홍보검토.디자인 import 랜딩
+        b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), {'문구목록': [], '번역목록': []}, self.값(코스이름='현재 코스 </script><script>bad()</script>'))
+        page = 랜딩(b, 'course-A-v1')
+        self.assertIn('자유식 · 동성로', page)
+        self.assertNotIn('bad()</script>', page)
+        self.assertNotIn("id:'p7'", page)
+        self.assertNotIn('평화시장 닭똥집골목', page)
+        self.assertIn('course-A-v1', page)
+        self.assertIn('랜딩_이미지', page)
+        self.assertNotIn('if(day===1) rows.push', page)
+
+    def test_포스터에도_에이전트문구와_선택언어와_톤을_반영한다(self):
+        from app.단계4_홍보검토.디자인 import 만들기
+        h = {'코스카드': {'코스이름':'문구 연결'}, '문구목록':[{'장면ID':'낮-1','제목':'실제 장면 제목','본문':'에이전트가 만든 실제 본문'}],
+             '번역목록':[{'장면ID':'낮-1','언어':'일본어','번역':'【タイトル】日本語見出し【本文】本当の本文'}]}
+        b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), h, self.값(홍보물=['포스터'], 톤앤매너='C'))
+        korean = 만들기(b, 'http://localhost/tour?c=abc')[0]['svg']
+        japanese = 만들기(b, 'http://localhost/tour?c=abc', '일본어')[0]['svg']
+        self.assertIn('실제 장면 제목', korean)
+        self.assertIn('에이전트가 만든 실제 본문', korean)
+        self.assertIn('日本語見出し', japanese)
+        self.assertIn('本当の本文', japanese)
+        b['확인']['톤앤매너'] = 'B'
+        self.assertNotEqual(korean, 만들기(b, 'http://localhost/tour?c=abc')[0]['svg'])
+
+    def test_디자인다운로드와_짧은QR의_실제HTTP응답(self):
+        import http.client
+        import threading
+        from http.server import ThreadingHTTPServer
+        from urllib.parse import urlencode, quote
+        from app.서버.관리자조회 import 핸들러
+        s = self.서비스(가짜홍보())
+        hid = s.시작(self.값())['홍보id']; self.기다리기(s, hid)
+        server = ThreadingHTTPServer(('127.0.0.1', 0), 핸들러(결과저장소(self.runs), 홍보서비스=s))
+        threading.Thread(target=server.serve_forever, kwargs={'poll_interval':.01}, daemon=True).start()
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        def read(path):
+            c = http.client.HTTPConnection('127.0.0.1', server.server_port)
+            c.request('GET', path); r=c.getresponse(); data=r.read(); c.close()
+            return r.status, dict(r.getheaders()), data
+        query=urlencode({'id':hid})
+        code, headers, body=read('/plan/design?'+query)
+        self.assertEqual(code, 200); self.assertIn(b'data:image/svg+xml;base64,',body)
+        code, headers, body=read('/plan/design.zip?'+query)
+        self.assertEqual(code,200);self.assertEqual(headers['Content-Type'],'application/zip')
+        self.assertIn('attachment',headers['Content-Disposition'])
+        code, _, page=read(s.랜딩주소(hid))
+        self.assertEqual(code,200);self.assertIn(hid.encode(),page)
+        self.assertEqual(read('/tour?c=bad')[0],400)
+        self.assertEqual(read('/'+quote('랜딩_이미지/얼굴_포롱이.webp'))[0],200)
+        self.assertEqual(read('/'+quote('랜딩_이미지/../../.env'))[0],400)
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        runs = Path(self.tmp.name) / 'runs'
+        폴더 = runs / 시험id
+        폴더.mkdir(parents=True)
+        (폴더 / '3단계_입력.json').write_text(json.dumps(입력2(), ensure_ascii=False), encoding='utf-8')
+        (폴더 / '통합시험_상태.json').write_text('{}', encoding='utf-8')
+        기록 = 기록모듈.새_기록(입력2()['조건'], '사람:시험', 기록id=시험id.split('/')[-1])
+        기록모듈.추가(기록, '코스안', {'안id': 'A', '버전': 1, '코스': 코스()}, '에이전트:코스')
+        기록모듈.저장(기록, runs)
+        self.runs = runs
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def 서비스(self, fn, 확정=True):
+        service=홍보실행(기획실행(코스시험(결과저장소(self.runs))), fn)
+        if 확정: service.코스확정(self.값())
+        return service
+
+    def 값(self, **바꿈):
+        return {'시험id': 시험id, '안id': 'A', '버전':1, '코스이름':'시험 코스', '시작지점': '근대골목', '시작시각': '10:00', '종료지점': '동성로', '종료시각': '20:00',
+                '겹침처리': '연결하기', '톤앤매너': 'A+B', '홍보물': ['SNS 카드뉴스'], '확인동의': True, **바꿈}
+
+    def 기다리기(self, s, hid):
+        for _ in range(100):
+            st = s.상태(hid)
+            if st['상태'] != '진행중':
+                return st
+            time.sleep(0.05)
+        self.fail('끝나지 않음')
+
+    def test_확인없이는_시작하지_않음(self):
+        s = self.서비스(가짜홍보(), 확정=False)
+        with self.assertRaisesRegex(ValueError,'확정'):
+            s.시작(self.값())
+        s.코스확정(self.값())
+        for change in [{'버전':None},{'톤앤매너':''},{'홍보물':[]}]:
+            with self.assertRaises(ValueError):
+                s.시작(self.값(**change))
+
+    def test_준비값은_숙소를_끝으로_쓰지_않음(self):
+        p = self.서비스(가짜홍보()).준비(시험id, 'A')
+        self.assertEqual(p['기본값']['시작지점'], '근대골목')
+        self.assertEqual(p['체류기간'], '당일')
+        self.assertEqual(len(p['겹침이력']), 1)
+
+    def test_홍보에도_설문원문과_해석범위를_전달한다(self):
+        s = self.서비스(가짜홍보())
+        원문 = {'원자료항목명': '동성로/중구 시내 일원', '표본_대상': '일본 n=83',
+              '파일_행위치': '원본.csv:243', '경고': ['개별 시설 수치 아님'], '기준연도': '2024', '연도': '2024'}
+        입력 = 입력2()
+        입력['근거목록'][0].update(원문)
+        _, 데이터 = s._요청(코스(), 입력, {'톤앤매너': 'A', '홍보물': ['SNS 카드뉴스'], '코스이름': '시험'})
+        for k, v in 원문.items():
+            self.assertEqual(데이터['근거목록'][0].get(k), v, k)
+
+    def test_코스가_바뀌면_옛_홍보는_조회만_가능하고_산출물은_재확인한다(self):
+        s = self.서비스(가짜홍보())
+        hid = s.시작(self.값())['홍보id']
+        self.기다리기(s, hid)
+        s.산출물({'홍보id': hid, '홍보확인': True, '표현처리':{k:'그대로둠' for k in s.결과(hid)['필터키']}})
+        옛문서 = s.문서(hid, '결재')
+        기록 = 기록모듈.읽기(self.runs, 시험id.split('/')[-1])
+        기록모듈.추가(기록, '코스안', {'안id': 'A', '버전': 2, '코스': 코스()}, '코드:시험')
+        기록모듈.저장(기록, self.runs)
+        self.assertTrue(s.결과(hid).get('다시확인필요'))
+        self.assertEqual(s.결과(hid)['현재코스버전'], 2)
+        self.assertEqual(s.문서(hid, '결재'), 옛문서)
+        with self.assertRaisesRegex(ValueError, '코스.*버전'):
+            s.산출물({'홍보id': hid, '홍보확인': True, '표현처리':{k:'그대로둠' for k in s.결과(hid)['필터키']}})
+
+    def test_다른안의_새버전은_현재홍보를_무효화하지않는다(self):
+        s = self.서비스(가짜홍보())
+        hid = s.시작(self.값())['홍보id']
+        self.기다리기(s, hid)
+        기록 = 기록모듈.읽기(self.runs, 시험id.split('/')[-1])
+        기록모듈.안_추가(기록, 'B', '시험 대안', '코드:시험')
+        기록모듈.추가(기록, '코스안', {'안id': 'B', '버전': 2, '코스': 코스()}, '코드:시험')
+        기록모듈.저장(기록, self.runs)
+        self.assertIs(s.결과(hid).get('다시확인필요'), False)
+
+    def test_AI오류는_실패로_남기고_5단계로_넘기지않는다(self):
+        def 오류(agent, req):
+            raise TimeoutError('시험용 응답 시간 초과')
+        s = self.서비스(오류)
+        hid = s.시작(self.값())['홍보id']
+        self.assertEqual(self.기다리기(s, hid)['상태'], '실패')
+        self.assertTrue((self.runs / hid / 'AI_오류.json').is_file())
+        with self.assertRaises(ValueError):
+            s.산출물({'홍보id': hid, '홍보확인': True})
+
+    def test_1부터5까지_기존실행기를_연결하고_원본과_경고를_보존한다(self):
+        """실제 CSV·실행·검사·저장, AI 응답과 사람 입력만 시험값. 실제 승인 아님."""
+        호출 = []
+
+        def 단계(agent, req):
+            호출.append(agent)
+            if agent.endswith('수요요약.md'):
+                return '{"요약":"자료의 조사 범위와 한계를 구분한 시험용 요약입니다."}'
+            if agent.endswith('검증.md'):
+                return '{"통과":true,"문제":[]}'
+            if agent.endswith('총괄.md'):
+                return '{"행동":"담당자에게","대상":"A","이유":"연결 시험 종료"}'
+            raise AssertionError(agent)
+
+        def 주문(agent, req):
+            호출.append(agent)
+            장소 = {r.split('|')[1]: r.split('|')[0] for r in req.splitlines()
+                  if r.startswith('P') and '|' in r}
+            def 칸(id, 시간칸, 이름):
+                p = next(v for k, v in 장소.items() if 이름 in k)
+                return {'칸ID': id, '일차': 1, '시간칸': 시간칸, '장소': p,
+                        '머무는분': 60, '근거': [], '운영': [], '이유': '연결 시험용'}
+            return json.dumps({'A': {'칸': [칸('낮-1', '낮', '근대골목'), 칸('점심-1', '점심', '서문시장'),
+                                           칸('저녁-1', '저녁', '산호찜갈비')], '식사': []},
+                               'B': None, '대안불가이유': '이 시험은 A안의 단계 연결만 확인'}, ensure_ascii=False)
+
+        기획 = 기획실행(코스시험(결과저장소(self.runs), 실행함수=주문), 단계함수=단계)
+        with mock.patch('app.공통.run_stage.단계_실행', side_effect=AssertionError('자동시험의 실제 AI 호출 금지')):
+            p = 기획.시작({'계절': '가을', '언어권': ['일본어'], '지역': ['중구'], '체류기간': '당일',
+                         '목표': '단계 연결 시험 (실제 승인 아님)', '희망': [], '자동진행동의': True})
+            기획.작업.join(15)
+            self.assertFalse(기획.작업.is_alive())
+            p = 기획.상태(p['기획id'])
+            self.assertEqual(p['상태'], '완료', p.get('안내'))
+            sid = p['기획id'] + '/' + p['기록id']
+            원본 = 기록모듈.읽기(self.runs, p['기록id'])
+            self.assertIsNone(원본['선택'])
+            홍보 = 홍보실행(기획, 가짜홍보())
+            확인 = self.값(시험id=sid, 겹침처리='겹침 확인 후 그대로 진행', 코스이름='자동시험 전용')
+            with self.assertRaises(ValueError):
+                홍보.시작({**확인, '확인동의': False})
+            확인['버전']=max(기록모듈.버전목록(원본,'A'))
+            홍보.코스확정(확인)
+            hid = 홍보.시작(확인)['홍보id']
+            self.assertEqual(self.기다리기(홍보, hid)['상태'], '홍보완료')
+            out = 홍보.산출물({'홍보id': hid, '홍보확인': True, '표현처리':{k:'그대로둠' for k in 홍보.결과(hid)['필터키']}})
+        이후 = 기록모듈.읽기(self.runs, p['기록id'])
+        self.assertEqual(원본['코스안'], 이후['코스안'])
+        self.assertEqual(원본['근거'], 이후['근거'])
+        self.assertEqual(len(out['산출물']['문서']), 3)
+        self.assertIn('.claude/agents/수요요약.md', 호출)
+        self.assertIn('.claude/agents/코스주문.md', 호출)
+        self.assertIn('.claude/agents/검증.md', 호출)
+        for 이름 in ['결재파일.html', '제안서.html', '홍보물묶음.html']:
+            글 = (self.runs / hid / '산출물' / 이름).read_text(encoding='utf-8')
+            self.assertNotIn('근거 없음', 글)
+            self.assertNotIn('<script', 글)
+
+    def test_4단계부터_5단계까지(self):
+        fn = 가짜홍보()
+        s = self.서비스(fn)
+        hid = s.시작(self.값(코스이름='시험 코스'))['홍보id']
+        st = self.기다리기(s, hid)
+        self.assertEqual(st['상태'], '홍보완료', st)
+        self.assertEqual(fn.호출, 1)  # 검사 통과면 다시 부르지 않는다
+        폴더 = self.runs / hid
+        확정 = json.loads((폴더 / '3단계_확정.json').read_text(encoding='utf-8'))
+        self.assertEqual(확정,코스())
+        self.assertEqual(확정['코스시작종료']['종료지점'], '미확인')
+        원본 = 기록모듈.읽기(self.runs, 시험id.split('/')[-1])
+        self.assertEqual(원본['코스안'][0]['코스']['코스시작종료']['시작지점'], '미확인')  # 원래 초안은 그대로
+        self.assertEqual(원본['선택']['안id'], 'A')
+        r = s.결과(hid)
+        self.assertEqual(r['홍보']['번역목록'][0]['상태'], 'AI 초안')
+        with self.assertRaises(ValueError):
+            s.산출물({'홍보id': hid, '홍보확인': False})
+        with self.assertRaises(ValueError):
+            s.산출물({'홍보id': hid, '홍보확인': True, '표현처리': {r['필터키'][0]: '고침필요'}})
+        out = s.산출물({'홍보id': hid, '홍보확인': True, '표현처리': {r['필터키'][0]: '그대로둠'}, '받는쪽': 'O1 대구광역시 중구청 관광과'})
+        self.assertEqual(s.상태(hid)['상태'], '산출물완료')
+        self.assertEqual({x['항목']: x['결과'] for x in out['산출물']['대조']['항목']}['코스'], '같음')
+        for name in ['결재파일.html', '제안서.html', '홍보물묶음.html']:
+            text = (폴더 / '산출물' / name).read_text(encoding='utf-8')
+            self.assertNotIn('W1', __import__('re').sub(r'data:image/[^"\s]+','',text))  # 경고는 내부 묶음에만 보관한다
+            self.assertNotIn('[미확인: 식비 포함 여부]', text)
+            self.assertNotIn('<script', text)
+        self.assertIn('인기', (폴더 / '산출물/5단계_묶음.json').read_text(encoding='utf-8'))  # 내부 기록은 보존
+
+    def test_검사에_걸리면_한번만_다시_부름(self):
+        fn = 가짜홍보(번역='近代の路地')  # 용어집 표기 大邱近代通り 없음
+        s = self.서비스(fn)
+        hid = s.시작(self.값())['홍보id']
+        st = self.기다리기(s, hid)
+        self.assertEqual(fn.호출, 2)
+        self.assertEqual(st['상태'], '홍보완료')
+        self.assertTrue(any('용어집' in x for x in s.결과(hid)['검사']['검사결과']))
+
+    def test_대조는_빠진_장면과_근거없음_경고를_찾음(self):
+        홍보 = json.loads(가짜홍보(경고='없음')('', '입력 JSON:\n' + json.dumps({'확정코스': 코스(), '담당자선택': {'코스이름': 'x'}})).split('\n', 1)[1].rsplit('\n', 1)[0])
+        홍보['대응표'] = 홍보['대응표'][:1]
+        b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), 홍보, {'톤앤매너': 'A'})
+        결과 = {x['항목']: x['결과'] for x in b['대조']['항목']}
+        self.assertEqual(결과['코스'], '다름')
+        self.assertEqual(결과['미확인 표시'], '다름')
+        self.assertTrue(any(x['단계'] == '5단계' for x in b['남은경고']))
+
+
+if __name__ == '__main__':
+    unittest.main()

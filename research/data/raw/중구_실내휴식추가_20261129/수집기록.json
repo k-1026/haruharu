@@ -1,0 +1,30 @@
+[
+  {
+    "자료명": "더현대대구_영업시간",
+    "URL": "https://www.ehyundai.com/newPortal/DP/DP000000_V.do?branchCd=B00146000",
+    "확인일": "2026-11-29",
+    "파일": "더현대대구_영업시간.html",
+    "SHA256": "F31D15A471A1A6AB847E50D65CB744286F432E0DE8ADDAAEB90ACD4CEE3C681E"
+  },
+  {
+    "자료명": "더현대대구_공간소개",
+    "URL": "https://www.ehyundai.com/newPortal/DP/AB000000_V.do?branchCd=B00146000&n=2",
+    "확인일": "2026-11-29",
+    "파일": "더현대대구_공간소개.html",
+    "SHA256": "B26E5D6B08BB7CBA1B3DDE2E5276F70FE10C39AEF57F7C02DC0EC6D99787ACE6"
+  },
+  {
+    "자료명": "더현대대구_위치",
+    "URL": "https://www.ehyundai.com/newPortal/DP/WC/WC000000_V.do?branchCd=B00146000&n=2",
+    "확인일": "2026-11-29",
+    "파일": "더현대대구_위치.html",
+    "SHA256": "9EEB8A34C997000A7303F8EAF952D57B2DBB4CF1F839C9ABD1659F65E2FB5A40"
+  },
+  {
+    "자료명": "도서관이용규칙_본문",
+    "URL": "https://www.law.go.kr/ordinInfoR.do?ordinSeq=2024267&gubun=KLAW",
+    "확인일": "2026-11-29",
+    "파일": "도서관이용규칙_본문.html",
+    "SHA256": "EDEA607C40217F68258DD9324FE0D143DF6E5EE6471F8C76D3AF9ACD0CF2FAB3"
+  }
+]

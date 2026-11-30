@@ -1,0 +1,44 @@
+[
+  {
+    "자료명": "인문자료실",
+    "URL": "https://library.daegu.go.kr/gukbo/html.do?menu_idx=227",
+    "확인일": "2026-11-29",
+    "파일": "인문자료실.html",
+    "SHA256": "3FFB4CB143CDDFD18B6B4F063203EC96F98C2AE12F776D90D08703146072B153"
+  },
+  {
+    "자료명": "휴관일개관시간",
+    "URL": "https://library.daegu.go.kr/gukbo/html.do?menu_idx=104",
+    "확인일": "2026-11-29",
+    "파일": "휴관일개관시간.html",
+    "SHA256": "C514EED121CF3C9759BCCA011CAA94624326DB7A2EE0BC4DCBEE937721F2A4ED"
+  },
+  {
+    "자료명": "자주묻는질문",
+    "URL": "https://library.daegu.go.kr/gukbo/board/index.do?manage_idx=186&menu_idx=64",
+    "확인일": "2026-11-29",
+    "파일": "자주묻는질문.html",
+    "SHA256": "F698BB1B83283A060E707D6A7A672F64C52BEE6E5C758B4E9357C12BDDC5FFEE"
+  },
+  {
+    "자료명": "찾아오시는길",
+    "URL": "https://library.daegu.go.kr/gukbo/html.do?menu_idx=109",
+    "확인일": "2026-11-29",
+    "파일": "찾아오시는길.html",
+    "SHA256": "F3642A80289360D9AA2D636EF43CFAB79013F968A59EE2290F04D3C2F6280347"
+  },
+  {
+    "자료명": "회원가입안내",
+    "URL": "https://library.daegu.go.kr/gukbo/html.do?menu_idx=106",
+    "확인일": "2026-11-29",
+    "파일": "회원가입안내.html",
+    "SHA256": "EE7F86EBF1889AF74D6BEBB723127A62F728200B69671D64B19E72386CAC4E20"
+  },
+  {
+    "자료명": "시립도서관이용규칙",
+    "URL": "https://www.law.go.kr/ordinInfoP.do?chrClsCd=010202&conDatGubunCd=0&gubun=KLAW&ordinSeq=2024267&urlMode=ordinScJoRltInfoR&vSct=%2A&viewCls=ordinInfoP",
+    "확인일": "2026-11-29",
+    "파일": "시립도서관이용규칙.html",
+    "SHA256": "CFE755375A5E6EF5C8445181CEC13C4A0087D9FB78FE39318BC4BE84A1A16CCE"
+  }
+]
