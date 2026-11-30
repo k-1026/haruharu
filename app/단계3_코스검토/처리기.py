@@ -72,6 +72,8 @@ def 주문요청(입력,후보표,이전코스=None):
     요청['후보표']=후보표_글(후보표)
     from app.단계3_코스검토.낮구성 import 구성원칙
     요청['낮구성원칙']=구성원칙
+    from app.단계3_코스검토.저녁동선 import 동선원칙
+    요청['저녁동선원칙']=동선원칙
     return 요청
 
 
@@ -103,6 +105,20 @@ def 코스짜기(기록,안id,runs루트,보완요청,실행함수=None,추가�
         return updated if not errors else None
     값,낮기록=구성보완(값,낮보완,enabled=not 이전 and not 입력.get('부분수정') or (입력.get('부분수정') or {}).get('범위')=='전체')
     값['낮구성보완기록']=낮기록
+    from app.단계3_코스검토.저녁동선 import 보완 as 저녁보완
+    def 저녁다시(needs):
+        request=주문요청(입력,표,이전)
+        request['저녁동선보완']=needs
+        from app.단계3_코스검토.코스조립 import 이전_주문서
+        request['초안주문서']=이전_주문서(값,표)
+        request['형식']+=' 저녁동선보완의 저녁 앞뒤 순서·장소를 가까운 후보로 바꾼 완전한 주문서를 낸다. 확정 방문·필수 조건·수정 범위를 유지한다.'
+        response=호출(기록,'에이전트:코스',주문지침,'코스',대상,request,'저녁 앞뒤 동선 보완',실행함수)
+        if response is None:return None
+        updated,errors=조립(response,표,입력,이전,유지시간칸)
+        return updated if not errors else None
+    값,저녁기록=저녁보완(값,입력.get('조건') or {},저녁다시,
+                     enabled=not 이전 and not 입력.get('부분수정') or (입력.get('부분수정') or {}).get('범위')=='전체')
+    값['저녁동선보완기록']=저녁기록
     수정 = 입력.get('부분수정') or {}
     if '바꿀칸ID' in 수정:
         from app.단계3_코스검토.코스편집 import 변경_비교
