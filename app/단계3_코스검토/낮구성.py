@@ -5,6 +5,10 @@ import re
           '다만 120분 이상 충분한 관람/체험, 명시한 휴식·자유시간, 실제 확정된 늦은 시작/이른 종료는 존중한다. '
           '개수를 채우려고 먼 곳을 끼우거나 운영·이동시간을 지어내지 않는다. 점심은 식당 지정/후보 없이 '
           '앞뒤 관광 동선 주변의 자유 권역으로 둔다. 부분 수정은 선택한 범위 밖을 변경하지 않는다.')
+# 4-F4(11/30): '가까운'의 기준을 숫자로 알려 준다. 채택 판정(새구간_가까움)과 같은 기준이다.
+가까움m=1000
+가까움규칙='더하는 관광·산책은 앞뒤 장소와 직선 1km(걸어서 약 15분) 안인 곳만 고른다. 후보표 이동이 15분을 넘거나 위치가 먼 곳은 넣지 않는다.'
+구성원칙+=' '+가까움규칙
 
 
 def _minutes(value):
@@ -38,6 +42,24 @@ def 구성점검(course):
     return result
 
 
+def _구간들(course):
+    rows=[r for r in course.get('칸목록',[]) if r.get('시간칸')!='숙박']
+    return {(a.get('장소명',''),b.get('장소명','')) for a,b in zip(rows,rows[1:]) if a.get('일차',1)==b.get('일차',1)}
+
+
+def 새구간_가까움(course,candidate):
+    """후보 코스에 새로 생긴 같은 날 구간이 모두 같은 장소이거나 직선 가까움m 안인지. 위치를 모르면 가깝다고 보지 않는다."""
+    from app.단계3_코스검토.장소정보 import 좌표, 대표위치
+    from app.단계3_코스검토.도로경로 import 거리
+    def 위치(name):  # 근대골목·서문시장 같은 권역은 대표 위치 중심을 쓴다(점심 권역과 같은 방식)
+        return 좌표(name) or (대표위치(name) or {}).get('중심')
+    for a,b in _구간들(candidate)-_구간들(course):
+        if a==b:continue
+        pa,pb=위치(a),위치(b)
+        if not pa or not pb or 거리(pa,pb)>가까움m:return False
+    return True
+
+
 def 구성보완(course,callback,enabled=True):
     """새 전체 코스에 한 번만 보완 기회를 준다. 실패/퇴보 결과와 확정 방문 변경은 채택하지 않는다."""
     before=구성점검(course);needs=[r for r in before if r['보완필요']]
@@ -54,11 +76,17 @@ def 구성보완(course,callback,enabled=True):
     original_ids={r.get('칸ID') for r in course.get('칸목록',[]) if r.get('시간칸') in ['점심','저녁','숙박','밤']}
     retained=original_ids.issubset(lookup)
     def risks(c):
-        return sum(r.get('종류') in ['운영 충돌','이동 상한 초과','이동 시간 미확인'] for r in c.get('미확인사항',[]))
+        return sum(r.get('종류') in ['운영 충돌','이동 상한 초과'] for r in c.get('미확인사항',[]))
+    def unknown(c):
+        return sum(r.get('종류')=='이동 시간 미확인' for r in c.get('미확인사항',[]))
     def travel_issues(c):
+        # '확인 불가'(이동 기록 없음)는 unknown·가까운 새 구간으로 따로 본다. 상한 초과 등은 그대로 늘면 안 된다.
         return {(r.get('C번호'),r.get('결과'),r.get('메모')) for r in c.get('체크리스트',[])
-                if r.get('C번호')=='C4' and r.get('결과')!='통과'}
-    improved=(preserved and covered and retained and risks(candidate)<=risks(course)
+                if r.get('C번호')=='C4' and r.get('결과') not in ['통과','확인 불가']}
+    # 4-F4(11/30): 가까운 관광을 더하면 새 구간의 이동 기록이 없어 '이동 시간 미확인'이 늘 수밖에 없다(실측 2번 모두 이 이유로 거절).
+    # 새로 생긴 구간이 모두 직선 1km(걸어서 약 15분) 안이면 받아들이고, 미확인 구간은 직원 화면에 '확인 필요'로 그대로 남긴다.
+    unknown_ok=unknown(candidate)<=unknown(course) or 새구간_가까움(course,candidate)
+    improved=(preserved and covered and retained and risks(candidate)<=risks(course) and unknown_ok
               and travel_issues(candidate).issubset(travel_issues(course))
               and sum(r['보완필요'] for r in after)<len(needs))
     return (candidate if improved else course),{'시도':True,'반영':improved,'점검':after if improved else before,

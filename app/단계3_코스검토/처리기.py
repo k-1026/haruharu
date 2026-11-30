@@ -98,7 +98,8 @@ def 코스짜기(기록,안id,runs루트,보완요청,실행함수=None,추가�
         request['낮구성보완']=needs
         from app.단계3_코스검토.코스조립 import 이전_주문서
         request['초안주문서']=이전_주문서(값,표)
-        request['형식']+=' 낮구성보완의 구간을 가까운 후보로 보완한 완전한 주문서를 낸다. 확정 방문·필수 조건·수정 범위를 유지한다.'
+        from app.단계3_코스검토.낮구성 import 가까움규칙
+        request['형식']+=' 낮구성보완의 구간을 가까운 후보로 보완한 완전한 주문서를 낸다. '+가까움규칙+' 확정 방문·필수 조건·수정 범위를 유지한다.'
         response=호출(기록,'에이전트:코스',주문지침,'코스',대상,request,'오전·오후 구성 보완',실행함수)
         if response is None:return None
         updated,errors=조립(response,표,입력,이전,유지시간칸)
