@@ -23,6 +23,16 @@ def _값(value):
     return re.findall(r'[A-Za-z][A-Za-z0-9_-]*|가정값|연결문장|미정',str(value))
 
 
+_ID모양=r'[A-Za-z][A-Za-z0-9_-]*|가정값|연결문장|미정'
+
+
+def _조각(value):
+    """출처ID 칸을 쉼표·공백 등으로 나눈 조각. 조각 전체가 ID 모양이어야 한다(예: '연結문장'이 그냥 통과하지 않게)."""
+    if isinstance(value,list):
+        return [x for row in value for x in _조각(row)]
+    return [x.strip('[]()"\'') for x in re.split(r'[\s,·/;]+',str(value)) if x.strip('[]()"\'')]
+
+
 def _참조(fact):
     if isinstance(fact,list):
         for item in fact:yield from _참조(item)
@@ -75,6 +85,13 @@ def 내용검사(promo,course,evidence=None):
         for fact in _참조(row.get('사실근거')):
             if isinstance(fact,dict):
                 rids=_값(fact.get('근거ID',[]));sids=_값(fact.get('출처ID',[]))
+                for piece in _조각(fact.get('출처ID',[])):
+                    # 한글만인 출처 설명('대구관광실태조사')은 예전처럼 둔다. 깨진 ID만 잡는다:
+                    # 한자 섞임('연結문장'), 영문·한글 붙음('S1연결'), 허용 밖 기호('미정?!').
+                    broken=(re.search(r'[^A-Za-z0-9_\-가-힣]',piece) or
+                            (re.search(r'[가-힣]',piece) and re.search(r'[A-Za-z0-9]',piece)))
+                    if broken and not re.fullmatch(_ID모양,piece):
+                        problems.append(f'사실근거: 허용되지 않은 출처ID {piece}')
                 for rid in rids:
                     if not re.fullmatch(r'R\d+',rid) or (evidence is not None and rid not in valid_r):
                         problems.append(f'사실근거: 잘못된 근거ID {rid}')
