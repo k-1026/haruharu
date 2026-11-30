@@ -51,3 +51,5 @@
 @keyframes pairSway{0%,100%{transform:rotate(0)}50%{transform:rotate(1.5deg)}}
 @media (prefers-reduced-motion:reduce){.tour-pair{animation:none!important}}
 .day-preview .tourist-map .stop-marker.has-pair{overflow:visible!important;z-index:5}
+/* 11/30 네이버지도 앱 링크 옆의 카카오 웹 대체 링크는 작게 */
+.day-preview .tour-directions a.web-alt,.tour-directions a.web-alt{background:none;color:#8b8578;font-weight:400;font-size:12px;padding:6px 4px;text-decoration:underline}
