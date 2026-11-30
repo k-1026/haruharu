@@ -95,11 +95,12 @@ for i, (name, food, ic, walk) in enumerate(저녁):
     cy = y + 200 + i * 112
     s += [f'<rect x="{x + S}" y="{cy}" width="{CW}" height="96" rx="18" fill="{CREAM}" stroke="{ORANGE if ic == "chicken" else LINE}" stroke-width="2"/>',
           icon(ic, x + S + 14, cy + 18, 60),
-          t(x + S + 88, cy + 42, name, 19, INK, 700), t(x + S + 88, cy + 68, f"동성로까지 걸어서 약 {walk}분", 14, GRAY)]
+          t(x + S + 88, cy + (34 if roman(name) else 42), name, 19, INK, 700), t(x + S + 88, cy + 56, roman(name), 13, GRAY),
+          t(x + S + 88, cy + (78 if roman(name) else 68), f"동성로까지 걸어서 약 {walk}분", 14, GRAY)]
 s += [say(x + S, y + 550, "y", list(치킨이야기), 15, w=250),
-      t(x + S, y + 680, "다른 식당에서 먹어도 괜찮아요.", 15), t(x + S, y + 706, "영업시간 · 휴무는 방문 전에 확인해요.", 15),
+      t(x + S, y + 712, "다른 식당에서 먹어도 괜찮아요.", 15), t(x + S, y + 738, "영업시간 · 휴무는 방문 전에 확인해요.", 15),
       t(x + S, y + PH - 30, "걸어서 걸리는 시간은 지도 앱 조회값이에요", 12, GRAY)]
 
-out = HERE / "리플렛_A4_3단접지_시안_v4.svg"
+out = HERE / f"리플렛_A4_3단접지_시안_v4{SUF}.svg"
 out.write_text(svg(W, H, s, "#ece8df"), encoding="utf-8")
 print(out, W, H)

@@ -1,5 +1,5 @@
 # 스탬프북 A5 v3 (구매자 물품) — 11/30 확정 코스 · 왼쪽: 걷는 길 / 오른쪽: 다녀온 곳 체크(낮) + 밤 스탬프(밤 칸만) + 내가 고른 저녁 · 밤
-# 스탬프는 밤 칸만(앱 stampEligible · 야간스탬프_운영검토 11/29). 인증 방법 미정 → "정해지면 안내". QR · 판매 · 혜택 문구 없음
+# 스탬프는 밤 칸만(앱 stampEligible · 야간스탬프_운영검토 11/29). 인증 방법 미정이지만 손님용엔 "정해지면 안내"도 안 씀(12/1, 09 카드와 같게). QR · 판매 · 혜택 문구 없음
 # 실행: python 만들기_스탬프북_v2.py → 스탬프북_A5_구매자용_시안_v3.svg (A5 펼침 2면)
 from 코스_1130 import *
 
@@ -68,7 +68,6 @@ s += [f'<rect x="{x + S}" y="{ny}" width="{PW - 2 * S}" height="190" rx="22" fil
       t(x + S + 92, ny + 76, "동성로 밤 산책", 16, "#fff"),
       t(x + S + 22, ny + 120, "밤 일정에서만 찍어요", 15, "#fff"),
       t(x + S + 22, ny + 146, "식당 이용 · 구매와 상관없어요", 15, "#fff"),
-      t(x + S + 22, ny + 170, "찍는 방법은 정해지면 안내해요", 13, "#cfd3e2"),
       f'<circle cx="{x + PW - S - 90}" cy="{ny + 95}" r="68" fill="none" stroke="{YEL}" stroke-width="3" stroke-dasharray="8 7"/>']
 
 # 내가 고른 저녁 · 밤
@@ -77,15 +76,15 @@ s += [f'<rect x="{x + S}" y="{dy}" width="{PW - 2 * S}" height="290" rx="22" fil
       t(x + S + 22, dy + 42, "내가 고른 저녁 · 밤", 22, INK, 700),
       t(x + S + 22, dy + 80, "저녁", 16, ORANGE, 700)]
 for i, (name, *_ ) in enumerate(저녁):
-    s += box(x + S + 22 + (i % 2) * 250, dy + 112 + (i // 2) * 36, name, 16)
+    s += box(x + S + 22 + (i % 2) * 250, dy + 112 + (i // 2) * 36, name, 16) + [t(x + S + 54 + (i % 2) * 250, dy + 128 + (i // 2) * 36, roman(name), 11, GRAY)]
 s += box(x + S + 272, dy + 148, "다른 곳 :", 16)
-s += [f'<line x1="{x + S + 380}" y1="{dy + 150}" x2="{x + PW - S - 22}" y2="{dy + 150}" stroke="#b9b2a5"/>',
+s += [f'<line x1="{x + S + 412}" y1="{dy + 150}" x2="{x + PW - S - 22}" y2="{dy + 150}" stroke="#b9b2a5"/>',
       t(x + S + 22, dy + 196, "밤", 16, NAVY, 700)]
 s += box(x + S + 22, dy + 228, "동성로", 16) + box(x + S + 160, dy + 228, "다른 곳 :", 16)
-s += [f'<line x1="{x + S + 268}" y1="{dy + 230}" x2="{x + PW - S - 22}" y2="{dy + 230}" stroke="#b9b2a5"/>',
+s += [f'<line x1="{x + S + 300}" y1="{dy + 230}" x2="{x + PW - S - 22}" y2="{dy + 230}" stroke="#b9b2a5"/>',
       t(x + S + 22, dy + 270, "고른 곳을 적어 두는 칸이에요 · 예약이나 스탬프가 아니에요", 13, GRAY),
       t(x + S, y + PH - 28, 안내, 12, GRAY)]
 
-out = HERE / "스탬프북_A5_구매자용_시안_v3.svg"
+out = HERE / f"스탬프북_A5_구매자용_시안_v3{SUF}.svg"
 out.write_text(svg(W, H, s, "#ece8df"), encoding="utf-8")
 print(out, W, H)

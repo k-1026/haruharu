@@ -54,9 +54,10 @@ for i, (name, food, ic, walk) in enumerate(저녁):
     cx, cy = M + i * (cw + 18), y1 + 86
     s += [f'<rect x="{cx}" y="{cy}" width="{cw}" height="94" rx="20" fill="#fff" stroke="{ORANGE if ic == "chicken" else LINE}" stroke-width="2"/>',
           icon(ic, cx + 16, cy + 15, 64),
-          t(cx + 92, cy + 42, name, 19 if len(name) < 8 else 17, INK, 700),
-          t(cx + 92, cy + 68, f"동성로까지 걸어서 약 {walk}분", 14, GRAY)]
-s.append(say(M, y1 + 194, "y", list(치킨이야기), 17))
+          t(cx + 92, cy + (34 if roman(name) else 42), name, 19 if len(name) < 8 else 17, INK, 700),
+          t(cx + 92, cy + 56, roman(name), 12, GRAY),   # 일본어판만: 상호 로마자
+          t(cx + 92, cy + (78 if roman(name) else 68), f"동성로까지 걸어서 약 {walk}분", 14, GRAY)]
+s.append(say(M, y1 + 194, "y", [L(x).replace("\n", "") for x in 치킨이야기], 17))  # 포스터는 폭이 넓어 두 줄
 
 # ④ 밤 산책 (남색 띠 · 큰 캐릭터 없이 별과 아이콘만)
 y2 = y1 + 282
@@ -71,6 +72,6 @@ s += [f'<rect x="{M}" y="{y2}" width="{W - 2 * M}" height="124" rx="28" fill="{N
 # 손님 안내 · 출처 (작게)
 s += [t(M, H - 40, 안내, 14, GRAY), t(M, H - 18, 치킨출처, 12, GRAY)]
 
-out = HERE / "포스터_A3_세로_시안_v3.svg"
+out = HERE / f"포스터_A3_세로_시안_v3{SUF}.svg"
 out.write_text(svg(W, H, s), encoding="utf-8")
 print(out)
