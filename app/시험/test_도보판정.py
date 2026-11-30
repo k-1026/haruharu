@@ -121,6 +121,12 @@ class 저장창구연결시험(unittest.TestCase):
         leg=식사선택.구간('김해통닭 (치킨 옵션)','계산성당')
         self.assertEqual((leg['분'],leg['시간근거'],leg['사람확인']),(14,'자동 계산(OSM 거리×1.2)',True))
 
+    def test_코스의_긴_장소이름으로도_저장창구_값을_찾는다(self):
+        from app.단계3_코스검토 import 식사선택,이동캐시
+        이동캐시.쓰기('국채보상운동기념관','삼덕통닭 동성로점 (치킨 옵션)',8,416,파일=이동캐시.기본파일)
+        leg=식사선택.구간('대구광역시 중구 국채보상운동기념관','삼덕통닭 동성로점 (치킨 옵션)')
+        self.assertEqual(leg['분'],8)
+
     def test_배포모드에서는_경로보완이_외부_길찾기를_부르지_않는다(self):
         from unittest.mock import patch
         from app.단계3_코스검토 import 식사선택
