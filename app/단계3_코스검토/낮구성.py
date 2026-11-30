@@ -155,6 +155,23 @@ def 이동주의_이어받기(이전,course):
     return course
 
 
+def 고쳐쓴판_이동주의(이전,course):
+    """고쳐 쓴 판에서 새로 생긴 같은 날 구간 중 직선 1~1.3km(걸어서 15~20분 예상)에 '이동 주의'를 붙인다.
+    고쳐 쓰기는 낮 구성 보완을 다시 하지 않아 새 구간이 이 점검을 받지 않았다(11/30 22:25 실측). AI를 다시 부르지 않는 계산이다.
+    이미 같은 구간의 이동 주의가 있으면(이어받은 것 포함) 다시 붙이지 않는다."""
+    have={tuple(r.get('구간') or ()) for r in course.get('미확인사항') or [] if isinstance(r,dict) and r.get('종류')=='이동 주의'}
+    have|={(m.group(1),m.group(2)) for r in course.get('미확인사항') or [] if isinstance(r,dict) and r.get('종류')=='이동 주의'
+           for m in [re.match(r'(.+?) → (.+?) 직선',r.get('내용') or '')] if m}
+    names={}
+    for r in course.get('칸목록',[]):names.setdefault(r.get('장소명'),r.get('칸ID'))
+    add=[{'종류':'이동 주의','대상칸ID':names.get(b),'구간':[_짧게(a),_짧게(b)],
+          '내용':f"{_짧게(a)} → {_짧게(b)} 직선 약 {round(d/100)/10}km(걸어서 15~20분 예상). 코스를 고쳐 쓰며 새로 생긴 구간이니 지도 앱으로 실제 도보 시간을 확인하세요."}
+         for a,b,d in 새구간_주의(이전 or {},course) if (_짧게(a),_짧게(b)) not in have]
+    if not add:return course
+    course=dict(course);course['미확인사항']=list(course.get('미확인사항') or [])+add
+    return course
+
+
 def 점심권역(course,row):
     from app.단계3_코스검토.장소정보 import 좌표, 대표위치, _이름
     daily=[r for r in course.get('칸목록',[]) if r.get('일차')==row.get('일차')]
