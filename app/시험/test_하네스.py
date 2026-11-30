@@ -4,7 +4,9 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from app.하네스.채점 import 채점
+from unittest import mock
+
+from app.하네스.채점 import 채점, 저녁밤_항목, 새규칙이름
 from app.하네스 import 돌리기 as 하네스
 
 
@@ -40,11 +42,44 @@ def _결과(점수):
     return {h['항목']: h['결과'] for h in 점수['항목']}
 
 
+class 저녁밤시험(unittest.TestCase):
+    """제품의 식사선택 함수는 가짜로 바꾸고, 하네스 판정 규칙만 본다."""
+    def _돌리기(self, 들어감분, 나감분, 점심=None, 밤=True):
+        칸 = [_칸('낮-3', '낮', '대구광역시 중구 김광석길'), _칸('저녁-1', '저녁', '대구광역시 중구 산호찜갈비')]
+        if 밤:
+            칸.append(_칸('밤-1', '밤', '대구광역시 중구 대구 동성로거리'))
+        코스 = {'칸목록': 칸, '식사목록': 점심 if 점심 is not None else
+              [{'칸ID': '점심-1', '방식': '자유식', '식당': '', '추천후보': []}]}
+        후보 = list(들어감분)
+        with mock.patch('app.단계3_코스검토.식사선택.후보목록', return_value=[]),              mock.patch('app.단계3_코스검토.식사선택.자동후보', return_value=후보),              mock.patch('app.단계3_코스검토.식사선택.구간', side_effect=lambda a, b: {'분': 들어감분[b]}),              mock.patch('app.단계3_코스검토.식사선택.묶음이동판정', return_value={'판정': None if 나감분 is None else
+                        __import__('app.단계3_코스검토.도보판정', fromlist=['x']).묶음판정(나감분)}):
+            return {h['항목']: h for h in 저녁밤_항목(코스, {}, '1박2일')}
+
+    def test_가까운_저녁과_밤은_통과(self):
+        r = self._돌리기({'A치킨': 8, 'B': 18}, {'A치킨': 10, 'B': 12})
+        self.assertEqual([r[n]['결과'] for n in 새규칙이름], ['통과'] * 3, r)
+
+    def test_가장_먼_후보가_20분_넘으면_실패(self):
+        r = self._돌리기({'A치킨': 8, 'B': 24}, {'A치킨': 10, 'B': 12})
+        self.assertEqual(r['저녁 후보 거리(가장 먼 후보 20분 이내)']['결과'], '실패')
+        self.assertIn('24분', r['저녁 후보 거리(가장 먼 후보 20분 이내)']['메모'])
+
+    def test_점심에_식당을_정하면_실패(self):
+        r = self._돌리기({'A': 5}, None, 점심=[{'칸ID': '점심-1', '방식': '지정식', '식당': '국일따로국밥'}])
+        self.assertEqual(r['점심 자유식(지정 식당 없음)']['결과'], '실패')
+
+    def test_1박2일인데_저녁_뒤_밤이_없으면_실패(self):
+        r = self._돌리기({'A': 5}, None, 밤=False)
+        self.assertEqual(r['저녁 뒤 밤 장소 있음']['결과'], '실패')
+
+
 class 채점시험(unittest.TestCase):
     def test_규칙을_지킨_코스는_모두_통과(self):
         d, 입력 = _폴더(_코스(기본A, 기본A[:2]))
         점수 = 채점(d, 입력)
-        self.assertTrue(점수['전체통과'], 점수['항목'])
+        # 저녁·밤 새 규칙은 실제 장소 자료가 필요해 아래 저녁밤시험에서 따로 본다
+        기존 = [h for h in 점수['항목'] if h['항목'] not in 새규칙이름]
+        self.assertTrue(all(h['결과'] == '통과' for h in 기존), 기존)
 
     def test_60초_넘으면_시간_실패(self):
         d, 입력 = _폴더(_코스(기본A, 기본A[:2]), 초=61)
