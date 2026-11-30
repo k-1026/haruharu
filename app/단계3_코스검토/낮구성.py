@@ -11,7 +11,7 @@ import re
 구성원칙+=' '+가까움규칙
 # 4-F6(11/30 사용자 결정): 하룻밤 숙박이 핵심이라 마지막 날은 '오전 관광 → 점심'으로 마무리가 기본이다(귀가 부담을 줄임).
 # 15:59 실측에서 AI가 2일차 오전을 비우고 점심부터 시작한 적이 있어, 오전을 비우지 말라고 함께 알린다.
-마지막날규칙='여러 날 코스에서 마지막 날은 오전 관광 → 점심으로 마무리한다. 숙박 다음 날 오전을 비우지 않는다. 담당자가 마지막 날 종료 시각을 늦게 정했을 때만 점심 뒤 오후 관광을 넣는다.'
+마지막날규칙='여러 날 코스에서 마지막 날도 반드시 오전 관광 1곳 이상 → 점심으로 마무리한다. 점심 한 칸만으로 마지막 날을 짜지 않는다. 담당자가 마지막 날 종료 시각을 늦게 정했을 때만 점심 뒤 오후 관광을 넣는다.'
 구성원칙+=' '+마지막날규칙
 
 
@@ -91,10 +91,13 @@ def 구성보완(course,callback,enabled=True):
                 if r.get('C번호')=='C4' and r.get('결과') not in ['통과','확인 불가']}
     # 4-F4(11/30): 가까운 관광을 더하면 새 구간의 이동 기록이 없어 '이동 시간 미확인'이 늘 수밖에 없다(실측 2번 모두 이 이유로 거절).
     # 새로 생긴 구간이 모두 직선 1km(걸어서 약 15분) 안이면 받아들이고, 미확인 구간은 직원 화면에 '확인 필요'로 그대로 남긴다.
+    # 16:58 실측: 빈 구간(0곳)을 관광 1곳으로 채운 보완이 '보완필요 수'가 같아 버려졌다. 빈 구간은 2점, 짧은 구간은 1점으로 센다.
+    def 부족점수(rows):
+        return sum((2 if not r['방문수'] else 1) for r in rows if r['보완필요'])
     unknown_ok=unknown(candidate)<=unknown(course) or 새구간_가까움(course,candidate)
     improved=(preserved and covered and retained and risks(candidate)<=risks(course) and unknown_ok
               and travel_issues(candidate).issubset(travel_issues(course))
-              and sum(r['보완필요'] for r in after)<len(needs))
+              and 부족점수(after)<부족점수(before))
     return (candidate if improved else course),{'시도':True,'반영':improved,'점검':after if improved else before,
             '안내':'낮 구성 보완을 반영했습니다.' if improved else '무리한 추가 없이 초안을 유지합니다. 남은 구간은 구성 보완이 필요합니다.'}
 
