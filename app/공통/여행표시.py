@@ -63,6 +63,8 @@ def 이동목록(course):
         url=길찾기(start,pa,end,pb)
         if not url:continue
         leg=이동안내(start,end) or {}
+        # 사람 확인 전 ODsay 수집·직선거리 추정값은 담당자 화면 참고용이라 구매자 안내에 내보내지 않는다.
+        if leg.get('상태') in ('API수집','도보추정'):leg={}
         result.append({'출발':start,'도착':end,'일차':a.get('일차',1),
                        '대표위치':bool(ra or rb),
                        '노선':leg.get('노선',''),'출처':leg.get('출처',''),'확인일':leg.get('확인일',''),
