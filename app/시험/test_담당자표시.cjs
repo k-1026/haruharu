@@ -256,3 +256,10 @@ test('4-F6: 마지막 날 오후 일정이 없으면 관광 0곳 대신 일정 �
   assert.match(html,/2일차 오후 · 일정 없음/);assert.doesNotMatch(html,/관광 0곳/);
   assert.match(html,/일정이 없거나 짧은 방문만 있는 구간/);
 });
+
+test('이동 주의: 낮 구성 보완이 남긴 15~20분 구간을 직원 화면에 보여 준다',()=>{
+  const html=render({요약:{코스있음:true,확인할것:[],일정:[],낮구성점검:[],이동주의:[{칸ID:'낮-6',내용:'약령시 한의약박물관 → 국채보상운동기념관 직선 약 1.1km(걸어서 15~20분 예상).'}]}});
+  assert.match(html,/이동 주의 · 걸어서 15~20분 예상/);assert.match(html,/약령시 한의약박물관 → 국채보상운동기념관/);
+  assert.match(html,/지도 앱으로 실제 도보 시간/);
+  assert.doesNotMatch(render({요약:{코스있음:true,확인할것:[],일정:[],낮구성점검:[]}}),/이동 주의/);
+});
