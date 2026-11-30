@@ -1,0 +1,141 @@
+"""11/30 홍보물 종류별 짧은 글(SNS 표지·마지막 장·해시태그, 포스터 큰/작은 문장, 스탬프북 표지). 실제 AI를 부르지 않는다."""
+import copy
+import json
+import unittest
+
+from app.시험.test_홍보실행 import 코스, 입력2, 가짜홍보
+from app.단계4_홍보검토.홍보검사 import 내용검사
+from app.단계4_홍보검토.홍보실행 import 홍보실행
+from app.단계4_홍보검토.디자인 import 만들기
+from app.단계5_산출물.산출물 import 묶기
+from app.단계5_산출물.공개자료 import 공개묶음
+
+
+def 짧은글():
+    return [
+        {'홍보물': 'SNS 카드뉴스', '칸': '표지한줄', '문구': '골목에서 시작하는 하루', '번역': {'일본어': '路地から始まる一日'}, '사실근거': '연결문장'},
+        {'홍보물': 'SNS 카드뉴스', '칸': '마지막한줄', '문구': '낮의 골목, 밤의 불빛까지', '번역': {'일본어': '昼の路地から夜の灯りまで'}, '사실근거': '연결문장'},
+        {'홍보물': 'SNS 카드뉴스', '칸': '해시태그', '문구': ['#대구여행', '#근대골목', '#대구야경'], '번역': {'일본어': ['#大邱旅行', '#大邱近代通り']}, '사실근거': '연결문장'},
+        {'홍보물': '포스터', '칸': '큰문장', '문구': '골목 끝에서 만나는 밤', '번역': {'일본어': '路地の先で出会う夜'}, '사실근거': '연결문장'},
+        {'홍보물': '포스터', '칸': '작은문장', '문구': '근대골목을 걷고 저녁은 마음 가는 곳에서 골라요', '번역': {}, '사실근거': '연결문장'},
+        {'홍보물': '스탬프 투어 북', '칸': '표지한줄', '문구': '나의 대구 하루 기록', '번역': {}, '사실근거': '연결문장'},
+    ]
+
+
+def 홍보(rows=None):
+    h = json.loads(가짜홍보()('', '입력 JSON:\n' + json.dumps({'확정코스': 코스(), '담당자선택': {'코스이름': '골목 여행'}})).split('```json\n')[1].split('```')[0])
+    if rows is not None:
+        h['홍보물문구'] = rows
+    return h
+
+
+def 묶음(rows=None, 종류=('SNS 카드뉴스', '포스터', '스탬프 투어 북')):
+    return 묶기(입력2()['조건'], 입력2(), 코스(), 홍보(rows), {'코스이름': '골목 여행', '홍보물': list(종류), '톤앤매너': 'A'})
+
+
+class 검사시험(unittest.TestCase):
+    def test_규칙에_맞는_짧은글은_통과한다(self):
+        self.assertEqual([p for p in 내용검사(홍보(짧은글()), 코스(), 입력2()['근거목록']) if '홍보물문구' in p], [])
+
+    def test_예전_결과처럼_칸이_없어도_문제가_아니다(self):
+        self.assertEqual([p for p in 내용검사(홍보(), 코스()) if '홍보물문구' in p], [])
+
+    def test_금지_해시태그_한글섞인_번역_없는칸_약속표현을_잡는다(self):
+        rows = 짧은글()
+        rows[2]['문구'] = ['#대구여행', '#치킨의수도', '#치킨최초', '#3대치킨']
+        rows[2]['번역'] = {'일본어': ['#大邱旅行', '#チキンの首都']}
+        rows[0]['번역'] = {'일본어': '골목から始まる'}
+        rows[3]['문구'] = '식사 포함 골목 여행'
+        rows.append({'홍보물': '스탬프 투어 북', '칸': '장면이름', '문구': '근대골목'})
+        rows.append({'홍보물': '리플릿', '칸': '표지한줄', '문구': '리플릿 표지'})
+        문제 = '\n'.join(내용검사(홍보(rows), 코스()))
+        for 기대 in ['#치킨의수도', '#치킨최초', '#3대치킨', '#チキンの首都', '한글이 섞임', '식사·혜택', '스탬프 투어 북/장면이름', '리플릿/표지한줄']:
+            self.assertIn(기대, 문제)
+        self.assertNotIn('쓸 수 없는 해시태그 #대구여행', 문제)
+
+    def test_해시태그는_3에서_5개(self):
+        rows = 짧은글()
+        rows[2]['문구'] = ['#대구여행']
+        self.assertIn('홍보물문구: 해시태그는 3~5개', 내용검사(홍보(rows), 코스()))
+
+    def test_짧은글의_사실근거도_출처ID_검사를_받는다(self):
+        rows = 짧은글()
+        rows[0]['사실근거'] = {'출처ID': '연結문장'}
+        self.assertTrue(any('허용되지 않은 출처ID' in p for p in 내용검사(홍보(rows), 코스(), 입력2()['근거목록'])))
+
+
+class 공개사본시험(unittest.TestCase):
+    def test_공개사본은_근거를_빼고_자리에_안맞는_글은_기본문장으로_돌린다(self):
+        rows = 짧은글()
+        rows[3]['문구'] = '골목과 시장과 강변을 모두 지나 밤까지 이어지는 아주 긴 하루'  # 1줄 자리를 넘음
+        rows[2]['문구'] = ['#대구여행', '#근대골목', '#대구맛집']
+        b = 묶음(rows)
+        원본 = copy.deepcopy(b)
+        p = 공개묶음(b)
+        self.assertEqual(b, 원본)  # 내부 묶음은 그대로
+        self.assertNotIn('사실근거', json.dumps(p['홍보물문구'], ensure_ascii=False))
+        칸 = {(r['홍보물'], r['칸']): r['글'] for r in p['홍보물문구']}
+        self.assertNotIn('한국어', 칸.get(('포스터', '큰문장'), {}))
+        self.assertEqual(칸[('포스터', '큰문장')]['일본어'], '路地の先で出会う夜')
+        self.assertEqual(칸[('SNS 카드뉴스', '해시태그')]['한국어'], ['#대구여행', '#근대골목'])
+        제외 = '\n'.join(p['_공개제외'])
+        self.assertIn('포스터 큰문장 한국어: 자리에 맞지 않아 기본 문장 사용', 제외)
+        self.assertIn('#대구맛집', 제외)
+
+
+class 디자인시험(unittest.TestCase):
+    def svg(self, 결과, 종류):
+        return [x['svg'] for x in 결과 if x['종류'] == 종류]
+
+    def test_짧은글이_고정문장_자리에_들어가고_SNS_마지막장이_생긴다(self):
+        b = 묶음(짧은글())
+        ko = 만들기(b, 'http://localhost/tour?c=t')
+        기본 = 만들기(묶음(), 'http://localhost/tour?c=t')
+        poster = self.svg(ko, '포스터')[0]
+        self.assertIn('골목 끝에서 만나는 밤', poster)
+        self.assertIn('근대골목을 걷고', poster)
+        self.assertNotIn('대구의 밤도 함께', poster)
+        sns = self.svg(ko, 'SNS 카드뉴스')
+        self.assertIn('골목에서 시작하는 하루', sns[0])
+        self.assertEqual(len(sns), len(self.svg(기본, 'SNS 카드뉴스')) + 1)
+        self.assertIn('낮의 골목, 밤의 불빛까지', sns[-1])
+        self.assertIn('#대구여행 #근대골목 #대구야경', sns[-1])
+        self.assertIn('나의 대구 하루 기록', self.svg(ko, '스탬프 투어 북')[0])
+        for x in ko:
+            self.assertNotIn('연결문장', x['svg'])
+
+    def test_일본어는_번역을_쓰고_번역이_없으면_예전_문장을_쓴다(self):
+        ja = 만들기(묶음(짧은글()), 'http://localhost/tour?c=t', '일본어')
+        poster = self.svg(ja, '포스터')[0]
+        self.assertIn('路地の先で出会う夜', poster)
+        self.assertNotIn('근대골목을 걷고', poster)  # 작은문장은 일본어 번역이 없어 비움
+        self.assertIn('#大邱旅行 #大邱近代通り', self.svg(ja, 'SNS 카드뉴스')[-1])
+        self.assertIn('대구의 낮과 밤을 만나요', self.svg(ja, '스탬프 투어 북')[0])
+
+    def test_짧은글이_없으면_예전과_같다(self):
+        기본 = 만들기(묶음(), 'http://localhost/tour?c=t')
+        self.assertIn('대구의 밤도 함께', self.svg(기본, '포스터')[0])
+        self.assertIn('대구의 낮과 밤을 만나요', self.svg(기본, 'SNS 카드뉴스')[0])
+        self.assertEqual(만들기(묶음([]), 'http://localhost/tour?c=t'), 기본)
+
+
+class 요청시험(unittest.TestCase):
+    확인 = {'톤앤매너': 'A', '홍보물': ['SNS 카드뉴스', '포스터'], '코스이름': '골목 여행'}
+
+    def test_AI요청에_홍보물문구_규칙과_6_2칸이_들어간다(self):
+        요청, _ = 홍보실행._요청(홍보실행, 코스(), 입력2(), self.확인)
+        self.assertIn('- 홍보물문구:', 요청)
+        self.assertIn('#치킨의수도', 요청)
+        self.assertIn('| 홍보물문구 | 객체 목록 |', 요청)
+
+    def test_나눠쓰기에서는_첫째날만_홍보물문구를_쓴다(self):
+        c = 코스()
+        c['칸목록'][1]['일차'] = 2
+        첫째, _ = 홍보실행._요청(홍보실행, c, 입력2(), self.확인, 담당=(1, ['낮-1']))
+        둘째, _ = 홍보실행._요청(홍보실행, c, 입력2(), self.확인, 담당=(2, ['저녁-1']))
+        self.assertIn('홍보물문구도 전체 코스 기준으로 이 요청에서 씁니다', 첫째)
+        self.assertIn('홍보물문구는 첫째 날 요청이 쓰므로 빈 목록으로 두세요', 둘째)
+
+
+if __name__ == '__main__':
+    unittest.main()

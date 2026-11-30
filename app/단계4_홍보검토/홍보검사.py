@@ -39,8 +39,54 @@ def _참조(fact):
     else:yield fact
 
 
+# 11/30 홍보물 종류별 짧은 글(초안: inventory/반영사항/홍보물종류별_문구규칙_초안_1130.md, 이예진 1차 의견 반영).
+# 칸 이름 → (자리 폭 px, 글자 크기 px, 최대 줄 수). 디자인.py가 같은 값으로 배치하고 공개 사본이 줄 수를 다시 본다.
+홍보물칸={
+    'SNS 카드뉴스':{'표지한줄':(364,16,1),'마지막한줄':(364,26,2),'해시태그':(364,15,3)},
+    '포스터':{'큰문장':(285,17,1),'작은문장':(285,13,2)},
+    '스탬프 투어 북':{'표지한줄':(274,16,2)},
+}
+# 해시태그: 순위·최상급·최초·원조·도시 정체성(5_표현_필터 1장 B9)·인증·평가. 일본어 같은 뜻도 함께 막는다.
+해시태그금지=re.compile(r'최초|원조|유일|수도|대표|인증|최고|최대|순위|선정|본고장|발상지|맛집|명소|\d+\s*[대위]|치킨\s*의?\s*도시|'
+                     r'No\.?\s*1|首都|元祖|最初|発祥|一番|ランキング|認定|本場|名店',re.I)
+# 짧은 글 전체: 식사·혜택 약속, QR·주소·가격(홍보물에 넣지 않음).
+약속금지=re.compile(r'식[사비]\s*포함|시식권|할인|무료|보상|경품|QR|https?://|www\.|\d[\d,]*\s*원(?![가-힣])|食事付|割引|無料|特典|プレゼント',re.I)
+
+
+def _홍보물문구검사(promo):
+    rows=promo.get('홍보물문구')
+    if rows is None:return []
+    if not isinstance(rows,list):return ['홍보물문구: 목록이어야 함']
+    problems=[];seen=set()
+    for row in rows:
+        if not isinstance(row,dict):
+            problems.append('홍보물문구: 행이 객체가 아님');continue
+        kind,slot=row.get('홍보물'),row.get('칸')
+        if kind not in 홍보물칸 or slot not in 홍보물칸[kind]:
+            problems.append(f'홍보물문구: 쓸 수 없는 칸 {kind}/{slot}');continue
+        if (kind,slot) in seen:problems.append(f'홍보물문구: {kind}/{slot} 중복')
+        seen.add((kind,slot))
+        tr=row.get('번역') or {}
+        if not isinstance(tr,dict):
+            problems.append(f'홍보물문구: {kind}/{slot} 번역은 언어별 객체여야 함');tr={}
+        for language,value in [('한국어',row.get('문구')),*tr.items()]:
+            if slot=='해시태그':
+                tags=value if isinstance(value,list) else []
+                if not tags or not all(isinstance(t,str) and re.fullmatch(r'#\S+',t) for t in tags):
+                    problems.append(f'홍보물문구: {language} 해시태그는 "#"로 시작하고 띄어쓰기 없는 목록이어야 함');continue
+                if language=='한국어' and not 3<=len(tags)<=5:problems.append('홍보물문구: 해시태그는 3~5개')
+                for t in tags:
+                    if 해시태그금지.search(t):problems.append(f'홍보물문구: 쓸 수 없는 해시태그 {t}')
+                value=' '.join(tags)
+            elif not isinstance(value,str) or not value.strip():
+                problems.append(f'홍보물문구: {kind}/{slot} {language} 글이 비어 있음');continue
+            if 약속금지.search(value):problems.append(f'홍보물문구: {kind}/{slot} {language}에 식사·혜택·QR·주소·가격 표현')
+            if language!='한국어' and re.search(r'[가-힣]',value):problems.append(f'홍보물문구: {kind}/{slot} {language} 번역에 한글이 섞임')
+    return problems
+
+
 def 내용검사(promo,course,evidence=None):
-    problems=[]
+    problems=_홍보물문구검사(promo)
     # 알려진 상호와 명시적 제외 대상을 대조한다. 미등록 상호의 자동 인식·번역 검수는 별도다.
     allowed=set()
     for meal in course.get('식사목록',[]):
@@ -48,7 +94,7 @@ def 내용검사(promo,course,evidence=None):
         if meal.get('식당'):allowed.add(meal['식당'])
     known={re.sub(r'\s*\(.*?\)','',r['장소명']) for r in 장소목록() if r.get('장소유형')=='식당'}
     excluded={r['대상명'] for r in course.get('운영검토기록',{}).get('운영확인',[]) if r.get('처리')=='제외'}
-    for field in ['대응표','문구목록','번역목록','코스카드']:
+    for field in ['대응표','문구목록','번역목록','코스카드','홍보물문구']:
         text=_문장(promo.get(field))
         for name in sorted(known|excluded):
             if name and name in text and (name in excluded or not any(name in x for x in allowed)):
@@ -81,7 +127,8 @@ def 내용검사(promo,course,evidence=None):
         for row in evidence:
             references.update(_값(row.get('출처ID',row.get('출처',''))))
     valid_r={r.get('근거ID') for r in evidence or []}
-    for row in promo.get('문구목록',[]):
+    짧은글=[r for r in promo.get('홍보물문구') or [] if isinstance(r,dict)] if isinstance(promo.get('홍보물문구'),list) else []
+    for row in promo.get('문구목록',[])+짧은글:
         for fact in _참조(row.get('사실근거')):
             if isinstance(fact,dict):
                 rids=_값(fact.get('근거ID',[]));sids=_값(fact.get('출처ID',[]))
