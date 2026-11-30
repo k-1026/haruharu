@@ -59,4 +59,78 @@ class 돌리기시험(unittest.TestCase):
         self.assertIn('최대 4버전',steps[-1]['이유']);self.assertEqual(기록모듈.버전목록(r,'A'),[1,2,3,4])
 
 
+def 반려(r,v,곳='수집',문구='평일 밤 후보 없음'):
+    기록모듈.추가(r,'경고',{'종류':'코드점검','안id':'A','버전':v,'문구':'점검'},'코드:점검')
+    기록모듈.추가(r,'경고',{'종류':'검증','안id':'A','버전':v,'되돌릴곳':곳,'문구':문구},'에이전트:검증')
+    기록모듈.추가(r,'경고',{'종류':'검증결과','안id':'A','버전':v,'통과':False,'문구':'검증 반려'},'에이전트:검증')
+
+
+class 속도시험(unittest.TestCase):
+    """11/30 속도 피드백: 검증·검사는 빼지 않고 헛도는 AI 호출만 줄인다."""
+    def test_C4_실패한_자료수집은_다음버전에서도_반복하지않는다(self):
+        r=rec();코스(r,1);반려(r,1)
+        self.assertEqual(총괄.다음_할일(r)['행동'],'수집')
+        기록모듈.실행_기록(r,'에이전트:수집','수집','평일 밤','응답에 JSON 없음','실패')
+        코스(r,2);반려(r,2)
+        self.assertNotEqual(총괄.다음_할일(r)['행동'],'수집')
+        상황값=총괄.상황(r)
+        self.assertNotIn('수집',상황값['할수있는일'])
+        self.assertIn('반복',총괄._검사(r,{'행동':'수집','지시':'평일 밤'},{**상황값,'할수있는일':총괄.행동목록}))
+
+    def test_C3_수집뒤_코스재작성은_AI판단없이_진행한다(self):
+        불린=[]
+        def fn(p,i):
+            불린.append(Path(p).name)
+            if p.endswith('코스주문.md'):return '{"안":{"칸":[],"식사":[]}}'
+            if p.endswith('수집.md'):return json.dumps({'후보':[{'이름':'향촌문화관','출처ID':'S70','출처등급':'공식'}]},ensure_ascii=False)
+            if p.endswith('총괄.md'):
+                if '검증.md' not in 불린:return json.dumps({'행동':'코스','대상':'A','이유':'코스안 없음'},ensure_ascii=False)
+                return json.dumps({'행동':'수집','대상':'A','지시':'평일 밤 후보','이유':'자료 부족'},ensure_ascii=False)
+            if len([x for x in 불린 if x=='검증.md'])==1:
+                return json.dumps({'통과':False,'문제':[{'종류':'자료','대상':'밤','내용':'평일 밤 후보 없음','되돌릴곳':'수집'}]},ensure_ascii=False)
+            return '{"통과":true,"문제":[]}'
+        r=rec();steps=총괄.돌리기(r,Path('.'),실행함수=fn,AI판단=True,빠른진행=True)
+        행동=[s['행동'] for s in steps]
+        self.assertEqual(행동,['코스','점검','검증','수집','코스','점검','검증','담당자에게'])
+        # 첫 '코스'는 안이 없어서, '수집'은 AI가 판단. 수집 직후 '코스'는 규칙이 하나로 정하므로 AI 판단을 생략한다.
+        self.assertEqual(불린.count('총괄.md'),2)
+        self.assertEqual(steps[4].get('판단','규칙'),'규칙')
+
+
+class 동시검증시험(unittest.TestCase):
+    def 두안(self):
+        r=rec();코스(r,1)
+        기록모듈.안_추가(r,'B','시험용 대안','에이전트:총괄')
+        기록모듈.추가(r,'코스안',{'안id':'B','코스':{'칸목록':[{'칸ID':'낮-1','장소명':'B만'}],'식사목록':[]},'버전':1},'에이전트:코스')
+        return r
+
+    def test_C1_A검증중에_B검증AI를_동시에보내고_기록은_차례로_남긴다(self):
+        import threading
+        import time
+        r=self.두안();진행=[];최대=[0];lock=threading.Lock()
+        def fn(p,i):
+            with lock:진행.append(1);최대[0]=max(최대[0],len(진행))
+            time.sleep(0.2)
+            with lock:진행.pop()
+            return '{"통과":true,"문제":[]}'
+        steps=총괄.돌리기(r,Path('.'),실행함수=fn)
+        self.assertEqual([s['행동'] for s in steps][:4],['점검','점검','검증','검증'])  # 코드 점검을 먼저 끝내 두 검증을 붙인다
+        self.assertEqual(최대[0],2)          # 두 검증 AI 호출이 실제로 겹쳤다
+        검증=[x for x in r['실행'] if x['에이전트']=='에이전트:검증'][:2]
+        self.assertEqual([x['대상'] for x in 검증],['A안 1버전','B안 1버전'])
+        self.assertEqual(sum(int(x.get('AI호출',0)) for x in 검증),2)
+        self.assertEqual([x['통과'] for x in r['경고'] if x.get('종류')=='검증결과'][:2],[True,True])
+
+    def test_C1_미리보낸_호출이_실패하면_평소처럼_다시부른다(self):
+        r=self.두안();불린=[]
+        def fn(p,i):
+            안=json.loads(i).get('안id');불린.append(안)
+            if 안=='B' and 불린.count('B')==1:raise ValueError('형식 오류')
+            return '{"통과":true,"문제":[]}'
+        총괄.돌리기(r,Path('.'),실행함수=fn)
+        # 미리 보낸 B 호출의 오류는 B 차례에 평소와 같은 '실패'로 남고, A 검증은 영향받지 않는다
+        self.assertTrue(any(x['에이전트']=='에이전트:검증' and x['결과']=='성공' and x['대상']=='A안 1버전' for x in r['실행']))
+        self.assertTrue(any(x['에이전트']=='에이전트:검증' and x['결과']=='실패' and x['대상']=='B안 1버전' for x in r['실행']))
+
+
 if __name__=='__main__':unittest.main()
