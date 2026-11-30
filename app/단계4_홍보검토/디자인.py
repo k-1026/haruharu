@@ -603,6 +603,19 @@ def _밤후보(name, 지역):
     return [{**c, 'tag': 'tagNight'} for c in out]
 
 
+def 미리보기일본어(b):
+    """하루 미리보기(캐릭터 화면) 일본어판용 {칸ID: {이름, 소개}}. 랜딩과 같은 용어집 표기와 확정 번역만 쓴다(없으면 빈 값 → 화면이 한국어 이름 유지)."""
+    from app.단계5_산출물.공개자료 import 공개묶음
+    bb = 공개묶음(b)
+    out = {}
+    for s, row in zip(bb['장면'], bb['시간표']):
+        name = _장소명(row['장소'])
+        ja = _일본어표기().get(name, '')
+        title, desc = _원문(s, '일본어') if s.get('번역') else ('', '')
+        out[row.get('칸ID')] = {'이름': ja, '소개': (str(desc).strip() if s.get('번역') else '')}
+    return out
+
+
 def 밤목록(b, 저녁=None, 칸ID=None):
     """랜딩과 하루 미리보기(캐릭터 화면)가 같이 쓰는 밤 고르기 후보. 첫 밤 칸(식사 아닌 칸) 하나만 만든다.
     저녁 = 여행자식사.저녁목록 결과. 도보분은 원주통닭 출발 값이라 저녁 후보에 원주통닭이 없으면 분을 뗀다."""
@@ -614,7 +627,7 @@ def 밤목록(b, 저녁=None, 칸ID=None):
         nights = _밤후보(_장소명(row['장소']), bb['조건'].get('지역'))
         if not any('원주통닭' in str(c.get('name', '')) for m in (저녁 or []) for c in m.get('candidates', []) if c.get('available')):
             nights = [{**c, 'ko': c['ko'].split(' · ')[0], 'ja': c['ja'].split('・')[0]} for c in nights]
-        return [{'id': row.get('칸ID'), 'day': row.get('일차') or 1, 'candidates': nights, 'rain': _비올때['ko']}]
+        return [{'id': row.get('칸ID'), 'day': row.get('일차') or 1, 'candidates': nights, 'rain': _비올때['ko'], 'rainJa': _비올때['ja']}]
     return []
 
 
