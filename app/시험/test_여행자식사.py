@@ -17,6 +17,11 @@ class 여행자식사시험(unittest.TestCase):
             before=copy.deepcopy(course)
             self.assertEqual([r['id'] for r in 저녁목록(course,{})[0]['candidates']],['6','7'])
             self.assertEqual(course,before)
+        # 11/30: 관광객 저녁 후보 위치도 네이버지도 앱으로, 앱이 없으면 카카오 웹
+        from app.단계4_홍보검토 import 여행자식사 as 모듈
+        import inspect
+        src=inspect.getsource(모듈)
+        self.assertIn('nmap://place?lat=',src);self.assertIn('appname=haruharu',src);self.assertIn('map.kakao.com/link/map/',src)
 
     def test_공개점심은_시간블록이고_야간기록은_저녁식당과_분리된다(self):
         from app.단계4_홍보검토.디자인 import 랜딩

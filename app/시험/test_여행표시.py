@@ -52,6 +52,10 @@ class 여행표시시험(unittest.TestCase):
         self.assertEqual(len(legs),1)
         self.assertIn('/link/by/traffic/',legs[0]['대중교통길찾기'])
         self.assertIn('/link/by/walk/',legs[0]['도보길찾기'])
+        # 11/30 관광객 지도는 네이버지도 앱으로 통일, 앱이 없으면 카카오 웹
+        self.assertTrue(legs[0]['네이버대중교통'].startswith('nmap://route/public?'))
+        self.assertTrue(legs[0]['네이버도보'].startswith('nmap://route/walk?'))
+        self.assertIn('nmap://route/public?',page);self.assertIn('앱이 없으면',page)
         self.assertIn('급행2',page)
         self.assertIn('2026-11-20',page)
         self.assertNotIn('숙박 미정',page)
