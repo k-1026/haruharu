@@ -128,12 +128,33 @@
       const helps=suggest.some(n=>!(all[idx(n)].오류||[]).length)&&JSON.stringify(suggest)!==JSON.stringify(active);
       return `<div class="meal-fix"><p class="why">${why}</p>${helps||!allBad?'':'<p class="note">식당을 바꿔도 해결되지 않아요. 일정 시간을 조정해 주세요.</p>'}<div class="acts">${helps&&allBad?'<button type="button" class="btn primary" data-meal-suggest>자동 추천으로 다시 구성</button>':''}<button type="button" class="btn" data-meal-retime>일정 시간 조정 요청</button></div></div>`;
     })():'';
+    // 4-F2(11/30): 일부 후보만 멀어 경고가 나면 원인과 함께 다음 행동(어느 후보를 빼면 통과하는지, 빼기 버튼, 일정 조정)을 보여 준다.
+    const trimBox=(!allBad&&!fixBox&&['주의','경고','대중교통 확인 필요'].includes(v.단계))?(()=>{
+      const shownN=active.filter(n=>!(all[idx(n)].오류||[]).length);
+      const outMin=n=>legOf(all[idx(n)],false)?.분;
+      const isChicken=n=>{const c=all[idx(n)];return !!(c.치킨&&!c.구역형);};
+      const farN=shownN.filter(n=>Number.isFinite(outMin(n))&&outMin(n)>15);
+      const chickens=shownN.filter(isChicken);
+      const keepChicken=chickens.length&&chickens.every(n=>farN.includes(n))?chickens.reduce((a,b)=>outMin(b)<outMin(a)?b:a):null;
+      const trim=farN.filter(n=>n!==keepChicken);
+      const left=shownN.filter(n=>!trim.includes(n));
+      const nm=n=>safe(all[idx(n)].이름||n);
+      const 받침=w=>{const c=String(w).charCodeAt(String(w).length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28>0;};
+      const josa=(w,a,b)=>w+(받침(w)?a:b);
+      const retime='<button type="button" class="btn" data-meal-retime>일정 시간 조정 요청</button>';
+      if(trim.length&&left.length){
+        const after=Math.max(...left.map(outMin).filter(Number.isFinite));
+        const note=keepChicken?` ${josa(nm(keepChicken),'은','는')} 마지막 치킨 후보라 남겨 둬요.`:'';
+        return `<div class="meal-fix"><p class="why">${josa(trim.map(nm).join('·'),'을','를')} 빼면 가장 먼 후보가 ${after}분으로 줄어요.${note} 빼지 않으려면 일정 시간을 조정해 주세요.</p><div class="acts"><button type="button" class="btn primary" data-meal-trim="${trim.map(idx).join(',')}">먼 후보 빼기</button>${retime}</div></div>`;
+      }
+      return keepChicken?`<div class="meal-fix"><p class="why">${josa(nm(keepChicken),'은','는')} 마지막 치킨 후보라 뺄 수 없어요. 일정 시간을 조정하거나 다음 일정을 가까운 곳으로 바꿔 주세요.</p><div class="acts">${retime}</div></div>`:'';
+    })():'';
     const chicken=active.some(n=>{const c=all[idx(n)];return c.치킨&&!c.구역형;})?'':'<p class="meal-error">치킨 후보가 없어요. 아래에서 치킨 후보를 다시 넣어 주세요.</p>';
     const hid=active.filter(n=>(all[idx(n)].오류||[]).length).length;
     // ③ 직원이 저장한 묶음이 있으면 자동 추천으로 돌아갈 길을 항상 보여 준다. 이미 같으면 버튼 대신 상태를 말한다.
     const sugList=(s.제안후보||[]).filter(n=>idx(n)>=0);
     const sugBar=(s.저장후보||[]).length&&sugList.length?(JSON.stringify(sugList)===JSON.stringify(active)?'<span class="sug-state">자동 추천과 같은 목록이에요</span>':'<button type="button" class="btn ghost sug" data-meal-suggest>자동 추천으로 바꾸기</button>'):'';
-    return `<section class="meal-review" data-meal-slot="${safe(s.시간칸)}"><p class="eyebrow">${safe(s.일차)}일차 · 저녁</p><h3>저녁 후보</h3><p class="note">위에서부터 관광객에게 보이는 순서예요. 번호를 끌어 순서를 바꾸고, 줄을 누르면 지도에 그 식당을 거쳐 가는 길이 보여요.</p>${verdict}${fixBox}${chicken}
+    return `<section class="meal-review" data-meal-slot="${safe(s.시간칸)}"><p class="eyebrow">${safe(s.일차)}일차 · 저녁</p><h3>저녁 후보</h3><p class="note">위에서부터 관광객에게 보이는 순서예요. 번호를 끌어 순서를 바꾸고, 줄을 누르면 지도에 그 식당을 거쳐 가는 길이 보여요.</p>${verdict}${fixBox}${trimBox}${chicken}
       <div class="meal-cols" aria-hidden="true"><span></span><span>식당</span><span>앞 일정에서</span><span>다음 일정까지</span><span></span></div>
       <ol class="meal-rows" id="mealRows">${rows||'<li class="note">보여 줄 후보가 없어요.</li>'}</ol>
       ${rest.length?`<div class="meal-removed"><span>뺀 후보</span>${rest.map(({c,i})=>`<button type="button" data-meal-restore="${i}" title="다시 넣기">↶ ${safe(c.이름||c.장소명)}</button>`).join('')}</div>`:''}
@@ -584,6 +605,10 @@ function bindMealReview(stop,number,draftKey){
     apply(names.filter(n=>n!==name));
   });
   panel.querySelectorAll('[data-meal-restore]').forEach(b=>b.onclick=()=>apply([...activeMeals(stop),nameAt(b.dataset.mealRestore)]));
+  panel.querySelectorAll('[data-meal-trim]').forEach(b=>b.onclick=()=>{
+    const drop=b.dataset.mealTrim.split(',').map(nameAt);apply(activeMeals(stop).filter(n=>!drop.includes(n)));
+    say('먼 후보를 뺐어요. 확인한 뒤 변경 저장을 눌러 주세요.');
+  });
   const reset=panel.querySelector('#mealBundleReset');
   if(reset)reset.onclick=()=>{delete mealDraft[draftKey];delete stop.임시선택;rerender();};
   const save=panel.querySelector('#mealBundleSave');

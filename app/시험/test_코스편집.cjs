@@ -199,3 +199,23 @@ test('후보 대부분이 앞뒤 일정과 20분 넘게 떨어져 있으면 동�
  assert.match(html,/data-meal-retime/);
  assert.doesNotMatch(display.장소패널(dinner()),/20분 넘게 떨어져/);
 });
+test('4-F2: 일부 후보만 멀면 어떤 후보를 빼면 통과하는지 알려 주고 한 번에 빼는 버튼을 준다',()=>{
+ const mk=(n,a,b)=>({장소명:n,이름:n,치킨:n.includes('통닭'),오류:[],후보이동:[{출발:'국채보상운동기념관',도착:n,분:a},{출발:n,도착:'밤',분:b}]});
+ const all=[mk('원주통닭',8,8),mk('삼덕통닭',8,15),mk('국일따로국밥',13,3),mk('산호찜갈비',9,21),mk('봉산찜갈비',10,22)];
+ const html=display.장소패널({일차:1,시간칸:'저녁',식사권역:true,다음일정:'밤',다음일정표시:'동성로',제안후보:all.map(c=>c.장소명),식당후보:all});
+ assert.match(html,/산호찜갈비·봉산찜갈비를 빼면 가장 먼 후보가 15분으로 줄어요/);
+ assert.match(html,/data-meal-trim="3,4"/);assert.match(html,/data-meal-retime/);
+ assert.doesNotMatch(html,/식당을 바꿔도 해결되지 않아요/);
+});
+test('4-F2: 먼 후보가 마지막 치킨이면 빼라고 하지 않고 일정 조정을 권한다',()=>{
+ const mk=(n,a,b)=>({장소명:n,이름:n,치킨:n.includes('통닭'),오류:[],후보이동:[{출발:'앞',도착:n,분:a},{출발:n,도착:'밤',분:b}]});
+ const all=[mk('원주통닭',8,25),mk('국일따로국밥',13,3)];
+ const html=display.장소패널({일차:1,시간칸:'저녁',식사권역:true,다음일정:'밤',다음일정표시:'동성로',제안후보:['원주통닭','국일따로국밥'],식당후보:all});
+ assert.match(html,/원주통닭은 마지막 치킨 후보라 뺄 수 없어요/);
+ assert.doesNotMatch(html,/data-meal-trim/);assert.match(html,/data-meal-retime/);
+});
+test('4-F2: 빼라는 안내의 조사는 이름 끝 글자에 맞춘다',()=>{
+ const mk=(n,b)=>({장소명:n,이름:n,치킨:n.includes('통닭'),오류:[],후보이동:[{출발:'앞',도착:n,분:5},{출발:n,도착:'밤',분:b}]});
+ const all=[mk('원주통닭',8),mk('국밥',25)];
+ assert.match(display.장소패널({일차:1,시간칸:'저녁',식사권역:true,다음일정:'밤',제안후보:['원주통닭','국밥'],식당후보:all}),/국밥을 빼면 가장 먼 후보가 8분으로 줄어요/);
+});
