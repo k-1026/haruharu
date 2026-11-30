@@ -775,4 +775,5 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .meal-fix .note{margin:0 0 8px}
 .meal-fix .acts{display:flex;gap:8px;flex-wrap:wrap}.meal-fix .btn{border-radius:999px;height:36px;padding:0 14px;font-weight:600;font-size:13px}
 .meal-row .mv small.auto{display:block;font-size:9.5px;font-weight:600;color:#7a6c5d;opacity:.9;line-height:1.2;margin-top:1px}
+.meal-row .mv small.bus{display:block;font-size:9.5px;font-weight:600;color:#3d5a80;line-height:1.2;margin-top:1px}
 .meal-savebar .sug-state{font-size:12px;color:#2f7d4a;background:#e4f2e8;border-radius:999px;padding:3px 10px;white-space:nowrap}.meal-savebar .btn.sug{color:#8a4b1f;border:1px solid #ecdfca;background:#fff}.meal-savebar{flex-wrap:wrap}

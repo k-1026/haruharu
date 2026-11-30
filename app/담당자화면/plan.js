@@ -95,12 +95,12 @@
     const legOf=(c,inbound)=>(c.후보이동||[]).find(l=>inbound?l.도착===c.장소명:l.출발===c.장소명);
     const cls={'통과':'ok','주의':'warn','경고':'err','대중교통 확인 필요':'err','미확인':'unk'};
     const word={'통과':'통과','주의':'조금 멂','경고':'가족에게 멂','대중교통 확인 필요':'교통 확인','미확인':'미확인'};
-    const cell=leg=>{const st=leg?.판정?.단계||(Number.isFinite(leg?.분)?(leg.분<=15?'통과':leg.분<=20?'주의':'대중교통 확인 필요'):'미확인');const auto=/^자동/.test(leg?.시간근거||'')&&Number.isFinite(leg?.분)?`<small class="auto">자동${leg.사람확인?' · 확인 권장':''}</small>`:'';return `<span class="mv ${cls[st]||'unk'}"><b>${Number.isFinite(leg?.분)?leg.분+'분':'–'}</b><em>${word[st]||'미확인'}</em>${auto}</span>`;};
+    const cell=(leg,move)=>{const st=leg?.판정?.단계||(Number.isFinite(leg?.분)?(leg.분<=15?'통과':leg.분<=20?'주의':'대중교통 확인 필요'):'미확인');const bus=Number.isFinite(move?.대중교통분)?`<small class="bus" title="${safe([move.노선,move.출처,move.확인일].filter(Boolean).join(' · '))}">대중교통 ${move.대중교통분}분${move.상태==='확인'?'':' · 확인 전'}</small>`:'';const auto=/^자동/.test(leg?.시간근거||'')&&Number.isFinite(leg?.분)?`<small class="auto">자동${leg.사람확인?' · 확인 권장':''}</small>`:'';return `<span class="mv ${cls[st]||'unk'}"><b>${Number.isFinite(leg?.분)?leg.분+'분':'–'}</b><em>${word[st]||'미확인'}</em>${auto}${bus}</span>`;};
     const 선택=선택후보(s);
     const rows=active.map((n,k)=>{const i=idx(n),c=all[i],bad=(c.오류||[]).length;
       const sub=bad?`${safe(c.오류[0])} · 관광객에게 안 보여요`:[c.운영시간,c.휴무?'휴무 '+c.휴무:''].filter(Boolean).map(safe).join(' · ')||safe(c.상태||'');
       return `<li class="meal-row${bad?' hidden-t':''}${선택===n?' sel':''}" data-meal-row="${i}" draggable="true"><span class="rank"><span class="n">${k+1}</span><button type="button" class="grip" data-meal-grip="${i}" aria-label="${safe(c.이름||n)} 순서 옮기기 (스페이스로 들고 위아래 화살표)">⋮⋮</button></span>
-        <span class="nm"><b>${c.치킨&&!c.구역형?'<span class="chk">대구 치킨</span>':''}${safe(c.이름||n)}</b><small class="${bad?'bad':''}">${sub}</small></span>${cell(legOf(c,true))}${cell(legOf(c,false))}
+        <span class="nm"><b>${c.치킨&&!c.구역형?'<span class="chk">대구 치킨</span>':''}${safe(c.이름||n)}</b><small class="${bad?'bad':''}">${sub}</small></span>${cell(legOf(c,true),c.이동)}${cell(legOf(c,false))}
         <button type="button" class="rm" data-meal-remove="${i}" aria-label="${safe(c.이름||n)} 후보에서 빼기" title="후보에서 빼기">✕</button></li>`;}).join('');
     const rest=all.map((c,i)=>({c,i})).filter(x=>x.c.장소명&&!active.includes(x.c.장소명));
     const v=묶음판정(all,active,s.다음일정);
@@ -720,11 +720,6 @@ async function showTouristPreview(number){
 async function showCandidate(number,index){
   const stop=explorerStops.find(s=>s.순번===number),candidate=stop?.식당후보?.[index];if(!candidate)return;
   if(selectedStop!==number)selectStop(number,true);
-  const move=candidate.이동,api=move?.상태==='API수집'||move?.상태==='도보추정';
-  const parts=[];
-  if(move?.대중교통분)parts.push(`대중교통 약 ${esc(move.대중교통분)}분${move.노선?' · '+esc(move.노선):''}`);
-  if(move?.도보분)parts.push(`도보 약 ${esc(move.도보분)}분${move.도보추정?'(직선거리 추정)':''}`);
-  const moveText=parts.length?`<p class="note">앞 일정에서 ${parts.join(' / ')}${move.도보권장?' · <b>도보 권장</b>':''} · ${esc(move.출처||'출처 미상')}${api?' 수집값(사람 확인 전'+(move.좌표기준?', '+esc(move.좌표기준)+' 기준':'')+')':''}${move.확인일?' · '+esc(move.확인일):''}</p>`:'<p class="note">앞 일정에서 오는 이동 시간 자료가 아직 없습니다.</p>';
   const panel=$('candidatePreview'),rec=mealContext.rec,request=++mealRequest;
   if(mealPreview){mealPreview=null;draw(explorerStops);}
   if(!rec||!candidate.장소명){if(panel)panel.textContent='기획 기록이 있는 최신 코스에서 후보를 비교해 주세요.';return;}
@@ -733,7 +728,7 @@ async function showCandidate(number,index){
   try{
     const report=await post('/api/plan/meal/preview',value);
     if(request!==mealRequest||selectedStop!==number||$('mapView').hidden)return;
-    mealPreview={number,report};panel.innerHTML=moveText+기획표시.식사비교(report);
+    mealPreview={number,report};panel.innerHTML=기획표시.식사비교(report);
     if(report.권역반경m)panel.insertAdjacentHTML('afterbegin',`<p class="note">기존 식사 기준점 반경 ${Number(report.권역반경m)}m 안에서 비교하는 초안 기준입니다. 권역·다른 일정은 자동 확장하지 않습니다.</p>`);
     if(report.좌표)draw(코스지도모델.candidateStops(explorerStops,number,report));
     $('mealCancel').onclick=()=>{mealRequest++;mealPreview=null;draw(explorerStops);selectStop(number,true);};
