@@ -112,6 +112,14 @@ class 디자인시험(unittest.TestCase):
         self.assertIn('#大邱旅行 #大邱近代通り', self.svg(ja, 'SNS 카드뉴스')[-1])
         self.assertIn('대구의 낮과 밤을 만나요', self.svg(ja, '스탬프 투어 북')[0])
 
+    def test_해시태그는_태그_중간에서_줄을_바꾸지_않는다(self):
+        from app.단계4_홍보검토.디자인 import 태그줄, _줄
+        tags = ['#大邱中区', '#秋の旅', '#1泊2日', '#大邱近代通り', '#東城路']  # 11/30 실제 AI 결과
+        text = 태그줄(tags, 364, 15)
+        self.assertEqual(text.replace('\n', ' ').split(' '), tags)
+        self.assertTrue(all(len(_줄(line, 364, 15)) == 1 for line in text.split('\n')))
+        self.assertIn('\n#東城路', text)
+
     def test_짧은글이_없으면_예전과_같다(self):
         기본 = 만들기(묶음(), 'http://localhost/tour?c=t')
         self.assertIn('대구의 밤도 함께', self.svg(기본, '포스터')[0])

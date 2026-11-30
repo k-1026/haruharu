@@ -56,6 +56,17 @@ def _줄(text, width, size):
     return lines + ([line] if line else [])
 
 
+def 태그줄(tags, width, size):
+    """해시태그는 태그 중간에서 끊지 않고 태그 단위로 줄을 바꾼다(11/30 실측: 일본어 '#東城路'가 '#東城/路'로 잘림)."""
+    lines = []
+    for tag in tags:
+        if lines and len(_줄(lines[-1] + ' ' + tag, width, size)) == 1:
+            lines[-1] += ' ' + tag
+        else:
+            lines.append(tag)
+    return '\n'.join(lines)
+
+
 def _글(value):
     if isinstance(value, dict):
         if value.get('안내'):
@@ -226,7 +237,11 @@ def _짧은글(b, kind, slot, language, 기본):
         if row.get('홍보물') == kind and row.get('칸') == slot:
             text = (row.get('글') or {}).get(language)
             if text:
-                return ' '.join(text) if isinstance(text, list) else text
+                if isinstance(text, list):
+                    from app.단계4_홍보검토.홍보검사 import 홍보물칸
+                    width, size, _ = 홍보물칸[kind][slot]
+                    return 태그줄(text, width, size)
+                return text
     return 기본
 
 
