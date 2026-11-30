@@ -393,6 +393,11 @@ def 랜딩(b, key, notice=''):
         c = s.get('문구') or {}
         name = _장소명(row['장소'])
         ja_name = _일본어표기().get(name, {'점심 자유시간':'昼食・自由時間','자유식':'自由食','중구 자유식':'中区・自由食','동구 자유식':'東区・自由食'}.get(name, name))
+        # 11/30: 저녁 칸은 산출물에서 '저녁 고르기 · 권역'으로 온다. 권역 하나로 지도 검색하지 않고 일본어도 맞춘다.
+        저녁고르기 = name.startswith('저녁 고르기')
+        if 저녁고르기:
+            권역 = re.sub(r'^저녁 고르기\s*·\s*', '', name)
+            ja_name = '夕食えらび' + ('・' + _일본어표기().get(권역, {'중구':'中区','동구':'東区'}.get(권역, 권역)) if 권역 else '')
         duration = row.get('머무는시간')
         duration_text = f'약 {duration}분' if isinstance(duration, (int, float)) and duration>0 else str(duration or '')
         common = {'time': _랜딩시각(row,s), 'slot': f"{row.get('일차') or 1}일차", 'stay': duration_text,
@@ -400,7 +405,7 @@ def 랜딩(b, key, notice=''):
         p = {'id': f'p{i}', 'day': row.get('일차') or 1, 'n': i, 'night': s['시간칸'] in ['저녁','밤'], 'lead':'both',
              'stampEligible':s['시간칸']=='밤' and not row.get('식사'),'freeTime':s['시간칸']=='점심',
              '원본장소':row['장소'], '원본시각':row['시각'], 'short':{'ko':_짧은이름(name),'ja':_짧은이름(ja_name)}, 'photo':None,
-             'mapQ': None if s['시간칸']=='점심' or '자유식' in name else '대구 ' + name, 'ko': {**common, 'name': name, 'desc': title+' · '+desc,
+             'mapQ': None if s['시간칸']=='점심' or '자유식' in name or 저녁고르기 else '대구 ' + name, 'ko': {**common, 'name': name, 'desc': title+' · '+desc,
              'bub': list((c.get('말풍선') or {}).items())}, 'ja': {**common, 'name': ja_name, 'desc': ja_title+' · '+ja_desc}}
         if isinstance(duration,(int,float)) and duration>0:
             p['ja']['stay'] = f'約{duration}分'
