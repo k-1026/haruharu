@@ -10,6 +10,7 @@
 import argparse
 import csv
 import json
+import math
 import time
 from datetime import date
 from urllib.parse import urlencode
@@ -20,7 +21,9 @@ from app.공통.설정 import 설정_읽기, 자료_파일
 서버='https://api.odsay.com/v1/api/searchPubTransPathT'
 기본파일='이동시간_API수집_중구동구_2026.csv'
 열=['출발장소','도착장소','구간','도보_분','대중교통_분','이용노선','기준요일','기준출발시각','도구','확인일','상태','비고',
-   '출발좌표','도착좌표','좌표기준','환승횟수','API도보_m']
+   '출발좌표','도착좌표','좌표기준','환승횟수','API도보_m','직선거리_m','도보권장']
+# 도보 추정: 직선거리 × 우회계수 ÷ 걷는 속도(분당 67m ≈ 시속 4km). 길을 따라 잰 값이 아니라 추정이다.
+우회계수=1.3;분당보행m=67;권장거리m=1000
 
 
 class 가까운구간(ValueError):
@@ -61,6 +64,22 @@ def 구간목록(stops):
                 legs.append({'출발장소':a_name,'도착장소':b_name,'구간':f"{앞.get('시간칸','')}→{뒤.get('시간칸','')}",
                              '출발좌표':a,'도착좌표':b,'좌표기준':f'{a_basis} → {b_basis}'})
     return legs
+
+
+def 직선거리(a,b):
+    """두 [위도, 경도] 사이 거리(m). 하버사인 공식."""
+    r=6371000;la1,lo1,la2,lo2=map(math.radians,[a[0],a[1],b[0],b[1]])
+    h=math.sin((la2-la1)/2)**2+math.cos(la1)*math.cos(la2)*math.sin((lo2-lo1)/2)**2
+    return 2*r*math.asin(math.sqrt(h))
+
+
+def 도보추정(a,b):
+    m=직선거리(a,b);return round(m),max(1,round(m*우회계수/분당보행m))
+
+
+def 도보권장(거리m,도보분,대중교통분):
+    """걷는 편이 버스·지하철보다 빠르거나 같거나, 1km 미만이면 도보 권장."""
+    return 거리m<권장거리m or (bool(대중교통분) and 도보분<=대중교통분)
 
 
 def 요청URL(a,b,key):
@@ -106,8 +125,17 @@ def 수집(legs,existing,묻기=요청,key='',쉬기=1.0):
         if _키(leg) in have:continue
         if asked and 쉬기:time.sleep(쉬기)
         asked=True;name=f"{leg['출발장소']} → {leg['도착장소']}"
+        거리,걸음=도보추정(leg['출발좌표'],leg['도착좌표'])
         try:found=응답해석(묻기(요청URL(leg['출발좌표'],leg['도착좌표'],key)))
-        except 가까운구간 as error:fails[name]=str(error);continue
+        except 가까운구간 as error:
+            # 대중교통 길이 없는 가까운 구간은 도보 추정값으로 남긴다.
+            fails[name]=str(error)+' → 도보 추정으로 기록'
+            row={'출발장소':leg['출발장소'],'도착장소':leg['도착장소'],'구간':leg['구간'],'도보_분':걸음,'대중교통_분':'',
+                 '이용노선':'','기준요일':'','기준출발시각':'','도구':'직선거리 추정','확인일':date.today().isoformat(),
+                 '상태':'도보추정','비고':f'700m 이내라 대중교통 경로 없음. 직선 {거리}m × {우회계수} ÷ 분당 {분당보행m}m 추정. 사람 확인 전',
+                 '출발좌표':leg['출발좌표'],'도착좌표':leg['도착좌표'],'좌표기준':leg['좌표기준'],'환승횟수':'','API도보_m':'',
+                 '직선거리_m':거리,'도보권장':'O'}
+            rows.append(row);have.add(_키(row));continue
         except (ValueError,KeyError,TypeError,OSError) as error:
             # 실패 메시지에 요청 URL(키 포함)이 섞일 수 있어 키를 지운다.
             fails[name]=f'{type(error).__name__}: {error}'.replace(key,'***') if key else f'{type(error).__name__}: {error}'
@@ -115,11 +143,23 @@ def 수집(legs,existing,묻기=요청,key='',쉬기=1.0):
         row={'출발장소':leg['출발장소'],'도착장소':leg['도착장소'],'구간':leg['구간'],'도보_분':'',
              '대중교통_분':found['대중교통분'],'이용노선':found['이용노선'],'기준요일':'','기준출발시각':'',
              '도구':'ODsay API','확인일':date.today().isoformat(),'상태':'API수집',
-             '비고':'ODsay 길찾기 최단시간 경로. 출발 시각 미지정(배차 시간대 반영 안 됨). 사람 확인 전',
+             '비고':'ODsay 길찾기 최단시간 경로. 출발 시각 미지정(배차 시간대 반영 안 됨). 도보_분은 직선거리 추정. 사람 확인 전',
              '출발좌표':leg['출발좌표'],'도착좌표':leg['도착좌표'],'좌표기준':leg['좌표기준'],
-             '환승횟수':found['환승횟수'],'API도보_m':found['API도보_m']}
+             '환승횟수':found['환승횟수'],'API도보_m':found['API도보_m'],'직선거리_m':거리,
+             '도보권장':'O' if 도보권장(거리,걸음,found['대중교통분']) else ''}
+        row['도보_분']=걸음
         rows.append(row);have.add(_키(row))
     return rows,fails
+
+
+def 도보채우기(rows):
+    """예전에 모은 행에 도보 추정·도보 권장을 채운다. API는 다시 부르지 않는다."""
+    for r in rows:
+        if r.get('직선거리_m') not in (None,'') or not (대구범위(r.get('출발좌표')) and 대구범위(r.get('도착좌표'))):continue
+        거리,걸음=도보추정(r['출발좌표'],r['도착좌표']);transit=int(r['대중교통_분']) if str(r.get('대중교통_분','')).isdigit() else 0
+        r.update({'도보_분':걸음,'직선거리_m':거리,'도보권장':'O' if 도보권장(거리,걸음,transit) else ''})
+        if '직선거리 추정' not in r.get('비고',''):r['비고']=r.get('비고','').replace('. 사람 확인 전','. 도보_분은 직선거리 추정. 사람 확인 전')
+    return rows
 
 
 def 파일():
@@ -145,10 +185,14 @@ def 쓰기(path,rows):
 
 def main():
     parser=argparse.ArgumentParser(description='저장 코스의 구간별 대중교통 시간을 ODsay로 수집. AI 호출 없음')
-    parser.add_argument('--기록id',required=True);parser.add_argument('--안',default='A')
+    parser.add_argument('--기록id');parser.add_argument('--안',default='A')
     parser.add_argument('--기록폴더',help='기획 기록이 있는 runs 폴더 (기본: app/runs)')
     parser.add_argument('--구간만',action='store_true',help='API를 부르지 않고 물을 구간만 보여 줌')
+    parser.add_argument('--도보채우기',action='store_true',help='API 없이 기존 수집 행에 도보 추정만 채움')
     args=parser.parse_args()
+    if args.도보채우기:
+        path=파일();rows=도보채우기(읽기(path));쓰기(path,rows);print(f'도보 추정 채움 · {len(rows)}행 · API 호출 없음');return
+    if not args.기록id:parser.error('--기록id가 필요합니다.')
     from pathlib import Path
     from app.공통 import 기획기록
     from app.서버.담당자요약 import 코스요약

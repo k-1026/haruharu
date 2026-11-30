@@ -1,6 +1,6 @@
 import unittest
 from urllib.parse import urlsplit, parse_qs
-from app.단계3_코스검토.대중교통경로 import 구간목록, 요청URL, 응답해석, 수집, 가까운구간
+from app.단계3_코스검토.대중교통경로 import 구간목록, 요청URL, 응답해석, 수집, 가까운구간, 직선거리, 도보추정, 도보권장, 도보채우기
 
 
 def 응답(분=14, 노선=('401',), 지하철=None):
@@ -70,11 +70,40 @@ class 대중교통경로시험(unittest.TestCase):
         self.assertEqual(len(calls),len(legs)+1)
         self.assertEqual(len(again),len(legs))
 
-    def test_가까운구간은_도보안내로_기록한다(self):
+    def test_가까운구간은_도보추정으로_기록하고_도보권장한다(self):
         legs=구간목록(self.stops())[:1]
         rows,fails=수집(legs,[],lambda url:{'error':[{'code':'-98','message':'700m'}]},'키',쉬기=0)
-        self.assertEqual(rows,[])
+        self.assertEqual(len(rows),1)
+        r=rows[0]
+        self.assertEqual((r['상태'],r['도구'],r['대중교통_분'],r['도보권장']),('도보추정','직선거리 추정','','O'))
+        self.assertGreater(r['도보_분'],0)
         self.assertIn('700m 이내',list(fails.values())[0])
+
+    def test_직선거리와_도보시간_추정(self):
+        # 위도 0.009도 ≈ 1km
+        m=직선거리([35.86,128.60],[35.869,128.60])
+        self.assertAlmostEqual(m,1000,delta=10)
+        거리,분=도보추정([35.86,128.60],[35.869,128.60])
+        self.assertEqual(분,round(거리*1.3/67))
+
+    def test_도보권장_기준(self):
+        self.assertTrue(도보권장(800,16,20))    # 1km 미만
+        self.assertTrue(도보권장(1200,13,13))   # 걷기가 같거나 빠름
+        self.assertFalse(도보권장(2500,49,15))  # 멀고 대중교통이 빠름
+
+    def test_대중교통행에도_도보추정을_붙인다(self):
+        legs=구간목록(self.stops())[:1]
+        rows,_=수집(legs,[],lambda url:응답(3),'키',쉬기=0)
+        self.assertEqual(rows[0]['대중교통_분'],3)
+        self.assertGreater(rows[0]['도보_분'],0)
+        self.assertIn(rows[0]['도보권장'],('O',''))
+
+    def test_도보채우기는_예전행만_채우고_API를_부르지않는다(self):
+        old={'출발장소':'가','도착장소':'나','대중교통_분':'10','비고':'ODsay 길찾기. 사람 확인 전','직선거리_m':'',
+             '출발좌표':[35.86,128.60],'도착좌표':[35.87,128.60]}
+        r=도보채우기([old])[0]
+        self.assertTrue(r['도보_분']>0 and r['직선거리_m']>0)
+        self.assertIn('직선거리 추정',r['비고'])
 
 
 class 이동안내연결시험(unittest.TestCase):
@@ -98,6 +127,7 @@ class 이동안내연결시험(unittest.TestCase):
                 self.assertEqual((api['대중교통분'],api['상태'],api['출처']),(17,'API수집','ODsay API'))
                 self.assertEqual(api['좌표기준'],'시설대표점 → 권역대표점')
                 self.assertIsNone(이동안내('서문시장 야시장','뉴욕통닭'))
+                self.assertGreater(api['도보분'],0)
 
 
 if __name__=='__main__':unittest.main()
