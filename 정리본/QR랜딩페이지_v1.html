@@ -134,8 +134,17 @@
 
   /* 지도 */
   .map{background:#fff9ed;border:1px solid #f2d6a5;border-radius:var(--r);padding:6px}
-  .map svg{display:block;width:100%;height:auto}
-  .map .node{cursor:pointer}
+  .prog{list-style:none;margin:0;padding:4px 2px 8px;display:flex;align-items:flex-start;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .prog li{flex:0 0 auto;display:flex;align-items:flex-start}
+  .prog .stop+.stop::before{content:"";display:block;width:8px;height:2px;background:var(--orange);margin-top:13px}
+  .prog .stop.n::before{background:var(--navy)}
+  .prog button{display:flex;flex-direction:column;align-items:center;gap:4px;width:52px;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:var(--ink)}
+  .prog .no{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:var(--orange);color:#fff;box-sizing:border-box}
+  .prog .n .no{background:var(--navy)}
+  .prog .free .no{background:#fff;color:var(--ink);border:2px dashed #b9b2a4}
+  .prog .opt .no{background:#fff;color:var(--navy);border:2px dashed var(--navy)}
+  .prog .nm{font-size:11px;line-height:1.3;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+  .prog .day,.prog .sep{font-size:10px;font-weight:700;color:var(--muted);writing-mode:vertical-rl;padding:0 3px}
   .legend{display:flex;gap:14px;font-size:11px;color:var(--muted);justify-content:flex-end;margin:-4px 0 6px}
   .legend i{display:inline-block;width:18px;height:0;border-top:3px solid var(--orange);vertical-align:middle;margin-right:4px}
   .legend i.d{border-top:3px dashed var(--navy)}
@@ -224,7 +233,6 @@
   <!-- ③ 지도 -->
   <section id="map">
     <h2 data-t="mapTitle"></h2>
-    <div class="legend"><span><i></i>DAY 1</span><span><i class="d"></i>DAY 2</span></div>
     <div class="map" id="mapbox"></div>
     <p class="note" data-t="mapNote"></p>
     <a class="btn" style="margin-top:10px;font-size:13px" id="mapAll" target="_blank" rel="noopener" data-t="mapAll"></a>
@@ -300,7 +308,7 @@ const T = {
     tagline:'저녁과 밤을 골라 나만의 하루 동선을 완성해 보세요',
     chip1:'1박 2일', chip2:'저녁 · 밤 골라요', chip3:'중구', optTag:'선택 · 동구',
     go:'코스 따라가기', openMap:'지도 열기', glance:'코스 한눈에 보기', detail:'장소별 탐험',
-    stay:'체류', next:'다음 장소', mapTitle:'전체 탐험 동선', mapNote:'방문 순서도예요. 실제 위치·거리·길 안내와 달라요. 장소를 누르면 설명으로 이동해요.',
+    stay:'체류', next:'다음 장소', mapTitle:'전체 탐험 동선', mapNote:'방문 순서를 한 줄로 보여 줘요. 실제 위치·거리·길 안내와 달라요. 번호를 누르면 설명으로 이동해요.',
     mapAll:'지도 앱에서 전체 코스 열기', stampTitle:'스탬프 투어',
     st1:'장소 방문', st2:'미션 수행', st3:'스탬프 기록',
     myStars:'내 별빛 탐험 기록', myStarsNote:'다녀온 곳을 표시하는 메모예요 · 스탬프 인증은 아니에요 · 이 휴대폰에만 저장돼요',
@@ -326,7 +334,7 @@ const T = {
     tagline:'夕食と夜を選んで、自分だけの一日のルートを完成させましょう',
     chip1:'1泊2日', chip2:'夕食・夜を選べる', chip3:'中区', optTag:'オプション・東区',
     go:'コースをたどる', openMap:'地図を開く', glance:'コースを一目で', detail:'スポット別の探検',
-    stay:'滞在', next:'次のスポット', mapTitle:'全体の探検ルート', mapNote:'訪問順のイメージ図です。実際の位置・距離・道案内とは異なります。スポットを押すと説明に移動します。',
+    stay:'滞在', next:'次のスポット', mapTitle:'全体の探検ルート', mapNote:'訪問順を一列で表示します。実際の位置・距離・道案内とは異なります。番号を押すと説明に移動します。',
     mapAll:'地図アプリでコース全体を開く', stampTitle:'スタンプツアー',
     st1:'スポットを訪問', st2:'ミッションを実行', st3:'スタンプを記録',
     myStars:'わたしの星あかり探検記録', myStarsNote:'訪れた場所の記録メモです・スタンプ認証ではありません・この端末にのみ保存されます',
@@ -350,66 +358,72 @@ const T = {
 };
 
 /* ---------- 장소 (11.25 정리본 · 시안 문구만 사용) ---------- */
+/* 앱(app/단계4_홍보검토/디자인.py 랜딩())이 이 배열을 코스 값으로 통째로 바꾼다. 이름을 바꾸지 않는다.
+   stampEligible: true면 스탬프 칸 · freeTime: true면 점심 자유시간(식당 · 지도 없음) · mapQ: 지도 검색어
+   pick: 'dinner' | 'night' 고르기 칸 · candidates: 그 칸의 후보 (앱이 채울 칸)
+   story: 저녁 칸의 치킨 이야기 카드 {intro, ds, more} (앱이 채울 칸. 없으면 아래 CHICKEN_DEFAULT 기본 원고) */
 const PLACES = [
-  {id:'p1', day:1, n:1, night:false, lead:'y', mapQ:{k:'청라언덕', n:'대구 청라언덕', g:'청라언덕'},
+  {id:'p1', day:1, n:1, night:false, lead:'y', stampEligible:true, mapQ:{k:'청라언덕', n:'대구 청라언덕', g:'청라언덕'},
     ko:{time:'10:00', slot:'오전', name:'근대골목', desc:'대구의 근대 역사와 골목 풍경을 만나는 시간', hl:['청라언덕','계산성당','이상화 고택'], stay:'약 1시간', move:'서문시장 권역 · 도보 15분',
         bub:[['여울이','청라언덕이라는 이름은 선교사들이 심은 담쟁이덩굴(청라)에서 왔다고 해.']]},  // 스토리 검증 3장 조건부 · KTO-CR
     ja:{time:'10:00', slot:'午前', name:'大邱近代通り', desc:'大邱の近代の歴史と路地の風景に出会う時間', hl:['青蘿の丘','桂山聖堂','李相和古宅'], stay:'約1時間', move:'西門市場エリア・徒歩15分',
         bub:[['ヨウリ','青蘿の丘という名前は、宣教師たちが植えたツタ（青蘿）から来たと言われています。']]},
     photo:'랜딩_이미지/장소_근대골목_청라언덕.webp',
     credit:{label:'중구, 청라언덕', author:'대구광역시', license:'공공누리 제1유형(출처표시)', url:'https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=63706&division=img'}},
-  {id:'p2', day:1, n:2, night:false, lead:'both', noStamp:true,  // 점심 = 자유시간 (식사·야간활동 결정사항 11/29: 식당·서문시장으로 고정하지 않음)
+  {id:'p2', day:1, n:2, night:false, lead:'both', freeTime:true,  // 점심 = 자유시간 (식사·야간활동 결정사항 11/29: 식당·서문시장으로 고정하지 않음)
     ko:{time:'점심', name:'점심 자유시간', phText:'자유시간', desc:'식당과 시장을 정하지 않은 자유시간이에요. 가까운 곳에서 쉬며 골라 드세요.', hl:['자유시간','쉬어 가기'],
         bub:[['포롱이','잠깐 앉아서 쉬어 가자!']]},
     ja:{time:'お昼', name:'お昼の自由時間', phText:'自由時間', desc:'お店や市場を決めていない自由時間です。近くで休みながら選んでください。', hl:['自由時間','ひと休み'],
         bub:[['ポロン','ちょっと座って休もう！']]}},
-  {id:'p3', day:1, n:3, night:false, lead:'y', mapQ:'김광석다시그리기길',
+  {id:'p3', day:1, n:3, night:false, lead:'y', stampEligible:true, mapQ:'김광석다시그리기길',
     ko:{time:'오후', name:'김광석 다시그리기길', desc:'음악과 벽화가 있는 골목을 산책해요.', hl:['음악','벽화'],
         bub:[['여울이','김광석이 살았던 대봉동 방천시장 근처 골목이래.']]},  // 스토리 검증 3장 사용 · KTO-KG
     ja:{time:'午後', name:'金光石の路', desc:'音楽と壁画のある路地を散歩しましょう。', hl:['音楽','壁画'],
         bub:[['ヨウリ','金光石が住んでいた大鳳洞・防川市場の近くの路地だそうです。']]},
     photo:'랜딩_이미지/장소_김광석길.webp', fit:'contain',  // 원본이 201×162이라 늘리지 않음
     credit:{label:'김광석길', author:'대구광역시', license:'공공누리 제1유형(출처표시)', url:'https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=63313&division=img'}},
-  {id:'p4', day:1, n:4, night:true, lead:'p', noStamp:true, pick:'dinner',  // 저녁 정류장: 치킨 이야기 → 후보 카드 → 다른 곳 (11/29 2차 결정)
+  {id:'p4', day:1, n:4, night:true, lead:'p', pick:'dinner',  // 저녁 정류장: 치킨 이야기 → 후보 카드 → 다른 곳 (11/29 2차 결정)
+    /* 앱이 채울 칸: 저녁 후보 = 치킨 1~2곳 + 다른 대구 음식 1~2곳 = 3~4곳. 아래는 예시 값
+       (앱 3단계 식사 후보 산호찜갈비 · 봉산찜갈비 · 원주통닭 + 평화시장 동구 선택). 메뉴는 확인된 것만 (원주통닭 = S127) */
+    candidates:[
+      {id:'wonju', tag:'tagChicken', name:'원주통닭', ko:'동성로 · 튀김통닭 · 양념통닭', ja:'東城路・フライドチキン・ヤンニョムチキン', q:'원주통닭'},
+      {id:'pyeonghwa', tag:'tagChicken', name:'평화시장 닭똥집골목', ko:'동구 · 선택 · 닭똥집', ja:'東区・オプション・砂肝', q:'평화시장 닭똥집골목'},
+      {id:'sanho', tag:'tagOther', name:'산호찜갈비', ko:'동인동 일대 · 찜갈비', ja:'東仁洞周辺・チムカルビ', q:'산호찜갈비'},
+      {id:'bongsan', tag:'tagOther', name:'봉산찜갈비', ko:'동인동 일대 · 찜갈비', ja:'東仁洞周辺・チムカルビ', q:'봉산찜갈비'}],
     ko:{time:'저녁', name:'저녁 · 골라요', phText:'저녁 고르기', desc:'후보 중에서 고르거나 다른 곳에서 먹어도 좋아요. 방문 전 영업시간 · 휴무를 확인해요.',
         bub:[['포롱이','킁킁, 오늘 저녁은 뭐 먹지?']]},
     ja:{time:'夕方', name:'夕食・選べます', phText:'夕食を選ぶ', desc:'候補から選んでも、ほかの店で食べてもかまいません。営業時間・休業日は訪問前にご確認ください。',
         bub:[['ポロン','くんくん、今日の夕食は何にしよう？']]}},
-  {id:'p5', day:1, n:5, night:true, lead:'both', pick:'night', mapQ:{k:'서문시장', n:'대구서문야시장', g:'서문시장 야시장'},
+  {id:'p5', day:1, n:5, night:true, lead:'both', stampEligible:true, pick:'night', mapQ:{k:'서문시장', n:'대구서문야시장', g:'서문시장 야시장'},
+    /* 앱이 채울 칸: 밤 고르기 후보. 아래는 예시 값 */
+    candidates:[
+      {id:'yasijang', tag:'tagNight', name:'서문시장 야시장', ko:'별랜턴과 함께 걷는 밤', ja:'星のランタンと歩く夜', q:'서문시장 야시장'}],
     ko:{time:'밤', name:'서문시장 야시장', desc:'별랜턴을 켜고 밤의 대구를 탐험해요.', hl:['야경','야시장'], move:'숙박 · 중구 동성로 일대',
         bub:[['포롱이','와, 밤 시장이다! 불빛이 반짝반짝해!']]},
     ja:{time:'夜', name:'西門市場夜市', desc:'星のランタンを灯して、夜の大邱を探検しましょう。', hl:['夜景','夜市'], move:'宿泊・中区 東城路周辺',
         bub:[['ポロン','わあ、夜の市場ですね！灯りがキラキラしています！']]},
     photo:'랜딩_이미지/장소_서문시장_야시장.webp',
     credit:{label:'중구, 서문시장 야시장 (2018)', author:'대구광역시', license:'공공누리 제1유형(출처표시)', url:'https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=63697&division=img'}},
-  {id:'p6', day:2, n:6, night:false, lead:'p', mapQ:{k:'동성로관광특구', n:'동성로', g:'동성로'},
+  {id:'p6', day:2, n:6, night:false, lead:'p', stampEligible:true, mapQ:{k:'동성로관광특구', n:'동성로', g:'동성로'},
     ko:{time:'오전', name:'동성로', desc:'동성로에서 여유롭게 대구의 아침을 즐겨보세요.', hl:['자유시간'], move:'신천 · 산책'},
     ja:{time:'午前', name:'東城路', desc:'東城路でのんびり大邱の朝を楽しみましょう。', hl:['自由時間'], move:'新川・散歩'},
     photo:'랜딩_이미지/장소_동성로.webp',
     credit:{label:'동성로 거리 (2006)', author:'Visviva', license:'퍼블릭 도메인', url:'https://commons.wikimedia.org/wiki/File:Dongseongno.jpg'}},
-  {id:'p7', day:2, n:7, night:false, lead:'both', mapQ:{k:'신천 하천', n:'대구 신천', g:'신천 하천 대구'},  // 걷기 시작 지점 정해지면 바꿈
+  {id:'p7', day:2, n:7, night:false, lead:'both', stampEligible:true, mapQ:{k:'신천 하천', n:'대구 신천', g:'신천 하천 대구'},  // 걷기 시작 지점 정해지면 바꿈
     ko:{time:'오후', name:'신천 산책', desc:'신천을 따라 걸은 뒤 근대골목으로 이동해 약 14:00에 코스를 마쳐요.', hl:['산책','물가']},
     ja:{time:'午後', name:'新川さんぽ', desc:'新川沿いを歩いたあと、大邱近代通りへ移動して約14:00にコースを終えます。', hl:['散歩','水辺']},
     photo:'랜딩_이미지/장소_신천.webp',
     credit:{label:'신천 물가 (2007)', author:'Visviva', license:'퍼블릭 도메인', url:'https://commons.wikimedia.org/wiki/File:Daegu_Sincheon_ducks.jpg'}}
 ];
 
-/* 저녁 · 밤 후보 (같은 크기 카드). 저녁 = 앱 3단계 식사 후보(산호찜갈비 · 봉산찜갈비 · 원주통닭) + 평화시장(동구 · 선택)
-   고른 값은 이 기기에만 저장 (예약 · 인증 아님). 메뉴는 확인된 것만 (원주통닭 = S127) */
-const PICKS = {
-  dinner:[
-    {id:'wonju', tag:'tagChicken', name:'원주통닭', ko:'동성로 · 튀김통닭 · 양념통닭', ja:'東城路・フライドチキン・ヤンニョムチキン', q:'원주통닭'},
-    {id:'pyeonghwa', tag:'tagChicken', name:'평화시장 닭똥집골목', ko:'동구 · 선택 · 닭똥집', ja:'東区・オプション・砂肝', q:'평화시장 닭똥집골목'},
-    {id:'sanho', tag:'tagOther', name:'산호찜갈비', ko:'동인동 일대 · 찜갈비', ja:'東仁洞周辺・チムカルビ', q:'산호찜갈비'},
-    {id:'bongsan', tag:'tagOther', name:'봉산찜갈비', ko:'동인동 일대 · 찜갈비', ja:'東仁洞周辺・チムカルビ', q:'봉산찜갈비'}],
-  night:[
-    {id:'yasijang', tag:'tagNight', name:'서문시장 야시장', ko:'별랜턴과 함께 걷는 밤', ja:'星のランタンと歩く夜', q:'서문시장 야시장'}]
-};
+/* 저녁 · 밤 후보 (같은 크기 카드): PLACES의 pick 칸에 있는 candidates를 그대로 읽는다.
+   고른 값은 이 기기에만 저장 (예약 · 인증 아님) */
+const PICKS = Object.fromEntries(PLACES.filter(p=>p.pick).map(p=>[p.pick, p.candidates||[]]));
 const OTHER = {dinner:'pickOther', night:'pickOtherNight'};
 
-/* 치킨 이야기 카드 3장 — research/industry_food/치킨_노포_중구.md 4절 원고 그대로 (신민지 11/26, 사람 검토 전).
+/* 치킨 이야기 카드 3장 (기본 원고. 저녁 칸에 story가 있으면 그것을 쓴다) — research/industry_food/치킨_노포_중구.md 4절 원고 그대로 (신민지 11/26, 사람 검토 전).
    일본어판은 용어집 번역 · 검수 뒤에 넣는다 (11/29 제안 8절) → 한국어일 때만 보인다 */
-const CHICKEN = {
+const CHICKEN_DEFAULT = {
   intro:`<h3>대구 여행에서 만나는 치킨 이야기</h3>
     <p>대구에서 치킨 이야기를 만나는 이유가 궁금한가요? 한국관광공사의 'K-로컬 미식여행 33선' 지도에는 대구의 음식으로 치킨이 소개되어 있습니다. 이번 중구 여행에서는 동성로의 통닭집과 치킨 브랜드에 남아 있는 기록을 함께 읽어보세요. 치킨을 먹을지는 자유롭게 선택할 수 있습니다.</p>
     <p class="bub"><b>포롱이</b>“익숙한 치킨도, 이 도시에서는 다른 이야기가 있을까?”</p>
@@ -434,6 +448,10 @@ const CHICKEN = {
       <p class="src">출처 보기: 한식진흥원 K-치킨벨트 대구 · 전국 안내(S52 · S54), 보관 자료 확인 2026-11-03 · <a href="https://www.hansik.or.kr/contents/kchickenbelt?menuSn=609" target="_blank" rel="noopener">K-치킨벨트 공식 안내 보기</a></p>
     </details>`
 };
+
+const DINNER = PLACES.find(p=>p.pick==='dinner');
+const CHICKEN = (DINNER && DINNER.story) || CHICKEN_DEFAULT;
+const HAS_CHICKEN = !!DINNER && (DINNER.candidates||[]).some(o=>o.tag==='tagChicken');
 
 function pickHtml(kind){
   const got = store.get('pick_'+kind, null);
@@ -506,9 +524,9 @@ function renderPlaces(){
       const L=p[lang];
       const photo = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(L.name)}" loading="lazy"${p.fit==='contain'?' class="contain"':''}>`
                             : `<span>${L.phText?esc(L.phText):p.photo===null?esc(t('photoWait')):esc(L.name)+' '+esc(t('photo'))}</span>`;
-      const story = p.pick==='dinner' && lang==='ko'
+      const story = p.pick==='dinner' && lang==='ko' && HAS_CHICKEN
         ? `<div class="story-c" id="chickenDs">${CHICKEN.ds}<a class="btn" href="#pick-dinner">기존 저녁 일정으로 돌아가기</a></div>` : '';
-      const more = p.pick==='dinner' && lang==='ko' ? `<div class="story-c"><details>${CHICKEN.more}</details></div>` : '';
+      const more = p.pick==='dinner' && lang==='ko' && HAS_CHICKEN && CHICKEN.more ? `<div class="story-c"><details>${CHICKEN.more}</details></div>` : '';
       const pick = p.pick ? `<h4 id="pick-${p.pick}" style="margin:12px 0 0;font-size:14px">${esc(t(p.pick==='dinner'?'pickTitleDinner':'pickTitleNight'))}</h4>${pickHtml(p.pick)}` : '';
       // 주연: 'p' 포롱이 · 'y' 여울이 · 'both' 둘 함께 (지침 7_시안_캐릭터 2-2 배치 세트)
       const face = (c, size) => { const src = c==='y' ? IMG.faceY : IMG.faceP;
@@ -534,41 +552,22 @@ function renderPlaces(){
 }
 
 function renderMap(){
-  // 방문 순서도: PLACES의 순서·일차·선택 여부만 읽는다 (장소 수·ID가 달라도 그대로 그림. 실제 위치 아님)
-  const cut = name=>name.replace('서문시장 권역','서문시장').replace('西門市場エリア','西門市場').replace('김광석 다시그리기길','김광석길').replace('평화시장 닭똥집골목','평화시장').replace('大邱平和市場タクトンチプ屋通り','平和市場').replace('신천 산책','신천').replace('新川さんぽ','新川');
+  // 한 줄 진행 표시(번호, 11/30 결정): PLACES의 순서 · 일차만 읽는다 (장소 수 · ID가 달라도 그대로. 실제 위치 · 거리 아님)
+  const cut = name=>name.replace(' 권역','').replace('エリア','').replace(' 다시그리기길','길').replace(' 닭똥집골목','').replace('大邱平和市場タクトンチプ屋通り','平和市場').replace('서문시장 야시장','야시장').replace('西門市場夜市','夜市').replace(' 산책','').replace('さんぽ','').replace('大邱近代通り','近代通り').replace('金光石の路','金光石');
   const done = store.get('stars',[]);
-  let y=0, prev=null, d=0, lines='', nodes='';
+  let html='', d=0;
   PLACES.forEach(p=>{
-    const newDay = d!==p.day;
-    if(newDay){
-      if(d){ y+=26; nodes+=`<text x="14" y="${y}" font-size="11" fill="#6e7280">▼ ${lang==='ja'?'宿泊':'숙박'}</text>`; y+=14; }
-      y+=18; nodes+=`<text x="14" y="${y}" font-size="12" font-weight="700" fill="${p.day>1?'#273251':'#b56a0c'}">DAY ${p.day}</text>`; y+=8; d=p.day;
-    }
-    y+=40;
-    const d2=p.day>1, opt=!!p.optional, x=opt?66:28;
-    // 선택 장소는 옆으로 빼서 점선으로 잇고, 기본 동선은 선택 장소를 건너뛰어 이어진다
-    if(opt) lines+=`<path d="M28 ${y-26} Q28 ${y} ${x} ${y}" fill="none" stroke="#b9b2a4" stroke-width="2" stroke-dasharray="3 4"/>`;
-    else {
-      if(prev && prev.day===p.day) lines+=`<line x1="28" y1="${prev.y}" x2="28" y2="${y}" stroke="${d2?'#273251':'#e98c19'}" stroke-width="3" ${d2?'stroke-dasharray="6 4"':''}/>`;
-      prev={day:p.day, y};
+    if(d!==p.day){
+      if(d) html+=`<li class="sep" aria-hidden="true">${lang==='ja'?'宿泊':'숙박'}</li>`;
+      html+=`<li class="day" aria-hidden="true">DAY ${p.day}</li>`; d=p.day;
     }
     const name = (p.short && p.short[lang]) || cut(p[lang].name);
-    const rows = Array.from(name).join('').match(/.{1,16}/gu) || [''];
-    if(opt) rows.push(`(${t('optTag')})`);
-    const fill = d2||opt?'#fff':(p.night?'#273251':'#e98c19');
-    nodes+=`<g class="node" data-go="${p.id}" tabindex="0" role="link" aria-label="${esc(p.n+'. '+p[lang].name)}">
-      <rect x="${x-18}" y="${y-18}" width="${322-x}" height="36" fill="transparent"/>
-      <circle cx="${x}" cy="${y}" r="14" fill="${fill}" stroke="${d2||opt?'#273251':'none'}" stroke-width="2" ${opt?'stroke-dasharray="3 3"':''}/>
-      <text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="${d2||opt?'#273251':'#fff'}">${done.includes(p.id)?'★':p.n}</text>
-      <text y="${y+4.5-(rows.length-1)*7}" font-size="13" fill="#202a49">${rows.map((r,i)=>`<tspan x="${x+24}" dy="${i?15:0}">${esc(r)}</tspan>`).join('')}</text></g>`;
+    const cls = ['stop', p.night?'n':'', p.freeTime?'free':'', p.optional?'opt':''].filter(Boolean).join(' ');
+    html+=`<li class="${cls}"><button type="button" data-go="${esc(p.id)}" aria-label="${esc(p.n+'. '+p[lang].name)}">
+      <span class="no">${done.includes(p.id)?'★':p.n}</span><span class="nm">${esc(name)}</span></button></li>`;
   });
-  const s = `<svg viewBox="0 0 330 ${y+26}" role="img" aria-label="${esc(t('mapTitle'))}">${lines}${nodes}</svg>`;
-  $('#mapbox').innerHTML = s;
-  $('#mapbox').querySelectorAll('.node').forEach(g=>{
-    const go=()=>document.getElementById(g.dataset.go).scrollIntoView({behavior:'smooth'});
-    g.addEventListener('click',go);
-    g.addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
-  });
+  $('#mapbox').innerHTML = `<ol class="prog">${html}</ol>`;
+  $('#mapbox').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.go).scrollIntoView({behavior:'smooth'})));
   // 전체 코스: Google Maps 경로 (출발 → 경유지 → 도착). 카카오 · 네이버는 여러 경유지 링크가 없다
   const gq = PLACES.filter(p=>p.mapQ).map(p=>typeof p.mapQ==='string' ? p.mapQ : p.mapQ.g);  // 점심 자유시간 · 저녁 고르기는 장소가 없어 뺀다
   $('#mapAll').href = 'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(gq[0])
@@ -578,7 +577,7 @@ function renderMap(){
 
 function renderStars(){
   const got = store.get('stars',[]);
-  $('#stars').innerHTML = PLACES.filter(p=>!p.noStamp).map(p=>{
+  $('#stars').innerHTML = PLACES.filter(p=>p.stampEligible).map(p=>{
     const short = lang==='ja' ? p.ja.name.replace('大邱近代通り','近代通り').replace('西門市場エリア','西門市場').replace('大邱平和市場タクトンチプ屋通り','平和市場').replace('西門市場夜市','夜市').replace('新川さんぽ','新川').replace('金光石の路','金光石')
                               : p.ko.name.replace(' 권역','').replace(' 다시그리기길','길').replace(' 닭똥집골목','').replace('서문시장 야시장','야시장').replace(' 산책','');
     return `<button type="button" data-star="${p.id}" aria-pressed="${got.includes(p.id)}"><span class="s">${got.includes(p.id)?'★':'☆'}</span><span class="l">${esc(short)}</span></button>`;
@@ -598,7 +597,7 @@ function applyLang(){
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.lang===lang)));
   $('#tipsList').innerHTML = T[lang].tips.map(x=>`<li>${esc(x)}</li>`).join('');
   const n=$('#jaNote'); n.hidden = lang!=='ja'; n.textContent = T.ja.aiNote;
-  const ci=$('#chickenIntro'); ci.hidden = lang!=='ko'; ci.firstElementChild.innerHTML = lang==='ko' ? CHICKEN.intro : '';
+  const ci=$('#chickenIntro'); ci.hidden = lang!=='ko' || !HAS_CHICKEN; ci.firstElementChild.innerHTML = lang==='ko' && HAS_CHICKEN ? CHICKEN.intro : '';
   renderChars(); renderTimeline(); renderPlaces(); renderMap(); renderStars(); renderCredits(); renderSave();
 }
 
