@@ -119,7 +119,7 @@ def 구성보완(course,callback,enabled=True):
         # 15분은 넘고 20분 안인 새 구간은 채택하되 직원이 지도에서 확인하도록 미확인 사항에 원인과 다음 행동을 남긴다.
         names={}
         for r in candidate.get('칸목록',[]):names.setdefault(r.get('장소명'),r.get('칸ID'))
-        주의=[{'종류':'이동 주의','대상칸ID':names.get(b),
+        주의=[{'종류':'이동 주의','대상칸ID':names.get(b),'구간':[_짧게(a),_짧게(b)],
               '내용':f"{_짧게(a)} → {_짧게(b)} 직선 약 {round(d/100)/10}km(걸어서 15~20분 예상). 낮 구성 보완으로 새로 생긴 구간이니 지도 앱으로 실제 도보 시간을 확인하세요."}
              for a,b,d in 새구간_주의(course,candidate)]
         if 주의:
@@ -132,6 +132,27 @@ def 구성보완(course,callback,enabled=True):
 
 def _짧게(name):
     return re.sub(r'^대구광역시\s*(중구|동구)\s*','',str(name or ''))
+
+
+def 이동주의_이어받기(이전,course):
+    """고쳐 쓴 판(2버전 이후)은 낮 구성 보완을 다시 하지 않아 '이동 주의'가 사라진다(11/30 17:48 실측 A안 2버전).
+    이전 판의 이동 주의 중 새 판에도 그대로 남은 구간만 이어 붙인다. 구간이 바뀌었으면 넘기지 않는다."""
+    old=[r for r in (이전 or {}).get('미확인사항') or [] if isinstance(r,dict) and r.get('종류')=='이동 주의']
+    if not old:return course
+    segments={(_짧게(a),_짧게(b)):b for a,b in _구간들(course)}
+    names={}
+    for r in course.get('칸목록',[]):names.setdefault(r.get('장소명'),r.get('칸ID'))
+    have={r.get('내용') for r in course.get('미확인사항') or [] if isinstance(r,dict) and r.get('종류')=='이동 주의'}
+    add=[]
+    for r in old:
+        found=re.match(r'(.+?) → (.+?) 직선',r.get('내용') or '')  # '구간'이 없던 예전 기록은 문장에서 읽는다
+        key=tuple(r.get('구간') or ()) or ((found.group(1),found.group(2)) if found else None)
+        if key in segments and r.get('내용') not in have:
+            have.add(r.get('내용'))
+            add.append({**{k:v for k,v in r.items() if k!='대상 칸ID'},'대상칸ID':names.get(segments[key])})
+    if not add:return course
+    course=dict(course);course['미확인사항']=list(course.get('미확인사항') or [])+add
+    return course
 
 
 def 점심권역(course,row):
