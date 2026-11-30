@@ -521,7 +521,7 @@ function openMap(stops,context={}){
     return heading+`<button type="button" class="explorer-stop slot-${칸색(s)}" data-stop="${s.순번}" aria-pressed="false"><span class="stop-order">${s.순번}</span><span><small>${esc(s.시간표시||s.시간칸||'자유시간')}${(s.저장후보||[]).length?' · 후보 '+s.저장후보.length+'곳 저장':''}</small><b>${기획표시.치킨장소(stopName(s))?기획표시.닭:''}${esc(stopName(s))}</b></span></button>${segment}`;
   }).join('');
   view.innerHTML=`<header class="explorer-header"><button type="button" class="btn" id="backCompare">← 코스 비교</button><h1>${current?esc(current)+'안':'저장 코스'} · 지도 탐색</h1><nav aria-label="비교할 코스">${tabs}</nav>${plans.length&&!plans.some(a=>a.안id==='B')?'<span class="note">B안 아직 없음</span>':''}</header>
-    <div class="explorer-body"><nav class="explorer-list" aria-label="방문 순서"><h2>방문 순서</h2>${list}</nav>
+    <div class="explorer-body"><nav class="explorer-list" aria-label="방문 순서"><h2>방문 순서</h2><p class="walk-caution-summary" id="walkCautionSummary" hidden></p>${list}</nav>
     <div class="explorer-map"><div id="mapbox"></div><div class="meal-legend" id="mealLegend" hidden></div><button type="button" class="meal-open" id="mealOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>저녁 후보 <span id="mealOpenCount"></span></button><p class="map-reference-note">시설·권역의 대표 위치 기준 · 코스 이해용으로 정리한 동선(실제 보행 안내와 다를 수 있음) · 이동시간은 원본 자료 기준 · 대중교통 경로 미연결</p></div>
     <aside class="place-panel" id="placePanel" aria-label="선택한 장소 설명" aria-live="polite" hidden></aside></div>`;
   view.hidden=false;view.classList.remove('place-open');document.body.classList.add('map-open');setView('map');
@@ -750,13 +750,22 @@ function draw(stops){
   }).then(controller=>{
     if(!controller)return;if(version!==mapVersion){controller.destroy();return;}
     mapController=controller;if(selectedStop!==null)controller.selectStop?.(selectedStop,{notify:false});
+    const cautions=[];
     for(const node of $('mapView').querySelectorAll('[data-route-time]')){
       const leg=controller.routes?.find(leg=>leg.from===Number(node.dataset.routeTime));
       if(!leg){const i=stops.findIndex(x=>x.순번===Number(node.dataset.routeTime));node.textContent=코스지도모델.legFallbackLabel(stops[i],stops[i+1]);continue;}
       const bus=leg.mode==='transit'||leg.mode==='ride';
       const alt=bus?코스지도모델.timeLabel(leg.walkSeconds):leg.transitSeconds?'대중교통 약 '+Math.round(leg.transitSeconds/60)+'분':'대중교통 자료 없음';
-      node.innerHTML=`<b class="mode-primary ${bus?'transit':'foot'}">${esc(코스지도모델.legTimeLabel(leg))}</b><small class="mode-alt">${esc(alt)}</small>`;
+      const stage=코스지도모델.walkStage(leg);
+      if(stage){const i=stops.findIndex(x=>x.순번===leg.from);cautions.push({stage,from:stops[i],to:stops[i+1]});}
+      node.innerHTML=`<b class="mode-primary ${bus?'transit':'foot'}">${esc(코스지도모델.legTimeLabel(leg))}</b>${stage?`<small class="walk-caution ${stage.단계==='주의'?'caution':'over'}">${esc(stage.문구)} — ${esc(stage.안내)}</small>`:''}<small class="mode-alt">${esc(alt)}</small>`;
       const t=leg.transport||{};node.title=[t.노선,t.출처,t.기준요일,t.기준출발시각,t.확인일,t.비고].filter(Boolean).join(' · ');
+    }
+    const summary=$('walkCautionSummary');
+    if(summary&&cautions.length){
+      // 원인(어느 구간이 몇 분)과 다음 행동을 함께 보여 준다.
+      summary.innerHTML=`<b>걷기 긴 구간 ${cautions.length}곳</b>`+cautions.map(c=>`<span>${esc(stopName(c.from||{}))} → ${esc(stopName(c.to||{}))} · 도보 약 ${c.stage.분}분 (${esc(c.stage.단계)})</span>`).join('')+'<small>지도 앱으로 길을 확인하고, 20분을 넘으면 대중교통이나 순서 조정을 검토하세요.</small>';
+      summary.hidden=false;
     }
     for(const button of $('mapView').querySelectorAll('[data-play-segment]')){
       const leg=controller.routes?.find(leg=>leg.from===Number(button.dataset.playSegment));button.disabled=!leg;

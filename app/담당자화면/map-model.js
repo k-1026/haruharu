@@ -173,6 +173,16 @@
     if(tourist)return legs.filter(leg=>leg.mode==='foot'&&leg.canWalk);
     return legs.map(leg=>leg.mode==='transit'&&leg.roadPath?{...leg,mode:'ride',ride:true,canWalk:true,path:leg.roadPath,distance:null}:leg);
   }
+  // 11/30: 낮 구간도 저녁 동선 기준과 같게 실제 도보 시간으로 판정한다(15분 이하 통과 · 20분까지 주의 · 초과는 대중교통 확인).
+  // 화면을 그릴 때마다 계산하므로 코스를 고쳐 써도 사라지지 않는다. 대중교통으로 안내하는 구간은 판정하지 않는다.
+  function walkStage(leg){
+    if(!leg||leg.mode!=='foot')return null;
+    const s=leg.durationSeconds;if(typeof s!=='number'||!Number.isFinite(s)||s<=0)return null;
+    const m=Math.round(s/60);
+    if(m<=15)return null;
+    if(m<=20)return {단계:'주의',분:m,문구:'도보 15~20분 · 주의',안내:'걷기엔 조금 길어요. 지도 앱으로 길을 확인하세요.'};
+    return {단계:'대중교통 확인',분:m,문구:'도보 20분 초과 · 대중교통 확인',안내:'걷기엔 길어요. 대중교통이나 순서 조정을 검토하세요.'};
+  }
   function legTimeLabel(leg){return leg.mode==='transit'||leg.mode==='ride'||leg.ride?'대중교통 약 '+Math.round(leg.durationSeconds/60)+'분':timeLabel(leg.durationSeconds);}
   // 도로 굽이를 보존하고 거의 일직선인 잔점만 정리한다. 원본·이동시간은 건드리지 않는다.
   function simplifyPath(points,toleranceMeters=2){
@@ -318,6 +328,6 @@
     if(url)lines.push(`여행 안내 보기 → ${url}`);
     return lines.join(String.fromCharCode(10));
   }
-  root.코스지도모델={tourScene,dinnerMemo,shareText,naverRoute,naverPlace,naverSearch,kakaoSearch,tourism,tourSteps,labelLayout,directions,model,preview,candidateStops,personalMeals,valid,label,motionView,routeKey,routesFor,track,sample,timeLabel,playback,roadStrip,clockMinutes,courseMinutes,sceneTime,previewSeconds,travelInfo,legTimeLabel,tableLabel,legFallbackLabel,dashRows,playableLegs,simplifyPath,characterMotion,walkingRoadRows};
+  root.코스지도모델={tourScene,dinnerMemo,shareText,naverRoute,naverPlace,naverSearch,kakaoSearch,tourism,tourSteps,labelLayout,directions,model,preview,candidateStops,personalMeals,valid,label,motionView,routeKey,routesFor,track,sample,timeLabel,playback,roadStrip,clockMinutes,courseMinutes,sceneTime,previewSeconds,travelInfo,legTimeLabel,walkStage,tableLabel,legFallbackLabel,dashRows,playableLegs,simplifyPath,characterMotion,walkingRoadRows};
   if(typeof module!=='undefined')module.exports=root.코스지도모델;
 })(typeof globalThis!=='undefined'?globalThis:this);

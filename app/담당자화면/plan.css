@@ -671,6 +671,8 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .ic-clock{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
 @media(max-width:640px){body>header .app-actions{border-left:0;padding-left:0;margin-left:auto}}
 .map3d-tools [hidden]{display:none!important}
+.walk-caution{display:block;font-size:10px;line-height:1.5;font-weight:700}.walk-caution.caution{color:#a3600d}.walk-caution.over{color:#a23b2a}
+.walk-caution-summary{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#fff4e0;border:1px solid #f0d3a2;font-size:12px;line-height:1.5}.walk-caution-summary b{display:block;color:#8a4f08}.walk-caution-summary span{display:block}.walk-caution-summary small{display:block;color:#6f6257;margin-top:2px}
 .mode-primary.foot{color:#116f6a}.mode-primary.transit{color:#76568f}.mode-primary{font-size:12px}.mode-alt{display:block;color:#8f8272;font-size:10px;line-height:1.5}.stop-transfer>span{display:block}.stop-transfer{align-items:flex-start}
 .map-explorer .map3d-label.travel-time.foot{background:#edf8f5;color:#116f6a;border-color:#9ebfba}.map-explorer .map3d-label.travel-time.transit{background:#f5eff9;color:#76568f;border-color:#c9b5d9}
 .transit-basis{font-size:11px;line-height:1.6;color:#8c7797;margin:4px 0 0}.map3d-tools [data-transit-next],.map3d-tools [data-flat-transit-next]{background:#80619D;color:white;border-color:#80619D}
