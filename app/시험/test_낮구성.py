@@ -366,3 +366,55 @@ class B안보완시험(unittest.TestCase):
         self.assertIn('s.낮구성보완안내.AI이유',src)
         self.assertIn('AI 자동 보완을 한 번 시도했지만 채우지 못했어요.',src)
         self.assertIn('아래 코스 수정에서 짧은 구간을 고쳐 주세요',src)
+
+
+class B안차이시험(unittest.TestCase):
+    def _돌리기(self,b_better_places):
+        import json
+        import tempfile
+        from pathlib import Path
+        from app.서버.관리자실행 import 코스시험
+        from app.서버.관리자조회 import 결과저장소
+        sparse=course();b=course();b['칸목록'][2]['장소명']='관광C'  # B는 오후 장소가 A와 다르다
+        sparse['대안제안']={'이유':'옛 이유','무엇을':'오후를 관광C로','코스':b}
+        better=copy.deepcopy(sparse)
+        for r in better['칸목록']:
+            if r.get('시간칸')=='낮':r['머무는시간']=150
+        b_better=copy.deepcopy(b)
+        for r in b_better['칸목록']:
+            if r.get('시간칸')=='낮':r['머무는시간']=150
+        b_better['칸목록'][2]['장소명']=b_better_places
+        better['대안제안']={'이유':'새 이유','무엇을':'새로 바꾼 내용','코스':b_better}
+        with tempfile.TemporaryDirectory() as tmp:
+            service=코스시험(결과저장소(tmp),실행함수=unittest.mock.Mock(side_effect=['{"안":{"칸":[],"식사":[]}}','{"A":{"칸":[],"식사":[]}}']))
+            with patch.object(service,'_시험',return_value=Path(tmp)),patch.object(service,'_결과검사') as check,patch('app.단계3_코스검토.코스조립.후보표_만들기',return_value={'장소':{},'이동':[],'근거':[],'운영주체':[]}),patch('app.단계3_코스검토.코스조립.조립',side_effect=[(sparse,[]),(better,[])]):
+                service._실행('test',{'기획모드':'자율이용'}, {})
+            return service,json.loads(check.call_args.args[2])
+
+    def test_장소차이는_B에만_있는_장소수(self):
+        from app.단계3_코스검토.대안비교 import 장소차이
+        a=course();b=course();self.assertEqual(장소차이(a,b),0)
+        b['칸목록'][2]['장소명']='관광C';self.assertEqual(장소차이(a,b),1)
+
+    def test_1_B보완을_받으면_설명도_새응답으로_바꾼다(self):
+        service,result=self._돌리기('관광C')
+        제안=result['대안제안']
+        self.assertTrue(제안['코스']['낮구성보완기록']['반영'])
+        self.assertEqual(제안['무엇을'],'새로 바꾼 내용');self.assertEqual(제안['이유'],'새 이유')
+        # ② 보완 요청에 B안의 핵심 차이를 지키라는 규칙과 초안 B의 '무엇을'이 들어간다
+        보완글=service.실행함수.call_args_list[1].args[1]
+        self.assertIn('핵심 차이',보완글);self.assertIn('오후를 관광C로',보완글)
+
+    def test_2_보완뒤_A와_장소가_같아지면_B보완을_받지않고_설명도_그대로(self):
+        _,result=self._돌리기('관광B')  # A와 같은 장소로 돌아감
+        제안=result['대안제안'];기록=제안['코스']['낮구성보완기록']
+        self.assertFalse(기록['반영']);self.assertTrue(기록['차이사라짐'])
+        self.assertIn('장소가 모두 같아져',기록['안내'])
+        self.assertEqual(제안['무엇을'],'오후를 관광C로')
+        self.assertEqual(제안['코스']['칸목록'][2]['장소명'],'관광C')  # 이전 B안 유지
+
+    def test_저녁동선보완도_같은_도우미를_쓴다(self):
+        import inspect
+        from app.서버.관리자실행 import 코스시험
+        src=inspect.getsource(코스시험._저녁동선보완)
+        for k in ['B차이규칙(','B보완_차이확인(','B제안_합치기(']:self.assertIn(k,src)

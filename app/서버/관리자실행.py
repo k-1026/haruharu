@@ -343,6 +343,7 @@ class 코스시험:
                            '안내': 'AI 주문서에 고칠 점이 있어 코스를 조립하지 않았습니다. 문제 목록을 확인하세요.'})
             else:
                 from app.단계3_코스검토.낮구성 import 구성점검, 구성보완, 가까움규칙, B안유지규칙
+                from app.단계3_코스검토.대안비교 import B차이규칙, B보완_차이확인, B제안_합치기
                 a_needs=[r for r in 구성점검(코스) if r['보완필요']]
                 b_original=(코스.get('대안제안') or {}).get('코스')
                 b_needs=[r for r in 구성점검(b_original or {}) if r['보완필요']]
@@ -351,7 +352,7 @@ class 코스시험:
                     _저장(폴더,'통합시험_상태.json',상태)
                     보완글=주문요청(표,입력,한안=한안,추가={'낮구성보완':{'A':a_needs,'B':b_needs},'초안주문서':주문,
                         '보완규칙':'가까운 관광·산책으로 빈 구간을 보완한다. '+가까움규칙+' 예약 시각·필수 조건·A/B 차이를 유지하며 식당은 점심 방문으로 추가하지 않는다.'
-                            +(' '+B안유지규칙 if b_original else '')})
+                            +(' '+B안유지규칙+' '+B차이규칙(코스.get('대안제안')) if b_original else '')})
                     보완원문=None;보완주문=None
                     try:
                         응답=self.실행함수(주문지침,보완글)
@@ -371,12 +372,14 @@ class 코스시험:
                     코스['낮구성보완기록']=a_record
                     if b_original:
                         b_new=(보완코스 or {}).get('대안제안') or {}
-                        b_course,b_record=구성보완(b_original,lambda _:b_new.get('코스'))
+                        b_cand,차이안내=B보완_차이확인(이전코스,b_original,코스,b_new.get('코스'))
+                        b_course,b_record=구성보완(b_original,lambda _:b_cand)
                         # ①(12/01 사용자 결정): AI가 보완 응답에서 B안을 비우면 그 이유를 남겨 직원 화면에 보여 준다
                         이유=(보완주문 or {}).get('대안불가이유') if isinstance(보완주문,dict) else None
                         if b_record.get('시도') and not b_record.get('반영') and isinstance(이유,str) and 이유.strip():
                             b_record={**b_record,'AI이유':이유.strip()[:300]}
-                        코스['대안제안']={**이전코스['대안제안'],'코스':{**b_course,'낮구성보완기록':b_record}}
+                        제안,b_record=B제안_합치기(이전코스['대안제안'],b_new,b_course,b_record,차이안내)
+                        코스['대안제안']={**제안,'코스':{**b_course,'낮구성보완기록':b_record}}
                     else:코스['대안제안']=이전코스.get('대안제안')
                     _저장(폴더,'3단계_낮구성보완.json',{'원문':보완원문,'문제':보완문제,'A':a_record,
                             'B':(코스.get('대안제안') or {}).get('코스',{}).get('낮구성보완기록'),
@@ -403,6 +406,7 @@ class 코스시험:
         나아진 안만 채택하고, 남은 경고는 직원 저녁 패널의 원인 설명·일정 시간 조정 요청으로 이어진다."""
         from app.단계3_코스검토.저녁동선 import 점검, 보완
         from app.단계3_코스검토.코스조립 import 주문요청, 주문서_읽기, 조립, 이전_주문서
+        from app.단계3_코스검토.대안비교 import B차이규칙
         조건 = 입력.get('조건') or {}
         b_original = (코스.get('대안제안') or {}).get('코스')
         a_needs = [r for r in 점검(코스, 조건) if r['보완필요']]
@@ -415,7 +419,8 @@ class 코스시험:
         초안 = 이전_주문서(코스, 표) if 한안 else {'A': 이전_주문서(코스, 표), 'B': 이전_주문서(b_original, 표) if b_original else None}
         보완글 = 주문요청(표, 입력, 한안=한안, 추가={'저녁동선보완': a_needs if 한안 else {'A': a_needs, 'B': b_needs},
                     '초안주문서': 초안,
-                    '보완규칙': '저녁 앞 관광지·저녁 뒤 밤 장소를 저녁 식당 후보 근처로 바꾼다. 예약 시각·필수 조건·A/B 차이와 낮 구성은 유지한다.'})
+                    '보완규칙': '저녁 앞 관광지·저녁 뒤 밤 장소를 저녁 식당 후보 근처로 바꾼다. 예약 시각·필수 조건·A/B 차이와 낮 구성은 유지한다.'
+                        +(' '+B차이규칙(코스.get('대안제안')) if b_original else '')})
         보완원문, 보완코스, 보완문제 = None, None, []
         try:
             from app.공통.run_stage import 제한초_읽기
@@ -438,9 +443,12 @@ class 코스시험:
         코스 = dict(코스)
         코스['저녁동선보완기록'] = a_record
         if b_original:
+            from app.단계3_코스검토.대안비교 import B보완_차이확인, B제안_합치기
             b_new = (보완코스 or {}).get('대안제안') or {}
-            b_course, b_record = 보완(b_original, 조건, lambda _: b_new.get('코스'))
-            코스['대안제안'] = {**이전코스['대안제안'], '코스': {**b_course, '저녁동선보완기록': b_record}}
+            b_cand, 차이안내 = B보완_차이확인(이전코스, b_original, 코스, b_new.get('코스'))
+            b_course, b_record = 보완(b_original, 조건, lambda _: b_cand)
+            제안, b_record = B제안_합치기(이전코스['대안제안'], b_new, b_course, b_record, 차이안내)
+            코스['대안제안'] = {**제안, '코스': {**b_course, '저녁동선보완기록': b_record}}
         else:
             코스['대안제안'] = 이전코스.get('대안제안')
         _저장(폴더, '3단계_저녁동선보완.json', {'원문': 보완원문, '문제': 보완문제, 'A': a_record,
