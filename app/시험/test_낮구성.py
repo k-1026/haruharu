@@ -324,3 +324,45 @@ class 고쳐쓴판_구성유지시험(unittest.TestCase):
         self.assertEqual(_지적대상('낮-4','약령시 한의약박물관',["[운영] 낮-4: 휴관일"]),'장소')
         self.assertIsNone(_지적대상('낮-4','x',["[수치] 1일차-낮-4: 다른 칸"]))  # 칸ID 일부만 같은 것은 아님
         self.assertEqual(_지적대상('낮-4','약령시 한의약박물관','약령시 한의약박물관은 휴관일이라 빼 주세요'),'장소')  # 모양 없는 글은 전체
+
+
+class B안보완시험(unittest.TestCase):
+    def _돌리기(self,둘째응답):
+        import json
+        import tempfile
+        from pathlib import Path
+        from app.서버.관리자실행 import 코스시험
+        from app.서버.관리자조회 import 결과저장소
+        sparse=course();b=course();sparse['대안제안']={'이유':'별도 대안','코스':b}
+        better=copy.deepcopy(sparse)
+        for r in better['칸목록']:
+            if r.get('시간칸')=='낮':r['머무는시간']=150
+        better.pop('대안제안')
+        with tempfile.TemporaryDirectory() as tmp:
+            service=코스시험(결과저장소(tmp),실행함수=unittest.mock.Mock(side_effect=['{"안":{"칸":[],"식사":[]}}',둘째응답]))
+            with patch.object(service,'_시험',return_value=Path(tmp)),patch.object(service,'_결과검사') as check,patch('app.단계3_코스검토.코스조립.후보표_만들기',return_value={'장소':{},'이동':[],'근거':[],'운영주체':[]}),patch('app.단계3_코스검토.코스조립.조립',side_effect=[(sparse,[]),(better,[])]):
+                service._실행('test',{'기획모드':'자율이용'}, {})
+            return service,json.loads(check.call_args.args[2])
+
+    def test_2_보완요청에_B안을_다시판단하지말고_꼭함께내라고_적는다(self):
+        from app.단계3_코스검토.낮구성 import B안유지규칙
+        service,_=self._돌리기('{"A":{"칸":[],"식사":[]},"B":null,"대안불가이유":"x"}')
+        보완글=service.실행함수.call_args_list[1].args[1]
+        self.assertIn('대안불가이유',B안유지규칙);self.assertIn('반드시 낸다',B안유지규칙)
+        self.assertIn(B안유지규칙[:30],보완글)
+
+    def test_1_AI가_B를_비우면_이유를_남기고_직원요약에_보인다(self):
+        from app.서버.담당자요약 import 코스요약
+        _,result=self._돌리기('{"A":{"칸":[],"식사":[]},"B":null,"대안불가이유":"이동 자료가 부족해 다른 안을 만들 수 없음"}')
+        기록=result['대안제안']['코스']['낮구성보완기록']
+        self.assertFalse(기록['반영']);self.assertEqual(기록['AI이유'],'이동 자료가 부족해 다른 안을 만들 수 없음')
+        요약=코스요약(result['대안제안']['코스'],{})
+        self.assertEqual(요약['낮구성보완안내']['AI이유'],'이동 자료가 부족해 다른 안을 만들 수 없음')
+        self.assertIsNone(코스요약(course(),{})['낮구성보완안내'])  # 보완을 시도하지 않았으면 안내 없음
+
+    def test_1_직원화면은_보완실패_안내와_다음행동을_함께_보여준다(self):
+        from pathlib import Path
+        src=Path('app/담당자화면/plan.js').read_text(encoding='utf-8')
+        self.assertIn('s.낮구성보완안내.AI이유',src)
+        self.assertIn('AI 자동 보완을 한 번 시도했지만 채우지 못했어요.',src)
+        self.assertIn('아래 코스 수정에서 짧은 구간을 고쳐 주세요',src)

@@ -342,7 +342,7 @@ class 코스시험:
                 상태.update({'상태': '검사확인필요', '문제': 문제, '담당자확인대기': [], '담당자확정': False,
                            '안내': 'AI 주문서에 고칠 점이 있어 코스를 조립하지 않았습니다. 문제 목록을 확인하세요.'})
             else:
-                from app.단계3_코스검토.낮구성 import 구성점검, 구성보완, 가까움규칙
+                from app.단계3_코스검토.낮구성 import 구성점검, 구성보완, 가까움규칙, B안유지규칙
                 a_needs=[r for r in 구성점검(코스) if r['보완필요']]
                 b_original=(코스.get('대안제안') or {}).get('코스')
                 b_needs=[r for r in 구성점검(b_original or {}) if r['보완필요']]
@@ -350,8 +350,9 @@ class 코스시험:
                     상태['안내']='오전·오후의 빈 구간을 가까운 후보로 한 번 더 검토하고 있습니다.'
                     _저장(폴더,'통합시험_상태.json',상태)
                     보완글=주문요청(표,입력,한안=한안,추가={'낮구성보완':{'A':a_needs,'B':b_needs},'초안주문서':주문,
-                        '보완규칙':'가까운 관광·산책으로 빈 구간을 보완한다. '+가까움규칙+' 예약 시각·필수 조건·A/B 차이를 유지하며 식당은 점심 방문으로 추가하지 않는다.'})
-                    보완원문=None
+                        '보완규칙':'가까운 관광·산책으로 빈 구간을 보완한다. '+가까움규칙+' 예약 시각·필수 조건·A/B 차이를 유지하며 식당은 점심 방문으로 추가하지 않는다.'
+                            +(' '+B안유지규칙 if b_original else '')})
+                    보완원문=None;보완주문=None
                     try:
                         응답=self.실행함수(주문지침,보완글)
                         if inspect.isawaitable(응답):
@@ -371,6 +372,10 @@ class 코스시험:
                     if b_original:
                         b_new=(보완코스 or {}).get('대안제안') or {}
                         b_course,b_record=구성보완(b_original,lambda _:b_new.get('코스'))
+                        # ①(12/01 사용자 결정): AI가 보완 응답에서 B안을 비우면 그 이유를 남겨 직원 화면에 보여 준다
+                        이유=(보완주문 or {}).get('대안불가이유') if isinstance(보완주문,dict) else None
+                        if b_record.get('시도') and not b_record.get('반영') and isinstance(이유,str) and 이유.strip():
+                            b_record={**b_record,'AI이유':이유.strip()[:300]}
                         코스['대안제안']={**이전코스['대안제안'],'코스':{**b_course,'낮구성보완기록':b_record}}
                     else:코스['대안제안']=이전코스.get('대안제안')
                     _저장(폴더,'3단계_낮구성보완.json',{'원문':보완원문,'문제':보완문제,'A':a_record,
