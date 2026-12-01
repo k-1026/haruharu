@@ -300,3 +300,45 @@ test('먼저 보는 코스는 검사 중 안내를 보이고 코스 수정·B안
   const 다른코스=run({상태:'진행중',초안보기:true,시험id:'y/01회차/t'});
   assert.doesNotMatch(다른코스,/AI가 아직 다듬고 검사하고 있어요/);
 });
+
+test('12/01 화면 나누기: AI 진행 상자는 작업 화면에서만 크고, 그 코스에선 한 줄, 다른 화면에선 머리 줄 알림',()=>{
+  const 새=ui.진행자리;const p={상태:'진행중',시험id:'a/01회차/t',활동:[]};
+  assert.equal(새(p,'run',null),'작업실');
+  assert.equal(새(p,'course','a/01회차/t'),'코스위');
+  assert.equal(새(p,'course','b/01회차/t'),'알림');  // 지난 코스로 다른 여행을 열면 큰 상자 대신 알림만
+  assert.equal(새(p,'landing',null),'알림');
+  const 수정={...p,활동:[{에이전트:'담당자',하는일:'부분 수정 요청 — 유지: 없음'}]};
+  assert.equal(ui.작업종류(수정),'수정');
+  assert.equal(새(수정,'course','a/01회차/t'),'수정칸');  // 수정은 '코스 수정' 칸 안에
+  assert.equal(새({...수정,상태:'완료'},'course','a/01회차/t'),'없음');
+  assert.equal(새({...수정,상태:'멈춤'},'course','a/01회차/t'),'수정칸');  // 멈춘 이유와 다음 행동은 닫을 때까지 남김
+  assert.equal(새({...수정,상태:'멈춤'},'course','a/01회차/t',true),'없음');
+  assert.equal(새({...p,상태:'완료'},'landing',null),'없음');
+  assert.equal(새(null,'run',null),'없음');
+});
+
+test('12/01 작업 줄은 원인과 다음 행동을 함께 보여 주고 HTML을 실행하지 않는다',()=>{
+  const 진행=ui.작업줄({상태:'진행중',일하는중:{에이전트:'<b>총괄</b>',하는일:'검사',시작:'2026-12-01T10:00:00'},활동:[]});
+  assert.match(진행,/AI가 이 코스를 다듬고 검사하고 있어요/);assert.match(진행,/&lt;b&gt;총괄/);assert.match(진행,/data-run-open/);
+  const 멈춤=ui.작업줄({상태:'멈춤',안내:'부분 수정 실패: 범위가 좁아요',활동:[{에이전트:'담당자',하는일:'부분 수정 요청'}]});
+  assert.match(멈춤,/코스 수정이 멈췄어요/);assert.match(멈춤,/다시 보내 주세요/);assert.match(멈춤,/data-run-close/);
+});
+
+test('12/01 코스 화면은 단계 칸으로 나뉘고 처음엔 코스 비교 칸만 보인다',()=>{
+  const html=render();
+  assert.match(html,/role="tablist"/);
+  for(const k of ['비교','수정','홍보','기록'])assert.match(html,new RegExp(`data-panel="${k}"`));
+  assert.match(html,/data-panel="비교" aria-labelledby="tab-비교">/);
+  assert.match(html,/data-panel="수정" aria-labelledby="tab-수정" hidden>/);
+  assert.match(html,/data-panel="기록" aria-labelledby="tab-기록" hidden>[\s\S]*class="card technical"/);
+  assert.ok(html.indexOf('코스 제안')<html.indexOf('data-panel="수정"'));
+});
+
+test('12/01 홍보물을 만드는 화면은 다른 화면으로 옮기면 새로 그리기를 멈춘다',()=>{
+  const src=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/promo.js'),'utf8');
+  assert.match(src,/function 멈추기\(\)\{clearInterval\(poll\);화면차례\+\+;\}/);
+  assert.match(src,/if\(차례!==화면차례\)return;/);
+  assert.match(src,/window\.홍보화면=\{[^}]*멈추기/);
+  const plan=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8');
+  assert.match(plan,/function setView\(v\)\{\s*globalThis\.홍보화면\?\.멈추기\?\.\(\)/);
+});

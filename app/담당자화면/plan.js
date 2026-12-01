@@ -221,7 +221,29 @@
   }
   // 12/01 먼저 보여 주기: 첫 코스는 저장됐고 AI 검사·보완이 뒤에서 이어지는 중인지
   function 먼저보기(p){return !!(p&&p.상태==='진행중'&&p.초안보기&&p.시험id);}
-  const api={먼저보기,문장,짧게,상태,할일,보완요약,위치안내,장소패널,식사비교,개인식사안내,입장화면,닭,치킨장소,묶음판정,저녁검토,저녁길안내,선택후보};
+  // 12/01 화면 나누기: AI 진행 상자는 'AI 작업' 화면에서만 크게 보이고,
+  // 그 작업의 코스를 볼 때는 코스 안의 한 줄로, 다른 화면에서는 머리 줄의 작은 알림으로만 보인다.
+  function 작업종류(p){return (p?.활동||[]).some(a=>a.에이전트==='담당자'&&/^부분 수정/.test(a.하는일||''))?'수정':'새코스';}
+  function 진행자리(p,화면,보는id,닫음=false){
+    if(!p)return '없음';
+    if(화면==='run')return '작업실';
+    const 진행=p.상태==='진행중';
+    if(화면==='course'&&p.시험id&&보는id===p.시험id){
+      if(!진행&&(p.상태==='완료'||닫음))return '없음';
+      return 작업종류(p)==='수정'?'수정칸':'코스위';
+    }
+    return 진행?'알림':'없음';
+  }
+  function 작업줄(p){
+    const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const 진행=p.상태==='진행중';const 수정=작업종류(p)==='수정';const w=p.일하는중;
+    const 제목=진행?(수정?'AI가 수정본을 만들고 다시 검사하고 있어요':'AI가 이 코스를 다듬고 검사하고 있어요'):(수정?'코스 수정이 멈췄어요':'AI 작업이 멈췄어요');
+    const 설명=진행?`${w?`지금 ${safe(w.에이전트)} — ${safe(w.하는일)}`:'다음 차례를 준비하고 있어요'}. 끝나면 이 화면이 최신 결과로 바뀌어요.`
+      :`${safe(짧게(p.안내||'원인을 확인하지 못했어요.'))} ${수정?'요청 내용이나 범위를 고쳐 다시 보내 주세요.':'과정을 열어 멈춘 단계를 확인해 주세요.'}`;
+    return `<span class="run-dot ${진행?'on':'stop'}" aria-hidden="true"></span><div class="run-text"><b>${제목}</b><small>${설명}${진행&&w?.시작?` <span class="run-time" data-since="${safe(w.시작)}"></span>`:''}</small></div>`
+      +`<div class="run-acts"><button type="button" class="btn" data-run-open>과정 자세히 보기</button>${진행?'':'<button type="button" class="btn link" data-run-close>닫기</button>'}</div>`;
+  }
+  const api={먼저보기,작업종류,진행자리,작업줄,문장,짧게,상태,할일,보완요약,위치안내,장소패널,식사비교,개인식사안내,입장화면,닭,치킨장소,묶음판정,저녁검토,저녁길안내,선택후보};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.기획표시=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -236,6 +258,8 @@ const slotName=s=>({'낮오후':'오후','2일차오전':'둘째 날 오전'}[s]
 const stopName=s=>s.개인선택후보?`내 ${s.시간칸||'식사'} · ${s.개인선택후보}`:기획표시.문장((s.표시명||s.장소명||(s.시간칸==='2일차오전'?'둘째 날 오전':slotName(s.시간칸))||'일정 미정').split(/\s*[—–]\s*/)[0]);
 async function get(url){const r=await fetch(url);const d=await r.json();if(!r.ok)throw new Error(d.오류||'불러오기 실패');return d;}
 let token=null,poll=null,tick=null,last=null,savedItems=null,viewingId=null,earlyShown=null;
+// 화면 나누기: 지금 화면(landing·form·course·run), 코스 안 단계 칸, 끝났지만 아직 안 본 작업, 닫은 멈춤 줄
+let currentView='landing',courseTab='비교',tabFor=null,viewing=null,runDone=null,runClosed=null;
 async function post(url,body){
   token=token||(await get('/api/session')).token;
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},body:JSON.stringify(body)});
@@ -275,11 +299,13 @@ function fitBackdrop(){
   if(!b||!e){removeEventListener('resize',fitBackdrop);return;}
   b.style.height=Math.round(e.getBoundingClientRect().bottom+scrollY+150)+'px';  // 첫 화면 내용 아래 150px에 대구 지평선
 }
-function setView(v){document.body?.setAttribute?.('data-view',v);}
+function setView(v){
+  globalThis.홍보화면?.멈추기?.();  // 홍보물을 만드는 중에 다른 코스·화면으로 옮기면 그 화면이 덮어쓰지 않게 멈춘다
+  currentView=v;document.body?.setAttribute?.('data-view',v);syncRun();}
 function mark(id){$('saved').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.id===id));}
 function hideHistory(){const panel=$('historyPanel');if(panel)panel.hidden=true;$('historyBtn')?.setAttribute('aria-expanded','false');}
 function showHistory(){const panel=$('historyPanel');if(!panel)return;panel.hidden=false;$('historyBtn').setAttribute('aria-expanded','true');$('historyClose').focus();}
-function showLanding(){hideHistory();mark(null);viewingId=null;setView('landing');$('progress').hidden=!(last&&last.상태==='진행중');$('main').innerHTML=기획표시.입장화면();$('entryNew').onclick=()=>newForm();$('entrySaved').onclick=showHistory;$('toDay').onclick=()=>$('dayTitle').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});renderRecent();fitBackdrop();addEventListener('resize',fitBackdrop);}
+function showLanding(){hideHistory();mark(null);viewingId=null;setView('landing');$('main').innerHTML=기획표시.입장화면();$('entryNew').onclick=()=>newForm();$('entrySaved').onclick=showHistory;$('toDay').onclick=()=>$('dayTitle').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});renderRecent();fitBackdrop();addEventListener('resize',fitBackdrop);}
 
 // ---------- ① 조건 고르기 (주문서) ----------
 const 선택지={계절:['봄','여름','가을','겨울'],언어권:['영어권','일본어','중국어 간체','중국어 번체'],지역:['중구','동구'],체류기간:['당일','1박2일']};
@@ -349,7 +375,7 @@ function newForm(){viewingId=null;
   check();
   f.onsubmit=async e=>{e.preventDefault();$('newGo').disabled=true;$('newErr').textContent='';
     try{if(uploadPending)throw new Error('자료 내용을 확인하고 적용하거나 빼 주세요.');const p=await post('/api/plan/start',{...값(),목표:f.목표.value.trim(),희망:f.희망.value.split('\n').map(x=>x.trim()).filter(Boolean),자동진행동의:true,...(appliedUpload?{기관업로드:appliedUpload}:{})});  // 시작 버튼 옆 안내 문구를 보고 누르는 것이 동의
-      $('main').innerHTML='';showProgress(p);watch(p.기획id);}
+      last=p;openRun();watch(p.기획id);}
     catch(err){$('newErr').textContent=err.message;check();}};
 }
 
@@ -361,9 +387,9 @@ const 아이콘=[ // 돋보기 · 막대그래프 · 지도핀 · 체크 (직접
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 8.5v4M12 12.5 6.5 16M12 12.5l5.5 3.5"/></svg>'];
 const 걸린=(a,b)=>{const s=Math.max(0,Math.round(((b?new Date(b):new Date())-new Date(a))/1000));return s<60?`${s}초`:`${Math.floor(s/60)}분 ${s%60}초`;};
-function showProgress(p){
-  last=p;const box=$('progress');if(!p){box.hidden=true;return;}
-  box.hidden=false;const c=p.조건||{};const 진행=p.상태==='진행중';const 먼저=기획표시.먼저보기(p);
+// 큰 진행 상자는 'AI 작업' 화면(run)에서만 그린다. 다른 화면에서는 syncRun이 작은 줄·알림으로 바꿔 보여 준다.
+function renderProgress(p){
+  const box=$('progress');const c=p.조건||{};const 진행=p.상태==='진행중';const 먼저=기획표시.먼저보기(p);
   const head=먼저?'첫 코스가 나왔어요 · AI가 다듬고 검사하는 중이에요':({진행중:'AI 에이전트들이 코스를 만들고 있어요',완료:'코스 초안이 나왔어요',멈춤:'진행이 멈췄어요',중단됨:'실행이 끊겼어요'}[p.상태]||p.상태);
   const cards=(p.단계||[]).map((s,i)=>{const cls={진행중:'now',완료:'done',실패:'fail'}[s.상태]||'';
     const st=s.상태==='진행중'?`일하는 중 · <span data-since="${esc(s.시작)}">${걸린(s.시작)}</span>`:s.상태==='완료'?`완료 · ${s.시작?걸린(s.시작,s.끝):''}`:s.상태==='실패'?'멈춤':'차례 기다리는 중';
@@ -381,21 +407,58 @@ function showProgress(p){
     ${로그}
     ${남은.length?'<p class="note">담당자가 정할 항목은 만든 코스에서 간단히 확인할 수 있어요.</p>':''}
     ${p.희망&&p.희망.length?`<p class="note">바라는 점: ${p.희망.map(esc).join(' / ')}</p>`:''}`;
-  if($('seeNew'))$('seeNew').onclick=()=>{box.hidden=true;loadList(p.시험id);};
+  if($('seeNew'))$('seeNew').onclick=()=>loadList(p.시험id);
   if($('seeEarly'))$('seeEarly').onclick=()=>{earlyShown=p.기획id;loadList(p.시험id);};
-  if($('closeP'))$('closeP').onclick=()=>{box.hidden=true;};
-  clearInterval(tick);if(진행)tick=setInterval(()=>box.querySelectorAll('[data-since]').forEach(x=>x.textContent=걸린(x.dataset.since)),1000);
+  if($('closeP'))$('closeP').onclick=()=>showLanding();
+}
+function showProgress(p){
+  last=p;syncRun();
+  clearInterval(tick);if(p&&p.상태==='진행중')tick=setInterval(()=>document.querySelectorAll('[data-since]').forEach(x=>x.textContent=걸린(x.dataset.since)),1000);
+}
+const runKey=p=>p?p.기획id+'|'+(p.완료시각||''):'';
+// 지금 화면에 맞게 AI 진행 표시 자리를 정한다: 작업 화면의 큰 상자 / 그 코스 안의 한 줄 / 머리 줄 알림
+function syncRun(){
+  const p=last;const 자리=기획표시.진행자리(p,currentView,viewingId,runClosed===runKey(p));
+  const box=$('progress');
+  if(box){box.hidden=자리!=='작업실';if(자리==='작업실')renderProgress(p);}
+  for(const [id,where] of [['courseRun','코스위'],['editRun','수정칸']]){
+    const el=$(id);if(!el)continue;el.hidden=자리!==where;if(el.hidden){el.innerHTML='';continue;}
+    el.innerHTML=기획표시.작업줄(p);
+    el.querySelectorAll?.('[data-since]').forEach(x=>x.textContent=걸린(x.dataset.since));
+    const open=el.querySelector('[data-run-open]');if(open)open.onclick=openRun;
+    const close=el.querySelector('[data-run-close]');if(close)close.onclick=()=>{runClosed=runKey(p);syncRun();};
+  }
+  // 수정본을 만드는 동안에는 수정 칸의 입력 양식을 숨기고, 단계 칸에 '작업 중' 점을 단다
+  const 수정중=자리==='수정칸'&&p.상태==='진행중';
+  const editBody=$('editBody');if(editBody)editBody.hidden=수정중;
+  $('tab-수정')?.classList?.toggle('working',수정중);
+  const chip=$('runChip');if(!chip)return;
+  let label='',kind='';
+  if(자리==='알림'){label='AI 작업 중 · 보기';kind='on';}
+  else if(p&&p.상태!=='진행중'&&runDone===p.기획id&&currentView!=='run'&&viewingId!==p.시험id){
+    label=p.상태==='완료'?'AI 작업 끝남 · 코스 보기':'AI 작업 멈춤 · 확인하기';kind=p.상태==='완료'?'done':'stop';}
+  chip.hidden=!label;
+  if(label){chip.className='btn run-chip '+kind;chip.innerHTML=`<span class="run-dot ${kind}" aria-hidden="true"></span>${esc(label)}`;}
+}
+// AI 작업 화면: 에이전트들이 일하는 과정만 크게 보여 준다
+function openRun(){
+  if(!last)return showLanding();
+  hideHistory();mark(null);viewingId=null;runDone=null;$('main').innerHTML='';setView('run');
+  window.scrollTo?.({top:0});
 }
 function watch(id){
   clearInterval(poll);
   poll=setInterval(async()=>{
     try{const p=await get('/api/plan/status?id='+encodeURIComponent(id));
-      // 첫 코스가 저장되면 한 번만 자동으로 코스 화면을 열어 둔다(진행 상황 상자는 위에 그대로)
+      // 첫 코스가 저장되면, 작업 화면을 보고 있을 때만 한 번 자동으로 코스 화면을 연다(다른 코스를 보는 중이면 그대로 둔다)
       const 처음=기획표시.먼저보기(p)&&earlyShown!==p.기획id;if(처음)earlyShown=p.기획id;
-      showProgress(p);if(처음)loadList(p.시험id);
+      showProgress(p);if(처음&&currentView==='run')loadList(p.시험id);
       if(p.상태!=='진행중'){clearInterval(poll);clearInterval(tick);
-        // 먼저 보던 코스면 검사가 끝난 최신 결과로 바꿔 보여 준다
-        if(p.상태==='완료'||p.상태==='멈춤')loadList(earlyShown===p.기획id&&viewingId===p.시험id?p.시험id:undefined);}}
+        const 보던=currentView==='course'&&viewing&&viewing.id===p.시험id;
+        if(!보던&&currentView!=='run')runDone=p.기획id;  // 다른 화면에 있으면 머리 줄 알림으로 알려 준다
+        if(보던){if(p.상태==='완료')courseTab='비교';loadList();show(viewing.id,viewing.cond,viewing.안id);}  // 보던 코스는 최신 결과로
+        else if(p.상태==='완료'||p.상태==='멈춤')loadList();
+        syncRun();}}
     catch{clearInterval(poll);}
   },3000);
 }
@@ -466,8 +529,20 @@ function showRecord(id,cond,rec){
   const 묶음기록=rec.식사후보묶음기록?.버전===rec.버전?rec.식사후보묶음기록:null;
   const 묶음변경=묶음기록?`<section class="edit-result"><h3>식사 후보 저장 이력</h3><p>${(묶음기록.후보||[]).map(plain).join(' · ')}</p><p>${plain(묶음기록.안내)}</p></section>`:'';
   const 부분=식사기록?`<section class="edit-result"><h3>이번 식사 후보 반영</h3><p>${plain(식사기록.이전장소)} → ${plain(식사기록.장소명)}</p><p>${plain(식사기록.안내)}</p><p class="note">${(식사기록.확인필요||[]).map(plain).join(' · ')}</p></section>`:기?`<section class="edit-result"><h3>이번 수정 내역</h3><p>${plain(기.요청)}</p>${기.변경목록?.length?`<ul>${기.변경목록.map(t=>`<li>${plain(t)}</li>`).join('')}</ul>`:''}<p class="note">${plain(기.안내||'변경된 일정과 남은 확인 사항을 검토해 주세요.')}</p></section>`:'';
+  // 12/01 화면 나누기: 한 화면에 한 가지 일. ① 코스 비교 ② 코스 수정 ③ 확정·홍보물 + 만든 과정(팀 검토)
+  if(tabFor!==id){courseTab='비교';tabFor=id;}
+  viewing={id,cond,안id:rec.안id};
+  const 홍보잠김=이전?'이전 수정본을 보고 있어요. 최신 코스로 돌아가면 이 코스로 확정하고 홍보물을 만들 수 있어요.'
+    :검사중?'AI가 첫 코스를 다듬고 검사하고 있어요. 끝나면 이 코스로 확정하고 홍보물을 만들 수 있어요.':'';
+  const 칸들=[['비교','1','코스 비교','A·B안 · 시간표 · 지도'],['수정','2','코스 수정','바꿀 곳이 있을 때만'],['홍보','3','확정 · 홍보물','제출 파일까지'],['기록','','만든 과정','팀 검토용 기록']];
+  const steps=`<nav class="course-steps" role="tablist" aria-label="코스 작업 순서">${칸들.map(([k,n,t,sub])=>{
+    const on=k===courseTab;const lock=(k==='수정'&&검사중)||(k==='홍보'&&홍보잠김);
+    const 안내=lock?(k==='홍보'&&이전?'최신 코스에서 열려요':'검사가 끝나면 열려요'):sub;
+    return `<button type="button" role="tab" id="tab-${k}" class="step-tab${n?'':' aside'}${lock?' locked':''}" data-tab="${k}" aria-selected="${on}" aria-controls="panel-${k}" tabindex="${on?0:-1}">${n?`<b>${n}</b>`:''}<span>${t}<small>${안내}</small></span></button>`;}).join('')}</nav>`;
+  const panelOpen=k=>`<div class="course-panel" role="tabpanel" id="panel-${k}" data-panel="${k}" aria-labelledby="tab-${k}"${k===courseTab?'':' hidden'}>`;
   const chips=[cond.계절,(cond.언어권||[]).join('·'),(cond.지역||[]).join('·'),cond.체류기간].filter(Boolean);
-  main.innerHTML=`<div class="cond">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>
+  main.innerHTML=`<div class="cond">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>${steps}<div id="courseRun" class="course-run" role="status" hidden></div>
+    ${panelOpen('비교')}
     <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">확정 전 초안</span>${s.코스있음?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
       <p class="lead">${정리.안.length>1?'요청을 바탕으로 만든 코스와 대안을 비교해 보세요.':'요청을 바탕으로 만든 코스예요. 동선과 일정을 먼저 살펴보세요.'}</p>
       <div class="tabs plan-choices">${tabs}</div>
@@ -481,16 +556,28 @@ function showRecord(id,cond,rec){
       ${s.낮구성점검?.length?`<section class="day-density"><h3>오전·오후 구성</h3>${s.낮구성점검.map(x=>`<p>${esc(x.일차)}일차 ${esc(x.시간대)} · ${Number(x.방문수)?`관광 ${esc(x.방문수)}곳 · 관람 약 ${esc(x.관람분)}분`:'일정 없음'}<br><small>${esc(x.설명)}</small></p>`).join('')}${!검사중&&s.낮구성점검.some(x=>x.보완필요)&&!s.낮구성보완안내?`<p class="note">${s.낮구성점검.some(x=>x.보완필요&&!Number(x.방문수))?'일정이 없거나 ':''}짧은 방문만 있는 구간이 있습니다. 저장 코스는 그대로 두고 아래 코스 수정에서 가까운 관광·산책을 보완할 수 있습니다.</p>`:''}${!검사중&&s.낮구성보완안내&&s.낮구성점검.some(x=>x.보완필요)?`<p class="note">${s.낮구성점검.some(x=>x.보완필요&&!Number(x.방문수))?'일정이 없거나 ':''}짧은 방문만 있는 구간이 있어요. AI 자동 보완을 한 번 시도했지만 채우지 못했어요.${s.낮구성보완안내.AI이유?` AI가 밝힌 이유: ${esc(s.낮구성보완안내.AI이유)}`:''} 이 안을 쓰려면 아래 코스 수정에서 짧은 구간을 고쳐 주세요.</p>`:''}</section>`:''}
       ${묶음변경||부분}${alt}${required}</div></div></section>
     <section class="card freedom"><h3>어디까지 자유롭게 이용하나요?</h3><p>표시된 순서와 시각은 권장 일정이에요. 관광·식사는 장소의 운영시간 안에서 선택할 수 있도록 기획합니다.</p><p class="note">예약이나 이용권에 실제로 정해진 시간이 있다면 그 조건을 따라야 해요. 미정인 사용처·유효시간·포함 혜택은 아직 확정된 상품 조건이 아니에요. 집결·해산이나 숙소 예약을 먼저 입력할 필요는 없어요.</p></section>
-    ${wish}
-    ${검사중?'<section class="card"><h3>코스 수정하기</h3><p class="note">AI 검사가 끝나면 여기서 코스를 고칠 수 있어요.</p></section>':`<details class="card"><summary>코스 수정하기 · 바꾸고 싶은 부분이 있나요?</summary>${코스편집.화면(rec,이전)}</details>`}
-    <details class="card technical"><summary>팀 검토용 상세 · 수정 이력과 검사 기록</summary><p class="note">${esc(rec.안id)}안은 ${rec.안id==='A'?'원래 요청으로 만든 코스':'구성을 조정한 대안'}이고, ${rec.버전}버전은 같은 코스를 ${rec.버전}번째로 작성한 기록이에요. 서로 다른 여행 상품 ${rec.버전}개를 뜻하지 않아요.</p>${vers}${검사}<p><a href="/admin/">서비스 제공자용 로그 보기 ↗</a></p></details>`;
+    ${wish}</div>
+    ${panelOpen('수정')}<div id="editRun" class="course-run" role="status" hidden></div>${검사중?'<section class="card"><h3>코스 수정하기</h3><p class="note">AI 검사가 끝나면 여기서 코스를 고칠 수 있어요.</p></section>':`<section class="card edit-card" id="editBody"><h3>코스 수정하기 · 바꾸고 싶은 부분이 있나요?</h3>${코스편집.화면(rec,이전)}</section>`}</div>
+    ${panelOpen('홍보')}${홍보잠김?`<section class="card"><h3>확정 · 홍보물 · 제출 파일</h3><p class="note">${esc(홍보잠김)}</p></section>`:''}</div>
+    ${panelOpen('기록')}<section class="card run-history"><h3>AI가 이 코스를 만든 과정</h3><p class="note">에이전트가 어떤 순서로 일했는지는 AI 작업 화면에서 볼 수 있어요. 가장 최근 작업 한 건만 남아 있어요.</p>${last&&last.시험id===id?'<button type="button" class="btn" data-run-open>AI 작업 과정 보기</button>':'<p class="note">이 코스의 작업 과정은 지금 남아 있지 않아요.</p>'}</section>
+    <details class="card technical"><summary>팀 검토용 상세 · 수정 이력과 검사 기록</summary><p class="note">${esc(rec.안id)}안은 ${rec.안id==='A'?'원래 요청으로 만든 코스':'구성을 조정한 대안'}이고, ${rec.버전}버전은 같은 코스를 ${rec.버전}번째로 작성한 기록이에요. 서로 다른 여행 상품 ${rec.버전}개를 뜻하지 않아요.</p>${vers}${검사}<p><a href="/admin/">서비스 제공자용 로그 보기 ↗</a></p></details></div>`;
   if(s.코스있음)$('openMap').onclick=()=>openMap(s.일정,{id,cond,rec});
   if(!이전&&!검사중&&globalThis.홍보화면)globalThis.홍보화면.붙이기(main,{id,cond,rec,돌아가기:()=>show(id,cond,rec.안id,rec.버전)});  // ④ 홍보물 · ⑤ 산출물 (검사 중에는 확정하지 않게 붙이지 않음)
   if($('latestPlan'))$('latestPlan').onclick=()=>show(id,cond,rec.안id);
   main.querySelectorAll('.tab[data-plan]').forEach(b=>b.onclick=()=>show(id,cond,b.dataset.plan));
   main.querySelectorAll('.vers .pill').forEach(b=>b.onclick=()=>show(id,cond,rec.안id,b.dataset.v));
+  // 단계 칸 바꾸기: 다시 그리지 않고 보이는 칸만 바꾼다. 화살표 키로도 옮길 수 있다.
+  const tabsEl=[...main.querySelectorAll('[data-tab]')];
+  const pick=(k,focus)=>{courseTab=k;tabsEl.forEach(b=>{const on=b.dataset.tab===k;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on&&focus)b.focus();});
+    main.querySelectorAll('.course-panel').forEach(x=>x.hidden=x.dataset.panel!==k);};
+  tabsEl.forEach((b,i)=>{b.onclick=()=>pick(b.dataset.tab);
+    b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();pick(tabsEl[(i+d+tabsEl.length)%tabsEl.length].dataset.tab,true);};});
+  main.querySelectorAll('.run-history [data-run-open]').forEach(b=>b.onclick=openRun);
+  // 수정 요청을 보내면 맨 위 큰 상자 대신 '코스 수정' 칸 안에 진행 줄을 보여 준다
   if(!검사중)코스편집.연결(main,rec,async payload=>{const r=await post('/api/plan/revise',payload);
-    showProgress(r);watch(r.기획id);window.scrollTo({top:0,behavior:'smooth'});});
+    courseTab='수정';runClosed=null;last=r;showRecord(id,cond,rec);showProgress(r);watch(r.기획id);
+    $('editRun')?.scrollIntoView?.({behavior:'smooth',block:'center'});});
+  syncRun();
 }
 let mapController=null,mapVersion=0,explorerStops=[],selectedStop=null,returnFocus=null,mealContext={},mealRequest=0,mealPreview=null,mealDraft={};
 function closeMap(){
@@ -787,7 +874,8 @@ function draw(stops){
 }
 
 // ---------- 시작 ----------
-$('newBtn').onclick=()=>{$('progress').hidden=!(last&&last.상태==='진행중');newForm();};
+$('newBtn').onclick=()=>newForm();
+$('runChip').onclick=()=>{if(last&&last.상태==='완료'&&last.시험id&&runDone===last.기획id){runDone=null;loadList(last.시험id);}else openRun();};
 $('historyBtn').onclick=()=>{$('historyPanel').hidden?showHistory():hideHistory();};
 $('historyClose').onclick=()=>{hideHistory();$('historyBtn').focus();};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('historyPanel').hidden){hideHistory();$('historyBtn').focus();}});
@@ -795,7 +883,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('history
   showLanding();
   const items=await loadList();
   let p=null;try{p=(await get('/api/plan/latest')).기획;}catch{}
-  if(p&&p.상태==='진행중'){showProgress(p);watch(p.기획id);$('main').innerHTML='';return;}  // 새로고침해도 진행 상황을 이어서 보여 줌
+  if(p&&p.상태==='진행중'){last=p;openRun();watch(p.기획id);return;}  // 새로고침해도 진행 상황을 이어서 보여 줌
 })();
 
 }

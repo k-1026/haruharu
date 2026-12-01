@@ -38,7 +38,9 @@ const factText=f=>{if(!f)return '';if(typeof f==='string')return f;if(Array.isAr
 // ---------- 코스 화면에 붙는 '다음 단계' 카드 ----------
 async function 붙이기(main,ctx){
   const sec=document.createElement('section');sec.className='card next-step';sec.id='promoEntry';
-  const tech=main.querySelector('.technical');tech?main.insertBefore(sec,tech):main.append(sec);
+  // 12/01 화면 나누기: 코스 화면의 '확정 · 홍보물' 칸에 붙인다(칸이 없는 이전 화면이면 팀 상세 앞).
+  const host=main.querySelector('[data-panel="홍보"]');const tech=main.querySelector('.technical');
+  host?host.append(sec):tech?main.insertBefore(sec,tech):main.append(sec);
   sec.innerHTML=`<div class="next-head"><div><span class="step-no">다음 단계</span><h3>코스 확정 → 홍보물 · 랜딩페이지</h3>
     <p class="note">이 코스로 정하면 홍보 검토 에이전트가 장면별 문구·번역 초안·캐릭터 시안을 만들고, 이어서 결재 파일·제안서·홍보물 묶음을 만들어요.</p></div>
     <button class="btn primary" id="promoGo">${esc(ctx.rec.안id)}안으로 홍보 준비</button></div><div id="promoList"></div>`;
@@ -94,12 +96,18 @@ async function 확인화면(ctx){
 }
 
 // ---------- ④-2 진행 · 홍보 결과 · ⑤ 산출물 ----------
+// 12/01: 홍보물을 만드는 중에 다른 코스·화면으로 옮기면 이 화면의 새로 그리기를 멈춘다.
+// (멈추지 않으면 3초마다 '홍보물을 만들고 있어요' 화면이 다른 코스를 덮어썼다.)
+let 화면차례=0;
+function 멈추기(){clearInterval(poll);화면차례++;}
 async function 결과화면(홍보id,ctx){
-  clearInterval(poll);
+  멈추기();const 차례=화면차례;
   const main=$('main');
-  let r;try{r=await get('/api/promo/result?id='+encodeURIComponent(홍보id));}catch(e){main.innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}
+  let r;try{r=await get('/api/promo/result?id='+encodeURIComponent(홍보id));}catch(e){if(차례===화면차례)main.innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}
+  if(차례!==화면차례)return;
   const 진행=r.진행;
   if(진행.상태==='진행중'){진행화면(r,ctx);poll=setInterval(async()=>{try{const n=await get('/api/promo/result?id='+encodeURIComponent(홍보id));
+    if(차례!==화면차례)return;
     if(n.진행.상태!=='진행중'){clearInterval(poll);결과화면(홍보id,ctx);}else 진행화면(n,ctx);}catch{clearInterval(poll);}},3000);return;}
   if(!r.홍보){main.innerHTML=`<section class="card">${guide(4)}<button class="btn link" id="backCourse">← 코스로 돌아가기</button><h2>홍보물을 만들지 못했어요</h2><p class="err">${esc(진행.안내)}</p><button class="btn primary" id="retry">다시 만들기</button></section>`;
     $('backCourse').onclick=()=>ctx.돌아가기();$('retry').onclick=()=>확인화면({...ctx,id:진행.시험id,
@@ -112,7 +120,7 @@ function 진행화면(r,ctx){
     <div class="working">${esc(p.안내)}${since?` <span class="note">· 시작 ${esc(since.slice(11,16))}</span>`:''}</div>
     <div class="agents four">${p.단계.map(s=>`<div class="agent ${({진행중:'now',완료:'done',실패:'fail'})[s.상태]||''}"><span class="tag">${s.AI?'AI':s.에이전트==='담당자'?'사람':'코드'}</span><b>${esc(s.에이전트)}</b><p>${esc(s.하는일)}</p><div class="st">${esc(({진행중:'일하는 중',완료:'완료',실패:'멈춤'})[s.상태]||'차례 기다리는 중')}</div></div>`).join('')}</div>
     <p class="note">검사에 걸리면 문제를 알려 한 번 더 고쳐 써요. 번역은 모두 AI 초안이고 원어민 검토가 따로 필요해요.</p></section>`;
-  $('backCourse').onclick=()=>{clearInterval(poll);ctx.돌아가기();};
+  $('backCourse').onclick=()=>{멈추기();ctx.돌아가기();};
 }
 function 장면카드(c,시안,칸,번역,lang,톤){
   const 주연=캐릭터(시안&&시안.주연)||'동등';const 밤=['저녁','밤','숙박'].includes(칸?.시간칸);
@@ -178,5 +186,5 @@ function 홍보화면(홍보id,r,ctx){
       await 결과화면(홍보id,ctx);document.querySelector('.deliver')?.scrollIntoView({behavior:'smooth'});}
     catch(err){$('deliverErr').textContent=err.message;$('deliverGo').disabled=false;}};
 }
-window.홍보화면={붙이기,결과화면,확인화면};
+window.홍보화면={붙이기,결과화면,확인화면,멈추기};
 })();
