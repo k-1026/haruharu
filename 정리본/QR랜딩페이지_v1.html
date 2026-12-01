@@ -461,7 +461,7 @@ const PICKS = Object.fromEntries(PLACES.filter(p=>p.pick).map(p=>[p.pick, p.cand
 const OTHER = {dinner:'pickOther', night:'pickOtherNight'};
 
 /* 치킨 이야기 카드 3장 (기본 원고. 저녁 칸에 story가 있으면 그것을 쓴다) — research/industry_food/치킨_노포_중구.md 4절 원고 (신민지 11/26). 12/1 사람2 검토: 해요체 · 지역(중구) 고정 뺌 · 평화시장 저녁 후보와 모순 정리 · 포롱이 질문 다듬기 → 민지께 알림.
-   일본어판은 용어집 번역 · 검수 뒤에 넣는다 (11/29 제안 8절) → 한국어일 때만 보인다 */
+   일본어판 = 아래 CHICKEN_DEFAULT_JA (12/1 사용자: 검수 전이라도 AI 초안 표시를 달고 넣음) */
 const CHICKEN_DEFAULT = {
   intro:`<h3>대구 여행에서 만나는 치킨 이야기</h3>
     <p>대구에서 치킨 이야기를 만나는 이유가 궁금한가요? 한국관광공사의 'K-로컬 미식여행 33선' 지도에는 대구의 음식으로 치킨이 소개되어 있어요. 이번 여행에서는 동성로의 통닭집과 치킨 브랜드에 남아 있는 기록을 함께 읽어 보세요. 치킨을 먹을지는 자유롭게 고르면 돼요.</p>
@@ -488,9 +488,43 @@ const CHICKEN_DEFAULT = {
     </details>`
 };
 
+/* 치킨 이야기 일본어판 (12/1 사람2 · AI 초안, 원어민 검수 전 — 정리본/QR랜딩_치킨카드_일본어_초안_1201.md).
+   앱 결과에서는 위쪽 AI 번역 안내(#jaNote)가 꺼지므로 카드마다 안내 한 줄을 넣는다. 상호 = 국문 + （가타카나 읽기） (용어집 v0.14) */
+const CHICKEN_DEFAULT_JA = {
+  intro:`<h3>大邱旅行で出会うチキンのお話</h3>
+    <p>大邱でチキンのお話に出会うのはなぜでしょう？　韓国観光公社の「K-ローカル美食旅行33選」の地図では、大邱の料理としてチキンが紹介されています。今回の旅では、東城路のトンダク（丸鶏の揚げ物）のお店とチキンブランドに残る記録を、一緒に読んでみてください。チキンを食べるかどうかは、自由に選べます。</p>
+    <p class="bub"><b>ポロン</b>「よく知っているチキンも、この街では違うお話があるのかな？」</p>
+    <p class="bub"><b>ヨウリ</b>「まずは東城路につながる記録から見てみましょう。」</p>
+    <a class="btn" href="#chickenDs">東城路のお話を読む</a>
+    <p class="src">出典：韓国観光公社「K-ローカル美食旅行33選」地図（S45）、文化体育観光部 2024-07-10 発表（S18）・<a href="https://www.mcst.go.kr/site/s_notice/press/pressView.jsp?pSeq=21211" target="_blank" rel="noopener">公式発表を見る（韓国語）</a>・地図の表記は2026-11-26に保管画像で再確認・キャラクターのセリフは創作です。</p>
+    <p class="src">日本語はAI翻訳の草案です（確認中）。</p>`,
+  ds:`<h3>老舗のトンダク店とブランドの足あと</h3>
+    <p>韓国観光公社は、원주통닭（ウォンジュトンダク）を、1978年に東城路で開業した鶏料理の専門店として紹介しています。フライドチキンやヤンニョムチキンなどを案内しています。페리카나（ペリカナ）の公式沿革にも、1985年に東城路に大邱支社を設けたという記録があります。街のトンダク店とチキンブランドの記録を、並べて読んでみてください。</p>
+    <p class="bub"><b>ポロン</b>「フライドチキンがいいかな、ヤンニョムチキンがいいかな？」</p>
+    <p class="bub"><b>ヨウリ</b>「観光公社の紹介によると、원주통닭は1978年に東城路で開業しました。」</p>
+    <p class="src">このお話に出てくる旧支社は、コースの訪問先ではありません。旧支社の正確な場所は確認できていません。</p>
+    <p class="src">出典：<a href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=9234465b-cbc6-47b8-8969-ced03fc443cc" target="_blank" rel="noopener">韓国観光公社「원주통닭」</a>（S127）、<a href="https://www.pelicana.co.kr/brand/story" target="_blank" rel="noopener">페리카나 公式沿革</a>（S128）・確認 2026-11-26（いずれも韓国語）</p>
+    <p class="src">日本語はAI翻訳の草案です（確認中）。</p>`,
+  more:`<summary>大邱のブランドをもっと読む</summary>
+    <h3>大邱全体に広げて見るチキンのお話</h3>
+    <p>大邱全体に目を広げると、ほかのブランドの記録にも出会えます。땅땅치킨（タンタンチキン）は、公式沿革と「大邱フード」で、2004年に飛山（ピサン）1号店から始まったと紹介しています。호식이두마리치킨（ホシギ・トゥマリチキン）は、産業協会の資料で、1999年に大邱で2羽を一緒に販売する方式で事業を始めたと説明しています。始まった場所や販売の方式も、チキンを読むもう一つの視点です。</p>
+    <p class="bub"><b>ポロン</b>「1羽、2羽、骨なし……わたしは誰と、どうやって分けて食べたいかな？」</p>
+    <p class="bub"><b>ヨウリ</b>「これは大邱全体のブランドの背景のお話です。今回のコースの場所ですべて始まったという意味ではありません。」</p>
+    <p class="src">出典：<a href="https://www.ttangttang.co.kr/brand01" target="_blank" rel="noopener">땅땅치킨 公式沿革</a>（S129）・<a href="https://www.daegufood.go.kr/kor/sub/biz.asp?Tgubun=2&amp;gotoPage=1&amp;idx=21&amp;snm=33" target="_blank" rel="noopener">大邱フード 業者紹介</a>（S130）、<a href="https://www.9922.co.kr/history" target="_blank" rel="noopener">호식이두마리치킨 公式沿革</a>（S131）・<a href="https://www.ikfa.or.kr/bbs/board.php?bo_table=mem_news&amp;page=21&amp;wr_id=58" target="_blank" rel="noopener">韓国フランチャイズ産業協会 会員社ニュース</a>（S132）・確認 2026-11-26（いずれも韓国語）</p>
+    <details><summary>地図でもっと知る</summary>
+      <p>韓食振興院の「K-チキンベルト」案内にも、大邱のチキンの観光資源が紹介されています。東区の大邱平和市場タクトンチプ屋通りと、達西区の大邱チメクフェスティバルが地図に載っています。平和市場は、コースによって夕食の候補に出ることがあります。</p>
+      <p class="bub"><b>ヨウリ</b>「これは大邱全体の観光の背景です。今回のコースの指定や認証を意味するものではありません。」</p>
+      <p class="src">出典：韓食振興院 K-チキンベルト 大邱・全国案内（S52・S54）、保管資料確認 2026-11-03・<a href="https://www.hansik.or.kr/contents/kchickenbelt?menuSn=609" target="_blank" rel="noopener">K-チキンベルト公式案内を見る（韓国語）</a></p>
+    </details>
+    <p class="src">日本語はAI翻訳の草案です（確認中）。</p>`
+};
+
 const DINNER = PLACES.find(p=>p.pick==='dinner');
 const CHICKEN = (DINNER && DINNER.story) || CHICKEN_DEFAULT;
 const HAS_CHICKEN = !!DINNER && (DINNER.candidates||[]).some(o=>o.tag==='tagChicken');
+// 앱이 story를 채우면 그 일본어판(story.ja)이 있을 때만 일본어 카드를 보여 준다 — 한국어 story와 다른 기본 원고를 섞지 않으려고
+const CHICKEN_JA = (DINNER && DINNER.story) ? (DINNER.story.ja || null) : CHICKEN_DEFAULT_JA;
+const chickenNow = () => HAS_CHICKEN ? (lang==='ja' ? CHICKEN_JA : CHICKEN) : null;
 
 /* 11/30: 고르기는 캐릭터 화면(하루 미리보기)이 맡는다. 고른 곳에 따라 동선이 이어지기 때문. 여기서는 고른 곳만 보여 주고,
    캐릭터 화면이 없는 내려받은 파일에서는 카드를 펼쳐 둔다. */
@@ -596,9 +630,10 @@ function renderPlaces(){
       const L=p[lang];
       const photo = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(L.name)}" loading="lazy"${p.fit==='contain'?' class="contain"':''}>`
                             : `<span>${L.phText?esc(L.phText):p.photo===null?esc(t('photoWait')):esc(L.name)+' '+esc(t('photo'))}</span>`;
-      const story = p.pick==='dinner' && lang==='ko' && HAS_CHICKEN
-        ? `<details class="story-c story-fold" id="chickenDs"><summary>동성로 치킨 이야기 읽기</summary>${CHICKEN.ds}</details>` : '';
-      const more = p.pick==='dinner' && lang==='ko' && HAS_CHICKEN && CHICKEN.more ? `<div class="story-c"><details>${CHICKEN.more}</details></div>` : '';
+      const C = p.pick==='dinner' ? chickenNow() : null;
+      const story = C
+        ? `<details class="story-c story-fold" id="chickenDs"><summary>${lang==='ja'?'東城路のチキンのお話を読む':'동성로 치킨 이야기 읽기'}</summary>${C.ds}</details>` : '';
+      const more = C && C.more ? `<div class="story-c"><details>${C.more}</details></div>` : '';
       const pick = p.pick ? `<h4 id="pick-${p.pick}" style="margin:12px 0 0;font-size:14px">${esc(t(p.pick==='dinner'?'pickTitleDinner':'pickTitleNight'))}</h4>${pickHtml(p.pick)}` : '';
       // 주연: 'p' 포롱이 · 'y' 여울이 · 'both' 둘 함께 (지침 7_시안_캐릭터 2-2 배치 세트)
       const face = (c, size) => { const src = c==='y' ? IMG.faceY : IMG.faceP;
@@ -681,7 +716,7 @@ function applyLang(){
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.lang===lang)));
   $('#tipsList').innerHTML = T[lang].tips.map(x=>`<li>${esc(x)}</li>`).join('');
   const n=$('#jaNote'); n.hidden = lang!=='ja'; n.textContent = T.ja.aiNote;
-  const ci=$('#chickenIntro'); ci.hidden = lang!=='ko' || !HAS_CHICKEN; ci.firstElementChild.innerHTML = lang==='ko' && HAS_CHICKEN ? CHICKEN.intro : '';
+  const ci=$('#chickenIntro'), CI=chickenNow(); ci.hidden = !CI; ci.firstElementChild.innerHTML = CI ? CI.intro : '';
   renderChars(); renderTimeline(); renderPlaces(); renderMap(); renderVisits(); renderStars(); renderCredits(); renderSave();
 }
 
