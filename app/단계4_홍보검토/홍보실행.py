@@ -46,6 +46,9 @@ def _지금():
     return datetime.now().astimezone().isoformat(timespec='seconds')
 
 
+저녁파일 = '저녁후보_확정.json'
+
+
 def _쓰기(폴더, 이름, 값):
     폴더.mkdir(parents=True, exist_ok=True)
     임시 = 폴더 / (이름 + '.tmp')
@@ -341,12 +344,11 @@ class 홍보실행:
         b['버전안내'] = f"{state['안id']}안 · {state['버전']}버전" + (' · 이전 코스: 다시 확인 필요' if state.get('다시확인필요') else '')
         # 11/30 스탬프북 v2 '내가 고른 저녁' 칸: 관광객 화면과 같은 저녁 후보(고를 수 있는 것만) 이름.
         try:
-            from app.단계4_홍보검토.여행자식사 import 저녁목록
             # 12/1 SNS 저녁 카드: 치킨 여부·도보 분·멀다 표시도 같은 후보에서 함께 넘긴다(새 정보 만들지 않음).
             b['저녁후보'] = [{'day': m.get('day', 1), '이름': [c['name'] for c in m.get('candidates', []) if c.get('available')],
                            '후보': [{'이름': c['name'], '치킨': bool(c.get('chicken')), '도보': c.get('walk'), '멀다': bool(c.get('far'))}
                                   for c in m.get('candidates', []) if c.get('available')]}
-                          for m in 저녁목록(course, b.get('조건', {}))]
+                          for m in self.관광객저녁(홍보id, course, b.get('조건', {}))]
         except Exception:
             b['저녁후보'] = []  # 후보를 못 읽어도 스탬프북은 '다른 곳' 칸으로 그린다
         return b, state
@@ -389,11 +391,10 @@ class 홍보실행:
     def 랜딩문서(self, 홍보id, 오프라인=False):
         from app.단계4_홍보검토.디자인 import 랜딩, _그림, ROOT
         b, state = self._디자인자료(홍보id)
-        from app.단계4_홍보검토.여행자식사 import 저녁목록
         course=self._읽기(self._홍보폴더(홍보id),'3단계_확정.json')
         # 11/30 예진 새 틀: 저녁 후보 고르기는 저녁 칸 안(#pick-dinner)에 있다. 예전처럼 별도 '저녁은 원하는 곳에서' 칸을 끼우지 않는다.
         # 기기 메모 키는 둘 다 'haruharu:dinner:'+홍보id, 값은 {저녁 칸ID: 후보 장소명 | 'free'}로 관광객 하루 미리보기와 같다.
-        저녁 = 저녁목록(course, b['조건'])
+        저녁 = self.관광객저녁(홍보id, course, b['조건'])
         page = 랜딩(b, 홍보id, state.get('재확인안내', '') if state.get('다시확인필요') else '', 저녁)
         from app.공통.여행표시 import 이동영역
         page=page.replace('<section id="stamp">',이동영역(course)+'<section id="stamp">',1)
@@ -492,11 +493,34 @@ class 홍보실행:
                   '일하는중': None, '안내': '홍보 검토 에이전트가 장면별 문구와 번역 초안을 쓰고 있습니다.', '시도': 0}
             _쓰기(폴더, '확인.json', 확인)
             _쓰기(폴더, '3단계_확정.json', 확정)
+            self._저녁고정(폴더, 확정, 입력2.get('조건', {}))
             _쓰기(폴더, 진행파일, 진행)
             self.현재id = 홍보id
             self.작업 = threading.Thread(target=self._실행, args=(폴더, 진행, 확정, 입력2, 확인), daemon=True)
             self.작업.start()
             return 진행
+
+    @staticmethod
+    def _저녁고정(폴더, 확정, 조건):
+        """12/1 사용자 결정: 관광객 저녁 후보를 홍보 시작(코스 확정) 때 한 번 계산해 저장한다.
+        열 때마다 다시 계산하면 컴퓨터마다 쌓인 길 자료(road-routes.json)가 달라 후보가 달라지기 때문이다.
+        계산이 실패하면 저장하지 않고, 화면은 예전처럼 그때그때 계산한다."""
+        from app.단계4_홍보검토.여행자식사 import 저녁목록
+        try:
+            저녁 = 저녁목록(확정, 조건)
+        except Exception:
+            return None
+        _쓰기(폴더, 저녁파일, {'만든시각': _지금(), '저녁': 저녁,
+                         '안내': '코스 확정 때 고정한 관광객 저녁 후보. 길 자료가 다른 컴퓨터에서도 같은 후보를 보여 준다.'})
+        return 저녁
+
+    def 관광객저녁(self, 홍보id, course, 조건):
+        """저장해 둔 저녁 후보가 있으면 그대로, 없으면(이 기능 전 기록) 예전처럼 계산한다. 조회에서 파일을 쓰지 않는다."""
+        saved = self._읽기(self._홍보폴더(홍보id), 저녁파일)
+        if isinstance(saved, dict) and isinstance(saved.get('저녁'), list):
+            return saved['저녁']
+        from app.단계4_홍보검토.여행자식사 import 저녁목록
+        return 저녁목록(course, 조건)
 
     @staticmethod
     def _확정코스(코스, 확인):
