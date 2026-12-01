@@ -700,7 +700,10 @@ function 알림연결(){
   알림.onerror=()=>{알림살아있음=false;};
   알림.addEventListener('agent.status',e=>{try{받기(JSON.parse(e.data));}catch{}});
   for(const k of ['ui.navigate','ui.patch','agent.item'])
-    알림.addEventListener(k,e=>{let v;try{v=JSON.parse(e.data);}catch{return;}재생줄.push({종류:k,값:v});재생();});
+    알림.addEventListener(k,e=>{let v;try{v=JSON.parse(e.data);}catch{return;}
+      // 첫 코스 화면으로 옮기기는 글자 연출 뒤에 줄 세우지 않는다: 연출이 끝나기 전에 AI가 끝나면 '최종 코스 보기' 알림을 놓친다(12/02)
+      if(k==='ui.navigate'&&v.화면==='코스'){옮기기(v).catch(()=>{});return;}
+      재생줄.push({종류:k,값:v});재생();});
 }
 
 // ---------- ③ 코스 확인 ----------

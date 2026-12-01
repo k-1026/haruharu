@@ -96,8 +96,8 @@ class 검증시험(unittest.TestCase):
         self.assertEqual(본['근거'][0].get('출처등급',''),'')  # 출처명만으로 등급을 만들지 않음
         op=본['장소운영자료'][0]
         self.assertEqual(op['칸ID'],'점심-2')
-        self.assertEqual(op['출처ID'],'S123')
-        self.assertIn('7ed794f3',op['출처URL'])
+        self.assertEqual(op['출처ID'],'S209')
+        self.assertIn('daegufood.go.kr',op['출처URL'])
         self.assertEqual(op['출처등급'],'공식')
 
     def test_검증에_이전버전_코드검사결과를_섞지않는다(self):
