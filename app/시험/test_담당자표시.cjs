@@ -340,7 +340,7 @@ test('12/01 코스 화면은 단계 칸으로 나뉘고 처음엔 코스 비교 
 
 test('12/01 홍보물을 만드는 화면은 다른 화면으로 옮기면 새로 그리기를 멈춘다',()=>{
   const src=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/promo.js'),'utf8');
-  assert.match(src,/function 멈추기\(\)\{clearInterval\(poll\);화면차례\+\+;\}/);
+  assert.match(src,/function 멈추기\(\)\{clearInterval\(poll\);clearInterval\(초시계\);화면차례\+\+;\}/);  // 12/02: 작성판 시계도 함께 멈춤
   assert.match(src,/if\(차례!==화면차례\)return;/);
   assert.match(src,/window\.홍보화면=\{[^}]*멈추기/);
   const plan=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8');
