@@ -221,7 +221,18 @@
   }
   // 12/01 먼저 보여 주기: 첫 코스는 저장됐고 AI 검사·보완이 뒤에서 이어지는 중인지
   function 먼저보기(p){return !!(p&&p.상태==='진행중'&&p.초안보기&&p.시험id);}
-  const api={먼저보기,문장,짧게,상태,할일,보완요약,위치안내,장소패널,식사비교,개인식사안내,입장화면,닭,치킨장소,묶음판정,저녁검토,저녁길안내,선택후보};
+  // 12/01 화면 방식 C: 첫 코스와 최종 코스를 칸ID로 비교해 '바뀐 점' 한두 줄을 만든다. 점심은 자유 권역이라 뺀다.
+  function 바뀐점(전,후){
+    const 이름=x=>문장(String(x.표시명||x.장소명||'').split(/\s*[—–]\s*/)[0])||'일정 미정';
+    const 칸=list=>new Map((list||[]).filter(x=>x.칸ID&&!/점심/.test(x.시간칸||'')).map(x=>[x.칸ID,x]));
+    const a=칸(전&&전.일정),b=칸(후&&후.일정),날=x=>x.일차?`${x.일차}일차 `:'';const 바뀜=[];
+    for(const [id,x] of b){const y=a.get(id);if(!y)바뀜.push(`${날(x)}${이름(x)} 추가`);else if(이름(y)!==이름(x))바뀜.push(`${날(x)}${이름(y)} → ${이름(x)}`);}
+    for(const [id,y] of a)if(!b.has(id))바뀜.push(`${날(y)}${이름(y)} 빠짐`);
+    const 줄=[바뀜.length?`${(후&&후.안id)||'A'}안: ${바뀜.slice(0,3).join(' · ')}${바뀜.length>3?` 외 ${바뀜.length-3}곳`:''}`:'장소는 그대로예요. AI가 운영·이동 검사를 마쳤어요.'];
+    if(후&&후.B새로)줄.push('B안이 새로 나왔어요.');
+    return 줄;
+  }
+  const api={먼저보기,바뀐점,문장,짧게,상태,할일,보완요약,위치안내,장소패널,식사비교,개인식사안내,입장화면,닭,치킨장소,묶음판정,저녁검토,저녁길안내,선택후보};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.기획표시=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -235,7 +246,7 @@ const short=s=>esc(기획표시.짧게(s));
 const slotName=s=>({'낮오후':'오후','2일차오전':'둘째 날 오전'}[s]||s);
 const stopName=s=>s.개인선택후보?`내 ${s.시간칸||'식사'} · ${s.개인선택후보}`:기획표시.문장((s.표시명||s.장소명||(s.시간칸==='2일차오전'?'둘째 날 오전':slotName(s.시간칸))||'일정 미정').split(/\s*[—–]\s*/)[0]);
 async function get(url){const r=await fetch(url);const d=await r.json();if(!r.ok)throw new Error(d.오류||'불러오기 실패');return d;}
-let token=null,poll=null,tick=null,last=null,savedItems=null,viewingId=null,earlyShown=null;
+let token=null,poll=null,tick=null,last=null,savedItems=null,viewingId=null,earlyShown=null,earlySnap=null;
 async function post(url,body){
   token=token||(await get('/api/session')).token;
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},body:JSON.stringify(body)});
@@ -369,19 +380,19 @@ function showProgress(p){
     const st=s.상태==='진행중'?`일하는 중 · <span data-since="${esc(s.시작)}">${걸린(s.시작)}</span>`:s.상태==='완료'?`완료 · ${s.시작?걸린(s.시작,s.끝):''}`:s.상태==='실패'?'멈춤':'차례 기다리는 중';
     return `<div class="agent ${cls}"><span class="tag">${s.AI===false?'코드':'AI'}</span><div class="ic">${아이콘[i]||''}</div><b>${esc(s.에이전트||s.이름)}</b><p>${esc(s.하는일||s.이름)}</p><div class="st">${st}</div></div>`;}).join('');
   const w=p.일하는중;
-  const msg=먼저?`<div class="working">첫 코스는 아래에서 먼저 볼 수 있어요. 지금 <b>${esc(w?.에이전트||'총괄 에이전트')}</b>가 일하고 있어요 — ${esc(w?.하는일||'다듬기·검사')}. 끝나면 코스 화면이 최신 결과로 바뀌고, 코스 수정·홍보물 만들기는 그때 할 수 있어요.</div>`
+  const msg=먼저?`<div class="working">첫 코스는 아래에서 먼저 볼 수 있어요. 지금 <b>${esc(w?.에이전트||'총괄 에이전트')}</b>가 일하고 있어요 — ${esc(w?.하는일||'다듬기·검사')}. 끝나면 ‘최종 코스 보기’ 버튼과 바뀐 점이 나타나요. 코스 수정·홍보물 만들기는 그때 할 수 있어요.</div>`
     :진행&&w?`<div class="working">지금 <b>${esc(w.에이전트)}</b>가 일하고 있어요 — ${esc(w.하는일)}. 몇 분 걸릴 수 있어요. 창을 닫거나 새로고침해도 이어서 볼 수 있어요.</div>`
     :p.상태==='완료'?`<div class="working ok">${esc(p.안내||'')}</div>`:`<div class="working ${진행?'':'stop'}">${esc(p.안내||'')}</div>`;
   const 활동=(p.활동||[]).slice(-8).reverse();
   const 로그=활동.length?`<details><summary>만드는 과정 자세히 보기</summary><ol class="log">${활동.map(a=>`<li class="${a.상태==='진행중'?'now':a.상태==='실패'?'fail':''}"><b>${esc(a.에이전트)}</b> ${plain(a.하는일)}${a.결정?`<br><span class="note">${short(a.결정)}</span>`:''}<span class="when">${a.상태==='진행중'?'일하는 중':a.시작?걸린(a.시작,a.끝):''}</span></li>`).join('')}</ol></details>`:'';
   const 정리=p.정리;const 남은=정리?정리.사람이정할것:((p.검사&&p.검사.남은문제)||[]);
   box.innerHTML=`${guide(p.상태==='완료'?3:2)}${진행?'<div class="progress-walk" aria-hidden="true"><span class="pw-path"></span><img class="walker weasel" src="/plan/characters/transparent/weasel-side.png" alt=""><img class="walker raccoon" src="/plan/characters/transparent/raccoon-side.png" alt=""></div>':''}<div class="top"><div><h2>${esc(head)}</h2><span class="note">${esc([c.계절,(c.언어권||[]).join('·'),(c.지역||[]).join('·'),c.체류기간].filter(Boolean).join(' · '))}${p.목표?' · 목표: '+esc(p.목표):''}</span></div>
-    <div>${p.상태==='완료'&&p.시험id?`<button class="btn primary" id="seeNew">만든 코스 보기</button> `:먼저&&viewingId!==p.시험id?`<button class="btn primary" id="seeEarly">첫 코스 먼저 보기</button> `:''}${진행?'':'<button class="btn" id="closeP">닫기</button>'}</div></div>
+    <div>${p.상태==='완료'&&p.시험id?`<button class="btn primary" id="seeNew">${earlyShown===p.기획id&&viewingId===p.시험id?'최종 코스 보기':'만든 코스 보기'}</button> `:먼저&&viewingId!==p.시험id?`<button class="btn primary" id="seeEarly">첫 코스 먼저 보기</button> `:''}${진행?'':'<button class="btn" id="closeP">닫기</button>'}</div></div>
     ${msg}<div class="agents">${cards}</div>
     ${로그}
     ${남은.length?'<p class="note">담당자가 정할 항목은 만든 코스에서 간단히 확인할 수 있어요.</p>':''}
     ${p.희망&&p.희망.length?`<p class="note">바라는 점: ${p.희망.map(esc).join(' / ')}</p>`:''}`;
-  if($('seeNew'))$('seeNew').onclick=()=>{box.hidden=true;loadList(p.시험id);};
+  if($('seeNew'))$('seeNew').onclick=()=>{box.hidden=true;earlySnap=null;loadList(p.시험id);};
   if($('seeEarly'))$('seeEarly').onclick=()=>{earlyShown=p.기획id;loadList(p.시험id);};
   if($('closeP'))$('closeP').onclick=()=>{box.hidden=true;};
   clearInterval(tick);if(진행)tick=setInterval(()=>box.querySelectorAll('[data-since]').forEach(x=>x.textContent=걸린(x.dataset.since)),1000);
@@ -394,10 +405,27 @@ function watch(id){
       const 처음=기획표시.먼저보기(p)&&earlyShown!==p.기획id;if(처음)earlyShown=p.기획id;
       showProgress(p);if(처음)loadList(p.시험id);
       if(p.상태!=='진행중'){clearInterval(poll);clearInterval(tick);
-        // 먼저 보던 코스면 검사가 끝난 최신 결과로 바꿔 보여 준다
-        if(p.상태==='완료'||p.상태==='멈춤')loadList(earlyShown===p.기획id&&viewingId===p.시험id?p.시험id:undefined);}}
+        // 화면 방식 C(12/01 사용자 결정): 먼저 보던 코스는 저절로 바꾸지 않고 '최종 코스 보기' 버튼과 바뀐 점만 띄운다
+        if(p.상태==='완료'||p.상태==='멈춤'){
+          if(earlyShown===p.기획id&&viewingId===p.시험id)finalReady(p);else loadList();}}}
     catch{clearInterval(poll);}
   },3000);
+}
+async function finalReady(p){
+  loadList();  // 목록만 새로 받고 지금 보는 코스 화면은 그대로 둔다
+  let 줄=[];
+  if(p.상태==='완료'){
+    const snap=earlySnap&&earlySnap.id===p.시험id?earlySnap:null;
+    try{const rec=await get('/api/plan/record?id='+encodeURIComponent(p.시험id)+(snap?'&안='+encodeURIComponent(snap.안id):''));
+      const B새로=!!snap&&!snap.B있음&&(rec.정리?.안||[]).some(a=>a.안id==='B');
+      줄=기획표시.바뀐점(snap,{일정:rec.요약?.일정,안id:rec.안id,B새로});}
+    catch{줄=['최종 코스를 불러오지 못했어요. 버튼을 눌러 다시 열어 주세요.'];}
+  }else 줄=[기획표시.문장(p.안내||'AI 다듬기가 중간에 멈췄어요. 지금까지 저장된 결과를 볼 수 있어요.')];
+  if(viewingId!==p.시험id)return;  // 그사이 다른 화면으로 옮겼으면 띄우지 않는다
+  const html=`<div class="review-status state-확인 final-ready" role="status"><b>${p.상태==='완료'?'AI가 다듬기와 검사를 마쳤어요':'AI 다듬기가 멈췄어요'}</b><p>지금 화면은 처음 나온 코스예요. 버튼을 누르면 최종 코스로 바뀌어요.</p>${줄.map(t=>`<p class="note">${/^[AB]안:/.test(t)?'바뀐 점 · ':''}${esc(t)}</p>`).join('')}<button class="btn primary" id="seeFinal">${p.상태==='완료'?'최종 코스 보기':'최신 결과 보기'}</button></div>`;
+  const old=document.querySelector('#main .checking-now');
+  if(old)old.outerHTML=html;else $('main').insertAdjacentHTML('afterbegin',html);
+  $('seeFinal').onclick=()=>{earlySnap=null;$('progress').hidden=true;show(p.시험id);};
 }
 
 // ---------- ③ 코스 확인 ----------
@@ -435,6 +463,7 @@ function showRecord(id,cond,rec){
   const 원희망=Object.fromEntries((rec.원래요청.희망||[]).map(h=>[h.id,h.내용]));
   const 이전=rec.버전!==안.버전;
   const 검사중=기획표시.먼저보기(last)&&last.시험id===id;  // 첫 코스를 먼저 보는 중: AI 검사·보완이 끝나지 않음
+  if(검사중&&!이전)earlySnap={id,안id:rec.안id,일정:s.일정||[],B있음:정리.안.some(a=>a.안id==='B')};  // 화면 방식 C: 끝난 뒤 '바뀐 점' 비교용
   const 상태=기획표시.상태({...rec,검증:이전?'검증 전':안.검증});
   const 주요확인=기획표시.보완요약(rec);
   const tabs=정리.안.map(a=>{
@@ -473,7 +502,7 @@ function showRecord(id,cond,rec){
       <div class="tabs plan-choices">${tabs}</div>
       ${rec.기관업로드?`<details class="upload-result"><summary>함께 참고한 자료: ${esc(rec.기관업로드.파일명)} · 적용 ${esc(rec.기관업로드.적용행수)}행${rec.기관업로드.가상자료?' (시연용 가상 자료 · 실제 조사 아님)':''}</summary>${(rec.기관업로드.경고||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('')}</details>`:''}
       <div class="rec-split">${시간표(s.일정||[])}<div class="rec-side">
-      ${검사중?'<div class="review-status state-대기 checking-now" role="status"><b>AI가 아직 다듬고 검사하고 있어요</b><p>먼저 보는 첫 코스예요. 오전·오후가 짧거나 저녁 앞뒤가 먼 곳은 AI가 이어서 다듬고, 운영·이동도 검사해요. 끝나면 이 화면이 최신 결과로 바뀌어요. 코스 수정·홍보물 만들기는 그때 할 수 있어요.</p></div>':''}
+      ${검사중?'<div class="review-status state-대기 checking-now" role="status"><b>AI가 아직 다듬고 검사하고 있어요</b><p>먼저 보는 첫 코스예요. 오전·오후가 짧거나 저녁 앞뒤가 먼 곳은 AI가 이어서 다듬고, 운영·이동도 검사해요. 끝나면 ‘최종 코스 보기’ 버튼과 바뀐 점이 나타나요. 화면은 저절로 바뀌지 않아요. 코스 수정·홍보물 만들기는 최종 코스에서 할 수 있어요.</p></div>':''}
       ${이전?'<div class="review-status state-대기"><b>이전 수정본을 보고 있어요</b><p>최신 코스로 돌아가서 현재 검토 내용을 확인해 주세요.</p><button class="btn" id="latestPlan">최신 코스 보기</button></div>':''}
       <div class="review-status state-${상태.종류}" role="status"><b>${esc(상태.제목)}</b><p>${esc(상태.설명)}</p>${주요확인.length?`<ul>${주요확인.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>
       ${s.출발가능요일?.length?`<p class="departure"><b>출발 요일 참고</b> ${esc(s.출발가능요일.join(' · '))}<span class="note">정기휴무 기준이에요. 운영 변경 여부는 출발 전 확인해 주세요.</span></p>`:''}
