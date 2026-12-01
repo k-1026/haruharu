@@ -735,33 +735,74 @@ def _SNS표지v3(b, language, cover, scenes=(), rows=()):
     return root
 
 
-def _SNS소개(b, language, scenes=()):
-    """02 소개: 미리 보는 것 · 고르는 것 두 쪽지 + 코스 사진 창. 숙소 · 가격 · 혜택 · 식당 이름은 넣지 않는다."""
+SNS장소최대 = 7  # 인스타 캐러셀 10장 = 표지 1 + 소개 1 + 장소 7 + 마지막 1 (디자인 담당 12/1)
+
+
+def _SNS장소칸(scenes):
+    """장소 카드로 만들 칸(점심 자유시간 · 숙박 · 저녁 고르기 제외)의 번호. 코스 순서 그대로, 앞 7곳만."""
+    out = [i for i, s in enumerate(scenes)
+           if s.get('시간칸') not in ['점심', '숙박'] and not str(s.get('장소', '')).startswith(('점심 자유시간', '저녁 고르기'))]
+    return out[:SNS장소최대]
+
+
+def _SNS소개(b, language, scenes=(), rows=(), 칸=None, 여러날=False):
+    """02 소개(디자인 담당 11/30 · 12/1): '이런 여행이에요' + 고르기(저녁 · 밤 산책) + 장소 목록(장소 카드와 같은 최대 7곳).
+    지도 미리 보기 · 대상 · 숙소 · 가격 · 혜택 · 식당 이름은 넣지 않는다."""
     c = _d조건(b, language)
     L = c['L']
     W, H, NAVY = _V3['W'], _V3['H'], _V3['NAVY']
+    out = f';paint-order:stroke;stroke:{_H글};stroke-width:8px;stroke-linejoin:round'
     root = _h판(c, _h하늘(c, '낮'))
     y = _h띠(root, W/2, 116, L('여행 소개', '旅のしょうかい'))
     head = L('이런 여행이에요', 'こんな旅です')
     _h제목(root, W/2, y + 96, head, _d맞춤(head, 108, W - 160))
-    y += 150
-    notes = [(L('미리 보는 것', '事前に見るもの'), [L('캐릭터 지도로', 'キャラクター地図で'), L('하루를 미리 둘러봐요', '一日を先に見てまわる')], 'sun'),
-             (L('고르는 것', '選ぶもの'), [L('저녁과 밤 산책은', '夕食と夜さんぽは'), L('내가 직접 골라요', '自分で選べます')], 'moon')]
-    for label, lines, ico in notes:
-        _h쪽지(root, 90, y, W - 180, 180, 36)
-        _d아이콘(root, ico, 180, y + 90, 46)
-        _d글(root, 260, y + 58, label, 28, '#c96f00', '800')
-        for j, s in enumerate(lines):
-            _d글(root, 260, y + 112 + j*50, s, _d맞춤(s, 42, W - 400, 28), NAVY, '900')
-        y += 204
-    photos = _코스사진들(b, scenes, 3)[-2:]  # 표지 창 사진과 겹치지 않게 뒤쪽 사진부터
-    y += 10
-    if photos:
-        w = (W - 180 - 24 * (len(photos) - 1)) / len(photos)
-        for i, (href, credit) in enumerate(photos):
-            _h창(root, c, href, credit, 90 + i*(w + 24), y, w, H - 90 - y, rx=60)
-    else:  # 사진이 하나도 없을 때만 캐릭터로 채운다
-        _h창(root, c, None, '', 90, y, W - 180, H - 90 - y, 빈칸='캐릭터_낮_크로스백.webp', rx=60)
+    y += 136
+    _h쪽지(root, 90, y, W - 180, 112, 32)
+    label = L('고르기', '選ぶもの')
+    tw = _폭(label, 28) + 48
+    _추가(root, 'rect', x=122, y=y + 30, width=tw, height=52, rx=26, fill=NAVY)
+    _d글(root, 122 + tw/2, y + 66, label, 28, '#fff', '800', 'middle')
+    pick = L('저녁 · 밤 산책', '夕食と夜さんぽ')
+    _d글(root, 122 + tw + 28, y + 72, pick, _d맞춤(pick, 44, W - 180 - tw - 90, 28), NAVY, '900')
+    y += 112 + 66
+    # 일본어는 원어민 검수 전 초안
+    for s in [L('저녁은 정해 주지 않아요,', '夕食は決めていません、'), L('후보 중에 골라요', '候補の中から選べます')]:
+        _d글(root, 90, y, s, _d맞춤(s, 48, W - 180, 30), _V3['YELLOW'], '900', extra=out)
+        y += 62
+    y += 6
+    # 장소 목록: 장소 카드와 같은 칸 · 같은 순서. 여러 날이면 일차 알약으로 나눈다.
+    칸 = _SNS장소칸(scenes) if 칸 is None else 칸
+    groups = {}
+    for i in 칸:
+        groups.setdefault(((rows[i] if i < len(rows) else {}) or {}).get('일차') or 1, []).append(i)
+    head_h = 66 if 여러날 else 22
+    box_h = H - 118 - y
+    row_h = max(56, min(84, (box_h - len(groups) * head_h - 22 * len(groups)) // max(len(칸), 1)))
+    num = 0
+    for day, items in sorted(groups.items()):
+        h = head_h + len(items) * row_h + 10
+        _h쪽지(root, 90, y, W - 180, h, 32)
+        if 여러날:
+            dl = L(f'{day}일차', f'{day}日目')
+            dw = _폭(dl, 26) + 40
+            _추가(root, 'rect', x=118, y=y + 18, width=dw, height=42, rx=21, fill=NAVY)
+            _d글(root, 118 + dw/2, y + 48, dl, 26, '#fff', '800', 'middle')
+        for j, i in enumerate(items):
+            num += 1
+            cy = y + head_h + j*row_h + row_h/2
+            if j:
+                _추가(root, 'line', x1=118, y1=cy - row_h/2, x2=W - 118, y2=cy - row_h/2, stroke=_V3['LINE'], stroke_width=2)
+            _추가(root, 'circle', cx=158, cy=cy, r=25, fill=_V3['ORANGE'])
+            _d글(root, 158, cy + 10, str(num), 28, '#fff', '900', 'middle')
+            name = _d이름(c, scenes[i]['장소'])
+            _d글(root, 204, cy + 12, name, _d맞춤(name, 34, 520, 22), NAVY, '900')
+            slot = scenes[i].get('시간칸') or ''
+            sub = L({'낮': '낮', '저녁': '저녁', '밤': '밤'}.get(slot, slot), {'낮': '昼', '저녁': '夕方', '밤': '夜'}.get(slot, slot))
+            if sub:
+                _d글(root, W - 118, cy + 10, sub, 24, '#5d6380', '600', 'end')
+        y += h + 22
+    # 각자 결제 안내: 예전 일정 장에 있던 줄. 어디에 둘지 팀 확인 전이라 우선 소개 장 맨 아래에 둔다.
+    _d글(root, W/2, H - 60, L('점심 · 저녁은 각자 골라 결제해요', '昼食・夕食は各自で選んでお支払い'), 30, '#fff', '800', 'middle', out)
     return root
 
 
@@ -941,18 +982,19 @@ def _d다음(c, scenes, rows, i, meals):
 
 
 def _SNS카드뉴스(b, language, scenes, rows):
-    """01 표지 → 02 소개 → 03 1박 2일 일정 → 장소 카드(일차 순) → 밤 엔딩.
-    점심 자유시간 · 숙박은 카드가 없다. 저녁 후보(식당 이름) 카드는 만들지 않는다(팀장 12/1). 다 만든 뒤 머리띠 · 장 번호를 붙인다."""
+    """01 표지 → 02 소개(장소 목록 포함) → 장소 카드(코스 순서, 최대 7) → 밤 엔딩 = 최대 10장(인스타 캐러셀 한도, 디자인 담당 12/1).
+    점심 자유시간 · 숙박은 카드가 없다. 저녁 후보(식당 이름) 카드는 만들지 않는다(팀장 12/1).
+    예전 03 일정 장(_SNS흐름)은 소개 장에 합쳐 뺐다. 점심 · 저녁 고르기 · 숙박 줄을 어디에 둘지는 팀 확인 중. 다 만든 뒤 머리띠 · 장 번호를 붙인다."""
     kind = 'SNS 카드뉴스'
     c = _d조건(b, language)
-    pages = [_SNS표지v3(b, language, _짧은글(b, kind, '표지한줄', language, '대구의 낮과 밤을 만나요'), scenes, rows),
-             _SNS소개(b, language, scenes), _SNS흐름(b, language, scenes, rows)]
     meals = {m.get('day', 1) for m in b.get('저녁후보') or [] if m.get('후보') or m.get('이름')}
     days = [(r or {}).get('일차') or 1 for r in rows]
     여러날 = len(meals) > 1 or len(set(days)) > 1
-    for i, s in enumerate(scenes):
-        if s.get('시간칸') not in ['점심', '숙박'] and not str(s.get('장소', '')).startswith(('점심 자유시간', '저녁 고르기')):
-            pages.append(_SNS장소(b, s, language, rows[i] if i < len(rows) else None, 여러날, _d다음(c, scenes, rows, i, meals)))
+    칸 = _SNS장소칸(scenes)
+    pages = [_SNS표지v3(b, language, _짧은글(b, kind, '표지한줄', language, '대구의 낮과 밤을 만나요'), scenes, rows),
+             _SNS소개(b, language, scenes, rows, 칸, 여러날)]
+    for i in 칸:
+        pages.append(_SNS장소(b, scenes[i], language, rows[i] if i < len(rows) else None, 여러날, _d다음(c, scenes, rows, i, meals)))
     pages.append(_SNS끝(b, language, _짧은글(b, kind, '마지막한줄', language, ''), _짧은글(b, kind, '해시태그', language, '')))
     for i, p in enumerate(pages):
         _d머리띠(p, c, i + 1 if i else None, len(pages))
