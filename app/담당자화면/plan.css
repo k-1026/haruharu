@@ -983,3 +983,10 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .ab-maptools{flex-wrap:wrap}.ab-maptools .ab-chips{margin-left:auto}
 .ab-big{border:0;background:var(--night);color:#fff;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 .ab-big:hover{background:#3a4470}.ab-big:focus-visible{outline:3px solid #D9771888;outline-offset:2px}
+/* 12/01 큰 지도 '방문 순서'의 이동 칸: 시간·길찾기·안내를 한 줄에 억지로 놓아 각 40px로 찌그러지던 것 → 위아래로 차례대로 */
+.stop-transfer{flex-wrap:wrap;row-gap:2px;column-gap:10px;align-items:baseline}
+.stop-transfer>span{flex:1 1 100%;display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+.stop-transfer .mode-primary{font-size:12.5px}
+.stop-transfer .mode-alt{display:inline;font-size:11px}
+.stop-transfer>a{flex:none;padding:2px 0;font-size:12px}
+.stop-transfer>small{flex:1 1 100%;font-size:11px;color:#9a8a77;line-height:1.45}
