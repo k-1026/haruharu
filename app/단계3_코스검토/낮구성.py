@@ -87,9 +87,23 @@ def 새구간_가까움(course,candidate):
     return all(d is not None and d<=주의m for _,_,d in _새구간거리(course,candidate))
 
 
+def 이동기록있음(a,b):
+    """두 장소 사이 실제 이동 기록(수기·ODsay·TMAP 보행)이 있는지. 있으면 직선 추정 '이동 주의'를 붙이지 않는다.
+    12/01 실측: 이동 기록(TMAP 24분)이 있는데도 '직선 1.1km 15~20분 예상' 주의가 남아 검증이 '서로 어긋남'으로 반려했다.
+    기록이 있는 구간은 이동 판정(C4 상한·자동 조회 안내)이 실제 값으로 따로 본다."""
+    from app.단계3_코스검토.장소정보 import 이동안내
+    try:
+        found=이동안내(a,b)
+    except Exception:
+        return False
+    return bool(found and (found.get('도보분') or found.get('대중교통분')))
+
+
 def 새구간_주의(course,candidate):
-    """가까움m(약 15분)은 넘고 주의m(약 20분) 안인 새 구간. 채택하되 직원 화면에 '이동 주의'로 남긴다."""
-    return [(a,b,d) for a,b,d in _새구간거리(course,candidate) if d is not None and 가까움m<d<=주의m]
+    """가까움m(약 15분)은 넘고 주의m(약 20분) 안인 새 구간. 채택하되 직원 화면에 '이동 주의'로 남긴다.
+    실제 이동 기록이 있는 구간은 빼고(직선 추정과 실제 값이 어긋나지 않게) 기록이 없는 구간만 남긴다."""
+    return [(a,b,d) for a,b,d in _새구간거리(course,candidate)
+            if d is not None and 가까움m<d<=주의m and not 이동기록있음(a,b)]
 
 
 def 구성보완(course,callback,enabled=True):
@@ -150,7 +164,8 @@ def 이동주의_이어받기(이전,course):
     이전 판의 이동 주의 중 새 판에도 그대로 남은 구간만 이어 붙인다. 구간이 바뀌었으면 넘기지 않는다."""
     old=[r for r in (이전 or {}).get('미확인사항') or [] if isinstance(r,dict) and r.get('종류')=='이동 주의']
     if not old:return course
-    segments={(_짧게(a),_짧게(b)):b for a,b in _구간들(course)}
+    # 이어받을 때도 그 사이 이동 기록이 생긴 구간은 넘기지 않는다(12/01 TMAP 자동 수집 뒤 예전 주의가 남던 문제).
+    segments={(_짧게(a),_짧게(b)):b for a,b in _구간들(course) if not 이동기록있음(a,b)}
     names={}
     for r in course.get('칸목록',[]):names.setdefault(r.get('장소명'),r.get('칸ID'))
     have={r.get('내용') for r in course.get('미확인사항') or [] if isinstance(r,dict) and r.get('종류')=='이동 주의'}
