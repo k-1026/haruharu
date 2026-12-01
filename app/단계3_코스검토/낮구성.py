@@ -356,8 +356,9 @@ def _구간위치(order,day,period):
     return pos,앞,뒤,len(visits)
 
 
-def 코드로_채우기(course,후보표,입력):
-    """완성 코스 한 안 → 빈 구간을 가까운 관광지로 채운 새 코스(조립 결과). 채운 곳이 없으면 None."""
+def 코드로_채우기(course,후보표,입력,제외=()):
+    """완성 코스 한 안 → 빈 구간을 가까운 관광지로 채운 새 코스(조립 결과). 채운 곳이 없으면 None.
+    제외: 넣지 않을 장소 이름(괄호 앞). B안에서 일부러 뺀 곳을 다시 넣지 않게 한다(12/02)."""
     from copy import deepcopy
     from app.단계3_코스검토.코스조립 import 조립
     from app.단계3_코스검토.장소정보 import _이름
@@ -372,7 +373,7 @@ def 코드로_채우기(course,후보표,입력):
             자리=_구간위치(order,need['일차'],need['시간대'])
             if not 자리:break
             pos,앞,뒤,_n=자리
-            쓴={_이름(r.get('장소명','')) for r in 현재.get('칸목록',[])}|{_이름(이름(c['장소'])) for c in order['칸']}
+            쓴={_이름(r.get('장소명','')) for r in 현재.get('칸목록',[])}|{_이름(이름(c['장소'])) for c in order['칸']}|set(제외)
             후보=[]
             for p,name in _채울후보(후보표,쓴):
                 da=직선(이름(앞),name) if 앞 else None;db=직선(name,이름(뒤)) if 뒤 else None
