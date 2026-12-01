@@ -135,7 +135,12 @@ def 공개묶음(bundle):
         c.pop('사실근거', None); c.pop('경고', None)
         if (issues or text_changed) and scene.get('번역'):
             excluded.append(f"{scene.get('장면ID', '')} 번역: 원문에서 제외한 안내와 함께 제외")
-        scene['번역'] = [] if issues or text_changed else [dict(언어=t.get('언어',''), 번역=공개문장(t.get('번역',''))) for t in scene.get('번역', [])]
+        # 12/1: 말풍선 번역(SNS 카드뉴스 외국어판)도 원문 말풍선과 같은 거름망을 거친다. 원문 말풍선이 빠졌으면 번역도 뺀다.
+        scene['번역'] = [] if issues or text_changed else [
+            dict(언어=t.get('언어',''), 번역=공개문장(t.get('번역','')),
+                 말풍선={k: 공개문장(v) for k, v in (t.get('말풍선') or {}).items() if k in c['말풍선'] and isinstance(v, str) and 공개문장(v)}
+                 if isinstance(t.get('말풍선'), dict) else {})
+            for t in scene.get('번역', [])]
         scene['문구'] = c
     rows = {(r.get('안', '공통'), r.get('칸ID')):r for r in b.get('시간표', [])}
     scenes = []

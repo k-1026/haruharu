@@ -97,12 +97,122 @@ class 디자인시험(unittest.TestCase):
         self.assertNotIn('대구의 밤도 함께', poster)
         sns = self.svg(ko, 'SNS 카드뉴스')
         self.assertIn('골목에서 시작하는 하루', sns[0])
-        self.assertEqual(len(sns), len(self.svg(기본, 'SNS 카드뉴스')) + 1)
+        self.assertEqual(len(sns), len(self.svg(기본, 'SNS 카드뉴스')))  # 12/1 v3: 밤 엔딩은 늘 마지막 장, AI 글이 있으면 그 안에
         self.assertIn('낮의 골목, 밤의 불빛까지', sns[-1])
         self.assertIn('#대구여행 #근대골목 #대구야경', sns[-1])
         self.assertIn('나의 대구 하루 기록', self.svg(ko, '스탬프 투어 북')[0])
         for x in ko:
             self.assertNotIn('연결문장', x['svg'])
+
+    def test_SNS는_표지_소개_일정_장소_밤엔딩_순서이고_저녁후보와_점심카드는_없다(self):
+        # 12/1 밤 팀장: 저녁 후보(식당 이름)는 SNS에 넣지 않는다. 점심 자유시간 · 숙박은 카드 없음.
+        import re
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        b['저녁후보'] = [{'day': 1, '이름': ['원주통닭', '산호찜갈비'],
+                       '후보': [{'이름': '원주통닭', '치킨': True, '도보': 8, '멀다': False},
+                              {'이름': '산호찜갈비', '치킨': False, '도보': None, '멀다': False}]}]
+        sns = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')
+        글 = [re.sub(r'href="data:[^"]*"', '', x) for x in sns]
+        self.assertIn('낮부터 밤', 글[0])
+        self.assertIn('이런 여행이에요', 글[1])
+        self.assertIn('하루는 이렇게 흘러가요', 글[2])
+        self.assertIn('밤 산책까지', 글[-1])
+        for x in 글:
+            self.assertNotIn('원주통닭', x)
+            self.assertNotIn('산호찜갈비', x)
+            self.assertNotIn('저녁은 골라요', x)
+            self.assertNotIn('QR', x)
+            for 금지 in ['할인', '예약하세요', '혜택', '보상']:
+                self.assertNotIn(금지, x)
+        self.assertTrue(all('viewBox="0 0 1080 1350"' in x for x in sns))
+
+    def test_SNS_표지는_가을만_단풍사진을_쓰고_사진마다_출처를_적는다(self):
+        import re
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        b['조건'] = {**b['조건'], '계절': '여름'}
+        cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
+        self.assertIn('여름 대구,', cover)
+        self.assertNotIn('대구광역시 남구', cover)  # 단풍 사진(고산골) 출처가 없어야 한다
+        b['조건'] = {**b['조건'], '계절': '가을'}
+        cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
+        self.assertIn('대구광역시 남구', cover)
+        사진 = len(re.findall(r'href="data:image/jpeg', cover))
+        self.assertEqual(사진, 1)
+        self.assertEqual(사진, len(re.findall(r'>사진: ', cover)))
+
+    def test_SNS_사진없는_장소는_빈칸이_아니라_캐릭터_그림(self):
+        from app.단계4_홍보검토.디자인 import _SNS장소
+        import xml.etree.ElementTree as ET
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        scene = {'시간칸': '낮', '장소': '사진없는 시험 장소', '문구': {'제목': '시험 제목', '본문': '시험 본문', '말풍선': {'여울이': '시험 말풍선이야.'}}}
+        svg = ET.tostring(_SNS장소(b, scene, '한국어', {'일차': 1, '시각': '낮', '머무는시간': 60}), encoding='unicode')
+        self.assertIn('image/webp', svg)       # 캐릭터 그림
+        self.assertNotIn('사진:', svg)         # 사진이 없으니 출처도 없다
+        for 글 in ['시험 제목', '시험 본문', '시험 말풍선이야.', '머무는 시간', '약 60분']:
+            self.assertIn(글, svg)
+
+    def test_SNS_바탕은_시간대_하늘이고_톤B는_모두_밤하늘(self):
+        # 12/1 밤 팀장: 크림 · 남색 단색 바탕 빼기 → 낮 파란 하늘 · 저녁 노을 · 밤 보랏빛 하늘.
+        def 첫색(톤):
+            b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+            b['확인'] = {**b['확인'], '톤앤매너': 톤}
+            return [x['svg'] for x in 만들기(b, 'http://localhost/tour?c=t') if x['종류'] == 'SNS 카드뉴스']
+        a = 첫색('A')
+        self.assertIn('#2f9be8', a[1])        # 소개 = 낮 하늘
+        self.assertIn('#191846', a[-1])       # 밤 엔딩 = 밤하늘
+        self.assertTrue(all('#191846' in x for x in 첫색('B')))
+        for x in a:
+            self.assertNotIn('fill="#fff8ea"', x)    # 크림 바탕 없음
+            self.assertIn('fill="url(#sky)"', x)     # 바탕은 하늘 그라데이션
+
+    def test_SNS_캐릭터는_줄이고_소개는_코스사진(self):
+        import re
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        소개 = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[1]
+        사진 = len(re.findall(r'href="data:image/jpeg', 소개))
+        그림 = len(re.findall(r'href="data:image/webp', 소개))  # 머리띠 얼굴 1 + 캐릭터
+        self.assertEqual(그림, 1 if 사진 else 2)
+        self.assertEqual(사진, len(re.findall(r'>사진: ', 소개)))
+
+    def test_SNS는_1박2일_일정과_장마다_머리띠_장번호(self):
+        import re
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        sns = [re.sub(r'href="data:[^"]*"', '', x) for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
+        for i, x in enumerate(sns):
+            self.assertIn('포롱이와 여울이의', x)
+            if i:
+                self.assertIn(f'{i + 1} / {len(sns)}', x)
+
+    def test_SNS_일본어판_말풍선은_AI_번역을_쓰고_없으면_캐릭터만(self):
+        from app.단계4_홍보검토.디자인 import _SNS장소
+        import xml.etree.ElementTree as ET
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        scene = {'시간칸': '낮', '장소': '사진없는 시험 장소', '문구': {'제목': '제목', '본문': '본문', '말풍선': {'여울이': '시험 말풍선이야.'}},
+                 '번역': [{'언어': '일본어', '번역': 'タイトル：題 本文：本文', '말풍선': {'여울이': 'テストの吹き出しだよ。'}}]}
+        svg = ET.tostring(_SNS장소(b, scene, '일본어', {'일차': 1, '시각': '낮'}), encoding='unicode')
+        self.assertIn('テストの吹き出しだよ。', svg)
+        self.assertNotIn('시험 말풍선이야.', svg)
+        scene['번역'][0].pop('말풍선')
+        svg = ET.tostring(_SNS장소(b, scene, '일본어', {'일차': 1, '시각': '낮'}), encoding='unicode')
+        self.assertNotIn('시험 말풍선이야.', svg)  # 번역이 없으면 한국어를 대신 넣지 않는다
+
+    def test_말풍선_번역은_공개사본에_남고_한글이_섞이면_검사에_걸린다(self):
+        h = 홍보(짧은글())
+        for t in h.get('번역목록', []):
+            t['말풍선'] = {'여울이': '한글 섞인 吹き出し'}
+        self.assertTrue(any('번역 말풍선에 한글이 섞임' in p for p in 내용검사(h, 코스())))
+        for t in h.get('번역목록', []):
+            t['말풍선'] = '포롱이: 글'
+        self.assertTrue(any('번역 말풍선 형식' in p for p in 내용검사(h, 코스())))
+        # 공개 사본: 원문 말풍선이 있는 캐릭터의 번역만 남는다
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        scene = next(s for s in b['장면'] if s.get('번역') and s.get('문구'))
+        who = '여울이'
+        scene['문구']['말풍선'] = {'여울이': '사실 한 줄이야.'}
+        scene['번역'][0]['말풍선'] = {who: '吹き出し', '포롱이': '原文がないので消える'}
+        p = 공개묶음(b)
+        out = next(s for s in p['장면'] if s.get('장면ID') == scene['장면ID'])
+        self.assertEqual(out['번역'][0]['말풍선'], {who: '吹き出し'})
 
     def test_일본어는_번역을_쓰고_번역이_없으면_예전_문장을_쓴다(self):
         ja = 만들기(묶음(짧은글()), 'http://localhost/tour?c=t', '일본어')
