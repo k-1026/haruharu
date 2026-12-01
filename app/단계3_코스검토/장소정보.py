@@ -78,15 +78,32 @@ def _API이동안내(출발, 도착):
         with path.open(encoding='utf-8-sig',newline='') as f:
             rows=[r for r in csv.DictReader(f) if _구간이름(r.get('출발장소'))==출발
                   and _구간이름(r.get('도착장소'))==도착 and r.get('상태') in ('API수집','도보추정')]
-    except OSError:return None
+    except OSError:rows=[]
     # 같은 쌍을 여러 번 모았으면 가장 최근 확인일 하나만 쓴다.
     rows=[r for r in rows if _분(r.get('대중교통_분')) or _분(r.get('도보_분'))]
-    if not rows:return None
+    if not rows:return _TMAP이동안내(출발,도착)
     row=max(rows,key=lambda r:r.get('확인일',''))
     return {'도보분':_분(row.get('도보_분')),'대중교통분':_분(row.get('대중교통_분')),'도보권장':row.get('도보권장')=='O',
             '도보추정':True,'노선':row.get('이용노선',''),'출처':row.get('도구',''),
             '확인일':row.get('확인일',''),'기준요일':'','기준출발시각':'','비고':row.get('비고',''),
             '자료파일':path.name,'도보기준분':20,'상태':row.get('상태'),'좌표기준':row.get('좌표기준','')}
+
+
+def _TMAP이동안내(출발, 도착):
+    """수기·ODsay 기록이 모두 없을 때 TMAP 보행 자동 조회값(12/01 사용자 결정). 경로 거리 기준이라 직선 추정이 아니다."""
+    from app.단계3_코스검토.보행시간수집 import 기본파일
+    path=자료_파일(설정_읽기(),'HARUHARU_TMAP_WALK_FILE',기본파일)
+    try:
+        with path.open(encoding='utf-8-sig',newline='') as f:
+            rows=[r for r in csv.DictReader(f) if _구간이름(r.get('출발장소'))==출발
+                  and _구간이름(r.get('도착장소'))==도착 and r.get('상태')=='API수집' and _분(r.get('도보_분'))]
+    except OSError:return None
+    if not rows:return None
+    row=max(rows,key=lambda r:r.get('확인일',''))
+    return {'도보분':_분(row.get('도보_분')),'대중교통분':None,'도보권장':row.get('도보권장')=='O',
+            '도보추정':False,'노선':'','출처':row.get('도구',''),'확인일':row.get('확인일',''),'기준요일':'',
+            '기준출발시각':'','비고':row.get('비고',''),'자료파일':path.name,'도보기준분':20,'상태':'API수집',
+            '좌표기준':row.get('좌표기준','')}
 
 
 def 진입안내(name):
