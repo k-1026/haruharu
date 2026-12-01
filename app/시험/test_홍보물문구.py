@@ -151,7 +151,7 @@ class 디자인시험(unittest.TestCase):
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         scene = {'시간칸': '낮', '장소': '사진없는 시험 장소', '문구': {'제목': '시험 제목', '본문': '시험 본문', '말풍선': {'여울이': '시험 말풍선이야.'}}}
         svg = ET.tostring(_SNS장소(b, scene, '한국어', {'일차': 1, '시각': '낮', '머무는시간': 60}), encoding='unicode')
-        self.assertIn('#fff8ea', svg)          # 낮 = 크림 종이
+        self.assertIn('#f1f0ec', svg)          # 다이어리 = 연한 회색 종이
         self.assertIn('#ffc93c', svg)          # 노란 폴라로이드 칸
         self.assertIn('image/webp', svg)       # 캐릭터 그림
         self.assertNotIn('사진:', svg)         # 사진이 없으니 출처도 없다
@@ -159,19 +159,31 @@ class 디자인시험(unittest.TestCase):
             self.assertIn(글, svg)
 
     def test_SNS는_톤앤매너대로_종이색이_바뀐다(self):
-        # 12/1: A 크림 · B 남색 · C 흰 종이 · A+B 낮 크림 · 저녁·밤 남색. 첫 rect가 종이 바탕.
+        # 12/1 밤 팀장: 다이어리(A · A+B · C)와 밤 잡지(B) 두 가지만. 첫 rect가 종이 바탕.
         import re
         def 바탕(톤):
             b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
             b['확인'] = {**b['확인'], '톤앤매너': 톤}
             b['저녁후보'] = [{'day': 1, '후보': [{'이름': '원주통닭', '치킨': True}]}]
             return [re.search(r'<rect width="1080" height="1350" fill="([^"]+)"', x)[1] for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
-        self.assertEqual(set(바탕('A')), {'#fff8ea'})
-        self.assertEqual(set(바탕('B')), {'#273251'})
-        self.assertEqual(set(바탕('C')), {'#ffffff'})
-        ab = 바탕('A+B')
-        self.assertEqual(ab[0], '#fff8ea')
-        self.assertEqual(ab[-1], '#273251')  # 밤 엔딩
+        self.assertEqual(set(바탕('A')), {'#f1f0ec'})  # 크림 대신 연한 회색
+        self.assertEqual(set(바탕('B')), {'#141414'})  # 남색 대신 검정
+        self.assertEqual(set(바탕('C')), {'#f1f0ec'})  # C도 다이어리
+        self.assertEqual(set(바탕('A+B')), {'#f1f0ec'})  # 한 묶음 한 테마: A+B도 다이어리(크림) 하나로
+
+    def test_SNS_캐릭터는_줄이고_소개는_코스사진_저녁은_고정말풍선_없음(self):
+        # 12/1 밤 팀장: 캐릭터가 모든 장에 나올 필요는 없다 → 소개는 코스 사진(출처), 저녁은 후보만, 장소는 말풍선 있을 때만.
+        import re
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        b['저녁후보'] = [{'day': 1, '후보': [{'이름': '원주통닭', '치킨': True, '도보': 8}]}]
+        글 = [re.sub(r'href="data:[^"]*"', '', x) for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
+        저녁 = next(x for x in 글 if '저녁은 골라요' in x)
+        self.assertNotIn('킁킁', 저녁)
+        소개 = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[1]
+        사진 = len(re.findall(r'href="data:image/jpeg', 소개))
+        그림 = len(re.findall(r'href="data:image/webp', 소개))  # 머리띠 얼굴 1 + 캐릭터
+        self.assertEqual(그림, 1 if 사진 else 2)          # 코스 사진이 있으면 캐릭터는 빠진다
+        self.assertEqual(사진, len(re.findall(r'>사진: ', 소개)))  # 사진마다 출처
 
     def test_SNS는_1박2일_일정과_장마다_머리띠_장번호(self):
         import re
