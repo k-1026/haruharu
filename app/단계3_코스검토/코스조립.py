@@ -348,7 +348,9 @@ def 시각_계산(칸들, 후보표, 시작, 고정=None):
             시작값 = 시작 if 일차 == 1 else {'값': 기본시작, '종류': '가정'}
             현재, 종류, 이전 = _시각분(시작값), 시작값.get('종류'), None
         elif 이전 is not None and 현재 is not None:
-            이동 = 이동찾기(후보표, 이전, r.get('장소')) if r.get('장소') else None
+            # 12/01 실측: 관광 뒤 같은 곳 주변 점심(점심 권역 = 앞 관광지)은 이동 0분이다. 이동 판정(C4)과 같은 기준.
+            이동 = ((0, '같은 곳', {}) if r.get('장소') == 이전 else
+                    이동찾기(후보표, 이전, r.get('장소'))) if r.get('장소') else None
             현재 = 현재 + 이동[0] if 이동 else None
             종류 = '가정'
         elif 이전 is None and 현재 is not None and out:

@@ -217,6 +217,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                 if 경로.path == '/api/places':
                     from app.단계3_코스검토.장소정보 import 장소목록
                     return self.응답(200, {'장소목록':장소목록()})
+                if 경로.path == '/api/course/recent':
+                    return self.응답(200, 실행서비스.최근목록())
                 if 경로.path == '/api/course':
                     return self.응답(200, 실행서비스.정보(인자.get('id', [''])[0]))
                 if 경로.path == '/api/course/status':

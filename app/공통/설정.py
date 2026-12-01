@@ -1,5 +1,6 @@
 """로컬 .env와 프로세스 환경변수에서 실행 설정을 읽는다. 비밀값은 출력하지 않는다."""
 import os
+from functools import lru_cache
 from pathlib import Path
 import re
 
@@ -12,12 +13,26 @@ import re
 }
 
 
+_env내용={}
+
+
+def _env읽기(envfile):
+    """.env 글자. 시각·크기가 같으면 전에 읽은 것을 다시 쓴다(화면 한 번에 수백 번 불려서)."""
+    try:st=envfile.stat()
+    except OSError:return None
+    key=(str(envfile),st.st_mtime_ns,st.st_size)
+    if key not in _env내용:
+        if len(_env내용)>16:_env내용.clear()
+        _env내용[key]=envfile.read_text(encoding='utf-8-sig')
+    return _env내용[key]
+
+
 def 설정_읽기(root=None, environ=None):
     root=Path(root) if root is not None else 프로젝트
     values={}
-    envfile=root/'.env'
-    if envfile.is_file():
-        for line in envfile.read_text(encoding='utf-8-sig').splitlines():
+    text=_env읽기(root/'.env')
+    if text is not None:
+        for line in text.splitlines():
             line=line.strip()
             if not line or line.startswith('#'):continue
             if line.startswith('export '):line=line[7:].lstrip()
@@ -30,16 +45,22 @@ def 설정_읽기(root=None, environ=None):
             else:
                 value=value.split(' #',1)[0].strip()
             values[name]=value
-    for name,value in (os.environ if environ is None else environ).items():
-        if name in 설정이름:values[name]=value
+    source=os.environ if environ is None else environ
+    for name in 설정이름:
+        if name in source:values[name]=source[name]
     return values
 
 
 def 자료_경로(settings, root=None):
     root=Path(root) if root is not None else 프로젝트
     location=settings.get('HARUHARU_DATA_DIR') or 'research/data'
+    return _경로풀기(str(root),location,os.getcwd())
+
+
+@lru_cache(maxsize=64)
+def _경로풀기(root, location, cwd):
     path=Path(location).expanduser()
-    return (path if path.is_absolute() else root/path).resolve()
+    return (path if path.is_absolute() else Path(root)/path).resolve()
 
 
 def 자료_파일(settings, name, default, root=None):
