@@ -273,3 +273,30 @@ test('이동 멂: 걸어서 20분 넘는 구간을 이동 주의와 나눠 먼�
   const only=render({요약:{코스있음:true,확인할것:[],일정:[],낮구성점검:[],이동주의:[{종류:'이동 멂',칸ID:'낮-3',내용:'가 → 나'}]}});
   assert.doesNotMatch(only,/이동 주의 ·/);
 });
+
+test('먼저 보여 주기: 첫 코스가 저장되고 진행 중일 때만 먼저 볼 수 있다',()=>{
+  assert.equal(ui.먼저보기({상태:'진행중',초안보기:true,시험id:'a/01회차/t'}),true);
+  assert.equal(ui.먼저보기({상태:'진행중',초안보기:false,시험id:'a/01회차/t'}),false);
+  assert.equal(ui.먼저보기({상태:'완료',초안보기:true,시험id:'a/01회차/t'}),false);
+  assert.equal(ui.먼저보기({상태:'진행중',초안보기:true}),false);
+  assert.equal(ui.먼저보기(null),false);
+});
+
+test('먼저 보는 코스는 검사 중 안내를 보이고 코스 수정·B안 미생성 표시를 미룬다',()=>{
+  const elements=new Map();
+  const document={getElementById(id){if(!elements.has(id))elements.set(id,{innerHTML:'',querySelectorAll:()=>[],querySelector:()=>null});return elements.get(id);}};
+  const fixture={안id:'A',버전:1,시간칸:[],요약:{일정:[],코스있음:true,확인할것:[]},원래요청:{희망:[]},검사함:false,분류:{},
+    정리:{안:[{안id:'A',버전:1,버전들:[1]}],대안상태:{이유:'저장 안 됨'}}};
+  const source=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8').split('// ---------- 시작 ----------')[0];
+  const run=진행=>{vm.runInNewContext(source+`\nlast=${JSON.stringify(진행)};draw=()=>{};showRecord("x/01회차/t",{},fixture);\n}`,{document,fixture,console,코스편집:require('../담당자화면/편집.js')});return elements.get('main').innerHTML;};
+  const 검사중=run({상태:'진행중',초안보기:true,시험id:'x/01회차/t'});
+  assert.match(검사중,/AI가 아직 다듬고 검사하고 있어요/);
+  assert.match(검사중,/만드는 중/);
+  assert.doesNotMatch(검사중,/코스 수정하기 · 바꾸고 싶은 부분이 있나요/);
+  const 끝=run({상태:'완료',초안보기:true,시험id:'x/01회차/t'});
+  assert.doesNotMatch(끝,/AI가 아직 다듬고 검사하고 있어요/);
+  assert.match(끝,/미생성/);
+  assert.match(끝,/코스 수정하기 · 바꾸고 싶은 부분이 있나요/);
+  const 다른코스=run({상태:'진행중',초안보기:true,시험id:'y/01회차/t'});
+  assert.doesNotMatch(다른코스,/AI가 아직 다듬고 검사하고 있어요/);
+});
