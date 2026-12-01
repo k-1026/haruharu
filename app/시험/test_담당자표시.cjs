@@ -401,7 +401,8 @@ test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸�
   assert.match(전,/<div class="plan-review"><div class="rec-side review-grid">/);
   assert.doesNotMatch(전,/class="rec-split"/);   // 두 안이면 시간표를 비교표 아래에 다시 그리지 않음
   assert.match(전,/data-confirm-plan="A" data-confirm-version="2">A안으로 정하기<small>최신 2번째 초안/);
-  assert.match(전,/data-confirm-plan="B" data-confirm-version="1">B안으로 정하기/);   // 결정은 두 안을 늘 함께(고른 카드와 무관)
+  assert.match(전,/data-confirm-plan="B" data-confirm-version="1">B안으로 정하기/);
+  assert.doesNotMatch(전,/id="openMap"/);assert.match(전,/data-open-big[^>]*>고른 안 크게 보기/);  // 두 안이면 큰 지도 입구는 비교 지도 머리 한 곳   // 결정은 두 안을 늘 함께(고른 카드와 무관)
   assert.match(전,/data-edit-plan="A"[^>]*>수정</);assert.match(전,/data-edit-plan="B"[^>]*>수정</);assert.doesNotMatch(전,/data-open-edit/);
   assert.doesNotMatch(전,/A안으로 정하기[^]*A안으로 정하기/);                       // 같은 결정 버튼이 두 번 나오지 않음
   assert.doesNotMatch(전,/코스 제목|코스이름/);    // 정할 때 제목은 묻지 않음(홍보물 단계에서 추천)

@@ -979,3 +979,7 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .cmp-svg text{font:700 11px system-ui,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:3px}
 .ab-map .cmp-warn{position:absolute;left:8px;right:8px;bottom:8px;margin:0;font-size:11.5px;background:#fffffff2;border-radius:8px;padding:6px 8px;color:#7a5a2a}
 @media(max-width:700px){.ab-action .ab-sel{flex-basis:100%}}
+/* 지도 역할 나누기: 비교 지도 머리의 '고른 안 크게 보기'(큰 지도 입구 한 곳) */
+.ab-maptools{flex-wrap:wrap}.ab-maptools .ab-chips{margin-left:auto}
+.ab-big{border:0;background:var(--night);color:#fff;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ab-big:hover{background:#3a4470}.ab-big:focus-visible{outline:3px solid #D9771888;outline-offset:2px}
