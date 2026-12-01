@@ -115,12 +115,12 @@ def _밤후보(후보표,쓴이름):
     return out
 
 
-def _한곳고치기안(order,후보표,need_ids):
+def _한곳고치기안(order,후보표,need_ids,제외=()):
     """주문서 → 저녁 칸마다 (설명, 고친 주문서) 후보들."""
     from copy import deepcopy
     from app.단계3_코스검토.낮구성 import _채울후보
     칸=order['칸'];이름=lambda p:(후보표['장소'].get(p) or {}).get('장소명','')
-    쓴={_이름(이름(c['장소'])) for c in 칸}
+    쓴={_이름(이름(c['장소'])) for c in 칸}|set(제외)
     out=[]
     for i,c in enumerate(칸):
         if c.get('시간칸')!='저녁' or c.get('칸ID') not in need_ids:continue
@@ -143,15 +143,16 @@ def _한곳고치기안(order,후보표,need_ids):
     return out
 
 
-def 코드로_다듬기(course,후보표,입력,conditions,측정=None):
-    """완성 코스 한 안 → 저녁 앞뒤가 가장 많이 나아진 새 코스(조립 결과). 나아진 안이 없으면 None."""
+def 코드로_다듬기(course,후보표,입력,conditions,측정=None,제외=()):
+    """완성 코스 한 안 → 저녁 앞뒤가 가장 많이 나아진 새 코스(조립 결과). 나아진 안이 없으면 None.
+    제외: 새로 넣지 않을 장소 이름. B안에서 일부러 뺀 곳을 다시 넣지 않게 한다(12/02)."""
     from app.단계3_코스검토.코스조립 import 조립
     from app.단계3_코스검토.낮구성 import _주문서로
     if not isinstance(course,dict) or not course.get('칸목록'):return None
     before=점검(course,conditions,측정);need_ids={r['칸ID'] for r in before if r['보완필요']}
     if not need_ids:return None
     order=_주문서로(course,후보표);best=None
-    for 설명,o in _한곳고치기안(order,후보표,need_ids)[:최대시도]:
+    for 설명,o in _한곳고치기안(order,후보표,need_ids,제외)[:최대시도]:
         cand,문제=조립({'안':o},후보표,입력)
         if 문제 or not cand:continue
         _c,기록=보완(course,conditions,lambda _:cand,측정=측정)

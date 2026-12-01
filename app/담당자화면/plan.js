@@ -698,9 +698,12 @@ function 알림연결(){
   알림.onopen=async()=>{알림살아있음=true;   // (다시) 붙었을 때 그사이 저장된 값을 맞춘다
     if(last?.기획id){try{const p=await get('/api/plan/status?id='+encodeURIComponent(last.기획id));받기(p);맞추기(p);}catch{}}};
   알림.onerror=()=>{알림살아있음=false;};
-  알림.addEventListener('agent.status',e=>{try{받기(JSON.parse(e.data));}catch{}});
+  // 홍보물 작업(홍보id가 붙은 알림)은 같은 통로로 와서 promo.js 작성판으로 넘긴다(12/02)
+  const 홍보로=(k,v)=>{if(!v?.홍보id)return false;globalThis.홍보화면?.알림?.(k,v);return true;};
+  알림.addEventListener('agent.status',e=>{try{const v=JSON.parse(e.data);if(!홍보로('agent.status',v))받기(v);}catch{}});
   for(const k of ['ui.navigate','ui.patch','agent.item'])
     알림.addEventListener(k,e=>{let v;try{v=JSON.parse(e.data);}catch{return;}
+      if(홍보로(k,v))return;
       // 첫 코스 화면으로 옮기기는 글자 연출 뒤에 줄 세우지 않는다: 연출이 끝나기 전에 AI가 끝나면 '최종 코스 보기' 알림을 놓친다(12/02)
       if(k==='ui.navigate'&&v.화면==='코스'){옮기기(v).catch(()=>{});return;}
       재생줄.push({종류:k,값:v});재생();});

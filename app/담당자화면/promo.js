@@ -15,7 +15,9 @@ function 확정요약(p){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   return '<div class="course-card"><b>'+e(p.코스확정?.코스이름||p.기본값.코스이름)+'</b><p>'+e(p.안id)+'안 · '+e(p.버전)+'버전 · 확정한 코스를 그대로 사용해요.</p><details><summary>사용할 일정 보기 · 변경은 코스 화면에서</summary><ol>'+(p.코스요약||[]).map(r=>'<li>'+e(r.일차)+'일차 · '+e(r.시간칸)+' · '+e(r.장소명)+'</li>').join('')+'</ol></details></div>';
 }
-if(typeof module!=='undefined')module.exports={캐릭터,그림,재생성설정,확정요약};
+function 칸묶음(시간칸){return ['저녁'].includes(시간칸)?'eve':['밤','숙박'].includes(시간칸)?'night':'day';}
+function 어두움(톤,시간칸){return 톤==='B'||(톤==='A+B'&&['저녁','밤','숙박'].includes(시간칸));}
+if(typeof module!=='undefined')module.exports={캐릭터,그림,재생성설정,확정요약,칸묶음,어두움};
 if(typeof document==='undefined')return;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -68,7 +70,7 @@ async function 코스확정화면(ctx,다음){
 
 // ---------- ④-1 담당자 확인 ----------
 async function 확인화면(ctx){
-  const main=$('main');main.innerHTML='<p class="empty">불러오는 중…</p>';
+  지금ctx=ctx;const main=$('main');main.innerHTML='<p class="empty">불러오는 중…</p>';
   let p;try{p=await get(`/api/promo/prepare?id=${encodeURIComponent(ctx.id)}&안=${encodeURIComponent(ctx.rec.안id)}&버전=${ctx.rec.버전}`);}
   catch(e){main.innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}
   if(!p.코스확정)return 코스확정화면(ctx,()=>확인화면(ctx));
@@ -98,36 +100,162 @@ async function 확인화면(ctx){
     try{const 새제목=f.코스이름.value.trim();
       if(새제목&&새제목!==제목)await post('/api/plan/confirm',{시험id:ctx.id,안id:ctx.rec.안id,버전:p.버전,코스이름:새제목,확인동의:true});
       const r=await post('/api/promo/start',{시험id:ctx.id,안id:ctx.rec.안id,버전:p.버전,톤앤매너:f.톤앤매너.value,홍보물:pick('홍보물')});
-      결과화면(r.홍보id,ctx);}
+      await 결과화면(r.홍보id,ctx);window.scrollTo?.({top:0});}
     catch(err){$('promoErr').textContent=err.message;$('promoStart').disabled=false;}};
 }
 
 // ---------- ④-2 진행 · 홍보 결과 · ⑤ 산출물 ----------
 // 12/01: 홍보물을 만드는 중에 다른 코스·화면으로 옮기면 이 화면의 새로 그리기를 멈춘다.
 // (멈추지 않으면 3초마다 '홍보물을 만들고 있어요' 화면이 다른 코스를 덮어썼다.)
-let 화면차례=0;
-function 멈추기(){clearInterval(poll);화면차례++;}
-async function 결과화면(홍보id,ctx){
-  멈추기();const 차례=화면차례;
+let 화면차례=0,지금ctx=null;
+function 멈추기(){clearInterval(poll);clearInterval(초시계);화면차례++;}
+async function 결과화면(홍보id,ctx,바로=false){
+  멈추기();const 차례=화면차례;지금ctx=ctx;
+  탑재대기={홍보id,까지:Date.now()+5000};   // 화면이 뜨는 동안 도착한 글자 알림은 잠시 보관했다가 넘긴다
   const main=$('main');
   let r;try{r=await get('/api/promo/result?id='+encodeURIComponent(홍보id));}catch(e){if(차례===화면차례)main.innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}
   if(차례!==화면차례)return;
   const 진행=r.진행;
-  if(진행.상태==='진행중'){진행화면(r,ctx);poll=setInterval(async()=>{try{const n=await get('/api/promo/result?id='+encodeURIComponent(홍보id));
-    if(차례!==화면차례)return;
-    if(n.진행.상태!=='진행중'){clearInterval(poll);결과화면(홍보id,ctx);}else 진행화면(n,ctx);}catch{clearInterval(poll);}},3000);return;}
+  // 작성판 글자를 아직 쓰는 중이면 끝까지 보여 준 뒤 결과로 넘어간다(결과 이동 알림이 줄 끝에 온다)
+  if(진행.상태==='진행중'||(!바로&&판보드(홍보id)&&(재생줄.length||재생중))){진행화면(r,ctx);
+    poll=setInterval(async()=>{try{const n=await get('/api/promo/result?id='+encodeURIComponent(홍보id));
+      if(차례!==화면차례)return;
+      if(n.진행.상태!=='진행중'&&!재생줄.length&&!재생중){clearInterval(poll);결과화면(홍보id,ctx);}
+      else{판머리(n.진행);clearTimeout(맞추기대기);맞추기대기=setTimeout(()=>판맞추기(n.진행),1200);}}catch{clearInterval(poll);}},3000);return;}
   if(!r.홍보){main.innerHTML=`<section class="card">${guide(4)}<button class="btn link" id="backCourse">← 코스로 돌아가기</button><h2>홍보물을 만들지 못했어요</h2><p class="err">${esc(진행.안내)}</p><button class="btn primary" id="retry">다시 만들기</button></section>`;
     $('backCourse').onclick=()=>ctx.돌아가기();$('retry').onclick=()=>확인화면({...ctx,id:진행.시험id,
       rec:{...ctx.rec,안id:진행.안id,버전:r.현재코스버전}});return;}
   홍보화면(홍보id,r,ctx);
 }
+// ---------- ④-2 실시간 홍보 작성판(12/02) ----------
+// 서버가 홍보_진행.json에 값을 먼저 저장한 뒤 /api/events로 ui.patch(대상·단계·값)를 보낸다.
+// 여기서는 도착 순서대로 한 글자씩 보여 줄 뿐이라 새로고침해도 같은 값(진행.화면)이 나온다.
+const 판={값:{}};   // 홍보id → {대상: 값} (화면이 없을 때 받은 값도 기억)
+const 재생줄=[];let 재생중=false,쓰는중=null,탑재대기=null,맞추기대기=null,초시계=null;
+const 잠깐=ms=>new Promise(r=>setTimeout(r,ms));
+const 덜움직임=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const 때이름={낮:'낮',오전:'오전',오후:'오후',점심:'점심',저녁:'저녁',밤:'밤',숙박:'숙박','2일차오전':'둘째 날 오전'};
+const 판보드=id=>{const b=$('promoBoard');return b&&b.dataset.id===id?b:null;};
+const 언어코드=l=>l==='일본어'?'ja':/영어/.test(l||'')?'en':/중국|중화/.test(l||'')?'zh':'';
 function 진행화면(r,ctx){
-  const p=r.진행;const since=p.일하는중?.시작;
-  $('main').innerHTML=`<section class="card">${guide(4)}<button class="btn link" id="backCourse">← 코스로 돌아가기</button><h2>홍보물을 만들고 있어요</h2>
-    <div class="working">${esc(p.안내)}${since?` <span class="note">· 시작 ${esc(since.slice(11,16))}</span>`:''}</div>
-    <div class="agents four">${p.단계.map(s=>`<div class="agent ${({진행중:'now',완료:'done',실패:'fail'})[s.상태]||''}"><span class="tag">${s.AI?'AI':s.에이전트==='담당자'?'사람':'코드'}</span><b>${esc(s.에이전트)}</b><p>${esc(s.하는일)}</p><div class="st">${esc(({진행중:'일하는 중',완료:'완료',실패:'멈춤'})[s.상태]||'차례 기다리는 중')}</div></div>`).join('')}</div>
-    <p class="note">검사에 걸리면 문제를 알려 한 번 더 고쳐 써요. 번역은 모두 AI 초안이고 원어민 검토가 따로 필요해요.</p></section>`;
+  const p=r.진행;const 톤=r.확인?.톤앤매너||'A+B';const 언어=(p.언어||[])[0]||'';
+  if(판보드(p.홍보id)){판머리(p);판맞추기(p);return;}
+  const 칸=(id,cls,대기,안)=>`<div class="pl-f ${cls}" data-target="${id}" data-wait="${esc(대기)}">${안||''}<span class="pl-v"></span></div>`;
+  $('main').innerHTML=`<section class="card promo-live" id="promoBoard" data-id="${esc(p.홍보id)}" data-tone="${esc(톤)}" data-lang="${esc(언어)}" aria-label="AI가 쓰는 홍보물 작성판">
+    ${guide(4)}<button class="btn link" id="backCourse">← 코스로 돌아가기</button>
+    <div class="pl-head"><span class="lb-dot" aria-hidden="true"></span><div class="pl-headtext"><h2 id="plTitle">AI가 홍보물을 쓰고 있어요</h2><p id="plNote" class="note"></p></div><span class="pl-time" id="plTime" aria-live="off"></span></div>
+    <ol class="pl-steps" id="plSteps"></ol>
+    <div class="pl-cover"><div class="pl-cover-text">
+      ${칸('표지.이름','pl-name','코스 이름')}${칸('표지.한줄','pl-line','표지 한 줄을 기다려요')}${칸('표지.대상','pl-who-line','누구를 위한 코스인지 쓰는 중')}${칸('표지.한눈에','pl-flow','하루 흐름을 한눈에 쓰는 중')}${칸('표지.해시태그','pl-tags','해시태그')}
+      <span class="pl-by" data-by="표지"></span></div>
+      <div class="pl-cover-chars" aria-hidden="true"><img src="/plan/characters/promo/raccoon-front.png" alt=""><img src="/plan/characters/promo/weasel-front.png" alt=""></div></div>
+    <ol class="pl-scenes" id="plScenes" aria-label="장면별 문구"></ol>
+    <div class="pl-foot"><div class="pl-check" data-target="검사.결과"><span class="pl-v"></span><span class="pl-stamp" aria-hidden="true"><b>검사</b><i>통과</i></span></div>
+      <div class="lb-feed-wrap"><b>작업 기록</b><ol class="lb-feed" id="plFeed" aria-live="polite"></ol></div></div>
+    <p class="note">이미 저장된 값만 이곳에 써져요. 새로고침해도 같은 값이 나와요. 번역은 모두 AI 초안이고 원어민 검토가 따로 필요해요.</p></section>`;
   $('backCourse').onclick=()=>{멈추기();ctx.돌아가기();};
+  판머리(p);판맞추기(p);
+  const 기록=$('plFeed');if(기록&&!기록.children.length)for(const s of (p.단계||[]).filter(s=>s.시작))줄쓰기({에이전트:s.에이전트,하는일:s.하는일,AI:s.AI},false);
+  clearInterval(초시계);초시계=setInterval(()=>시계(),1000);
+}
+function 시계(){
+  const b=$('promoBoard'),t=$('plTime');if(!b||!t)return;
+  const 시작=b.dataset.since;if(!시작||b.classList.contains('done')){t.textContent='';return;}
+  const 초=Math.max(0,Math.round((Date.now()-Date.parse(시작))/1000));
+  t.textContent=`${b.dataset.who||'AI'} · ${초>=60?Math.floor(초/60)+'분 ':''}${초%60}초째`;
+}
+function 판머리(p){
+  const b=판보드(p?.홍보id);if(!b)return;
+  const 진행=p.상태==='진행중';b.classList.toggle('done',!진행);b.classList.toggle('failed',['실패','중단됨'].includes(p.상태));
+  $('plTitle').textContent=진행?'AI가 홍보물을 쓰고 있어요':p.상태==='실패'||p.상태==='중단됨'?'홍보물 작업이 멈췄어요':'홍보물 초안이 나왔어요';
+  $('plNote').textContent=p.안내||'';
+  b.dataset.since=p.일하는중?.시작||'';b.dataset.who=p.일하는중?.에이전트||'';시계();
+  $('plSteps').innerHTML=(p.단계||[]).map(s=>`<li class="${({진행중:'now',완료:'done',실패:'fail'})[s.상태]||''}"><span class="lb-who ${s.AI?'ai':'code'}">${s.AI?'AI 에이전트':'코드 도구'}</span><b>${esc(s.이름||s.에이전트)}</b><small>${esc(({진행중:'일하는 중',완료:'완료',실패:'멈춤'})[s.상태]||'차례 기다리는 중')}</small></li>`).join('');
+}
+function 장면자리(대상,칸){
+  const b=$('promoBoard');if(!b)return null;
+  const m=대상.match(/^장면\.(.+)\.(장소|제목|본문|포롱이|여울이|번역)$/);
+  let el=b.querySelector(`[data-target="${CSS.escape(대상)}"]`);
+  if(el||!m)return el;
+  const id=m[1];let card=b.querySelector(`[data-scene="${CSS.escape(id)}"]`);
+  if(!card){
+    card=document.createElement('li');card.dataset.scene=id;card.dataset.order=칸?.순서??99;
+    const 톤=b.dataset.tone,때=칸?.시간칸||'',l=b.dataset.lang;
+    card.className=`pl-scene slot-${칸묶음(때)}${어두움(톤,때)?' dark':''}`;
+    const f=(k,cls,대기,안='')=>`<div class="pl-f ${cls}" data-target="장면.${esc(id)}.${k}" data-wait="${esc(대기)}">${안}<span class="pl-v"></span></div>`;
+    card.innerHTML=`<div class="pl-band"><span class="pl-when">${칸?.일차?esc(칸.일차)+'일차 ':''}${esc(때이름[때]||때)}</span><span class="pl-by"></span></div>
+      ${f('장소','pl-place','장소')}${f('제목','pl-title','제목을 쓰는 중')}${f('본문','pl-body','본문을 쓰는 중')}
+      ${f('포롱이','pl-bub r','포롱이 말풍선','<img src="/plan/characters/promo/raccoon-front.png" alt="포롱이">')}${f('여울이','pl-bub w','여울이 말풍선','<img src="/plan/characters/promo/weasel-front.png" alt="여울이">')}
+      ${l?f('번역','pl-tr',l+' 번역 초안',`<small>${esc(l)}</small>`).replace('<span class="pl-v">',`<span class="pl-v" lang="${언어코드(l)}">`):''}`;
+    const list=$('plScenes');list.append(card);
+    [...list.children].sort((a,c)=>Number(a.dataset.order)-Number(c.dataset.order)).forEach(x=>list.append(x));
+  }
+  return card.querySelector(`[data-target="${CSS.escape(대상)}"]`);
+}
+async function 판쓰기(v,애니){
+  if(!v?.대상||!v.홍보id)return;
+  (판.값[v.홍보id]=판.값[v.홍보id]||{})[v.대상]=v;
+  const b=판보드(v.홍보id);if(!b)return;   // 다른 화면을 보는 중이면 값만 기억한다
+  const el=v.대상==='검사.결과'?b.querySelector('.pl-check'):v.대상.startsWith('표지.')?b.querySelector(`[data-target="${CSS.escape(v.대상)}"]`):장면자리(v.대상,v.칸);
+  if(!el)return;
+  const val=el.querySelector('.pl-v');const 누구=(v.AI?'AI 에이전트':'코드 도구')+' · '+(v.단계||'');
+  const by=v.대상.startsWith('장면.')?el.closest('.pl-scene')?.querySelector('.pl-by'):v.대상.startsWith('표지.')?b.querySelector('[data-by="표지"]'):null;
+  const 표시=()=>{if(by){by.textContent=누구;by.className='pl-by '+(v.AI?'ai':'code');}};
+  if(v.대상==='검사.결과'){el.classList.toggle('pass',v.값==='통과');el.classList.toggle('issue',v.값!=='통과');
+    if(el.dataset.v!==v.값&&v.값==='통과'&&애니&&!덜움직임()){el.classList.remove('stamped');void el.offsetWidth;el.classList.add('stamped');}}
+  if(el.dataset.v===v.값){표시();return;}
+  el.dataset.v=v.값;
+  if(!애니||덜움직임()||document.hidden){val.textContent=v.값;표시();return;}
+  쓰는중=v.대상;el.classList.add('writing');if(by){by.textContent=(v.AI?'AI 에이전트':'코드 도구')+' 쓰는 중';by.className='pl-by '+(v.AI?'ai':'code');}
+  el.scrollIntoView?.({block:'nearest',behavior:'smooth'});
+  const 빨리=재생줄.length>12;const ms=빨리?8:35;   // 서버 화면알림.py의 글자초(0.035)와 같은 속도
+  val.textContent='';
+  for(let i=1;i<=v.값.length;i++){val.textContent=v.값.slice(0,i);await 잠깐(ms);}
+  쓰는중=null;el.classList.remove('writing');el.classList.add('fresh');setTimeout(()=>el.classList.remove('fresh'),1600);
+  표시();await 잠깐(빨리?60:250);
+}
+async function 줄쓰기(x,애니){
+  const feed=$('plFeed');if(!feed)return;
+  const li=document.createElement('li');li.innerHTML=`<span class="lb-who ${x.AI?'ai':'code'}">${x.AI?'AI':'코드'}</span><b>${esc(x.에이전트)}</b> <span class="t"></span>`;
+  feed.prepend(li);while(feed.children.length>6)feed.lastElementChild.remove();
+  const t=li.querySelector('.t'),글=String(x.하는일||'');
+  if(!애니||덜움직임()||document.hidden){t.textContent=글;return;}
+  li.classList.add('writing');for(let i=1;i<=글.length;i++){t.textContent=글.slice(0,i);await 잠깐(재생줄.length>12?4:18);}
+  li.classList.remove('writing');
+}
+// 저장된 값(진행.화면)으로 빠진 칸만 애니메이션 없이 채운다. 재생을 기다리는 칸은 건드리지 않는다.
+function 판맞추기(p){
+  const b=판보드(p?.홍보id);if(!b)return;
+  const 대기=new Set([...재생줄.filter(e=>e.종류==='ui.patch').map(e=>e.값.대상),쓰는중]);
+  const 값들={...(p.화면||{}),...(판.값[p.홍보id]||{})};
+  const 차례=Object.entries(값들).sort(([a],[c])=>(a.endsWith('.장소')?0:1)-(c.endsWith('.장소')?0:1));   // 장면 자리부터
+  for(const [대상,v] of 차례){if(대기.has(대상))continue;판쓰기({...v,대상,홍보id:p.홍보id},false);}
+}
+async function 옮기기(v){
+  if(v.화면==='홍보작업'){
+    // 다른 탭에서 시작했거나, 이 탭이 아직 설정 화면이면 작업 화면으로 옮긴다(다른 코스를 보는 중이면 끌고 가지 않는다)
+    if(!판보드(v.홍보id)&&$('promoForm')&&지금ctx){await 결과화면(v.홍보id,지금ctx);window.scrollTo?.({top:0});}
+  }else if(v.화면==='홍보결과'){
+    const b=판보드(v.홍보id);if(!b)return;
+    b.classList.add('done');await 잠깐(덜움직임()?200:1600);   // 도장이 찍히는 것을 보고 넘어간다
+    if(판보드(v.홍보id)&&지금ctx){await 결과화면(v.홍보id,지금ctx,true);window.scrollTo?.({top:0,behavior:덜움직임()?'auto':'smooth'});}
+  }
+}
+async function 재생(){
+  if(재생중)return;재생중=true;
+  try{while(재생줄.length){const e=재생줄[0];
+    // 화면이 아직 뜨는 중이면 글자 알림을 잠시 보관했다가 화면이 준비되면 넘긴다
+    if(e.종류!=='ui.navigate'&&탑재대기&&탑재대기.홍보id===e.값.홍보id&&!판보드(e.값.홍보id)&&Date.now()<탑재대기.까지){await 잠깐(120);continue;}
+    재생줄.shift();
+    try{if(e.종류==='ui.navigate')await 옮기기(e.값);else if(e.종류==='ui.patch')await 판쓰기(e.값,true);
+      else if(e.종류==='agent.item'&&판보드(e.값.홍보id))await 줄쓰기(e.값,true);}catch{}}}
+  finally{재생중=false;}
+}
+// plan.js가 /api/events 연결 하나로 받은 홍보 알림을 여기로 넘긴다(관리자 화면 전체가 같은 통로를 씀)
+function 알림(종류,v){
+  if(!v||!v.홍보id)return;
+  if(종류==='agent.status'){판머리(v);return;}
+  재생줄.push({종류,값:v});재생();
 }
 function 장면카드(c,시안,칸,번역,lang,톤){
   const 주연=캐릭터(시안&&시안.주연)||'동등';const 밤=['저녁','밤','숙박'].includes(칸?.시간칸);
@@ -193,5 +321,5 @@ function 홍보화면(홍보id,r,ctx){
       await 결과화면(홍보id,ctx);document.querySelector('.deliver')?.scrollIntoView({behavior:'smooth'});}
     catch(err){$('deliverErr').textContent=err.message;$('deliverGo').disabled=false;}};
 }
-window.홍보화면={붙이기,결과화면,확인화면,멈추기};
+window.홍보화면={붙이기,결과화면,확인화면,멈추기,알림};
 })();

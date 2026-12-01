@@ -108,6 +108,10 @@ def _행(course,id):
     meal=next((m for m in course.get('식사목록',[]) if (m.get('안','공통'),m.get('칸ID'))==(row.get('안','공통'),id)),{})
     prev=rows[i-1] if i>0 and rows[i-1].get('일차')==row.get('일차') else None
     nxt=rows[i+1] if i+1<len(rows) and rows[i+1].get('일차')==row.get('일차') else None
+    # 12/2: 점심은 장소가 아닌 자유시간이다. 저녁 바로 앞이 점심이면(오후 관광이 없는 예전 저장본) 그 앞의 마지막 관광지에서 걷는 시간을 잰다.
+    j=i-1
+    while row.get('시간칸')=='저녁' and prev and prev.get('시간칸')=='점심' and j>0 and rows[j-1].get('일차')==row.get('일차'):
+        j-=1;prev=rows[j]
     return row,meal,prev,nxt
 
 

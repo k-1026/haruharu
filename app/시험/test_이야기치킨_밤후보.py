@@ -40,6 +40,13 @@ class 이야기치킨_밤후보(unittest.TestCase):
         rows = 공개묶음(b)['시간표']
         self.assertEqual([r['장소'] for r in rows], ['저녁 고르기 · 중구'])
 
+    def test_저녁_앞이_점심이면_그_앞_관광지에서_잰다(self):
+        from app.단계3_코스검토.식사선택 import _행
+        course = {'칸목록': [{'칸ID': '낮-1', '일차': 1, '시간칸': '낮', '장소명': '근대골목'},
+                           {'칸ID': '점심-1', '일차': 1, '시간칸': '점심', '장소명': '서문시장'},
+                           {'칸ID': '저녁-1', '일차': 1, '시간칸': '저녁', '장소명': '봉산찜갈비'}]}
+        self.assertEqual(_행(course, '저녁-1')[2]['장소명'], '근대골목')
+
 
 if __name__ == '__main__':
     unittest.main()

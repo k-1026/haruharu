@@ -32,7 +32,7 @@ def _식사후보(course, conditions, 시간칸):
             {'id':r['장소명'],'name':r['이름'],'chicken':bool(r.get('치킨')),'point':r.get('좌표'),
              'available':not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가' and r.get('반영가능',True),
              'walk':next((l.get('분') for l in r.get('후보이동',[]) if l.get('도착')==r['장소명']),None),
-             'night':next((l.get('분') for l in r.get('후보이동',[]) if l.get('출발')==r['장소명']),None),'far':r['장소명'] in far}
+             'night':next((l.get('분') for l in r.get('후보이동',[]) if l.get('출발')==r['장소명']),None),'far':r['장소명'] in far or (시간칸=='저녁' and (next((l.get('분') for l in r.get('후보이동',[]) if l.get('도착')==r['장소명']),None) or 0)>20)}
             for r in chosen if not r.get('구역형')]})
     return result
 

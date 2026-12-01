@@ -58,3 +58,85 @@
 .course-card.t-B .card-warn ul{color:#f6f1e7}
 .design-preview{margin:24px 0}.design-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.design-preview iframe{display:block;width:100%;height:660px;border:1px solid #d8c9ae;border-radius:12px;background:#eee9df}.design-preview .btn{text-decoration:none}@media(max-width:600px){.design-preview iframe{height:540px}.design-actions .btn{width:100%;text-align:center}}
 .name-confirm{padding:16px;border:1px solid #d8c9ae;border-radius:12px;margin:16px 0}.name-confirm input{font:inherit;padding:10px;border:1px solid #bba98d;border-radius:8px;max-width:100%;margin:8px}.name-confirm .note{margin-bottom:0}
+
+/* ④-2 실시간 홍보 작성판(12/02): 저장된 값을 알림으로 받아 실제 홍보물 순서(표지 → 장면 → 검사 도장)대로 채운다 */
+.promo-live{display:grid;gap:14px}
+.pl-head{display:flex;align-items:center;gap:12px}
+.pl-head h2{margin:0;font-size:22px;letter-spacing:-.01em}.pl-head .note{margin:2px 0 0}
+.pl-headtext{flex:1;min-width:0}
+.pl-time{font-size:12.5px;font-weight:700;color:var(--night);background:var(--night-soft);border-radius:999px;padding:4px 12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-time:empty{display:none}
+.promo-live.done .lb-dot{background:var(--ok);animation:none}.promo-live.failed .lb-dot{background:var(--err)}
+.pl-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pl-steps li{display:grid;gap:2px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);font-size:13px;background:#fffdf8;color:var(--sub)}
+.pl-steps li b{color:var(--ink);font-size:13px}.pl-steps li .lb-who{justify-self:start}
+.pl-steps li.now{border-color:var(--gold);background:var(--gold-soft)}.pl-steps li.done{border-color:#cfe5d6}.pl-steps li.fail{border-color:var(--err);background:var(--err-soft)}
+
+.pl-cover{display:grid;grid-template-columns:1fr 170px;gap:12px;align-items:end;padding:20px 22px;border-radius:18px;border:2px solid var(--ink);background:linear-gradient(120deg,#FFF3DC 0%,#FBE3C4 55%,#F6CFA9 100%)}
+.promo-live[data-tone="B"] .pl-cover{background:var(--night);border-color:var(--night);color:#f6f1e7}
+.promo-live[data-tone="A+B"] .pl-cover{background:linear-gradient(110deg,#FFF3DC 0%,#FBE3C4 48%,#C98C7A 78%,#3B4066 100%)}
+.promo-live[data-tone="C"] .pl-cover{background:#fff}
+.pl-cover-text{display:grid;gap:6px;min-width:0}
+.pl-cover-chars{position:relative;height:130px}
+.pl-cover-chars img{position:absolute;bottom:0;height:120px;width:90px;object-fit:contain;object-position:bottom}
+.pl-cover-chars img:first-child{left:0;z-index:2}.pl-cover-chars img:last-child{right:0;height:96px}
+.pl-name .pl-v{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.pl-line .pl-v{font-size:17px;font-weight:700;color:var(--sauce)}
+.promo-live[data-tone="B"] .pl-line .pl-v{color:#F2C14E}
+.pl-who-line .pl-v{font-weight:700}.pl-flow .pl-v{font-size:14px}
+.pl-tags .pl-v{font-size:13px;font-weight:700;color:var(--crust);word-spacing:.4em}
+.promo-live[data-tone="B"] .pl-tags .pl-v{color:#F2C14E}
+
+.pl-scenes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.pl-scene{display:grid;gap:6px;align-content:start;padding:0 14px 14px;border:1.5px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.pl-band{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 -14px 2px;padding:7px 14px;font-size:12px;font-weight:800;border-top:6px solid #F2B14C;background:#FFF6E4;color:var(--crust)}
+.pl-scene.slot-eve .pl-band{border-top-color:var(--sauce);background:var(--sauce-soft)}
+.pl-scene.slot-night .pl-band{border-top-color:var(--night);background:var(--night-soft);color:var(--night)}
+.pl-scene.dark{background:var(--night);border-color:var(--night);color:#f4efe6}
+.pl-scene.dark .pl-band{background:#313a5e;color:#F2C14E}
+.pl-place .pl-v{font-size:12.5px;font-weight:700;color:var(--sub)}.pl-scene.dark .pl-place .pl-v{color:#c8c4d8}
+.pl-title .pl-v{font-size:17px;font-weight:800;line-height:1.35;letter-spacing:-.01em}
+.pl-body .pl-v{font-size:13.5px;line-height:1.6}
+.pl-bub{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start}
+.pl-bub img{width:30px;height:30px;object-fit:contain;object-position:bottom;border-radius:50%;background:#fff5e2}
+.pl-bub .pl-v{font-size:13px;padding:6px 10px;border-radius:4px 12px 12px 12px;background:var(--gold-soft);color:var(--ink)}
+.pl-bub.w .pl-v{background:#eef0f8}
+.pl-tr{display:grid;gap:2px;padding-top:6px;border-top:1px dashed var(--line)}.pl-scene.dark .pl-tr{border-top-color:#47507a}
+.pl-tr small{font-size:11px;font-weight:700;color:var(--sub)}.pl-scene.dark .pl-tr small{color:#c8c4d8}
+.pl-tr .pl-v{font-size:13.5px;font-weight:700}
+
+/* 아직 안 온 칸: 무엇이 올지 알 수 있게 회색 자리 + 반짝임 */
+.pl-f:has(.pl-v:empty){position:relative}
+.pl-f:has(.pl-v:empty) .pl-v{display:block;min-height:1.4em;border-radius:8px;background:linear-gradient(90deg,#f3e7d3 0%,#fff6e6 50%,#f3e7d3 100%);background-size:200% 100%;animation:lb-shine 1.4s linear infinite}
+.pl-scene.dark .pl-f:has(.pl-v:empty) .pl-v,.promo-live[data-tone="B"] .pl-cover .pl-f:has(.pl-v:empty) .pl-v{background:linear-gradient(90deg,#343d63 0%,#465081 50%,#343d63 100%);background-size:200% 100%}
+.pl-f:has(.pl-v:empty)::after{content:attr(data-wait);position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:11.5px;color:#a8977f;pointer-events:none}
+.pl-bub:has(.pl-v:empty)::after{left:48px}.pl-tr:has(.pl-v:empty)::after{top:auto;bottom:2px;transform:none}
+.pl-body:has(.pl-v:empty) .pl-v{min-height:3.6em}
+.promo-live.done .pl-f:has(.pl-v:empty){display:none}
+.pl-f.writing .pl-v::after{content:'';display:inline-block;width:2px;height:1.05em;margin-left:2px;background:currentColor;vertical-align:-2px;animation:lb-caret .7s steps(1) infinite}
+.pl-f.writing{border-radius:8px;box-shadow:0 0 0 3px #f2b14c55}
+.pl-f.fresh{box-shadow:0 0 0 3px #f2b14c22;border-radius:8px;transition:box-shadow 1.2s}
+.pl-by{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pl-by:empty{display:none}
+.pl-by.ai{background:var(--night);color:#fff}.pl-by.code{background:#fff;color:var(--sub)}
+.pl-scene.dark .pl-by.ai{background:#F2C14E;color:var(--night)}
+.pl-cover .pl-by{justify-self:start;margin-top:4px}
+
+/* 검사 결과와 '검사 통과' 도장: 이 화면에서 단 하나의 큰 움직임 */
+.pl-foot{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:start}
+.pl-check{position:relative;min-height:150px;display:grid;place-items:center;text-align:center;border:1.5px dashed var(--line);border-radius:16px;padding:12px}
+.pl-check .pl-v{font-size:13px;font-weight:700;color:var(--sub)}
+.pl-check .pl-v:empty::before{content:'검사를 기다려요';font-weight:500;color:#b5a693}
+.pl-check.issue{border-color:var(--err);background:var(--err-soft)}.pl-check.issue .pl-v{color:var(--err)}
+.pl-stamp{display:none}
+.pl-check.pass{border-style:solid;border-color:#efc9b6;background:#fffaf3}
+.pl-check.pass .pl-v{position:absolute;bottom:10px;left:0;right:0;font-size:12px}
+.pl-check.pass .pl-stamp{display:grid;place-items:center;align-content:center;width:112px;height:112px;border-radius:50%;border:4px double var(--sauce);color:var(--sauce);transform:rotate(-12deg);margin-bottom:14px}
+.pl-stamp b{font-size:15px;line-height:1}.pl-stamp i{font-style:normal;font-size:28px;font-weight:900;letter-spacing:.08em;line-height:1.1}
+.pl-check.stamped .pl-stamp{animation:pl-stamp .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pl-stamp{0%{opacity:0;transform:rotate(-30deg) scale(2.3)}60%{opacity:1}100%{opacity:1;transform:rotate(-12deg) scale(1)}}
+.pl-foot .lb-feed-wrap{margin-top:0}
+
+@media(max-width:760px){.pl-steps{grid-template-columns:1fr 1fr}.pl-cover{grid-template-columns:1fr}.pl-cover-chars{height:90px;width:150px}.pl-cover-chars img{height:84px;width:64px}.pl-cover-chars img:last-child{height:68px}.pl-foot{grid-template-columns:1fr}.pl-name .pl-v{font-size:23px}.pl-head{flex-wrap:wrap}.pl-headtext{flex:1 1 200px}.pl-time{margin-left:22px}}
+@media(prefers-reduced-motion:reduce){.pl-f:has(.pl-v:empty) .pl-v,.pl-f.writing .pl-v::after,.pl-check.stamped .pl-stamp{animation:none}}
+.pl-check.writing{background:#fffaf3;border-color:#efc9b6}

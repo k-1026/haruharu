@@ -390,7 +390,8 @@ class 코스시험:
                     코스['낮구성보완기록']={**a_record,'방식':'코드'}
                     if b_original:
                         try:
-                            b_new=코드로_채우기(b_original,표,입력) if b_needs else None
+                            from app.단계3_코스검토.대안비교 import B에서_뺀곳
+                            b_new=코드로_채우기(b_original,표,입력,제외=B에서_뺀곳(이전코스,b_original)) if b_needs else None
                         except Exception as 보완오류:
                             from app.공통.오류기록 import 오류문장
                             b_new=None;보완문제.append(오류문장(보완오류))
@@ -435,11 +436,11 @@ class 코스시험:
         _저장(폴더, '통합시험_상태.json', 상태)
         보완문제 = []
 
-        def 다듬기(c, 필요):
+        def 다듬기(c, 필요, 제외=()):
             if not 필요:
                 return None
             try:
-                새 = 코드로_다듬기(c, 표, 입력, 조건)
+                새 = 코드로_다듬기(c, 표, 입력, 조건, 제외=제외)
             except Exception as 오류:
                 from app.공통.오류기록 import 오류문장
                 보완문제.append(오류문장(오류))
@@ -456,7 +457,8 @@ class 코스시험:
         코스['저녁동선보완기록'] = {**a_record, '방식': '코드', **({'고친곳': a_cand.get('저녁동선코드수정')} if a_record.get('반영') else {})}
         if b_original:
             from app.단계3_코스검토.대안비교 import B보완_차이확인, B제안_합치기
-            b_new = 다듬기(b_original, b_needs)
+            from app.단계3_코스검토.대안비교 import B에서_뺀곳
+            b_new = 다듬기(b_original, b_needs, B에서_뺀곳(이전코스, b_original))
             b_cand, 차이안내 = B보완_차이확인(이전코스, b_original, 코스, b_new)
             b_course, b_record = 보완(b_original, 조건, lambda _: b_cand)
             제안, b_record = B제안_합치기(이전코스['대안제안'], {}, b_course, {**b_record, '방식': '코드'}, 차이안내)
