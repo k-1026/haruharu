@@ -39,8 +39,8 @@ def 코스요약(코스, 조건):
             등록=후보목록(코스,row,조건)
             등록이름={_이름(x['장소명']) for x in 등록}
             후보=등록+[{**c,'상태':'미등록 후보 · 자료 보완 필요','반영가능':False,'분류':'불가'} for c in 후보 if _이름(c['이름']) not in 등록이름]
-            from app.단계3_코스검토.식사선택 import 자동후보
-            제안후보=자동후보(등록)
+            from app.단계3_코스검토.식사선택 import 자동후보, 추첨씨앗
+            제안후보=자동후보(등록,시드=추첨씨앗(코스,row))
             for c in 후보:c['지도링크']=지도링크(c['이름'],c['좌표'])
         자유식=meal.get('방식')=='자유식' or str(row.get('장소명','')).startswith('자유식')
         # 4-F5(11/30): 저녁은 치킨 포함 선택형 후보라 점심 자유식과 다르게 '저녁 고르기'로 부른다(관광객 화면과 같은 말).
@@ -95,6 +95,20 @@ def 코스요약(코스, 조건):
                 '권역표시':None,'식당후보':[],'저장후보':[],'제안후보':[],'식사권역':False,
                 '식사선택기록':None,'경로선택후보':'','지도링크':None,'진입안내':None,
                 '위치설명':'식당을 지정하지 않는 자유 권역','위치근거URL':'','장소안내':{},'자유권역':zone})
+            # 12/01 사용자 결정: 점심에도 식당 후보(치킨 제외)를 랜덤으로 뽑아 보여 준다. 관광객이 고르고, 다른 곳도 자유.
+            # 공통 일정(점심 자유시간 칸)은 그대로 두고, 후보는 '점심후보'로 따로 넘긴다(저녁 후보 편집 화면과 섞지 않음).
+            from app.단계3_코스검토.식사선택 import 후보목록, 기본후보
+            try:
+                reports=후보목록(코스,row,조건)
+                names=기본후보(코스,row,reports)
+            except ValueError:
+                reports,names=[],[]
+            byname={r['장소명']:r for r in reports}
+            일정[-1]['점심후보']=[{'장소명':n,'이름':byname[n]['이름'],'좌표':byname[n].get('좌표'),
+                '지도링크':지도링크(byname[n]['이름'],byname[n].get('좌표')),
+                '걷는분':max([l['분'] for l in byname[n].get('후보이동',[]) if isinstance(l.get('분'),(int,float))],default=None),
+                '운영시간':byname[n].get('운영시간',''),'휴무':byname[n].get('휴무','')} for n in names if n in byname]
+            일정[-1]['점심후보저장']=bool((meal.get('후보묶음') or {}).get('후보'))
         if not 시각:확인.append(f"{미정이름.get(row.get('시간칸'),표시명)} 미정")
         if point is None and not 자유식 and row.get('시간칸') not in ['숙박','2일차오전']:확인.append('좌표 미확인: '+표시명)
     for 앞,뒤 in zip(일정,일정[1:]):

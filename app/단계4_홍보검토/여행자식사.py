@@ -3,19 +3,29 @@ import json
 
 
 def 저녁목록(course, conditions):
-    from app.단계3_코스검토.식사선택 import 후보목록, 자동후보, 이야기치킨
+    return _식사후보(course, conditions, '저녁')
+
+
+def 점심목록(course, conditions):
+    """12/01 사용자 결정: 점심도 저녁처럼 식당 후보(치킨 제외, 랜덤 최대 3곳)를 보여 주고 고르게 한다. 같은 모양."""
+    return _식사후보(course, conditions, '점심')
+
+
+def _식사후보(course, conditions, 시간칸):
+    from app.단계3_코스검토.식사선택 import 후보목록, 기본후보, 이야기치킨
     meals={m.get('칸ID'):m for m in course.get('식사목록',[])}
     result=[]
     for row in course.get('칸목록',[]):
-        if row.get('시간칸')!='저녁':continue
+        if row.get('시간칸')!=시간칸:continue
         reports=후보목록(course,row,conditions)
         saved=(meals.get(row.get('칸ID'),{}).get('후보묶음') or {}).get('후보',[])
-        names=saved or 자동후보(reports)
-        chosen=sorted([r for r in reports if r['장소명'] in names],key=lambda r:(not r.get('치킨'),bool(r.get('오류'))))
+        names=기본후보(course,row,reports)
+        order={n:i for i,n in enumerate(names)}
+        chosen=sorted([r for r in reports if r['장소명'] in names],key=lambda r:(not r.get('치킨'),bool(r.get('오류')),order.get(r['장소명'],0)))
         # 11/30 사용자 결정: 치킨 이야기 카드의 원주통닭이 자동 후보에서 빠졌으면(걸어서 20분 초과) 관광객 화면에만 맨 뒤
         # '조금 멀어요' 후보로 붙인다. 직원이 저장한 후보 묶음이 있으면 그것을 그대로 따른다. 직원 저장·판정은 바꾸지 않는다.
         far=set()
-        if not saved and not any(이야기치킨 in r['장소명'] for r in chosen):
+        if 시간칸=='저녁' and not saved and not any(이야기치킨 in r['장소명'] for r in chosen):
             story=[r for r in reports if 이야기치킨 in r['장소명'] and r.get('치킨') and not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가']
             if story:chosen.append(story[0]);far.add(story[0]['장소명'])
         result.append({'id':row['칸ID'],'day':row.get('일차',1),'candidates':[

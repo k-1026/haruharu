@@ -697,3 +697,11 @@ class 점심후보시험(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class 대상선호단정시험(unittest.TestCase):
+    def test_일본어권_선호_단정_조각은_뺀다(self):
+        글, 뺌 = 코스조립.이유_다듬기('근대 건물과 골목을 걷습니다, 일본어권 방문객이 좋아하는 문화유산 거리입니다.')
+        self.assertEqual(글, '근대 건물과 골목을 걷습니다')
+        self.assertTrue(뺌)
+        self.assertEqual(코스조립.이유_다듬기('고딕 양식 성당과 스테인드글라스를 봅니다.')[1], [])

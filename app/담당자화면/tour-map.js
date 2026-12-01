@@ -6,6 +6,9 @@ const model=globalThis.코스지도모델,$=id=>document.getElementById(id);
 const raw=JSON.parse($('tourData').textContent);
 const data=Array.isArray(raw)?{일정:raw,저녁:[],메모키:''}:raw;
 const steps=model.tourSteps(data.일정||[]);
+// 12/01: 점심 후보도 저녁과 같은 기기 메모(칸 id가 달라 섞이지 않음)에 고른 곳을 남긴다.
+const MEALS=[...(data.저녁||[]),...(data.점심||[])];
+const mealOf=s=>MEALS.find(m=>m.id===s.칸ID)||(s.시간칸==='저녁'?(data.저녁||[]).find(m=>m.day===s.일차):null);
 const days=[...new Set(steps.map(s=>s.일차))];
 const IMG={day:'/랜딩_이미지/캐릭터_낮_크로스백.webp',night:'/랜딩_이미지/캐릭터_밤_크로스백_별랜턴.webp'};
 const COLOR={day:'#D97718',점심:'#c9b99c',저녁:'#C2551F',밤:'#252D4A',숙박:'#8d8aa6'};
@@ -34,10 +37,10 @@ try{nightChoices=JSON.parse(localStorage.getItem(data.밤메모키)||'{}')||{};i
 const nightOf=s=>s.시간칸==='밤'?((data.밤||[]).find(n=>n.id===s.칸ID)||(data.밤||[]).find(n=>n.day===s.일차)):null;
 function saveNight(){if(!data.밤메모키)return;try{localStorage.setItem(data.밤메모키,JSON.stringify(nightChoices));}catch{}}
 function chosenName(s){
-  const scene=model.tourScene(dayRows(),dayRows().indexOf(s),data.저녁,choices);
+  const scene=model.tourScene(dayRows(),dayRows().indexOf(s),MEALS,choices);
   const n=nightOf(s);if(n){const c=n.candidates.find(x=>x.id===nightChoices[n.id]);return c?c.name:name(s);}
-  if(s.시간칸!=='저녁'||!scene.dinner)return name(s);
-  const meal=(data.저녁||[]).find(m=>m.id===s.칸ID)||(data.저녁||[]).find(m=>m.day===s.일차);
+  if(!['저녁','점심'].includes(s.시간칸)||!scene.dinner)return name(s);
+  const meal=mealOf(s);
   const c=meal&&meal.candidates.find(x=>x.id===choices[meal.id]);return c?c.name:name(s);
 }
 function nextLegText(i){
@@ -92,12 +95,13 @@ function placeCharacter(scene,hop){
   else{img.classList.add('in-card');$('tourScene').prepend(img);}
 }
 function drawScene(hop){
-  const rows=dayRows(),i=rows.indexOf(current),s=current,scene=model.tourScene(rows,i,data.저녁,choices);
+  const rows=dayRows(),i=rows.indexOf(current),s=current,scene=model.tourScene(rows,i,MEALS,choices);
   $('tourScene').style.setProperty('--c',colorOf(s));
   const when=s.시각||s.시간칸||'관광';
   $('tourStep').textContent=`DAY ${s.일차} · ${J()?(SLOT_JA[when]||when):when}`;
   $('tourTitle').textContent=name(s);
-  $('tourDescription').textContent=s.시간칸==='점심'?L(`${s.자유권역?.이름||'주변'}에서 자유롭게 식사해요. 식당이나 다시 모일 곳을 정하지 않아요.`,'近くで自由に食事をします。お店や集合場所は決めていません。'):
+  const lunchPick=s.시간칸==='점심'&&!!scene.dinner;
+  $('tourDescription').textContent=lunchPick?L('점심은 자유시간이에요. 아래 후보를 참고하거나 주변 어디서든 먹어도 돼요. 식사는 각자 결제해요.','お昼は自由時間です。下の候補を参考にしても、近くのどこで食べてもかまいません。お支払いは各自です。'):s.시간칸==='점심'?L(`${s.자유권역?.이름||'주변'}에서 자유롭게 식사해요. 식당이나 다시 모일 곳을 정하지 않아요.`,'近くで自由に食事をします。お店や集合場所は決めていません。'):
     s.시간칸==='저녁'?L('저녁은 원하는 곳에서 먹어요. 식사는 각자 결제해요.','夕食はお好きなお店で。お支払いは各自です。'):
     s.시간칸==='숙박'?L('숙소는 여행 상품 안내를 따라 주세요.','宿泊は旅行商品のご案内に従ってください。'):'';
   $('tourDescription').hidden=!$('tourDescription').textContent;
@@ -107,8 +111,8 @@ function drawScene(hop){
   if(b){$('tourBubble').className='tour-bubble '+(b.who==='포롱이'?'po':'yo');$('tourBubble').innerHTML=`<b>${esc(J()?(WHO[b.who]||b.who):b.who)}</b><span>${esc(b.text)}</span>`;}
   $('tourDinner').hidden=!scene.dinner;
   if(scene.dinner){
-    const meal=(data.저녁||[]).find(m=>m.id===s.칸ID)||(data.저녁||[]).find(m=>m.day===s.일차),pick=choices[meal.id];
-    $('tourDinner').innerHTML=`<p class="tour-pick-lead">${L('저녁 먹을 곳을 하나 골라 주세요. 고른 곳에서 밤 일정으로 이어져요.','夕食のお店をひとつ選んでください。選んだお店から夜の予定につながります。')}</p><div class="tour-cards">${scene.dinner.map(c=>`<button type="button" class="tour-card-pick" data-pick="${esc(c.id)}" aria-pressed="${pick===c.id}" ${c.available?'':'disabled'}><b>${c.chicken?`<span class="chk">${L('대구 치킨','大邱チキン')}</span>`:''}${esc(c.name)}</b><span class="min">${c.walk!=null?L(`걸어서 ${c.walk}분`,`徒歩${c.walk}分`):''}</span><small>${!c.available?L('이 일정에서는 고를 수 없어요','この日程では選べません'):c.far?L('조금 멀어요 · 택시나 버스 추천','少し遠いです・タクシーやバスがおすすめ'):L('방문 전 영업시간을 확인해 주세요','営業時間は訪問前にご確認ください')}</small></button>`).join('')}</div>
+    const meal=mealOf(s),pick=choices[meal.id];
+    $('tourDinner').innerHTML=`<p class="tour-pick-lead">${lunchPick?L('점심 먹을 곳을 골라 두세요. 걸어서 가까운 식당 후보예요.','お昼に食べるお店を選んでおきましょう。歩いて行ける近くのお店です。'):L('저녁 먹을 곳을 하나 골라 주세요. 고른 곳에서 밤 일정으로 이어져요.','夕食のお店をひとつ選んでください。選んだお店から夜の予定につながります。')}</p><div class="tour-cards">${scene.dinner.map(c=>`<button type="button" class="tour-card-pick" data-pick="${esc(c.id)}" aria-pressed="${pick===c.id}" ${c.available?'':'disabled'}><b>${c.chicken?`<span class="chk">${L('대구 치킨','大邱チキン')}</span>`:''}${esc(c.name)}</b><span class="min">${c.walk!=null?L(`걸어서 ${c.walk}분`,`徒歩${c.walk}分`):''}</span><small>${!c.available?L('이 일정에서는 고를 수 없어요','この日程では選べません'):c.far?L('조금 멀어요 · 택시나 버스 추천','少し遠いです・タクシーやバスがおすすめ'):L('방문 전 영업시간을 확인해 주세요','営業時間は訪問前にご確認ください')}</small></button>`).join('')}</div>
       <button type="button" class="tour-free" data-pick="free" aria-pressed="${pick==='free'}">${L('다른 곳에서 먹을게요','ほかのお店で食べます')}</button>
       <p class="tour-memo">${esc(J()?dinnerMemoJa(meal,pick):model.dinnerMemo(meal,pick))} ${L('이 휴대폰에만 저장돼요.','この端末にだけ保存されます。')}</p>`;
     $('tourDinner').querySelectorAll('[data-pick]').forEach(btn=>btn.onclick=()=>{choices={...choices,[meal.id]:btn.dataset.pick};save();drawTrack();drawScene(false);});
@@ -137,7 +141,9 @@ function drawScene(hop){
   const nightPick=night&&night.candidates.find(c=>c.id===nightChoices[night.id]&&c!==night.candidates[0]);
   if(nightPick){const q=nightPick.q||nightPick.name;link(L('고른 곳 지도에서 보기 ↗','選んだ場所を地図で見る ↗'),model.naverSearch('대구 '+q),model.kakaoSearch(q));}
   else if(model.valid(point))link(s.시간칸==='점심'?L('자유 권역 지도 보기 ↗','自由エリアを地図で見る ↗'):L('이 장소 지도 보기 ↗','この場所を地図で見る ↗'),model.naverPlace(s.시간칸==='점심'?이름:model.label(s),point),'https://map.kakao.com/link/map/'+encodeURIComponent(이름)+','+point.join(','));
-  // 점심은 식당을 정하지 않는다. 관광객이 지도 앱에서 직접 근처 음식점을 찾게 한다.
+  // 점심에 후보를 골랐으면 그 식당을 지도에서 보게 한다. 공통 일정은 식당을 정하지 않으므로 근처 음식점 찾기도 함께 둔다.
+  const lunchChosen=lunchPick&&mealOf(s)?.candidates.find(c=>c.id===choices[mealOf(s).id]);
+  if(lunchChosen&&model.valid(lunchChosen.point))link(L('고른 식당 지도 보기 ↗','選んだお店を地図で見る ↗'),model.naverPlace(lunchChosen.name,lunchChosen.point),'https://map.kakao.com/link/map/'+encodeURIComponent(lunchChosen.name)+','+lunchChosen.point.join(','));
   if(s.시간칸==='점심'&&s.자유권역?.이름){const q=s.자유권역.이름.replace(/\s*주변$/,'')+' 음식점';link(L('근처 음식점 찾기 ↗','近くの飲食店を探す ↗'),model.naverSearch(q),model.kakaoSearch(q));}
   const prev=rows[i-1],next=rows[i+1];
   $('tourPrev').disabled=!prev;$('tourPrev').textContent=L('‹ 이전','‹ 前へ');$('tourPrev').onclick=()=>prev&&selectStep(prev.순번);
@@ -191,8 +197,8 @@ function applyLang(){
   const set=(sel,ko,ja)=>{const el=document.querySelector(sel);if(el)el.innerHTML=L(ko,ja);};
   set('#tourBack','← 여행 안내','← 旅行案内');set('.tour-header > span','하루하루 · 대구 여행','ハルハル・大邱旅行');
   set('.tour-heading h1','하루 미리보기','1日プレビュー');
-  set('.tour-heading p','정류장을 넘기며 오늘 하루를 둘러봐요. <b>저녁과 밤은 여기서 한 곳씩 골라 두세요.</b> 고른 곳이 정류장에 표시되고, 저녁은 밤까지 걷는 시간도 알려 드려요. 실제 길은 지도 앱이 안내해요.',
-    '停留所をめくりながら今日の1日を見てみましょう。<b>夕食と夜はここでひとつずつ選んでおきましょう。</b>選んだ場所が停留所に表示され、夕食から夜までの徒歩時間もわかります。実際の道は地図アプリが案内します。');
+  set('.tour-heading p','정류장을 넘기며 오늘 하루를 둘러봐요. <b>점심·저녁과 밤은 여기서 한 곳씩 골라 두세요.</b> 고른 곳이 정류장에 표시되고, 저녁은 밤까지 걷는 시간도 알려 드려요. 실제 길은 지도 앱이 안내해요.',
+    '停留所をめくりながら今日の1日を見てみましょう。<b>お昼・夕食と夜はここでひとつずつ選んでおきましょう。</b>選んだ場所が停留所に表示され、夕食から夜までの徒歩時間もわかります。実際の道は地図アプリが案内します。');
   set('.tour-map-note','번호는 방문 순서예요. 캐릭터는 미리보기이고 현재 위치가 아니에요.','番号は訪問順です。キャラクターはプレビューで、現在地ではありません。');
   set('#tourShare','내 선택 공유하기','わたしの選択を共有');
   set('.tour-footnote','식사는 자유 선택·개별 결제예요. 선택은 이 휴대폰에만 메모로 남아요. 이 화면은 현재 위치를 추적하지 않아요.','食事は自由に選び、お支払いは各自です。選択はこの端末にだけメモとして残ります。この画面は現在地を追跡しません。');
