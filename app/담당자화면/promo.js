@@ -138,81 +138,134 @@ const 때이름={낮:'낮',오전:'오전',오후:'오후',점심:'점심',저�
 const 판보드=id=>{const b=$('promoBoard');return b&&b.dataset.id===id?b:null;};
 const 언어코드=l=>l==='일본어'?'ja':/영어/.test(l||'')?'en':/중국|중화/.test(l||'')?'zh':'';
 function 진행화면(r,ctx){
-  const p=r.진행;const 톤=r.확인?.톤앤매너||'A+B';const 언어=(p.언어||[])[0]||'';
+  const p=r.진행;
   if(판보드(p.홍보id)){판머리(p);판맞추기(p);return;}
-  const 칸=(id,cls,대기,안)=>`<div class="pl-f ${cls}" data-target="${id}" data-wait="${esc(대기)}">${안||''}<span class="pl-v"></span></div>`;
-  $('main').innerHTML=`<section class="card promo-live" id="promoBoard" data-id="${esc(p.홍보id)}" data-tone="${esc(톤)}" data-lang="${esc(언어)}" aria-label="AI가 쓰는 홍보물 작성판">
+  // 12/02 3차 정리: 가운데 '무대'에는 지금 AI가 쓰는 장면 하나만 크게(캐릭터·말풍선·제목·본문),
+  // 아래 '장면 타일 줄'에는 코스 순서대로 작은 타일만. 한 화면에서 전체 진행과 지금 장면이 함께 보인다.
+  const 톤=r.확인?.톤앤매너||'A+B';
+  $('main').innerHTML=`<section class="card promo-live" id="promoBoard" data-id="${esc(p.홍보id)}" data-tone="${esc(톤)}" aria-label="AI가 쓰는 홍보물 작성판">
     ${guide(4)}<button class="btn link" id="backCourse">← 코스로 돌아가기</button>
     <div class="pl-head"><span class="lb-dot" aria-hidden="true"></span><div class="pl-headtext"><h2 id="plTitle">AI가 홍보물을 쓰고 있어요</h2><p id="plNote" class="note"></p></div><span class="pl-time" id="plTime" aria-live="off"></span></div>
-    <ol class="pl-steps" id="plSteps"></ol>
+    <ol class="pl-steps" id="plSteps" aria-label="진행 단계"></ol>
+    <p class="pl-check" data-target="검사.결과" role="status"><span class="pl-v"></span></p>
     <div class="pl-cover"><div class="pl-cover-text">
-      ${칸('표지.이름','pl-name','코스 이름')}${칸('표지.한줄','pl-line','표지 한 줄을 기다려요')}${칸('표지.대상','pl-who-line','누구를 위한 코스인지 쓰는 중')}${칸('표지.한눈에','pl-flow','하루 흐름을 한눈에 쓰는 중')}${칸('표지.해시태그','pl-tags','해시태그')}
-      <span class="pl-by" data-by="표지"></span></div>
-      <div class="pl-cover-chars" aria-hidden="true"><img src="/plan/characters/promo/raccoon-front.png" alt=""><img src="/plan/characters/promo/weasel-front.png" alt=""></div></div>
-    <ol class="pl-scenes" id="plScenes" aria-label="장면별 문구"></ol>
-    <div class="pl-foot"><div class="pl-check" data-target="검사.결과"><span class="pl-v"></span><span class="pl-stamp" aria-hidden="true"><b>검사</b><i>통과</i></span></div>
-      <div class="lb-feed-wrap"><b>작업 기록</b><ol class="lb-feed" id="plFeed" aria-live="polite"></ol></div></div>
-    <p class="note">이미 저장된 값만 이곳에 써져요. 새로고침해도 같은 값이 나와요. 번역은 모두 AI 초안이고 원어민 검토가 따로 필요해요.</p></section>`;
+      <div class="pl-f pl-name" data-target="표지.이름"><span class="pl-v"></span></div>
+      <div class="pl-f pl-line" data-target="표지.한줄"><span class="pl-v"></span></div>
+      <div class="pl-f pl-tags" data-target="표지.해시태그"><span class="pl-v"></span></div></div>
+      <span class="pl-tag"></span><span class="pl-stamp" aria-hidden="true"><b>검사</b><i>통과</i></span></div>
+    <div class="pl-stage" id="plStage" aria-live="polite">
+      <div class="st-chars" aria-hidden="true"><img class="st-pair" src="/랜딩_이미지/캐릭터_낮_크로스백.webp" alt=""></div>
+      <div class="st-body">
+        <p class="st-meta"><span class="st-when"></span><span class="st-place"></span><span class="pl-tag"></span></p>
+        <h3 class="pl-f st-title" data-k="제목"><span class="pl-v"></span></h3>
+        <p class="pl-f st-text" data-k="본문"><span class="pl-v"></span></p>
+        <div class="st-bubbles"><p class="pl-f st-bub w" data-k="여울이"><b>여울이</b><span class="pl-v"></span></p><p class="pl-f st-bub r" data-k="포롱이"><b>포롱이</b><span class="pl-v"></span></p></div>
+      </div></div>
+    <div class="pl-strip" id="plStrip" aria-label="장면 순서"></div>
+    <p class="note pl-legend">이미 저장된 값만 보여서 새로고침해도 같아요. 장소는 코드 도구가 확정 코스에서, 문구·말풍선은 AI 에이전트가 썼어요. 번역 초안은 결과 화면에서 볼 수 있어요.</p></section>`;
   $('backCourse').onclick=()=>{멈추기();ctx.돌아가기();};
   판머리(p);판맞추기(p);
-  const 기록=$('plFeed');if(기록&&!기록.children.length)for(const s of (p.단계||[]).filter(s=>s.시작))줄쓰기({에이전트:s.에이전트,하는일:s.하는일,AI:s.AI},false);
   clearInterval(초시계);초시계=setInterval(()=>시계(),1000);
 }
 function 시계(){
   const b=$('promoBoard'),t=$('plTime');if(!b||!t)return;
   const 시작=b.dataset.since;if(!시작||b.classList.contains('done')){t.textContent='';return;}
   const 초=Math.max(0,Math.round((Date.now()-Date.parse(시작))/1000));
-  t.textContent=`${b.dataset.who||'AI'} · ${초>=60?Math.floor(초/60)+'분 ':''}${초%60}초째`;
+  t.textContent=`${초>=60?Math.floor(초/60)+'분 ':''}${초%60}초째`;
 }
 function 판머리(p){
   const b=판보드(p?.홍보id);if(!b)return;
-  const 진행=p.상태==='진행중';b.classList.toggle('done',!진행);b.classList.toggle('failed',['실패','중단됨'].includes(p.상태));
+  // 서버가 끝났어도 화면이 아직 글자를 재생 중이면 '끝' 표시(걷는 포롱이 숨김 등)는 재생이 끝난 뒤(홍보결과 알림)로 미룬다
+  const 진행=p.상태==='진행중';b.classList.toggle('done',!진행&&!재생줄.length&&!재생중);b.classList.toggle('failed',['실패','중단됨'].includes(p.상태));
   $('plTitle').textContent=진행?'AI가 홍보물을 쓰고 있어요':p.상태==='실패'||p.상태==='중단됨'?'홍보물 작업이 멈췄어요':'홍보물 초안이 나왔어요';
   $('plNote').textContent=p.안내||'';
-  b.dataset.since=p.일하는중?.시작||'';b.dataset.who=p.일하는중?.에이전트||'';시계();
-  $('plSteps').innerHTML=(p.단계||[]).map(s=>`<li class="${({진행중:'now',완료:'done',실패:'fail'})[s.상태]||''}"><span class="lb-who ${s.AI?'ai':'code'}">${s.AI?'AI 에이전트':'코드 도구'}</span><b>${esc(s.이름||s.에이전트)}</b><small>${esc(({진행중:'일하는 중',완료:'완료',실패:'멈춤'})[s.상태]||'차례 기다리는 중')}</small></li>`).join('');
+  b.dataset.since=p.일하는중?.시작||'';시계();
+  $('plSteps').innerHTML=(p.단계||[]).map(s=>`<li class="${({진행중:'now',완료:'done',실패:'fail'})[s.상태]||''}" title="${esc(s.에이전트)} · ${esc(s.하는일)}"><span class="pl-step-mark" aria-hidden="true"></span>${esc(s.이름||s.에이전트)}<span class="sr"> ${esc(({진행중:'일하는 중',완료:'완료',실패:'멈춤'})[s.상태]||'대기')}</span></li>`).join('');
 }
-function 장면자리(대상,칸){
+// 장면 타일(작은 칸) — 장소·시간칸은 코드가 깔고, 제목은 무대에서 다 쓴 뒤 옮겨 적는다
+function 타일(id,칸){
   const b=$('promoBoard');if(!b)return null;
-  const m=대상.match(/^장면\.(.+)\.(장소|제목|본문|포롱이|여울이|번역)$/);
-  let el=b.querySelector(`[data-target="${CSS.escape(대상)}"]`);
-  if(el||!m)return el;
-  const id=m[1];let card=b.querySelector(`[data-scene="${CSS.escape(id)}"]`);
-  if(!card){
-    card=document.createElement('li');card.dataset.scene=id;card.dataset.order=칸?.순서??99;
-    const 톤=b.dataset.tone,때=칸?.시간칸||'',l=b.dataset.lang;
-    card.className=`pl-scene slot-${칸묶음(때)}${어두움(톤,때)?' dark':''}`;
-    const f=(k,cls,대기,안='')=>`<div class="pl-f ${cls}" data-target="장면.${esc(id)}.${k}" data-wait="${esc(대기)}">${안}<span class="pl-v"></span></div>`;
-    card.innerHTML=`<div class="pl-band"><span class="pl-when">${칸?.일차?esc(칸.일차)+'일차 ':''}${esc(때이름[때]||때)}</span><span class="pl-by"></span></div>
-      ${f('장소','pl-place','장소')}${f('제목','pl-title','제목을 쓰는 중')}${f('본문','pl-body','본문을 쓰는 중')}
-      ${f('포롱이','pl-bub r','포롱이 말풍선','<img src="/plan/characters/promo/raccoon-front.png" alt="포롱이">')}${f('여울이','pl-bub w','여울이 말풍선','<img src="/plan/characters/promo/weasel-front.png" alt="여울이">')}
-      ${l?f('번역','pl-tr',l+' 번역 초안',`<small>${esc(l)}</small>`).replace('<span class="pl-v">',`<span class="pl-v" lang="${언어코드(l)}">`):''}`;
-    const list=$('plScenes');list.append(card);
-    [...list.children].sort((a,c)=>Number(a.dataset.order)-Number(c.dataset.order)).forEach(x=>list.append(x));
+  let t=b.querySelector(`.pl-tile[data-scene="${CSS.escape(id)}"]`);
+  if(t){if(칸?.시간칸&&!t.dataset.when)타일모양(t,칸);return t;}
+  const 일차=칸?.일차||1;
+  let day=b.querySelector(`.pl-day[data-day="${CSS.escape(String(일차))}"]`);
+  if(!day){day=document.createElement('section');day.className='pl-day';day.dataset.day=일차;
+    day.innerHTML=`<h3>${esc(일차)}일차</h3><ol class="pl-tiles pl-route"></ol>`;
+    const strip=$('plStrip');strip.append(day);[...strip.children].sort((x,y)=>Number(x.dataset.day)-Number(y.dataset.day)).forEach(x=>strip.append(x));}
+  t=document.createElement('li');t.className='pl-tile pl-stop';t.dataset.scene=id;t.dataset.order=칸?.순서??99;
+  t.innerHTML='<span class="sp-dot" aria-hidden="true"></span><b class="tl-place"></b><span class="tl-when"></span><span class="tl-title" hidden></span>';
+  if(칸)타일모양(t,칸);
+  const list=day.querySelector('.pl-tiles');list.append(t);
+  const 최다=Math.max(...[...b.querySelectorAll('.pl-route')].map(x=>x.children.length));$('plStrip').style.setProperty('--n',최다);   // 일차마다 같은 간격
+  [...list.children].sort((x,y)=>Number(x.dataset.order)-Number(y.dataset.order)).forEach(x=>list.append(x));
+  return t;
+}
+function 타일모양(t,칸){
+  const 때=칸.시간칸||'',톤=$('promoBoard')?.dataset.tone;
+  t.dataset.when=때;t.dataset.order=칸.순서??t.dataset.order;t.classList.add('slot-'+칸묶음(때));t.classList.toggle('dark',어두움(톤,때));
+  t.querySelector('.tl-when').textContent=때이름[때]||때;
+}
+// 무대를 장면 하나로 바꾼다(다른 장면이면 비우고 그 장면의 이미 받은 값으로 채움)
+function 무대(id,홍보id){
+  const st=$('plStage'),t=타일(id);if(!st||!t)return null;
+  if(st.dataset.scene!==id){
+    st.dataset.scene=id;st.classList.add('on');
+    st.classList.toggle('dark',t.classList.contains('dark'));
+    const 밤=['저녁','밤','숙박'].includes(t.dataset.when);
+    st.querySelector('.st-pair').src=밤?'/랜딩_이미지/캐릭터_밤_크로스백_별랜턴.webp':'/랜딩_이미지/캐릭터_낮_크로스백.webp';
+    st.querySelector('.st-when').textContent=t.querySelector('.tl-when').textContent;
+    st.querySelector('.st-place').textContent=t.querySelector('.tl-place').textContent;
+    const 값=판.값[홍보id]||{};
+    st.querySelectorAll('.pl-f').forEach(f=>{const v=값[`장면.${id}.${f.dataset.k}`];const 대기=재생줄.some(e=>e.값?.대상===`장면.${id}.${f.dataset.k}`);
+      const 글=v&&!대기?v.값:'';f.querySelector('.pl-v').textContent=글;f.dataset.v=글;});
+    document.querySelectorAll('#promoBoard .pl-tile.now').forEach(x=>x.classList.remove('now'));t.classList.add('now');
+    let w=document.querySelector('#promoBoard .sp-walker');
+    if(!w){w=document.createElement('img');w.className='sp-walker';w.src='/plan/characters/transparent/raccoon-side.png';w.alt='';w.setAttribute('aria-hidden','true');}
+    t.append(w);w.classList.remove('hop');void w.offsetWidth;w.classList.add('hop');
   }
-  return card.querySelector(`[data-target="${CSS.escape(대상)}"]`);
+  return st;
 }
 async function 판쓰기(v,애니){
   if(!v?.대상||!v.홍보id)return;
   (판.값[v.홍보id]=판.값[v.홍보id]||{})[v.대상]=v;
   const b=판보드(v.홍보id);if(!b)return;   // 다른 화면을 보는 중이면 값만 기억한다
-  const el=v.대상==='검사.결과'?b.querySelector('.pl-check'):v.대상.startsWith('표지.')?b.querySelector(`[data-target="${CSS.escape(v.대상)}"]`):장면자리(v.대상,v.칸);
-  if(!el)return;
-  const val=el.querySelector('.pl-v');const 누구=(v.AI?'AI 에이전트':'코드 도구')+' · '+(v.단계||'');
-  const by=v.대상.startsWith('장면.')?el.closest('.pl-scene')?.querySelector('.pl-by'):v.대상.startsWith('표지.')?b.querySelector('[data-by="표지"]'):null;
-  const 표시=()=>{if(by){by.textContent=누구;by.className='pl-by '+(v.AI?'ai':'code');}};
-  if(v.대상==='검사.결과'){el.classList.toggle('pass',v.값==='통과');el.classList.toggle('issue',v.값!=='통과');
-    if(el.dataset.v!==v.값&&v.값==='통과'&&애니&&!덜움직임()){el.classList.remove('stamped');void el.offsetWidth;el.classList.add('stamped');}}
-  if(el.dataset.v===v.값){표시();return;}
+  if(v.대상==='검사.결과'){   // 앱이 AI 문구를 검사한 결과: 상자 대신 무슨 뜻인지 문장으로
+    const el=b.querySelector('.pl-check'),통과=v.값==='통과',n=(v.값.match(/^(\d+)건/)||[])[1];
+    const 글=통과?'검사 통과 · 장면·식당·표기·출처 검사에서 걸린 것이 없어요.':/고쳐 쓰기/.test(v.값)?`검사에서 ${n}건이 걸려 AI가 한 번 더 고쳐 쓰고 있어요.`:`다시 쓴 뒤에도 ${n}건이 남았어요. 결과 화면에서 확인해 주세요.`;
+    el.classList.toggle('pass',통과);el.classList.toggle('issue',!통과);
+    const cover=b.querySelector('.pl-cover');cover.classList.toggle('passed',통과);
+    if(통과&&el.dataset.v!==v.값&&애니&&!덜움직임()){cover.classList.remove('stamped');void cover.offsetWidth;cover.classList.add('stamped');}
+    el.dataset.v=v.값;el.querySelector('.pl-v').textContent=글;return;}
+  const m=v.대상.match(/^장면\.(.+)\.(장소|제목|본문|포롱이|여울이)$/);
+  if(m){
+    const [,id,k]=m;const t=타일(id,v.칸);if(!t)return;
+    if(k==='장소'){t.querySelector('.tl-place').textContent=v.값;return;}
+    if(k==='제목'){t.querySelector('.tl-title').textContent=v.값;t.classList.add('has');}
+    t.title=[t.querySelector('.tl-when').textContent,t.querySelector('.tl-place').textContent,t.querySelector('.tl-title').textContent].filter(Boolean).join(' · ');
+    if(!애니||덜움직임()||document.hidden){   // 새로고침·화면 숨김: 무대는 마지막으로 받은 장면만 조용히 보여 준다
+      if(!$('plStage').dataset.scene||$('plStage').dataset.scene===id||k==='제목')무대(id,v.홍보id);
+      const f=$('plStage').dataset.scene===id?$('plStage').querySelector(`[data-k="${k}"]`):null;
+      if(f){f.querySelector('.pl-v').textContent=v.값;f.dataset.v=v.값;}return;}
+    const st=무대(id,v.홍보id);const f=st?.querySelector(`[data-k="${k}"]`);if(!f||f.dataset.v===v.값)return;
+    f.dataset.v=v.값;return 타자(f,v,st.querySelector('.pl-tag'),st);
+  }
+  if(!v.대상.startsWith('표지.'))return;   // 번역 등은 결과 화면에서 본다
+  const el=b.querySelector(`[data-target="${CSS.escape(v.대상)}"]`);if(!el||el.dataset.v===v.값)return;
   el.dataset.v=v.값;
-  if(!애니||덜움직임()||document.hidden){val.textContent=v.값;표시();return;}
-  쓰는중=v.대상;el.classList.add('writing');if(by){by.textContent=(v.AI?'AI 에이전트':'코드 도구')+' 쓰는 중';by.className='pl-by '+(v.AI?'ai':'code');}
-  el.scrollIntoView?.({block:'nearest',behavior:'smooth'});
-  const 빨리=재생줄.length>12;const ms=빨리?8:35;   // 서버 화면알림.py의 글자초(0.035)와 같은 속도
+  if(!애니||덜움직임()||document.hidden){el.querySelector('.pl-v').textContent=v.값;return;}
+  return 타자(el,v,b.querySelector('.pl-cover>.pl-tag'),b.querySelector('.pl-cover'));
+}
+async function 타자(el,v,tag,줄){
+  const val=el.querySelector('.pl-v');
+  쓰는중=v.대상;el.classList.add('writing');줄?.classList.add('typing');
+  if(tag){tag.textContent=(v.AI?'AI 에이전트':'코드 도구')+' 쓰는 중';tag.className='pl-tag '+(v.AI?'ai':'code');}
+  const 빨리=재생줄.length>8;const ms=빨리?10:30;
   val.textContent='';
   for(let i=1;i<=v.값.length;i++){val.textContent=v.값.slice(0,i);await 잠깐(ms);}
-  쓰는중=null;el.classList.remove('writing');el.classList.add('fresh');setTimeout(()=>el.classList.remove('fresh'),1600);
-  표시();await 잠깐(빨리?60:250);
+  쓰는중=null;el.classList.remove('writing');
+  const 앞=v.대상.replace(/[^.]+$/,'');
+  if(!재생줄.some(e=>e.종류==='ui.patch'&&String(e.값.대상||'').startsWith(앞))){줄?.classList.remove('typing');if(tag){tag.textContent='';tag.className='pl-tag';}}
+  await 잠깐(빨리?60:220);
 }
 async function 줄쓰기(x,애니){
   const feed=$('plFeed');if(!feed)return;
