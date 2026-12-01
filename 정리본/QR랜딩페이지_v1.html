@@ -288,7 +288,7 @@
     </div>
     <div class="pickup" data-t="pickup"></div>
     <!-- 스탬프북(구매자 물품) 시안. 배포 폴더(docs/qr)에 올릴 때 이 파일도 함께 올린다 -->
-    <a class="btn" style="margin-top:10px" href="홍보물/스탬프북_A5_구매자용_시안_v2.png" target="_blank" rel="noopener" data-t="stampOpen"></a>
+    <a class="btn" id="stampOpen" style="margin-top:10px" href="홍보물/스탬프북_A5_구매자용_시안_v3.png" target="_blank" rel="noopener" data-t="stampOpen"></a>
   </section>
 
   <!-- ④ 하단부 -->
@@ -715,6 +715,7 @@ function applyLang(){
   document.querySelectorAll('[data-t]').forEach(el=>{ el.textContent = t(el.dataset.t); });
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.lang===lang)));
   $('#tipsList').innerHTML = T[lang].tips.map(x=>`<li>${esc(x)}</li>`).join('');
+  $('#stampOpen').href = '홍보물/스탬프북_A5_구매자용_시안_v3' + (lang==='ja' ? '_ja' : '') + '.png';  // 12/1: 11/30 실제 코스판 v3, 일본어판 v3_ja
   const n=$('#jaNote'); n.hidden = lang!=='ja'; n.textContent = T.ja.aiNote;
   const ci=$('#chickenIntro'), CI=chickenNow(); ci.hidden = !CI; ci.firstElementChild.innerHTML = CI ? CI.intro : '';
   renderChars(); renderTimeline(); renderPlaces(); renderMap(); renderVisits(); renderStars(); renderCredits(); renderSave();
