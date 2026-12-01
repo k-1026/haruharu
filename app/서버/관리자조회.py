@@ -298,8 +298,15 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(200, 요약_불러오기(실행서비스, 키))
                 if 경로.path == '/api/walk-route':
                     # 지도 선 그리기용 걷는 길(TMAP). 좌표 두 개만 받고, 저장된 길이 있으면 밖에 묻지 않는다.
-                    from app.단계3_코스검토.보행경로 import 보행경로, 좌표읽기
+                    from app.단계3_코스검토.보행경로 import 보행경로, 저장된길, 좌표읽기
                     a, b = 좌표읽기(인자.get('a', [''])[0]), 좌표읽기(인자.get('b', [''])[0])
+                    if 인자.get('saved', [''])[0] == '1':
+                        # A·B 비교 지도: 이미 저장된 길만 쓴다(밖에 새로 묻지 않음). 없으면 화면이 점선으로 잇는다.
+                        길 = 저장된길(a, b)
+                        if not 길:
+                            return self.응답(404, {'오류': '저장된 걷는 길이 없어요.'})
+                        return self.응답(200, {'points': 길['points'], 'distance': 길.get('distance'),
+                                              'durationSeconds': 길.get('durationSeconds'), 'source': 길.get('source')})
                     try:
                         길 = 보행경로(a, b)
                     except (OSError, KeyError, TypeError) as 오류:

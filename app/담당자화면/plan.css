@@ -894,3 +894,54 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 @media (prefers-reduced-motion:reduce){.edit-side:not([hidden]){animation:none}}
 /* 수정 서랍이 열리면 고치는 안의 열만 또렷하게, 다른 안 열은 흐리게(서랍에 일부 가려져도 어색하지 않게) */
 .course-work[data-editing=true] .ab-table[data-cur="0"] .ab-c1,.course-work[data-editing=true] .ab-table[data-cur="1"] .ab-c0{opacity:.38;transition:opacity .2s}
+/* 12/01 ①안: 요약·정하기·수정은 위, 아래는 왼쪽 하루치 표 + 오른쪽 A·B 지도(1440×900에서 스크롤 없이) */
+.ab-compare{padding:14px 16px 12px}
+.ab-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}.ab-head h3{margin:0}
+.ab-plans{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:12px;margin-bottom:12px}
+.ab-plan{border:1px solid #f0e3cf;border-top:4px solid #D9771B;border-radius:14px;padding:10px 12px;background:#fff;min-width:0}
+.ab-plan.ab-c1{border-top-color:#2F6FD0}
+.ab-plan-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.ab-plan-top>b{font-size:14.5px;color:var(--night)}
+.ab-plan-top .btn.link{padding:0;font-size:12.5px;white-space:nowrap}
+.ab-plan .choice-badge{font-size:11.5px;background:#FFF0DB;color:#8e4b12;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.ab-why{display:block;color:var(--sub);font-size:12.5px;margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ab-facts{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--sub)}.ab-facts b{color:var(--ink)}
+.ab-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ab-actions .confirm-plan{padding:7px 14px;font-size:14px;background:var(--night);border-color:var(--night);color:#fff}
+.ab-actions small.note{font-size:11.5px;flex-basis:100%;margin:0}
+.ab-actions .ab-edit{padding:7px 14px;font-size:14px}
+.ab-actions .confirmed{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--ok);font-weight:700;font-size:13.5px;background:var(--ok-soft);border-radius:10px;padding:6px 10px}
+.ab-actions .confirmed .btn{padding:0 4px;font-size:13px}
+.ab-actions .warn-soft{flex-basis:100%;margin:0;font-size:12px}
+.ab-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:14px;align-items:stretch}
+.ab-tablewrap{min-width:0}
+.ab-table{grid-template-columns:52px repeat(var(--cols,2),minmax(0,1fr));column-gap:8px}
+.ab-label,.ab-cell{padding:5px 8px}
+.ab-top>.ab-cell{padding:0 8px 4px}.ab-colhead b{font-size:13px}
+.ab-c0.ab-colhead b{color:#B5600F}.ab-c1.ab-colhead b{color:#2558A8}
+.ab-name{display:block;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-cell .ab-name b{display:inline;font-size:13.5px;color:var(--ink)}
+.ab-cell small.ab-move{font-size:11.5px;color:#3d5a80;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab-cell small.ab-move.est{color:#8d97a8;font-style:italic}
+.ab-cell small.ab-move.none{color:#b3a794}
+.ab-diff>.ab-cell{border-radius:8px}
+.ab-key{background:none;padding:0;color:var(--sub);font-size:11.5px;margin:8px 0 0}
+.ab-key .ab-diffkey{background:#FFF1DC;border-radius:4px;padding:0 4px;color:#8a4b1f}.ab-key .est{color:#8d97a8;font-style:italic}
+.ab-mapcol{display:flex;flex-direction:column;min-width:0}
+.ab-maptools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.ab-maptools>b{font-size:13.5px;color:var(--night)}
+.ab-maptools .seg-btn{padding:4px 12px;font-size:13px}
+.ab-map{flex:1;min-height:300px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#f3efe6;position:relative}
+.ab-map>.note{padding:12px}
+.ab-map .cmp-canvas{position:absolute;inset:0}
+.ab-maplegend{font-size:11.5px;margin:6px 0 0}
+.ab-maplegend .lg{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin:0 3px 0 6px;background:#D9771B}
+.ab-maplegend .lg-1{background:#2F6FD0}.ab-maplegend .lg-same{width:9px;height:9px;border-radius:50%;background:#9a9a9a}
+.cmp-pin{display:flex;align-items:center;gap:4px;transform:translateY(-2px);pointer-events:auto;cursor:default}
+.cmp-pin .nm{font-size:11.5px;font-weight:700;color:#2b2b2b;background:#fffffff0;border-radius:6px;padding:1px 5px;white-space:nowrap;box-shadow:0 1px 3px #0002}
+.cmp-pin.own .no{display:grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border-radius:999px;background:var(--c);color:#fff;font-size:12.5px;font-weight:800;border:2.5px solid #fff;box-shadow:0 2px 6px #0004}
+.cmp-pin.same .dot{width:11px;height:11px;border-radius:50%;background:#9a9a9a;border:2px solid #fff;box-shadow:0 1px 3px #0003}
+.cmp-pin.same .nm{font-weight:600;color:#666;font-size:11px}
+@media(max-width:900px){.ab-body{grid-template-columns:1fr}.ab-map{min-height:320px}}
+@media(max-width:700px){.ab-plans{grid-template-columns:1fr}.ab-table{grid-template-columns:44px repeat(var(--cols,2),minmax(0,1fr))}.ab-name,.ab-cell small.ab-move{white-space:normal}}
+.ab-row[hidden]{display:none}
+.ab-actions>*{order:1}.ab-actions .warn-soft{order:0}.ab-actions .ab-edit{order:2}.ab-actions small.note{order:3}
+.course-work[data-editing=true] .ab-plan:not(.is-current){opacity:.38;transition:opacity .2s}

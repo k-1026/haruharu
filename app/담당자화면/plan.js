@@ -260,13 +260,14 @@
     return lines;
   }
   // 12/01 A·B 나란히 비교표: 같은 날·같은 시간대(오전·점심·오후·저녁·밤·숙박)의 n번째 칸끼리 한 줄에 놓고, 서로 다른 칸을 색칠한다.
-  // 이동 시간은 서버가 보낸 확인된 값만 쓴다(없으면 적지 않음).
-  function 비교표(cols){
+  // 12/01 ①안: 요약·정하기·수정 버튼은 표 위, 표는 하루씩(1일차/2일차), 오른쪽에 A·B 지도. 한 칸은 한 줄('근대골목 · 60분').
+  // 이동 시간: 확인된 값(출처·확인일 있는 자료)은 진하게, 없으면 저장된 TMAP 걷는 길의 '지도 추정'을 흐리게 따로, 장소가 정해지지 않은 칸은 '장소 미정'.
+  function 비교표(cols,{day=null}={}){
     const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const 짧은=n=>String(n||'').replace(/^(대구광역시\s*)?(중구|동구)\s+/,'');
     const 순서=['오전','점심','오후','저녁','밤','숙박'];
-    const 묶기=일정=>{const g=new Map();let day=null,lunch=false;
-      for(const r of 일정||[]){if(r.일차!==day){day=r.일차;lunch=false;}
+    const 묶기=일정=>{const g=new Map();let d=null,lunch=false;
+      for(const r of 일정||[]){if(r.일차!==d){d=r.일차;lunch=false;}
         const t=r.시간칸;const label=['낮','낮오후','2일차오전'].includes(t)?(lunch||t==='낮오후'?'오후':'오전'):t;
         if(t==='점심')lunch=true;
         const key=`${r.일차??1}|${label}`;if(!g.has(key))g.set(key,[]);g.get(key).push(r);}
@@ -274,20 +275,30 @@
     const groups=cols.map(c=>묶기(c.자료?.일정));
     const keys=[...new Set(groups.flatMap(g=>[...g.keys()]))].sort((a,b)=>{const [da,la]=a.split('|'),[db,lb]=b.split('|');
       return (Number(da)-Number(db))||((순서.indexOf(la)+1||9)-(순서.indexOf(lb)+1||9));});
-    const n=cols.length;const 칸=(c,i)=>c?`<div class="ab-cell ab-c${i}" role="cell"><b>${safe(짧은(c.이름))}</b>${Number(c.머무는시간)?`<small>약 ${safe(c.머무는시간)}분</small>`:''}${c.도보분!=null?`<small class="ab-move">↓ 다음까지 도보 ${safe(c.도보분)}분${c.대중교통분!=null?` · 버스 ${safe(c.대중교통분)}분`:''}</small>`:''}</div>`
+    const days=[...new Set(keys.map(k=>k.split('|')[0]))];const 오늘=days.includes(String(day))?String(day):days[0]||'1';
+    const n=cols.length;
+    const 이동=c=>c.도보분!=null||c.대중교통분!=null?`<small class="ab-move">↓ ${[c.도보분!=null?`도보 ${safe(c.도보분)}분`:'',c.대중교통분!=null?`버스 ${safe(c.대중교통분)}분`:''].filter(Boolean).join(' · ')}</small>`
+      :c.추정도보분!=null?`<small class="ab-move est" title="확인된 이동 자료가 없어 지도(TMAP 걷는 길)로 추정한 값이에요. 일정·검사에는 쓰지 않아요.">↓ 지도 추정 약 ${safe(c.추정도보분)}분</small>`
+      :c.장소미정?'<small class="ab-move none">↓ 장소 미정이라 이동 시간 없음</small>'
+      :c.위치없음?'<small class="ab-move none">↓ 위치 자료가 없어 이동 시간 없음</small>':'';
+    const 칸=(c,i)=>c?`<div class="ab-cell ab-c${i}" role="cell"><span class="ab-name" title="${safe(c.이름)}"><b>${safe(짧은(c.이름))}</b>${Number(c.머무는시간)?` · ${safe(c.머무는시간)}분`:''}</span>${이동(c)}</div>`
       :`<div class="ab-cell ab-c${i} ab-none" role="cell"><span>없음</span></div>`;
     let body='';
-    for(const key of keys){const [day,label]=key.split('|');const rows=groups.map(g=>g.get(key)||[]);const len=Math.max(...rows.map(r=>r.length));
+    for(const key of keys){const [d,label]=key.split('|');const rows=groups.map(g=>g.get(key)||[]);const len=Math.max(...rows.map(r=>r.length));
       for(let k=0;k<len;k++){const cells=rows.map(r=>r[k]);const names=cells.map(c=>c?짧은(c.이름):'');const 다름=new Set(names).size>1;
-        body+=`<div class="ab-row${다름?' ab-diff':''}${k===0?' ab-first':''}" role="row"><div class="ab-label" role="rowheader">${k===0?`${safe(day)}일차 <b>${safe(label)}</b>`:''}</div>${cells.map(칸).join('')}</div>`;}}
+        body+=`<div class="ab-row${다름?' ab-diff':''}${k===0?' ab-first':''}" role="row" data-day="${safe(d)}"${d===오늘?'':' hidden'}><div class="ab-label" role="rowheader">${k===0?`<b>${safe(label)}</b>`:''}</div>${cells.map(칸).join('')}</div>`;}}
     const 장소들=cols.map(c=>c.자료?.장소||[]);
-    const 요약=[['관광 장소',(c,i)=>{const 없는=장소들[i].filter(x=>!장소들.some((y,j)=>j!==i&&y.includes(x))).length;return `${c.자료?.관광수||0}곳${n>1?` · 다른 안에 없는 곳 ${없는}곳`:''}`;}],
-      ['확인된 걷기',c=>c.자료?.도보구간?`약 ${c.자료.도보분}분 (${c.자료.도보구간}구간)`:'확인된 구간 없음'],
-      ['확인할 점',c=>`${c.자료?.확인수||0}개`]];
-    return `<section class="ab-compare" aria-label="A·B안 나란히 비교"><div class="ab-head"><h3>A·B안 한눈에 비교</h3><p class="note">같은 날·같은 시간대끼리 나란히 놓았어요. <span class="ab-key">색칠된 줄</span>은 두 안이 다른 곳이에요. 이동 시간은 자료로 확인된 구간만 적었어요.</p></div>`
-      +`<div class="ab-table" role="table" style="--cols:${n}" data-cur="${cols.findIndex(c=>c.보는중)}"><div class="ab-row ab-top" role="row"><div class="ab-label" role="columnheader"></div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i} ab-colhead" role="columnheader"><b>${safe(c.이름)}</b><small>${safe(c.이유)}</small>${c.보는중?'<span class="choice-badge">아래 검토 메모 보는 중</span>':`<button type="button" class="btn link" data-plan="${safe(c.안id)}">이 안 검토 메모 보기 ↓</button>`}</div>`).join('')}</div>`
-      +body+요약.map(([t,f])=>`<div class="ab-row ab-sum" role="row"><div class="ab-label" role="rowheader">${t}</div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i}" role="cell">${safe(f(c,i))}</div>`).join('')}</div>`).join('')
-      +`<div class="ab-row ab-pick" role="row"><div class="ab-label" role="rowheader">홍보에 쓸 안</div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i}" role="cell">${c.확정||''}</div>`).join('')}</div></div></section>`;
+    const 카드=(c,i)=>{const 없는=장소들[i].filter(x=>!장소들.some((y,j)=>j!==i&&y.includes(x))).length;const z=c.자료||{};
+      return `<div class="ab-plan ab-c${i}${c.보는중?' is-current':''}"><div class="ab-plan-top"><b>${safe(c.이름)}</b>${c.보는중?'<span class="choice-badge">검토 메모 보는 중</span>':`<button type="button" class="btn link" data-plan="${safe(c.안id)}">검토 메모 보기 ↓</button>`}</div><small class="ab-why">${safe(c.이유)}</small>`
+        +`<ul class="ab-facts"><li>관광 <b>${z.관광수||0}곳</b>${n>1?` · 다른 안에 없는 곳 ${없는}곳`:''}</li><li>확인된 걷기 <b>${z.도보구간?`약 ${safe(z.도보분)}분`:'없음'}</b>${z.도보구간?` (${z.도보구간}구간)`:''}</li><li>확인할 점 <b>${z.확인수||0}개</b></li></ul>`
+        +`<div class="ab-actions">${c.확정||''}${c.수정?`<button type="button" class="btn ab-edit" data-edit-plan="${safe(c.안id)}">${safe(c.안id)}안 수정</button>`:''}</div></div>`;};
+    const dayTabs=days.length>1?`<div class="seg" role="group" aria-label="비교할 날">${days.map(d=>`<button type="button" class="seg-btn" data-ab-day="${safe(d)}" aria-pressed="${d===오늘}">${safe(d)}일차</button>`).join('')}</div>`:'';
+    const mapTabs=`<div class="seg" role="group" aria-label="지도에 보일 안">${[...cols.map(c=>[c.안id,`${c.안id}안`]),['all','둘 다']].map(([k,t])=>`<button type="button" class="seg-btn" data-ab-show="${safe(k)}" aria-pressed="${k==='all'}">${safe(t)}</button>`).join('')}</div>`;
+    return `<section class="ab-compare" aria-label="A·B안 나란히 비교" data-day="${safe(오늘)}"><div class="ab-head"><h3>A·B안 한눈에 비교</h3>${dayTabs}</div>`
+      +`<div class="ab-plans" style="--cols:${n}">${cols.map(카드).join('')}</div>`
+      +`<div class="ab-body"><div class="ab-tablewrap"><div class="ab-table" role="table" style="--cols:${n}" data-cur="${cols.findIndex(c=>c.보는중)}"><div class="ab-row ab-top" role="row"><div class="ab-label" role="columnheader"></div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i} ab-colhead" role="columnheader"><b>${safe(c.안id)}안</b></div>`).join('')}</div>${body}</div>`
+      +`<p class="note ab-key"><span class="ab-diffkey">색칠된 줄</span>은 두 안이 다른 곳 · <b>도보 n분</b>은 자료로 확인된 이동 · <span class="est">지도 추정</span>은 확인 자료가 없어 지도 길로 어림한 값(일정·합계에 안 씀)</p></div>`
+      +`<div class="ab-mapcol"><div class="ab-maptools"><b>동선 지도</b>${mapTabs}</div><div class="ab-map" id="abMap" aria-label="A·B안 동선 지도"><p class="note">지도를 불러오는 중…</p></div><p class="note ab-maplegend"><span class="lg lg-0"></span>A안 <span class="lg lg-1"></span>B안 <span class="lg lg-same"></span>두 안 모두 가는 곳 · 점선은 저장된 길이 없어 곧게 이은 것</p></div></div></section>`;
   }
   const api={먼저보기,작업종류,진행자리,작업줄,안차이,비교표,문장,짧게,상태,할일,보완요약,위치안내,장소패널,식사비교,개인식사안내,입장화면,닭,치킨장소,묶음판정,저녁검토,저녁길안내,선택후보};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -559,7 +570,7 @@ function showRecord(id,cond,rec){
     if(내확정&&확정.유효)return `<div class="confirmed"><span>✓ 홍보에 쓸 안 · ${esc(확정.버전)}번째 초안</span><button type="button" class="btn link" data-go-promo>② 홍보물로 →</button></div>`;
     return `${내확정?'<p class="note warn-soft">정한 뒤 이 안을 고쳐서 다시 정해야 해요.</p>':''}<button type="button" class="btn confirm-plan" data-confirm-plan="${esc(a.안id)}" data-confirm-version="${esc(최신버전)}">${esc(a.안id)}안으로 정하기</button><small class="note">최신 ${esc(최신버전)}번째 초안 · 다른 안으로 언제든 바꿀 수 있어요</small>`;
   };
-  const tabs=여러안?기획표시.비교표(정리.안.map(a=>({안id:a.안id,이름:이름표(a),이유:기획표시.짧게(이유표(a),70),보는중:a.안id===rec.안id,자료:비교자료[a.안id],확정:확정칸(a)})))
+  const tabs=여러안?기획표시.비교표(정리.안.map(a=>({안id:a.안id,이름:이름표(a),이유:기획표시.짧게(이유표(a),70),보는중:a.안id===rec.안id,자료:비교자료[a.안id],확정:확정칸(a),수정:!검사중})),{day:abDay})
     :정리.안.map(a=>{const active=a.안id===rec.안id;
       return `<div class="plan-card${active?' on':''}"><button class="tab plan-choice ${active?'on':''}" aria-pressed="${active}" data-plan="${esc(a.안id)}"><span class="choice-top"><b>${esc(이름표(a))}</b><span class="choice-badge">${active?'보고 있는 코스':'다른 코스 보기'}</span></span><small>${short(이유표(a))}</small></button><div class="plan-confirm">${확정칸(a)}</div></div>`;}).join('')
       +(!정리.안.some(a=>a.안id==='B')?`<div class="tab plan-choice missing-plan"><span class="choice-top"><b>B안 · 구성을 조정한 안</b><span class="choice-badge">${검사중?'만드는 중':'미생성'}</span></span><small>${검사중?'AI가 B안을 이어서 만들고 있어요. 끝나면 여기에 나타나요.':esc(정리.대안상태?.이유||'이 저장 기록에는 B안과 미생성 사유가 저장되지 않았어요.')}</small></div>`:'');
@@ -602,8 +613,8 @@ function showRecord(id,cond,rec){
   const chips=[cond.계절,(cond.언어권||[]).join('·'),(cond.지역||[]).join('·'),cond.체류기간].filter(Boolean);
   main.innerHTML=`<div class="cond">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>${steps}<div id="courseRun" class="course-run" role="status" hidden></div>
     <div class="course-work" id="courseWork" data-editing="${courseTab==='수정'}">${panelOpen('비교')}
-    <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">${확정유효&&확정.안id===rec.안id&&확정.버전===rec.버전?'홍보에 쓸 안으로 확정됨':'확정 전 초안'}</span>${검사중?'':`<button type="button" class="btn open-edit" data-open-edit>${esc(rec.안id)}안 수정</button>`}${s.코스있음?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
-      <p class="lead">${정리.안.length>1?'두 안을 같은 시간대끼리 비교해 보고, 홍보에 쓸 안을 정해 주세요.':'요청을 바탕으로 만든 코스예요. 동선과 일정을 먼저 살펴보세요.'}</p>
+    <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">${확정유효&&확정.안id===rec.안id&&확정.버전===rec.버전?'홍보에 쓸 안으로 확정됨':'확정 전 초안'}</span>${검사중||여러안?'':`<button type="button" class="btn open-edit" data-open-edit>${esc(rec.안id)}안 수정</button>`}${s.코스있음?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
+      <p class="lead">${정리.안.length>1?'두 안을 같은 시간대끼리 비교해 보고, 홍보에 쓸 안을 정해 주세요. 고칠 안이 있으면 그 안의 수정 버튼을 눌러요.':'요청을 바탕으로 만든 코스예요. 동선과 일정을 먼저 살펴보세요.'}</p>
       <div class="plan-choices${여러안?' is-compare':' tabs'}">${tabs}</div>${여러안?`<div class="review-head" id="planReview"><h3>검토 메모</h3><div class="seg" role="group" aria-label="검토 메모를 볼 안">${정리.안.map(a=>`<button type="button" class="seg-btn" aria-pressed="${a.안id===rec.안id}" data-plan="${esc(a.안id)}">${esc(a.안id)}안</button>`).join('')}</div><small>${이전?`${esc(rec.버전)}번째 초안(이전 수정본)`:'최신 초안'} · 동선은 위 비교표에서 봐요</small></div>`:''}
       ${rec.기관업로드?`<details class="upload-result"><summary>함께 참고한 자료: ${esc(rec.기관업로드.파일명)} · 적용 ${esc(rec.기관업로드.적용행수)}행${rec.기관업로드.가상자료?' (시연용 가상 자료 · 실제 조사 아님)':''}</summary>${(rec.기관업로드.경고||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('')}</details>`:''}
       ${여러안?'<div class="plan-review"><div class="rec-side review-grid">':`<div class="rec-split">${시간표(s.일정||[])}<div class="rec-side">`}
@@ -645,6 +656,23 @@ function showRecord(id,cond,rec){
     try{await post('/api/plan/confirm',{시험id:id,안id:aid,버전:ver,코스이름:확정?.코스이름||'',확인동의:true});courseTab='홍보';show(id,cond,rec.안id,이전?rec.버전:undefined);}
     catch(err){b.disabled=false;b.textContent=`${aid}안으로 정하기`;b.insertAdjacentHTML('afterend',`<p class="err" role="alert">${esc(err.message)}</p>`);}
   });
+  // ①안 비교: 안마다 수정 버튼(보고 있지 않은 안이면 그 안으로 바꿔 그린 뒤 수정 서랍을 연다)
+  main.querySelectorAll('[data-edit-plan]').forEach(b=>b.onclick=()=>{const aid=b.dataset.editPlan;
+    if(aid===rec.안id&&!이전){pick('수정');return;}courseTab='수정';show(id,cond,aid);});
+  // 표·지도는 하루씩. 날을 바꾸면 표 줄만 바꾸고 지도를 그 날로 다시 그린다.
+  const abBox=main.querySelector('.ab-compare');
+  if(abBox){
+    const 지도자료=정리.안.map((a,i)=>({id:a.안id,index:i,일정:비교자료[a.안id]?.일정||[]}));
+    const 지도그리기=()=>{const host=$('abMap');if(!host)return;const ver=++abMapVersion;abMap?.destroy?.();abMap=null;
+      import('/plan/kakao-map.js').then(m=>m.mountCompare(host,지도자료.map(p=>({...p,stops:p.일정.filter(r=>String(r.일차??1)===String(abBox.dataset.day))})),{show:abShow}))
+        .then(c=>{if(ver!==abMapVersion){c?.destroy?.();return;}abMap=c;}).catch(e=>{host.innerHTML=`<p class="note">지도를 불러오지 못했어요. (${esc(e.message)})</p>`;});};
+    abBox.querySelectorAll('[data-ab-day]').forEach(b=>b.onclick=()=>{abDay=b.dataset.abDay;abBox.dataset.day=abDay;
+      abBox.querySelectorAll('[data-ab-day]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+      abBox.querySelectorAll('.ab-row[data-day]').forEach(r=>r.hidden=r.dataset.day!==abDay);지도그리기();});
+    abBox.querySelectorAll('[data-ab-show]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.abShow===abShow));
+      b.onclick=()=>{abShow=b.dataset.abShow;abBox.querySelectorAll('[data-ab-show]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));abMap?.show?.(abShow);};});
+    지도그리기();
+  }
   main.querySelectorAll('[data-close-edit]').forEach(b=>b.onclick=()=>{pick('비교');main.querySelector('[data-open-edit]')?.focus?.();});
   // 수정 요청을 보내면 맨 위 큰 상자 대신 '코스 수정' 칸 안에 진행 줄을 보여 준다
   if(!검사중)코스편집.연결(main,rec,async payload=>{const r=await post('/api/plan/revise',payload);
@@ -652,6 +680,7 @@ function showRecord(id,cond,rec){
     $('editRun')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});});
   syncRun();
 }
+let abDay=null,abShow='all',abMap=null,abMapVersion=0;
 let mapController=null,mapVersion=0,explorerStops=[],selectedStop=null,returnFocus=null,mealContext={},mealRequest=0,mealPreview=null,mealDraft={};
 function closeMap(){
   mealRequest++;mealPreview=null;

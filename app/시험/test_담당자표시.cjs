@@ -368,20 +368,29 @@ test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸�
   assert.deepEqual(ui.안차이({장소:['중구 근대골목','중구 계산성당','중구 김광석길'],관광수:3,도보분:51,도보구간:3,확인수:7},
     {장소:['중구 근대골목'],관광수:1,도보분:15,도보구간:2,확인수:1},'B'),
     ['B안에 없는 곳 2곳: 계산성당 · 김광석길','확인된 걷기 약 51분(3구간) · B안 약 15분(2구간)','확인할 점 7개 · B안 1개']);
-  const 일정A=[{일차:1,시간칸:'낮',이름:'중구 근대골목',머무는시간:90,도보분:12},{일차:1,시간칸:'점심',이름:'점심 자유시간'},
-    {일차:1,시간칸:'낮',이름:'중구 계산성당',머무는시간:40},{일차:1,시간칸:'저녁',이름:'저녁 고르기'}];
+  const 일정A=[{일차:1,시간칸:'낮',이름:'중구 근대골목',머무는시간:90,도보분:12},{일차:1,시간칸:'점심',이름:'점심 자유시간',장소미정:true},
+    {일차:1,시간칸:'낮',이름:'중구 계산성당',머무는시간:40,추정도보분:9},{일차:1,시간칸:'저녁',이름:'저녁 고르기'},
+    {일차:2,시간칸:'2일차오전',이름:'중구 봉산문화거리',위치없음:true},{일차:2,시간칸:'2일차오전',이름:'중구 김광석길',머무는시간:120}];
   const 일정B=[{일차:1,시간칸:'낮',이름:'중구 근대골목',머무는시간:60},{일차:1,시간칸:'낮',이름:'중구 향촌문화관',머무는시간:50},
     {일차:1,시간칸:'점심',이름:'점심 자유시간'},{일차:1,시간칸:'저녁',이름:'저녁 고르기'}];
   const 비교={A:{버전:2,장소:['중구 근대골목','중구 계산성당'],관광수:2,도보분:12,도보구간:1,확인수:2,일정:일정A},
     B:{버전:1,장소:['중구 근대골목','중구 향촌문화관'],관광수:2,도보분:0,도보구간:0,확인수:1,일정:일정B}};
-  const 표=ui.비교표([{안id:'A',이름:'A안',이유:'원래 요청',보는중:true,자료:비교.A,확정:'X'},{안id:'B',이름:'B안',이유:'<b>조정</b>',자료:비교.B,확정:'Y'}]);
-  assert.match(표,/1일차 <b>오전<\/b>/);assert.match(표,/1일차 <b>오후<\/b>/);
-  assert.match(표,/<div class="ab-row ab-first" role="row">[^]*?근대골목/);           // 오전 첫 칸은 같은 곳 → 색칠 안 함
-  assert.match(표,/<div class="ab-row ab-diff" role="row">[^]*?ab-none[^]*?향촌문화관/); // 오전 둘째 칸: A 없음 · B 향촌문화관
-  assert.match(표,/<div class="ab-row ab-diff ab-first" role="row"><div class="ab-label" role="rowheader">1일차 <b>오후<\/b><\/div>[^]*?계산성당/);
-  assert.match(표,/↓ 다음까지 도보 12분/);assert.doesNotMatch(표,/도보 0분|도보 undefined/);
-  assert.match(표,/&lt;b&gt;조정/);assert.match(표,/data-plan="B">이 안 검토 메모 보기/);
+  const 표=ui.비교표([{안id:'A',이름:'A안',이유:'원래 요청',보는중:true,자료:비교.A,확정:'X',수정:true},{안id:'B',이름:'B안',이유:'<b>조정</b>',자료:비교.B,확정:'Y',수정:true}]);
+  assert.match(표,/data-day="1"><div class="ab-label" role="rowheader"><b>오전<\/b>/);assert.match(표,/<b>오후<\/b>/);
+  assert.match(표,/<div class="ab-row ab-first" role="row" data-day="1">[^]*?근대골목/);           // 오전 첫 칸은 같은 곳 → 색칠 안 함
+  assert.match(표,/<div class="ab-row ab-diff" role="row" data-day="1">[^]*?ab-none[^]*?향촌문화관/); // 오전 둘째 칸: A 없음 · B 향촌문화관
+  assert.match(표,/<b>근대골목<\/b> · 90분/);                                                          // 한 칸은 한 줄
+  assert.match(표,/data-day="2" hidden>/);assert.match(표,/data-ab-day="2" aria-pressed="false">2일차/);  // 표는 하루씩
+  assert.match(ui.비교표([{안id:'A',이름:'A',자료:비교.A},{안id:'B',이름:'B',자료:비교.B}],{day:2}),/data-day="1" hidden>/);
+  assert.match(표,/class="ab-move">↓ 도보 12분/);assert.doesNotMatch(표,/도보 0분|도보 undefined/);
+  assert.match(표,/class="ab-move est"[^>]*>↓ 지도 추정 약 9분/);                                   // 확인 자료 없는 구간은 흐린 추정으로 따로
+  assert.match(표,/↓ 장소 미정이라 이동 시간 없음/);assert.match(표,/↓ 위치 자료가 없어 이동 시간 없음/);
+  assert.match(표,/확인된 걷기 <b>약 12분<\/b> \(1구간\)/);                                           // 걷기 합계는 확인된 값만
+  assert.match(표,/&lt;b&gt;조정/);assert.match(표,/data-plan="B">검토 메모 보기/);
   assert.match(표,/다른 안에 없는 곳 1곳/);
+  assert.match(표,/data-edit-plan="A">A안 수정<\/button>[^]*data-edit-plan="B">B안 수정<\/button>/);   // 두 안 모두 바로 고칠 수 있음
+  assert.match(표,/id="abMap"/);assert.match(표,/data-ab-show="all" aria-pressed="true">둘 다/);
+  assert.ok(표.indexOf('data-edit-plan')<표.indexOf('class="ab-table"'));                             // 요약·정하기·수정은 표 위
   const 안=[{안id:'A',버전:2,버전들:[1,2]},{안id:'B',버전:1,버전들:[1]}];
   const 전=render({버전:2,안비교:비교,코스확정:null,정리:{안}});
   assert.match(전,/class="plan-choices is-compare"/);
@@ -389,6 +398,7 @@ test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸�
   assert.match(전,/<div class="plan-review"><div class="rec-side review-grid">/);
   assert.doesNotMatch(전,/class="rec-split"/);   // 두 안이면 시간표를 비교표 아래에 다시 그리지 않음
   assert.match(전,/data-confirm-plan="A" data-confirm-version="2">A안으로 정하기/);
+  assert.match(전,/data-edit-plan="B">B안 수정/);assert.doesNotMatch(전,/data-open-edit/);  // 머리의 '보는 안만 수정' 버튼 대신 안마다 수정
   assert.doesNotMatch(전,/코스 제목|코스이름/);    // 정할 때 제목은 묻지 않음(홍보물 단계에서 추천)
   assert.match(전,/id="tab-홍보" class="step-tab locked"/);
   const 후=render({버전:2,안비교:비교,코스확정:{안id:'B',버전:1,유효:true},정리:{안}});

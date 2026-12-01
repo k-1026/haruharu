@@ -204,3 +204,60 @@ export async function mount(host,stops,options={}){
   return {select,selectStop,previewCandidate,playLeg:()=>false,pause(){},routes:routeDetails(legs),map,
     destroy(){observer.disconnect();kakao.maps.event.removeListener(map,'idle',tidy);for(const x of [...shapes,...overlays])x.setMap(null);clearCandidates();}};
 }
+
+// 12/01 ①안: A·B 비교 칸 오른쪽의 작은 동선 지도(하루치). A는 주황 선, B는 파랑 선.
+// 한 안에만 있는 장소는 그 안 색의 큰 번호 핀, 두 안에 다 있는 장소는 작은 회색 핀.
+// 걷는 길 선은 이미 저장된 TMAP 길만 쓴다(/api/walk-route?saved=1, 밖에 새로 묻지 않음). 없으면 두 곳을 점선 직선으로 잇는다.
+// 점심 자유시간·숙소 미정처럼 장소가 정해지지 않은 칸은 핀·선을 그리지 않는다.
+const PLAN_COLORS=['#D9771B','#2F6FD0'];
+export async function mountCompare(host,plans,{show='all'}={}){
+  const ticket={};host.routeMount=ticket;
+  const kakao=await loadKakao();
+  if(host.routeMount!==ticket)return {show(){},destroy(){}};
+  const 짧은=n=>String(n||'').replace(/^(대구광역시\s*)?(중구|동구)\s+/,'');
+  const 핀이름=n=>n.replace(/^저녁 고르기\s*·\s*(중구|동구)?\s*/,'저녁 · ');
+  const rows=plans.map(p=>({...p,color:PLAN_COLORS[p.index]||'#555',stops:(p.stops||[]).map(s=>({...s,key:짧은(s.이름)}))}));
+  const 누가=new Map();
+  for(const p of rows)for(const s of p.stops)if(s.좌표){if(!누가.has(s.key))누가.set(s.key,new Set());누가.get(s.key).add(p.id);}
+  // 선: 같은 안 안에서 앞뒤 두 곳이 모두 정해진 구간만(장소 미정 구간 제외)
+  const legs=[];
+  for(const p of rows)for(let i=1;i<p.stops.length;i++){const a=p.stops[i-1],b=p.stops[i];
+    if(a.좌표&&b.좌표&&!a.장소미정&&metres(a.좌표,b.좌표)>=5)legs.push({plan:p,a,b});}
+  await Promise.all(legs.map(async leg=>{
+    try{const q=new URLSearchParams({a:leg.a.좌표.join(','),b:leg.b.좌표.join(','),saved:'1'});
+      const r=await fetch('/api/walk-route?'+q);if(r.ok){const d=await r.json();if(d.points?.length>=2)leg.path=d.points;}}catch{}
+  }));
+  if(host.routeMount!==ticket)return {show(){},destroy(){}};
+  host.innerHTML='<div class="cmp-canvas"></div>';
+  const canvas=host.firstElementChild,L=p=>new kakao.maps.LatLng(p[0],p[1]);
+  const all=[...rows.flatMap(p=>p.stops.filter(s=>s.좌표).map(s=>s.좌표)),...legs.flatMap(l=>l.path||[])];
+  const map=new kakao.maps.Map(canvas,{center:L(all[0]||[35.8685,128.5935]),level:5});map.setMaxLevel?.(8);
+  const items=[];// {obj, plans:Set}
+  const add=(obj,plans)=>{obj.setMap(map);items.push({obj,plans});return obj;};
+  // 겹치는 선이 구분되게 B안 선을 아주 조금 옆으로(약 6m) 민다
+  const shift=(path,i)=>i?path.map(p=>[p[0]+.00004,p[1]+.00004]):path;
+  for(const leg of legs){const own=new Set([leg.plan.id]),path=shift(leg.path||[leg.a.좌표,leg.b.좌표],leg.plan.index).map(L);
+    if(leg.path){add(new kakao.maps.Polyline({path,strokeWeight:8,strokeColor:'#FFFCF4',strokeOpacity:.9}),own);
+      add(new kakao.maps.Polyline({path,strokeWeight:4.5,strokeColor:leg.plan.color,strokeOpacity:.95}),own);}
+    else add(new kakao.maps.Polyline({path,strokeWeight:3.5,strokeColor:leg.plan.color,strokeOpacity:.85,strokeStyle:'shortdash'}),own);
+  }
+  const placed=new Map();
+  for(const p of rows){let n=0;for(const s of p.stops){if(!s.좌표)continue;n++;
+    const who=누가.get(s.key)||new Set([p.id]),same=who.size>1;
+    const el=document.createElement('div');
+    if(same){if(placed.has(s.key))continue;placed.set(s.key,true);
+      el.className='cmp-pin same';el.title=s.key+' · 두 안 모두';el.innerHTML=`<span class="dot"></span><span class="nm">${esc(핀이름(s.key))}</span>`;}
+    else{el.className='cmp-pin own';el.style.setProperty('--c',p.color);el.title=`${p.id}안 ${n}번째 · ${s.key}`;
+      el.innerHTML=`<span class="no">${esc(p.id)}${n}</span><span class="nm">${esc(핀이름(s.key))}</span>`;}
+    add(new kakao.maps.CustomOverlay({position:L(s.좌표),content:el,xAnchor:.5,yAnchor:.5,zIndex:same?2:3}),who);}}
+  const b=new kakao.maps.LatLngBounds();for(const p of all)b.extend(L(p));
+  if(all.length>1)map.setBounds(b,40,40,40,40);
+  const api={
+    show(which){for(const it of items)it.obj.setMap(which==='all'||it.plans.has(which)?map:null);},
+    destroy(){host.routeMount=null;for(const it of items)it.obj.setMap(null);items.length=0;},
+    __점검:{legs:legs.map(l=>({안:l.plan.id,from:l.a.key,to:l.b.key,저장된길:!!l.path}))}
+  };
+  host.__비교지도=api.__점검;
+  new ResizeObserver(()=>map.relayout()).observe(canvas);
+  api.show(show);return api;
+}
