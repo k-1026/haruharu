@@ -292,11 +292,11 @@ test('먼저 보는 코스는 검사 중 안내를 보이고 코스 수정·B안
   const 검사중=run({상태:'진행중',초안보기:true,시험id:'x/01회차/t'});
   assert.match(검사중,/AI가 아직 다듬고 검사하고 있어요/);
   assert.match(검사중,/만드는 중/);
-  assert.doesNotMatch(검사중,/코스 수정하기 · 바꾸고 싶은 부분이 있나요/);
+  assert.doesNotMatch(검사중,/id="editBody"/);assert.match(검사중,/AI 검사가 끝나면 여기서 코스를 고칠 수 있어요/);
   const 끝=run({상태:'완료',초안보기:true,시험id:'x/01회차/t'});
   assert.doesNotMatch(끝,/AI가 아직 다듬고 검사하고 있어요/);
   assert.match(끝,/미생성/);
-  assert.match(끝,/코스 수정하기 · 바꾸고 싶은 부분이 있나요/);
+  assert.match(끝,/id="editBody"/);
   const 다른코스=run({상태:'진행중',초안보기:true,시험id:'y/01회차/t'});
   assert.doesNotMatch(다른코스,/AI가 아직 다듬고 검사하고 있어요/);
 });
@@ -331,7 +331,9 @@ test('12/01 코스 화면은 단계 칸으로 나뉘고 처음엔 코스 비교 
   assert.match(html,/role="tablist"/);
   for(const k of ['비교','수정','홍보','기록'])assert.match(html,new RegExp(`data-panel="${k}"`));
   assert.match(html,/data-panel="비교" aria-labelledby="tab-비교">/);
-  assert.match(html,/data-panel="수정" aria-labelledby="tab-수정" hidden>/);
+  assert.match(html,/<aside class="course-panel edit-side"[^>]*data-panel="수정"[^>]*hidden>/);
+  assert.match(html,/id="courseWork" data-editing="false"/);
+  assert.match(html,/data-open-edit/);
   assert.match(html,/data-panel="기록" aria-labelledby="tab-기록" hidden>[\s\S]*class="card technical"/);
   assert.ok(html.indexOf('코스 제안')<html.indexOf('data-panel="수정"'));
 });
@@ -343,4 +345,19 @@ test('12/01 홍보물을 만드는 화면은 다른 화면으로 옮기면 새�
   assert.match(src,/window\.홍보화면=\{[^}]*멈추기/);
   const plan=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8');
   assert.match(plan,/function setView\(v\)\{\s*globalThis\.홍보화면\?\.멈추기\?\.\(\)/);
+});
+
+test('12/01 코스 수정은 코스 옆 창: 수정 칸을 고르면 코스 비교 내용도 함께 보인다',()=>{
+  const elements=new Map();
+  const document={getElementById(id){if(!elements.has(id))elements.set(id,{innerHTML:'',querySelectorAll:()=>[],querySelector:()=>null});return elements.get(id);}};
+  const fixture={안id:'A',버전:1,시간칸:[],요약:{일정:[],코스있음:true,확인할것:[]},원래요청:{희망:[]},검사함:true,분류:{},
+    정리:{안:[{안id:'A',버전:1,버전들:[1]}]}};
+  const source=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8').split('// ---------- 시작 ----------')[0];
+  vm.runInNewContext(source+'\ncourseTab="수정";tabFor="x";draw=()=>{};showRecord("x",{},fixture);\n}',{document,fixture,console,코스편집:require('../담당자화면/편집.js')});
+  const html=elements.get('main').innerHTML;
+  assert.match(html,/id="courseWork" data-editing="true"/);
+  assert.match(html,/data-panel="비교" aria-labelledby="tab-비교">/);   // 코스는 그대로 보임
+  assert.match(html,/<aside class="course-panel edit-side"[^>]*data-panel="수정" aria-labelledby="tab-수정">/);
+  assert.match(html,/data-panel="홍보" aria-labelledby="tab-홍보" hidden>/);
+  assert.match(html,/data-close-edit/);
 });

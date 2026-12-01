@@ -542,11 +542,13 @@ function showRecord(id,cond,rec){
     const on=k===courseTab;const lock=(k==='수정'&&검사중)||(k==='홍보'&&홍보잠김);
     const 안내=lock?(k==='홍보'&&이전?'최신 코스에서 열려요':'검사가 끝나면 열려요'):sub;
     return `<button type="button" role="tab" id="tab-${k}" class="step-tab${n?'':' aside'}${lock?' locked':''}" data-tab="${k}" aria-selected="${on}" aria-controls="panel-${k}" tabindex="${on?0:-1}">${n?`<b>${n}</b>`:''}<span>${t}<small>${안내}</small></span></button>`;}).join('')}</nav>`;
-  const panelOpen=k=>`<div class="course-panel" role="tabpanel" id="panel-${k}" data-panel="${k}" aria-labelledby="tab-${k}"${k===courseTab?'':' hidden'}>`;
+  // '코스 수정'은 따로 떨어진 칸이 아니라 코스 옆에 붙는 창: 수정 칸을 고르면 코스 비교 내용을 그대로 두고 오른쪽(좁은 화면은 아래)에 연다
+  const 보임=k=>k===courseTab||(k==='비교'&&courseTab==='수정');
+  const panelOpen=k=>`<div class="course-panel" role="tabpanel" id="panel-${k}" data-panel="${k}" aria-labelledby="tab-${k}"${보임(k)?'':' hidden'}>`;
   const chips=[cond.계절,(cond.언어권||[]).join('·'),(cond.지역||[]).join('·'),cond.체류기간].filter(Boolean);
   main.innerHTML=`<div class="cond">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>${steps}<div id="courseRun" class="course-run" role="status" hidden></div>
-    ${panelOpen('비교')}
-    <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">확정 전 초안</span>${s.코스있음?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
+    <div class="course-work" id="courseWork" data-editing="${courseTab==='수정'}">${panelOpen('비교')}
+    <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">확정 전 초안</span>${검사중?'':'<button type="button" class="btn open-edit" data-open-edit>코스 수정</button>'}${s.코스있음?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
       <p class="lead">${정리.안.length>1?'요청을 바탕으로 만든 코스와 대안을 비교해 보세요.':'요청을 바탕으로 만든 코스예요. 동선과 일정을 먼저 살펴보세요.'}</p>
       <div class="tabs plan-choices">${tabs}</div>
       ${rec.기관업로드?`<details class="upload-result"><summary>함께 참고한 자료: ${esc(rec.기관업로드.파일명)} · 적용 ${esc(rec.기관업로드.적용행수)}행${rec.기관업로드.가상자료?' (시연용 가상 자료 · 실제 조사 아님)':''}</summary>${(rec.기관업로드.경고||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('')}</details>`:''}
@@ -560,7 +562,7 @@ function showRecord(id,cond,rec){
       ${묶음변경||부분}${alt}${required}</div></div></section>
     <section class="card freedom"><h3>어디까지 자유롭게 이용하나요?</h3><p>표시된 순서와 시각은 권장 일정이에요. 관광·식사는 장소의 운영시간 안에서 선택할 수 있도록 기획합니다.</p><p class="note">예약이나 이용권에 실제로 정해진 시간이 있다면 그 조건을 따라야 해요. 미정인 사용처·유효시간·포함 혜택은 아직 확정된 상품 조건이 아니에요. 집결·해산이나 숙소 예약을 먼저 입력할 필요는 없어요.</p></section>
     ${wish}</div>
-    ${panelOpen('수정')}<div id="editRun" class="course-run" role="status" hidden></div>${검사중?'<section class="card"><h3>코스 수정하기</h3><p class="note">AI 검사가 끝나면 여기서 코스를 고칠 수 있어요.</p></section>':`<section class="card edit-card" id="editBody"><h3>코스 수정하기 · 바꾸고 싶은 부분이 있나요?</h3>${코스편집.화면(rec,이전)}</section>`}</div>
+    <aside class="course-panel edit-side" role="tabpanel" id="panel-수정" data-panel="수정" aria-labelledby="tab-수정"${보임('수정')?'':' hidden'}><div class="edit-side-head"><div><h3>코스 수정하기</h3><p class="note">${검사중?'AI 검사가 끝나면 여기서 코스를 고칠 수 있어요.':'바꾸고 싶은 부분이 있나요? 옆의 코스를 보면서 골라 주세요.'}</p></div><button type="button" class="icon-close" data-close-edit aria-label="코스 수정 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="editRun" class="course-run" role="status" hidden></div>${검사중?'':`<div class="edit-card" id="editBody">${코스편집.화면(rec,이전)}</div>`}</aside></div>
     ${panelOpen('홍보')}${홍보잠김?`<section class="card"><h3>확정 · 홍보물 · 제출 파일</h3><p class="note">${esc(홍보잠김)}</p></section>`:''}</div>
     ${panelOpen('기록')}<section class="card run-history"><h3>AI가 이 코스를 만든 과정</h3><p class="note">에이전트가 어떤 순서로 일했는지는 AI 작업 화면에서 볼 수 있어요. 가장 최근 작업 한 건만 남아 있어요.</p>${last&&last.시험id===id?'<button type="button" class="btn" data-run-open>AI 작업 과정 보기</button>':'<p class="note">이 코스의 작업 과정은 지금 남아 있지 않아요.</p>'}</section>
     <details class="card technical"><summary>팀 검토용 상세 · 수정 이력과 검사 기록</summary><p class="note">${esc(rec.안id)}안은 ${rec.안id==='A'?'원래 요청으로 만든 코스':'구성을 조정한 대안'}이고, ${rec.버전}버전은 같은 코스를 ${rec.버전}번째로 작성한 기록이에요. 서로 다른 여행 상품 ${rec.버전}개를 뜻하지 않아요.</p>${vers}${검사}<p><a href="/admin/">서비스 제공자용 로그 보기 ↗</a></p></details></div>`;
@@ -572,14 +574,17 @@ function showRecord(id,cond,rec){
   // 단계 칸 바꾸기: 다시 그리지 않고 보이는 칸만 바꾼다. 화살표 키로도 옮길 수 있다.
   const tabsEl=[...main.querySelectorAll('[data-tab]')];
   const pick=(k,focus)=>{courseTab=k;tabsEl.forEach(b=>{const on=b.dataset.tab===k;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on&&focus)b.focus();});
-    main.querySelectorAll('.course-panel').forEach(x=>x.hidden=x.dataset.panel!==k);};
+    main.querySelectorAll('.course-panel').forEach(x=>x.hidden=!(x.dataset.panel===k||(x.dataset.panel==='비교'&&k==='수정')));
+    $('courseWork')?.setAttribute('data-editing',String(k==='수정'));};
   tabsEl.forEach((b,i)=>{b.onclick=()=>pick(b.dataset.tab);
     b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();pick(tabsEl[(i+d+tabsEl.length)%tabsEl.length].dataset.tab,true);};});
   main.querySelectorAll('.run-history [data-run-open]').forEach(b=>b.onclick=openRun);
+  main.querySelectorAll('[data-open-edit]').forEach(b=>b.onclick=()=>pick('수정'));
+  main.querySelectorAll('[data-close-edit]').forEach(b=>b.onclick=()=>{pick('비교');$('tab-비교')?.focus?.();});
   // 수정 요청을 보내면 맨 위 큰 상자 대신 '코스 수정' 칸 안에 진행 줄을 보여 준다
   if(!검사중)코스편집.연결(main,rec,async payload=>{const r=await post('/api/plan/revise',payload);
     courseTab='수정';runClosed=null;last=r;showRecord(id,cond,rec);showProgress(r);watch(r.기획id);
-    $('editRun')?.scrollIntoView?.({behavior:'smooth',block:'center'});});
+    $('editRun')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});});
   syncRun();
 }
 let mapController=null,mapVersion=0,explorerStops=[],selectedStop=null,returnFocus=null,mealContext={},mealRequest=0,mealPreview=null,mealDraft={};
