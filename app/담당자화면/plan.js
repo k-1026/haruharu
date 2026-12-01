@@ -221,14 +221,20 @@
   }
   // 12/01 먼저 보여 주기: 첫 코스는 저장됐고 AI 검사·보완이 뒤에서 이어지는 중인지
   function 먼저보기(p){return !!(p&&p.상태==='진행중'&&p.초안보기&&p.시험id);}
-  // 12/01 화면 방식 C: 첫 코스와 최종 코스를 칸ID로 비교해 '바뀐 점' 한두 줄을 만든다. 점심은 자유 권역이라 뺀다.
+  // 12/01 화면 방식 C: 첫 코스와 최종 코스를 날짜별 장소 묶음으로 비교해 '바뀐 점' 한두 줄을 만든다.
+  // 칸ID로 비교하면 고쳐 쓰며 자리가 밀린 장소가 줄줄이 '→'로 보여(실제 AI 17:22 확인) 추가·빠짐으로 묶는다. 점심은 자유 권역이라 뺀다.
   function 바뀐점(전,후){
-    const 이름=x=>문장(String(x.표시명||x.장소명||'').split(/\s*[—–]\s*/)[0])||'일정 미정';
-    const 칸=list=>new Map((list||[]).filter(x=>x.칸ID&&!/점심/.test(x.시간칸||'')).map(x=>[x.칸ID,x]));
-    const a=칸(전&&전.일정),b=칸(후&&후.일정),날=x=>x.일차?`${x.일차}일차 `:'';const 바뀜=[];
-    for(const [id,x] of b){const y=a.get(id);if(!y)바뀜.push(`${날(x)}${이름(x)} 추가`);else if(이름(y)!==이름(x))바뀜.push(`${날(x)}${이름(y)} → ${이름(x)}`);}
-    for(const [id,y] of a)if(!b.has(id))바뀜.push(`${날(y)}${이름(y)} 빠짐`);
-    const 줄=[바뀜.length?`${(후&&후.안id)||'A'}안: ${바뀜.slice(0,3).join(' · ')}${바뀜.length>3?` 외 ${바뀜.length-3}곳`:''}`:'장소는 그대로예요. AI가 운영·이동 검사를 마쳤어요.'];
+    const 이름=x=>문장(String(x.표시명||x.장소명||'').split(/\s*[—–]\s*/)[0]).replace(/^(중구|동구)\s+/,'')||'일정 미정';
+    const 날별=list=>{const m=new Map();for(const x of list||[]){if(/점심/.test(x.시간칸||''))continue;const d=x.일차||1;if(!m.has(d))m.set(d,[]);m.get(d).push(이름(x));}return m;};
+    const a=날별(전&&전.일정),b=날별(후&&후.일정),바뀜=[];
+    for(const d of [...new Set([...a.keys(),...b.keys()])].sort((x,y)=>x-y)){
+      const 전목록=a.get(d)||[],후목록=b.get(d)||[];
+      const 추가=후목록.filter(n=>!전목록.includes(n)),빠짐=전목록.filter(n=>!후목록.includes(n));
+      if(추가.length===1&&빠짐.length===1)바뀜.push(`${d}일차 ${빠짐[0]} → ${추가[0]}`);
+      else if(추가.length||빠짐.length)바뀜.push(`${d}일차 `+[추가.length?`${추가.join('·')} 추가`:'',빠짐.length?`${빠짐.join('·')} 빠짐`:''].filter(Boolean).join(', '));
+      else if(전목록.join('|')!==후목록.join('|'))바뀜.push(`${d}일차 방문 순서 바뀜`);
+    }
+    const 줄=[바뀜.length?`${(후&&후.안id)||'A'}안: ${바뀜.join(' · ')}`:'장소는 그대로예요. AI가 운영·이동 검사를 마쳤어요.'];
     if(후&&후.B새로)줄.push('B안이 새로 나왔어요.');
     return 줄;
   }
