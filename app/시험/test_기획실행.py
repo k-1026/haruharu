@@ -95,6 +95,68 @@ class 끝까지시험(unittest.TestCase):
         self.assertIsNone(기록['선택'])  # 사람이 고르기 전에는 선택 없음
         self.assertEqual(self.서비스.최근()['기획id'], 시작['기획id'])
 
+    def test_첫_코스가_저장되면_검사중에도_먼저_볼_수_있고_수정은_막힌다(self):
+        # 12/01 먼저 보여 주기: 검증(총괄 단계) 중에 상태를 보면 초안보기가 켜져 있고 기록id가 있다
+        본 = {}
+
+        def 단계(에이전트, 입력):
+            if 에이전트.endswith('수요요약.md'):
+                return '{"요약":"선택한 근거를 참고합니다."}'
+            if 에이전트.endswith('검증.md'):
+                p = self.서비스.상태(self.서비스.현재id)
+                본['검사중'] = (p['상태'], p.get('초안보기'), bool(p.get('기록id')))
+                try:
+                    self.서비스.수정시작({'기획id': p['기획id'], '안id': 'A', '요청': '저녁 바꾸기'})
+                except ValueError as e:
+                    본['수정'] = str(e)
+                return '{"통과":true,"문제":[]}'
+            if 에이전트.endswith('총괄.md'):
+                return '{"행동":"담당자에게","대상":"A","이유":"모의 검증 완료"}'
+            raise AssertionError(에이전트)
+
+        요청들 = []
+
+        def 코스(에이전트, 요청):
+            요청들.append(요청)
+            if len(요청들) == 2:   # ② 다듬기(저녁 동선 보완) 요청 중: 첫 코스 기록이 이미 화면에 열려 있어야 한다
+                # 실제 AI처럼 시간이 걸리는 동안 기획 쪽(0.5초마다 확인)이 초안을 알아챌 틈을 준다.
+                # 파일을 너무 자주 읽으면 Windows가 교체를 막으므로 화면처럼 띄엄띄엄 읽는다
+                for _ in range(15):
+                    threading.Event().wait(0.3)
+                    p = self.서비스.상태(self.서비스.현재id)
+                    if p.get('초안보기'):break
+                본['다듬는중'] = (p['상태'], p.get('초안보기'), p.get('기록id'), p['단계'][2]['상태'])
+                r = 기록모듈.읽기(self.d.name, p['기록id'])
+                본['초안출처'] = any('3단계_결과_초안.md' in str(x.get('근거')) for x in r['결정이력'])
+            칸 = lambda id, 일차, 시간칸, p: {'칸ID': id, '일차': 일차, '시간칸': 시간칸, '장소': p, '머무는분': 60, '근거': [], '운영': [], '이유': ''}
+            return json.dumps({'A': {'칸': [칸('낮-1', 1, '낮', 'P1'), 칸('저녁-1', 1, '저녁', 'P6'), 칸('낮-2', 2, '낮', 'P11')], '식사': []}}, ensure_ascii=False)
+        self.준비(단계, 코스)
+        시작 = self.서비스.시작(좋은입력)
+        self.assertFalse(시작.get('초안보기'))   # 코스가 나오기 전에는 꺼져 있다
+        self.기다리기()
+        p = self.서비스.상태(시작['기획id'])
+        self.assertEqual(p['상태'], '완료', p.get('안내'))
+        # ② 다듬기 전에 첫 코스 기록이 만들어지고, 끝나면 같은 기록id를 다듬은 결과로 바꿔 쓴다
+        self.assertEqual(본['다듬는중'][:2], ('진행중', True))
+        self.assertEqual(본['다듬는중'][2], p['기록id'])
+        self.assertEqual(본['다듬는중'][3], '진행중')
+        self.assertTrue(본['초안출처'])
+        최종 = 기록모듈.읽기(self.d.name, p['기록id'])
+        self.assertTrue(any('3단계_결과.md' in str(x.get('근거')) for x in 최종['결정이력']))
+        self.assertFalse(any('3단계_결과_초안.md' in str(x.get('근거')) for x in 최종['결정이력']))
+        self.assertEqual(본['검사중'], ('진행중', True, True))
+        self.assertIn('진행 중', 본['수정'])     # 검사 중 수정 요청은 기존 '작업 중' 검사로 막힌다
+        # ① 코스 AI는 요약 대기 문구로 짜고, 요약은 도착 뒤 2단계 결과·전달·3단계 입력에 채워진다
+        self.assertIn(모듈.요약대기문구[:20], 요청들[0])
+        self.assertNotIn('선택한 근거를 참고합니다', 요청들[0])
+        폴더 = Path(self.d.name) / 시작['기획id']
+        self.assertIn('선택한 근거를 참고합니다', (폴더 / '2단계_결과.md').read_text(encoding='utf-8'))
+        for 경로 in [폴더 / '3단계_전달_준비.json', Path(self.d.name) / p['시험id'] / '3단계_입력.json']:
+            값 = json.loads(경로.read_text(encoding='utf-8'))
+            self.assertIn('선택한 근거를 참고합니다', 값['요약'])
+            self.assertEqual(값['수요요약동시진행']['코스작성때_수요요약'], '없음(근거표만 사용)')
+        self.assertEqual([s['상태'] for s in p['단계']], ['완료'] * 5)
+
     def test_진행중에_다시_누르면_같은_기획을_돌려준다(self):
         풀림 = threading.Event()
         진입 = threading.Event()
@@ -112,7 +174,9 @@ class 끝까지시험(unittest.TestCase):
             지금 = self.서비스.상태(첫['기획id'])
             if 지금.get('일하는중'):break
             threading.Event().wait(0.05)
-        self.assertEqual(지금['일하는중']['에이전트'], '수요 근거 에이전트')
+        # 12/01 ①: 수요 요약이 끝나지 않아도 코스 작성이 함께 시작된다. 수요 단계는 진행중으로 남는다
+        self.assertIn(지금['일하는중']['에이전트'], ['수요 근거 에이전트', '코스 검토 에이전트'])
+        self.assertEqual(지금['단계'][1]['상태'], '진행중')
         self.assertEqual(첫['기획id'], 둘['기획id'])
         self.assertTrue(둘['중복'])
         풀림.set()
