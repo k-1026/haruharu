@@ -95,6 +95,21 @@ class 코스구간시험(unittest.TestCase):
         self.assertEqual({r['상태'] for r in 저장}, {'API수집'})
         self.assertEqual(저장[0]['도보_분'], '5')  # 300m ÷ 4km/h = 4.5 → 5분
 
+    def test_한도_초과면_바로_멈추고_파일을_다시_쓰지_않는다(self):
+        import tempfile, os, urllib.error
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 식사선택 as 식사
+        물은 = []
+        def 묻기(a, b):
+            물은.append(1)
+            raise urllib.error.HTTPError('u', 429, 'Limit Exceeded', {}, None)
+        with tempfile.TemporaryDirectory() as d,              patch.object(식사, '위치', side_effect=lambda n: self.위치.get(n)),              patch.object(식사, '_등록후보', return_value=[{'장소명': '식당1'}]),              patch.object(식사, '구간', return_value=None):
+            새, 실패 = 수집.코스수집([self.코스], 묻기=묻기, 쉬기=0, path=os.path.join(d, 't.csv'),
+                                    길파일=os.path.join(d, '길.json'))
+            self.assertFalse(os.path.exists(os.path.join(d, 't.csv')))
+        self.assertEqual((len(새), len(물은), len(실패)), (0, 1, 4))
+        self.assertEqual(실패[-1][2], '한도초과')
+
     def test_자동시험에서는_뒤쪽_수집을_시작하지_않는다(self):
         from unittest.mock import patch
         with patch.object(수집, '코스수집', side_effect=AssertionError('밖에 물음')):

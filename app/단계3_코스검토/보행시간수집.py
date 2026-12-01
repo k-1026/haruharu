@@ -106,12 +106,16 @@ def _묻고쓰기(쌍, 있는, path, 묻기=None, 쉬기=0.25, 길파일=None):
             새.append(행만들기(s, 길))
         except Exception as e:  # 한 구간 실패로 전체를 멈추지 않는다. 키·주소는 출력하지 않는다.
             실패.append((s['출발장소'], s['도착장소'], type(e).__name__))
-        if i % 25 == 0:
+            if getattr(e, 'code', None) == 429:  # 하루 한도 초과: 남은 구간도 모두 거절되므로 바로 멈춘다
+                실패 += [(x['출발장소'], x['도착장소'], '한도초과') for x in 쌍[i:]]
+                break
+        if i % 25 == 0 and 새:
             쓰기(path, 있는 + 새)  # 중간 저장
             print(f'{i}/{len(쌍)} 구간 조회', flush=True)
         if 쉬기:
             time.sleep(쉬기)
-    쓰기(path, 있는 + 새)
+    if 새:  # 새로 받은 것이 없으면 파일을 다시 쓰지 않는다
+        쓰기(path, 있는 + 새)
     return 새, 실패
 
 
