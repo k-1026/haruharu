@@ -46,7 +46,7 @@ async function roadFallback(host,model,routed,options={}){
   const freeStroke=(model.freeAreas||[]).map(s=>{const p=project(s.point);return `<circle cx="${p[0]}" cy="${p[1]}" r="${s.자유권역.반경m||500}" fill="#e6ae56" fill-opacity=".16" stroke="#b77a29" stroke-dasharray="8 7"/>`;}).join('')+
     `<g fill="none" stroke="#b77a29" stroke-width="3" stroke-dasharray="6 8">${(model.freeLinks||[]).map(l=>`<path vector-effect="non-scaling-stroke" d="M ${project(l.from.point).join(' ')} L ${project(l.to.point).join(' ')}"/>`).join('')}</g>`;
   const routeStroke=(color,width,progress=false)=>`<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${routePaths.map((path,i)=>path?`<path ${progress?`data-flat-progress="${i}" pathLength="100" stroke-dasharray="100 100"`:''} vector-effect="non-scaling-stroke" d="M ${path}"/>`:'').join('')}</g>`;
-  host.innerHTML=`<div class="map3d-tools"><button type="button" data-flat-play>전체 동선 재생</button><button type="button" data-flat-pause disabled>잠시 멈춤</button><button type="button" data-flat-transit-next hidden>도착지로 넘어가기</button><button type="button" data-flat-speed title="지도 미리보기 속도">속도 1×</button><button type="button" data-flat-home>전체 지도</button><button type="button" data-flat-follow>따라보기</button><span data-flat-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></span></div><p class="note" data-flat-status>청록은 걷기 · 보라는 버스·지하철(선은 도로 경로, 실제 노선과 다를 수 있음). 이 환경에서는 평면 지도로 표시합니다.</p>
+  host.innerHTML=`<div class="map3d-tools"><button type="button" data-flat-play>전체 동선 재생</button><button type="button" data-flat-pause disabled>잠시 멈춤</button><button type="button" data-flat-transit-next hidden>도착지로 넘어가기</button><button type="button" data-flat-speed title="지도 미리보기 속도">속도 1×</button><button type="button" data-flat-home hidden>전체 동선 다시 보기</button><button type="button" data-flat-follow>따라보기</button><span data-flat-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></span></div><p class="note" data-flat-status>청록은 걷기 · 보라는 버스·지하철(선은 도로 경로, 실제 노선과 다를 수 있음). 이 환경에서는 평면 지도로 표시합니다.</p>
     <svg class="map-road-fallback" viewBox="${left} ${top} ${width} ${height}" role="img" aria-label="코스 도로 지도">
     <rect data-flat-ground x="${left}" y="${top}" width="${width}" height="${height}" fill="#F1E8D9"/>
     ${roads(geo.minor,'#CBBEAB',2.5)}${roads(geo.minor,'#FFFCF5',1.3)}${roads(geo.walk,'#E8BB7A',1.5)}
@@ -83,7 +83,9 @@ async function roadFallback(host,model,routed,options={}){
   function showTime(){const mood=atmosphere(sceneMinutes);host.querySelector('[data-flat-clock]').textContent=mood.label;
     host.querySelector('[data-flat-ground]').style.fill='#'+mood.ground.getHexString();svg.style.backgroundColor='#'+mood.ground.getHexString();}
   showTime();
-  function focus(point){const [x,y]=project(point);svg.setAttribute('viewBox',`${x-600} ${y-450} 1200 900`);}
+  // 12/02: '전체 동선 다시 보기'는 한 곳으로 다가갔을 때만 보인다(이미 전체면 필요 없음).
+  const flatMoved=on=>{const b=host.querySelector('[data-flat-home]');if(b)b.hidden=!on;};
+  function focus(point){const [x,y]=project(point);svg.setAttribute('viewBox',`${x-600} ${y-450} 1200 900`);flatMoved(true);}
   function selectStop(number,{notify=true}={}){
     const item=model.entries.find(s=>s.순번===number);if(!item)return;
     if(options.tourist)sprites.forEach(s=>s.style.visibility='hidden');
@@ -97,7 +99,7 @@ async function roadFallback(host,model,routed,options={}){
     pin.onclick=()=>selectStop(Number(pin.dataset.mapStop));
     pin.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectStop(Number(pin.dataset.mapStop));}};
   });
-  const home=()=>svg.setAttribute('viewBox',`${left} ${top} ${width} ${height}`);
+  const home=()=>{svg.setAttribute('viewBox',`${left} ${top} ${width} ${height}`);flatMoved(false);};
   host.querySelector('[data-flat-home]').onclick=home;
   function previewCandidate(number,index){
     const c=globalThis.코스지도모델.preview(model,number,index);if(!c)return;
@@ -117,7 +119,7 @@ async function roadFallback(host,model,routed,options={}){
       sprite.style.transformBox='fill-box';sprite.style.transformOrigin='center';sprite.style.transform=`scaleX(${motion.flip?-1:1})`;
       if(sprite.dataset.view!==motion.view){sprite.dataset.view=motion.view;sprite.setAttribute('href',`/plan/characters/transparent/${sprite.dataset.flatCharacter}-${motion.view}.png`);}});
     if(rideTag){rideTag.setAttribute('x',sample.point[0]);rideTag.setAttribute('y',sample.point[1]-size*1.45);rideTag.setAttribute('font-size',size*.32);}
-    if(follow)svg.setAttribute('viewBox',`${sample.point[0]-600} ${sample.point[1]-450} 1200 900`);
+    if(follow){svg.setAttribute('viewBox',`${sample.point[0]-600} ${sample.point[1]-450} 1200 900`);flatMoved(true);}
   }
   sprites.forEach(sprite=>sprite.style.visibility='hidden');
   function enter(){const leg=plegs[player.state.index];shown=player.state.index;follow=leg.canWalk;
@@ -151,7 +153,7 @@ export async function mount(host,stops,options={}){
   const ticket={};host.routeMount=ticket;
   const routed=await loadRoutes(model);
   if(host.routeMount!==ticket)return {select(){},destroy(){}};
-  host.innerHTML=`<div class="map3d-tools"><button type="button" data-play>전체 동선 재생</button><button type="button" data-pause disabled>잠시 멈춤</button><button type="button" data-transit-next hidden>도착지로 넘어가기</button><button type="button" data-speed title="지도 미리보기 속도 · 실제 소요시간과 별개">속도 1×</button><div class="camera-controls" aria-label="카메라 시점"><button type="button" data-home data-view="overview" aria-pressed="true">전체 지도</button><button type="button" data-view="follow" aria-pressed="false">따라보기</button><button type="button" data-view="front" aria-pressed="false">정면 가까이</button></div></div>
+  host.innerHTML=`<div class="map3d-tools"><button type="button" data-play>전체 동선 재생</button><button type="button" data-pause disabled>잠시 멈춤</button><button type="button" data-transit-next hidden>도착지로 넘어가기</button><button type="button" data-speed title="지도 미리보기 속도 · 실제 소요시간과 별개">속도 1×</button><div class="camera-controls" aria-label="카메라 시점"><button type="button" data-home data-view="overview" aria-pressed="true"${options.tourist?'':' hidden'}>${options.tourist?'전체 지도':'전체 동선 다시 보기'}</button><button type="button" data-view="follow" aria-pressed="false">따라보기</button><button type="button" data-view="front" aria-pressed="false">정면 가까이</button></div></div>
     <div class="map3d-stage"><canvas aria-label="도로와 식사 권역을 표시한 입체 지도"></canvas><div class="map3d-labels"></div><div class="map3d-clock" data-course-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></div><div class="map3d-hud" data-walk-hud role="status"></div></div>
     <p class="note" data-map-status role="status">도로 자료를 불러오는 중…</p>${options.planner?'<p class="note free-route-legend">황토색 영역: 점심 권역(이 주변 식당 후보를 골라요) · 황토색 점선: 앞뒤 관광 연결 관계(실제 경로·소요시간 아님)</p>':''}<div class="map3d-detail" data-map-detail></div>
     <p class="note map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">지도 수정 제보</a></p>
@@ -267,7 +269,7 @@ export async function mount(host,stops,options={}){
     player.pause();syncPlayControls();
     if(item.kind==='area')select(number);else{select(null);detail.textContent=globalThis.코스지도모델.label(item);}
     // 11/30: 관광객 하루 미리보기는 지도를 움직이지 않는다. 하루 전체가 그대로 보여야 캐릭터가 어디서 어디로 가는지 보인다.
-    if(!options.tourist){setView('overview');if(item.point){target.copy(project(item.point));distance=item.kind==='area'?Math.max(360,...item.candidates.filter(c=>c.좌표).map(c=>project(c.좌표).distanceTo(project(item.point))*2.5)):Math.min(homeDistance,210);}}
+    if(!options.tourist){setView('overview');if(item.point)moved3(true);if(item.point){target.copy(project(item.point));distance=item.kind==='area'?Math.max(360,...item.candidates.filter(c=>c.좌표).map(c=>project(c.좌표).distanceTo(project(item.point))*2.5)):Math.min(homeDistance,210);}}
     else if(item.point){
       // 11/30 사용자 승인 '가까우면 확대': 이 정류장 가까이(하루 지도 폭의 18% 안)에 다른 정류장이 있으면 그 동네로 부드럽게 확대하고,
       // 없으면 하루 전체 보기로 돌아간다. 겹친 핀이 펼쳐지고 짧은 걷기도 보이게 하려는 것.
@@ -344,8 +346,11 @@ export async function mount(host,stops,options={}){
     transitNext.hidden=!player.state.waiting||shownLeg!==player.state.index;
     host.querySelectorAll('[data-view]').forEach(button=>button.disabled=player.state.waiting&&button.dataset.view!=='overview');
   }
+  // 12/02: 직원 지도의 '전체 동선 다시 보기'는 장소를 눌러 다가갔거나 지도를 돌리거나 확대했을 때만 보인다.
+  // (예전에는 장소로 다가간 뒤에도 '전체 지도'가 눌린 채 남아 지금 어떤 보기인지 헷갈렸다.) 관광객 지도는 그대로 둔다.
+  function moved3(on){const b=host.querySelector('[data-home]');if(b&&!options.tourist)b.hidden=!on;}
   function setView(mode){
-    cameraMode=mode;stage.dataset.camera=mode;
+    cameraMode=mode;stage.dataset.camera=mode;if(mode==='overview')moved3(false);
     scene.fog.near=mode==='overview'?10000:110;scene.fog.far=mode==='overview'?20000:650;
     host.querySelectorAll('[data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===mode)));
     if(mode==='overview'){box.getCenter(target);target.y=0;distance=homeDistance;azimuth=.1;elevation=.88;}
@@ -389,6 +394,7 @@ export async function mount(host,stops,options={}){
   const down=e=>{dragging=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};
   const move=e=>{if(!dragging)return;azimuth-=(e.clientX-dragging[0])*.008;elevation=Math.min(1.35,Math.max(.35,elevation+(e.clientY-dragging[1])*.006));dragging=[e.clientX,e.clientY];};
   const up=()=>dragging=null, wheel=e=>{e.preventDefault();distance=Math.min(2500,Math.max(80,distance*Math.exp(e.deltaY*.001)));};
+  canvas.addEventListener('pointermove',()=>{if(dragging)moved3(true);});canvas.addEventListener('wheel',()=>moved3(true),{passive:true});
   canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('wheel',wheel,{passive:false});
   function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
   const observer=new ResizeObserver(resize);observer.observe(stage);resize();
