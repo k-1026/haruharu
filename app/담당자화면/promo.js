@@ -38,12 +38,16 @@ const factText=f=>{if(!f)return '';if(typeof f==='string')return f;if(Array.isAr
 // ---------- 코스 화면에 붙는 '다음 단계' 카드 ----------
 async function 붙이기(main,ctx){
   const sec=document.createElement('section');sec.className='card next-step';sec.id='promoEntry';
-  const tech=main.querySelector('.technical');tech?main.insertBefore(sec,tech):main.append(sec);
-  sec.innerHTML=`<div class="next-head"><div><span class="step-no">다음 단계</span><h3>코스 확정 → 홍보물 · 랜딩페이지</h3>
-    <p class="note">이 코스로 정하면 홍보 검토 에이전트가 장면별 문구·번역 초안·캐릭터 시안을 만들고, 이어서 결재 파일·제안서·홍보물 묶음을 만들어요.</p></div>
-    <button class="btn primary" id="promoGo">${esc(ctx.rec.안id)}안으로 홍보 준비</button></div><div id="promoList"></div>`;
-  $('promoGo').onclick=()=>코스확정화면(ctx,()=>확인화면(ctx));
+  // 12/01 화면 나누기: 코스 화면의 '확정 · 홍보물' 칸에 붙인다(칸이 없는 이전 화면이면 팀 상세 앞).
+  const host=main.querySelector('[data-panel="홍보"]');const tech=main.querySelector('.technical');
+  host?host.append(sec):tech?main.insertBefore(sec,tech):main.append(sec);
+  sec.innerHTML=`<div class="next-head"><div><span class="step-no">확정한 코스</span><h3>${esc(ctx.rec.안id)}안 ${esc(ctx.rec.버전)}번째 초안 → 홍보물 · 랜딩페이지</h3>
+    <p class="note">확정한 이 코스로 홍보 검토 에이전트가 장면별 문구·번역 초안·캐릭터 시안을 만들고, 이어서 결재 파일·제안서·홍보물 묶음을 만들어요.</p></div>
+    <button class="btn primary" id="promoGo">홍보물 준비하기</button></div><div id="promoList"></div>`;
+  // 12/01: 확정 전(잠김)에는 새 홍보 준비 버튼은 숨기고, 이미 만든 홍보물 목록만 보여 준다
+  if(ctx.잠김){sec.querySelector('.next-head').remove();}else $('promoGo').onclick=()=>코스확정화면(ctx,()=>확인화면(ctx));
   try{const {목록}=await get('/api/promo/list?id='+encodeURIComponent(ctx.rec.기획id));
+    if(!목록.length&&ctx.잠김){sec.remove();return;}
     if(목록.length)$('promoList').innerHTML=`<p class="note">이 기획에서 만든 홍보물</p><div class="promo-runs">${목록.map(x=>`<button class="promo-run" data-id="${esc(x.홍보id)}"><b>${esc(x.코스이름||'코스 이름 미정')}</b> <span class="st st-${esc(x.상태)}">${esc(상태말[x.상태]||x.상태)}</span><br><small>${esc(x.안id)}안 ${esc(x.버전)}버전 · ${esc((x.시작시각||'').replace('T',' ').slice(0,16))}</small></button>`).join('')}</div>`;
     sec.querySelectorAll('.promo-run').forEach(b=>b.onclick=()=>결과화면(b.dataset.id,ctx));
   }catch{}
@@ -69,6 +73,8 @@ async function 확인화면(ctx){
   catch(e){main.innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}
   if(!p.코스확정)return 코스확정화면(ctx,()=>확인화면(ctx));
   const setting=재생성설정(p,ctx);
+  // 12/01: 코스를 정할 때는 제목을 묻지 않고, 여기서 자동 제안 제목을 보여 준다. 바꾸면 만들기 전에 같은 안·버전으로 이름만 다시 저장한다.
+  const 제목=p.코스확정?.코스이름||p.기본값?.코스이름||'';
   const 톤=Object.keys(톤설명).map(k=>`<label class="tone tone-${k.replace('+','')}"><input type="radio" name="톤앤매너" value="${esc(k)}" ${k===setting.톤앤매너?'checked':''}><b>${esc(톤설명[k][0])}</b><small>${esc(톤설명[k][1])}</small></label>`).join('');
   main.innerHTML=`<section class="card promo-form">${guide(4)}
     <button class="btn link" id="backCourse">← 코스로 돌아가기</button>
@@ -76,6 +82,7 @@ async function 확인화면(ctx){
     <p class="lead">확정한 코스로 문구와 번역을 만들어요. 일정은 다시 입력하지 않습니다.</p>
     ${확정요약(p)}
     <form id="promoForm" class="order">
+      <div class="q"><span>코스 제목<small>조건으로 자동 제안했어요 · 바꿔도 돼요</small></span><input name="코스이름" maxlength="40" autocomplete="off" value="${esc(제목)}"></div>
       <div class="q"><span>톤앤매너</span><div class="tones">${톤}</div></div>
       <div class="q"><span>만들 홍보물<small>여러 개 고를 수 있어요</small></span><div class="pills" data-name="홍보물" data-multi="1">${p.선택지.홍보물.map(v=>`<button type="button" class="pill" aria-pressed="${setting.홍보물.includes(v)}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>
       <div class="q"><span>번역 언어</span><p class="langs">${p.언어.length?p.언어.map(esc).join(' · '):'조건에 언어권이 없어 번역하지 않아요'} <span class="note">(1단계 조건 그대로)</span></p></div>
@@ -88,18 +95,26 @@ async function 확인화면(ctx){
     b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');}));
   const pick=n=>[...f.querySelectorAll(`[data-name="${n}"] [aria-pressed=true]`)].map(b=>b.dataset.v);
   f.onsubmit=async e=>{e.preventDefault();$('promoErr').textContent='';$('promoStart').disabled=true;
-    try{const r=await post('/api/promo/start',{시험id:ctx.id,안id:ctx.rec.안id,버전:p.버전,톤앤매너:f.톤앤매너.value,홍보물:pick('홍보물')});
+    try{const 새제목=f.코스이름.value.trim();
+      if(새제목&&새제목!==제목)await post('/api/plan/confirm',{시험id:ctx.id,안id:ctx.rec.안id,버전:p.버전,코스이름:새제목,확인동의:true});
+      const r=await post('/api/promo/start',{시험id:ctx.id,안id:ctx.rec.안id,버전:p.버전,톤앤매너:f.톤앤매너.value,홍보물:pick('홍보물')});
       결과화면(r.홍보id,ctx);}
     catch(err){$('promoErr').textContent=err.message;$('promoStart').disabled=false;}};
 }
 
 // ---------- ④-2 진행 · 홍보 결과 · ⑤ 산출물 ----------
+// 12/01: 홍보물을 만드는 중에 다른 코스·화면으로 옮기면 이 화면의 새로 그리기를 멈춘다.
+// (멈추지 않으면 3초마다 '홍보물을 만들고 있어요' 화면이 다른 코스를 덮어썼다.)
+let 화면차례=0;
+function 멈추기(){clearInterval(poll);화면차례++;}
 async function 결과화면(홍보id,ctx){
-  clearInterval(poll);
+  멈추기();const 차례=화면차례;
   const main=$('main');
-  let r;try{r=await get('/api/promo/result?id='+encodeURIComponent(홍보id));}catch(e){main.innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}
+  let r;try{r=await get('/api/promo/result?id='+encodeURIComponent(홍보id));}catch(e){if(차례===화면차례)main.innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}
+  if(차례!==화면차례)return;
   const 진행=r.진행;
   if(진행.상태==='진행중'){진행화면(r,ctx);poll=setInterval(async()=>{try{const n=await get('/api/promo/result?id='+encodeURIComponent(홍보id));
+    if(차례!==화면차례)return;
     if(n.진행.상태!=='진행중'){clearInterval(poll);결과화면(홍보id,ctx);}else 진행화면(n,ctx);}catch{clearInterval(poll);}},3000);return;}
   if(!r.홍보){main.innerHTML=`<section class="card">${guide(4)}<button class="btn link" id="backCourse">← 코스로 돌아가기</button><h2>홍보물을 만들지 못했어요</h2><p class="err">${esc(진행.안내)}</p><button class="btn primary" id="retry">다시 만들기</button></section>`;
     $('backCourse').onclick=()=>ctx.돌아가기();$('retry').onclick=()=>확인화면({...ctx,id:진행.시험id,
@@ -112,7 +127,7 @@ function 진행화면(r,ctx){
     <div class="working">${esc(p.안내)}${since?` <span class="note">· 시작 ${esc(since.slice(11,16))}</span>`:''}</div>
     <div class="agents four">${p.단계.map(s=>`<div class="agent ${({진행중:'now',완료:'done',실패:'fail'})[s.상태]||''}"><span class="tag">${s.AI?'AI':s.에이전트==='담당자'?'사람':'코드'}</span><b>${esc(s.에이전트)}</b><p>${esc(s.하는일)}</p><div class="st">${esc(({진행중:'일하는 중',완료:'완료',실패:'멈춤'})[s.상태]||'차례 기다리는 중')}</div></div>`).join('')}</div>
     <p class="note">검사에 걸리면 문제를 알려 한 번 더 고쳐 써요. 번역은 모두 AI 초안이고 원어민 검토가 따로 필요해요.</p></section>`;
-  $('backCourse').onclick=()=>{clearInterval(poll);ctx.돌아가기();};
+  $('backCourse').onclick=()=>{멈추기();ctx.돌아가기();};
 }
 function 장면카드(c,시안,칸,번역,lang,톤){
   const 주연=캐릭터(시안&&시안.주연)||'동등';const 밤=['저녁','밤','숙박'].includes(칸?.시간칸);
@@ -178,5 +193,5 @@ function 홍보화면(홍보id,r,ctx){
       await 결과화면(홍보id,ctx);document.querySelector('.deliver')?.scrollIntoView({behavior:'smooth'});}
     catch(err){$('deliverErr').textContent=err.message;$('deliverGo').disabled=false;}};
 }
-window.홍보화면={붙이기,결과화면,확인화면};
+window.홍보화면={붙이기,결과화면,확인화면,멈추기};
 })();

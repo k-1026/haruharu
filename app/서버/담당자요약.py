@@ -154,3 +154,61 @@ def 요약_불러오기(실행서비스, 시험id):
         return {'조건':{},'일정':[],'출발가능요일':None,'확인할것':['이 기록에는 아직 코스가 없습니다.'],'코스있음':False}
     if not isinstance(코스,dict):코스={}
     return 코스요약(코스,입력.get('코스작성조건',{}) if isinstance(입력,dict) else {})
+
+
+# 12/01 A·B 차이 한눈에: 담당자가 두 안을 고를 때 볼 세 가지(관광 장소·확인된 걷기 시간·확인할 점)만 센다.
+관광칸={'낮','낮오후','2일차오전','밤'}
+
+
+def _지점(r):
+    """지도에 핀을 꽂을 자리(카카오 지도 map-model.js와 같은 기준). 점심 자유시간·숙소 미정처럼 장소가 없으면 None."""
+    if r.get('시간칸')=='점심':return None
+    ok=lambda p:isinstance(p,(list,tuple)) and len(p)==2 and all(isinstance(x,(int,float)) for x in p) and 35.5<=p[0]<=36.1 and 128.3<=p[1]<=128.9
+    식사=bool(r.get('식사권역')) or (not ok(r.get('좌표')) and r.get('시간칸') in ('점심','저녁'))
+    후보=[r.get('경로좌표'),(r.get('권역표시') or {}).get('중심'),r.get('좌표')] if 식사 else [r.get('좌표')]
+    return next(([round(float(p[0]),6),round(float(p[1]),6)] for p in 후보 if ok(p)),None)
+
+
+def _저장된_걷는시간(a,b):
+    from app.단계3_코스검토.보행경로 import 저장된길
+    길=저장된길(tuple(a),tuple(b))
+    return 길.get('durationSeconds') if isinstance(길,dict) else None
+
+
+def 안비교요약(일정, 분류, 걷는시간=None):
+    """일정은 코스요약()의 일정, 분류는 최신분류() 결과. 새 사실을 만들지 않고 저장된 값만 센다.
+
+    12/01: 확인된 이동 시간(출처·확인일 있는 값)이 없는 구간은 이미 저장된 TMAP 보행 길의 걸린 시간을
+    '지도 추정'으로 따로 붙인다(일정·검사·걷기 합계에는 섞지 않음). 밖에 새로 묻지 않는다.
+    """
+    걷는시간=걷는시간 or _저장된_걷는시간
+    장소=[]
+    for r in 일정 or []:
+        if r.get('시간칸') in 관광칸:
+            이름=str(r.get('표시명') or r.get('장소명') or '').strip()
+            if 이름 and 이름 not in 장소:장소.append(이름)
+    이동=[r.get('다음이동') for r in 일정 or [] if isinstance(r.get('다음이동'),dict)]
+    도보=[m.get('도보분') for m in 이동 if isinstance(m.get('도보분'),(int,float))]
+    # A·B 나란히 비교표·비교 지도용: 순서대로 칸 이름·머무는 시간·지도 자리·다음 장소까지 이동
+    줄=[];추정없음=0;rows=list(일정 or [])
+    for i,r in enumerate(rows):
+        m=r.get('다음이동') if isinstance(r.get('다음이동'),dict) else {}
+        도=m.get('도보분') if isinstance(m.get('도보분'),(int,float)) else None
+        차=m.get('대중교통분') if isinstance(m.get('대중교통분'),(int,float)) else None
+        나=_지점(r);다음=rows[i+1] if i+1<len(rows) else None
+        추정=None;미정=False;위치없음=False
+        if 다음 is not None and 다음.get('일차')==r.get('일차') and 도 is None and 차 is None:
+            뒤=_지점(다음)
+            # 점심 자유시간·업체 미정 숙소처럼 장소 자체가 정해지지 않은 칸과, 장소는 정해졌지만 지도 위치 자료가 없는 칸을 나눈다
+            안정해짐=lambda x,p:x.get('시간칸')=='점심' or (x.get('시간칸')=='숙박' and p is None)
+            if 안정해짐(r,나) or 안정해짐(다음,뒤):미정=True
+            elif 나 is None or 뒤 is None:위치없음=True
+            elif 나!=뒤:
+                초=걷는시간(나,뒤)
+                if isinstance(초,(int,float)) and 초>0:추정=max(1,round(초/60))
+                else:추정없음+=1
+        줄.append({'일차':r.get('일차'),'시간칸':r.get('시간칸'),'이름':str(r.get('표시명') or r.get('장소명') or '').strip(),
+                  '머무는시간':r.get('머무는시간'),'도보분':도,'대중교통분':차,'좌표':나,
+                  '추정도보분':추정,'장소미정':미정,'위치없음':위치없음})
+    return {'장소':장소,'관광수':len(장소),'도보분':int(sum(도보)),'도보구간':len(도보),'일정':줄,
+            '확인수':sum(len(v) for v in (분류 or {}).values() if isinstance(v,list)),'추정없는구간':추정없음}

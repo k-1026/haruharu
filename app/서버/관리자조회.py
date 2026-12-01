@@ -205,6 +205,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
             try:
                 if 경로.path == '/api/session':
                     return self.응답(200, {'token': 토큰})
+                if 경로.path == '/api/events':
+                    return self.이벤트흐름()
                 if 경로.path in ['/plan/examples/demo.csv','/plan/examples/demo.xlsx']:
                     ext=경로.path.rsplit('.',1)[1]
                     name='시연용_가상설문_일본인커플_중구_가을.'+ext
@@ -302,8 +304,15 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(200, 요약_불러오기(실행서비스, 키))
                 if 경로.path == '/api/walk-route':
                     # 지도 선 그리기용 걷는 길(TMAP). 좌표 두 개만 받고, 저장된 길이 있으면 밖에 묻지 않는다.
-                    from app.단계3_코스검토.보행경로 import 보행경로, 좌표읽기
+                    from app.단계3_코스검토.보행경로 import 보행경로, 저장된길, 좌표읽기
                     a, b = 좌표읽기(인자.get('a', [''])[0]), 좌표읽기(인자.get('b', [''])[0])
+                    if 인자.get('saved', [''])[0] == '1':
+                        # A·B 비교 지도: 이미 저장된 길만 쓴다(밖에 새로 묻지 않음). 없으면 화면이 점선으로 잇는다.
+                        길 = 저장된길(a, b)
+                        if not 길:
+                            return self.응답(404, {'오류': '저장된 걷는 길이 없어요.'})
+                        return self.응답(200, {'points': 길['points'], 'distance': 길.get('distance'),
+                                              'durationSeconds': 길.get('durationSeconds'), 'source': 길.get('source')})
                     try:
                         길 = 보행경로(a, b)
                     except (OSError, KeyError, TypeError) as 오류:
@@ -433,6 +442,35 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                 return self.응답(400, {'오류': str(오류) if not isinstance(오류, (json.JSONDecodeError, UnicodeError)) else '입력 JSON을 확인하세요.'})
             except OSError:
                 return self.응답(400, {'오류': '시험 기록을 읽거나 저장하지 못했습니다.'})
+
+        def 이벤트흐름(self):
+            """화면 알림 통로(SSE). 화면이 한 번 붙으면 저장된 값의 이벤트를 계속 흘려 보낸다."""
+            import queue
+            from app.공통.화면알림 import 버스, sse글
+            try:
+                마지막 = int(self.headers.get('Last-Event-ID') or '')
+            except ValueError:
+                마지막 = None
+            q = 버스.구독(마지막)
+            self.close_connection = True
+            try:
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('X-Content-Type-Options', 'nosniff')
+                self.end_headers()
+                self.wfile.write(b'retry: 2000\n\n')
+                self.wfile.flush()
+                while True:
+                    try:
+                        self.wfile.write(sse글(q.get(timeout=15)).encode('utf-8'))
+                    except queue.Empty:
+                        self.wfile.write(b': ping\n\n')   # 연결이 살아 있는지 확인(끊기면 아래에서 멈춤)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionError, OSError):
+                pass
+            finally:
+                버스.해지(q)
 
         def do_PUT(self):
             self.응답(405, {'오류': '지원하지 않는 요청입니다.'})

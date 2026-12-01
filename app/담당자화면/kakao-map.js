@@ -204,3 +204,89 @@ export async function mount(host,stops,options={}){
   return {select,selectStop,previewCandidate,playLeg:()=>false,pause(){},routes:routeDetails(legs),map,
     destroy(){observer.disconnect();kakao.maps.event.removeListener(map,'idle',tidy);for(const x of [...shapes,...overlays])x.setMap(null);clearCandidates();}};
 }
+
+// 12/01 ①안: A·B 비교 칸 오른쪽의 작은 동선 지도(하루치). A는 주황 선, B는 파랑 선.
+// 한 안에만 있는 장소는 그 안 색의 큰 번호 핀, 두 안에 다 있는 장소는 작은 회색 핀.
+// 걷는 길 선은 이미 저장된 TMAP 길만 쓴다(/api/walk-route?saved=1, 밖에 새로 묻지 않음). 없으면 두 곳을 점선 직선으로 잇는다.
+// 점심 자유시간·숙소 미정처럼 장소가 정해지지 않은 칸은 핀·선을 그리지 않는다.
+const PLAN_COLORS=['#D9771B','#2F6FD0'];
+export async function mountCompare(host,plans,{show='all'}={}){
+  const ticket={};host.routeMount=ticket;
+  const 짧은=n=>String(n||'').replace(/^(대구광역시\s*)?(중구|동구)\s+/,'');
+  const 핀이름=n=>n.replace(/^저녁 고르기\s*·\s*(중구|동구)?\s*/,'저녁 · ');
+  const rows=plans.map(p=>({...p,color:PLAN_COLORS[p.index]||'#555',stops:(p.stops||[]).map(s=>({...s,key:짧은(s.이름)}))}));
+  const 누가=new Map();
+  for(const p of rows)for(const s of p.stops)if(s.좌표){if(!누가.has(s.key))누가.set(s.key,new Set());누가.get(s.key).add(p.id);}
+  // 선: 같은 안 안에서 앞뒤 두 곳이 모두 정해진 구간만(장소 미정 구간 제외)
+  const legs=[];
+  for(const p of rows)for(let i=1;i<p.stops.length;i++){const a=p.stops[i-1],b=p.stops[i];
+    if(a.좌표&&b.좌표&&!a.장소미정&&metres(a.좌표,b.좌표)>=5)legs.push({plan:p,a,b});}
+  await Promise.all(legs.map(async leg=>{
+    try{const q=new URLSearchParams({a:leg.a.좌표.join(','),b:leg.b.좌표.join(','),saved:'1'});
+      const r=await fetch('/api/walk-route?'+q);if(r.ok){const d=await r.json();if(d.points?.length>=2)leg.path=d.points;}}catch{}
+  }));
+  if(host.routeMount!==ticket)return {show(){},destroy(){}};
+  let kakao;
+  try{kakao=await loadKakao();}
+  catch(error){if(host.routeMount!==ticket)return {show(){},destroy(){}};return drawPlain(host,rows,legs,누가,핀이름,show,error);}
+  if(host.routeMount!==ticket)return {show(){},destroy(){}};
+  host.innerHTML='<div class="cmp-canvas"></div>';
+  const canvas=host.firstElementChild,L=p=>new kakao.maps.LatLng(p[0],p[1]);
+  const all=[...rows.flatMap(p=>p.stops.filter(s=>s.좌표).map(s=>s.좌표)),...legs.flatMap(l=>l.path||[])];
+  const map=new kakao.maps.Map(canvas,{center:L(all[0]||[35.8685,128.5935]),level:5});map.setMaxLevel?.(8);
+  const items=[];// {obj, plans:Set}
+  const add=(obj,plans)=>{obj.setMap(map);items.push({obj,plans});return obj;};
+  // 겹치는 선이 구분되게 B안 선을 아주 조금 옆으로(약 6m) 민다
+  const shift=(path,i)=>i?path.map(p=>[p[0]+.00004,p[1]+.00004]):path;
+  for(const leg of legs){const own=new Set([leg.plan.id]),path=shift(leg.path||[leg.a.좌표,leg.b.좌표],leg.plan.index).map(L);
+    if(leg.path){add(new kakao.maps.Polyline({path,strokeWeight:8,strokeColor:'#FFFCF4',strokeOpacity:.9}),own);
+      add(new kakao.maps.Polyline({path,strokeWeight:4.5,strokeColor:leg.plan.color,strokeOpacity:.95}),own);}
+    else add(new kakao.maps.Polyline({path,strokeWeight:3.5,strokeColor:leg.plan.color,strokeOpacity:.85,strokeStyle:'shortdash'}),own);
+  }
+  const placed=new Map();
+  for(const p of rows){let n=0;for(const s of p.stops){if(!s.좌표)continue;n++;
+    const who=누가.get(s.key)||new Set([p.id]),same=who.size>1;
+    const el=document.createElement('div');
+    if(same){if(placed.has(s.key))continue;placed.set(s.key,true);
+      el.className='cmp-pin same';el.title=s.key+' · 두 안 모두';el.innerHTML=`<span class="dot"></span><span class="nm">${esc(핀이름(s.key))}</span>`;}
+    else{el.className='cmp-pin own';el.style.setProperty('--c',p.color);el.title=`${p.id}안 ${n}번째 · ${s.key}`;
+      el.innerHTML=`<span class="no">${esc(p.id)}${n}</span><span class="nm">${esc(핀이름(s.key))}</span>`;}
+    add(new kakao.maps.CustomOverlay({position:L(s.좌표),content:el,xAnchor:.5,yAnchor:.5,zIndex:same?2:3}),who);}}
+  const b=new kakao.maps.LatLngBounds();for(const p of all)b.extend(L(p));
+  // 지도 칸 크기가 정해진 뒤(처음 그릴 때·칸 크기가 바뀔 때) 모든 핀·선이 보이게 다시 맞춘다
+  const fitAll=()=>{map.relayout();if(all.length>1)map.setBounds(b,40,40,40,40);else if(all.length)map.setCenter(L(all[0]));};
+  fitAll();requestAnimationFrame(fitAll);
+  const api={
+    show(which){for(const it of items)it.obj.setMap(which==='all'||it.plans.has(which)?map:null);},
+    destroy(){host.routeMount=null;for(const it of items)it.obj.setMap(null);items.length=0;},
+    __점검:{legs:legs.map(l=>({안:l.plan.id,from:l.a.key,to:l.b.key,저장된길:!!l.path}))}
+  };
+  host.__비교지도=api.__점검;
+  let lastSize='';new ResizeObserver(()=>{const size=canvas.clientWidth+'x'+canvas.clientHeight;if(size!==lastSize){lastSize=size;fitAll();}}).observe(canvas);
+  api.show(show);return api;
+}
+
+// 카카오 지도를 못 불러올 때(키 없음·등록하지 않은 주소 등): 바탕 지도 없이 같은 핀·선을 그림으로 그린다. 위치 관계만 보는 용도.
+function drawPlain(host,rows,legs,누가,핀이름,show,error){
+  const pts=[...rows.flatMap(p=>p.stops.filter(s=>s.좌표).map(s=>s.좌표)),...legs.flatMap(l=>l.path||[])];
+  const W=Math.max(host.clientWidth,280),H=Math.max(host.clientHeight,260),pad=36;
+  const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]);
+  const [y0,y1,x0,x1]=pts.length?[Math.min(...la),Math.max(...la),Math.min(...lo),Math.max(...lo)]:[35.86,35.87,128.59,128.6];
+  const k=Math.cos(((y0+y1)/2)*Math.PI/180),sx=(x1-x0)*k||.001,sy=(y1-y0)||.001,sc=Math.min((W-pad*2)/sx,(H-pad*2-30)/sy);
+  const ox=(W-sx*sc)/2,oy=(H-30-sy*sc)/2;
+  const X=p=>(ox+(p[1]-x0)*k*sc).toFixed(1),Y=p=>(oy+(y1-p[0])*sc).toFixed(1);
+  let g='';
+  for(const l of legs){const path=(l.path||[l.a.좌표,l.b.좌표]).map(p=>X(p)+','+Y(p)).join(' ');
+    g+=`<polyline data-plans="${esc(l.plan.id)}" points="${path}" fill="none" stroke="${l.plan.color}" stroke-width="${l.path?4:3}" stroke-linecap="round" stroke-linejoin="round"${l.path?'':' stroke-dasharray="6 5"'} opacity=".9"/>`;}
+  const placed=new Set();
+  for(const p of rows){let n=0;for(const s of p.stops){if(!s.좌표)continue;n++;const who=누가.get(s.key)||new Set([p.id]),same=who.size>1;
+    if(same){if(placed.has(s.key))continue;placed.add(s.key);}
+    const x=X(s.좌표),y=Y(s.좌표),name=esc(핀이름(s.key)),left=+x>W*.62;  // 오른쪽 끝 이름은 핀 왼쪽에 적어 잘리지 않게
+    const tx=(d)=>left?`x="${+x-d}" text-anchor="end"`:`x="${+x+d}"`;
+    g+=same?`<g data-plans="${[...who].join(' ')}"><circle cx="${x}" cy="${y}" r="5" fill="#9a9a9a" stroke="#fff" stroke-width="2"/><text ${tx(8)} y="${+y+4}" fill="#666">${name}</text></g>`
+      :`<g data-plans="${esc(p.id)}"><circle cx="${x}" cy="${y}" r="12" fill="${p.color}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${+y+4}" fill="#fff" text-anchor="middle" style="stroke:none">${esc(p.id)}${n}</text><text ${tx(15)} y="${+y+4}" fill="#2b2b2b">${name}</text></g>`;}}
+  host.innerHTML=`<svg class="cmp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="A·B안 동선 그림(바탕 지도 없음)">${g}</svg><p class="cmp-warn">카카오 지도를 불러오지 못해 바탕 지도 없이 그렸어요. 이 주소(${esc(location.host)})가 카카오 개발자 사이트의 JavaScript SDK 도메인에 등록돼 있는지 확인해 주세요.</p>`;
+  host.__비교지도={legs:legs.map(l=>({안:l.plan.id,from:l.a.key,to:l.b.key,저장된길:!!l.path})),대체:true,이유:error?.message};
+  const api={show(which){for(const el of host.querySelectorAll('[data-plans]'))el.style.display=which==='all'||el.dataset.plans.split(' ').includes(which)?'':'none';},destroy(){host.routeMount=null;},__점검:host.__비교지도};
+  api.show(show);return api;
+}
