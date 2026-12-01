@@ -285,7 +285,7 @@
       ['확인된 걷기',c=>c.자료?.도보구간?`약 ${c.자료.도보분}분 (${c.자료.도보구간}구간)`:'확인된 구간 없음'],
       ['확인할 점',c=>`${c.자료?.확인수||0}개`]];
     return `<section class="ab-compare" aria-label="A·B안 나란히 비교"><div class="ab-head"><h3>A·B안 한눈에 비교</h3><p class="note">같은 날·같은 시간대끼리 나란히 놓았어요. <span class="ab-key">색칠된 줄</span>은 두 안이 다른 곳이에요. 이동 시간은 자료로 확인된 구간만 적었어요.</p></div>`
-      +`<div class="ab-table" role="table" style="--cols:${n}"><div class="ab-row ab-top" role="row"><div class="ab-label" role="columnheader"></div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i} ab-colhead" role="columnheader"><b>${safe(c.이름)}</b><small>${safe(c.이유)}</small>${c.보는중?'<span class="choice-badge">아래에 자세히 보는 중</span>':`<button type="button" class="btn link" data-plan="${safe(c.안id)}">이 안 자세히 보기 ↓</button>`}</div>`).join('')}</div>`
+      +`<div class="ab-table" role="table" style="--cols:${n}" data-cur="${cols.findIndex(c=>c.보는중)}"><div class="ab-row ab-top" role="row"><div class="ab-label" role="columnheader"></div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i} ab-colhead" role="columnheader"><b>${safe(c.이름)}</b><small>${safe(c.이유)}</small>${c.보는중?'<span class="choice-badge">아래 검토 메모 보는 중</span>':`<button type="button" class="btn link" data-plan="${safe(c.안id)}">이 안 검토 메모 보기 ↓</button>`}</div>`).join('')}</div>`
       +body+요약.map(([t,f])=>`<div class="ab-row ab-sum" role="row"><div class="ab-label" role="rowheader">${t}</div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i}" role="cell">${safe(f(c,i))}</div>`).join('')}</div>`).join('')
       +`<div class="ab-row ab-pick" role="row"><div class="ab-label" role="rowheader">홍보에 쓸 안</div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i}" role="cell">${c.확정||''}</div>`).join('')}</div></div></section>`;
   }
@@ -305,7 +305,7 @@ const stopName=s=>s.개인선택후보?`내 ${s.시간칸||'식사'} · ${s.개�
 async function get(url){const r=await fetch(url);const d=await r.json();if(!r.ok)throw new Error(d.오류||'불러오기 실패');return d;}
 let token=null,poll=null,tick=null,last=null,savedItems=null,viewingId=null,earlyShown=null;
 // 화면 나누기: 지금 화면(landing·form·course·run), 코스 안 단계 칸, 끝났지만 아직 안 본 작업, 닫은 멈춤 줄
-let currentView='landing',courseTab='비교',tabFor=null,viewing=null,runDone=null,runClosed=null;
+let reviewScroll=false,currentView='landing',courseTab='비교',tabFor=null,viewing=null,runDone=null,runClosed=null;
 async function post(url,body){
   token=token||(await get('/api/session')).token;
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},body:JSON.stringify(body)});
@@ -602,11 +602,11 @@ function showRecord(id,cond,rec){
   const chips=[cond.계절,(cond.언어권||[]).join('·'),(cond.지역||[]).join('·'),cond.체류기간].filter(Boolean);
   main.innerHTML=`<div class="cond">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>${steps}<div id="courseRun" class="course-run" role="status" hidden></div>
     <div class="course-work" id="courseWork" data-editing="${courseTab==='수정'}">${panelOpen('비교')}
-    <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">${확정유효&&확정.안id===rec.안id&&확정.버전===rec.버전?'홍보에 쓸 안으로 확정됨':'확정 전 초안'}</span>${검사중?'':'<button type="button" class="btn open-edit" data-open-edit>코스 수정</button>'}${s.코스있음?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
+    <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">${확정유효&&확정.안id===rec.안id&&확정.버전===rec.버전?'홍보에 쓸 안으로 확정됨':'확정 전 초안'}</span>${검사중?'':`<button type="button" class="btn open-edit" data-open-edit>${esc(rec.안id)}안 수정</button>`}${s.코스있음?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
       <p class="lead">${정리.안.length>1?'두 안을 같은 시간대끼리 비교해 보고, 홍보에 쓸 안을 정해 주세요.':'요청을 바탕으로 만든 코스예요. 동선과 일정을 먼저 살펴보세요.'}</p>
-      <div class="plan-choices${여러안?' is-compare':' tabs'}">${tabs}</div>${여러안?`<h3 class="detail-title">${esc(rec.안id)}안 자세히 보기 <small>${이전?`${esc(rec.버전)}번째 초안(이전 수정본)`:'최신 초안'}</small></h3>`:''}
+      <div class="plan-choices${여러안?' is-compare':' tabs'}">${tabs}</div>${여러안?`<div class="review-head" id="planReview"><h3>검토 메모</h3><div class="seg" role="group" aria-label="검토 메모를 볼 안">${정리.안.map(a=>`<button type="button" class="seg-btn" aria-pressed="${a.안id===rec.안id}" data-plan="${esc(a.안id)}">${esc(a.안id)}안</button>`).join('')}</div><small>${이전?`${esc(rec.버전)}번째 초안(이전 수정본)`:'최신 초안'} · 동선은 위 비교표에서 봐요</small></div>`:''}
       ${rec.기관업로드?`<details class="upload-result"><summary>함께 참고한 자료: ${esc(rec.기관업로드.파일명)} · 적용 ${esc(rec.기관업로드.적용행수)}행${rec.기관업로드.가상자료?' (시연용 가상 자료 · 실제 조사 아님)':''}</summary>${(rec.기관업로드.경고||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('')}</details>`:''}
-      <div class="rec-split">${시간표(s.일정||[])}<div class="rec-side">
+      ${여러안?'<div class="plan-review"><div class="rec-side review-grid">':`<div class="rec-split">${시간표(s.일정||[])}<div class="rec-side">`}
       ${검사중?'<div class="review-status state-대기 checking-now" role="status"><b>AI가 아직 다듬고 검사하고 있어요</b><p>먼저 보는 첫 코스예요. 오전·오후가 짧거나 저녁 앞뒤가 먼 곳은 AI가 이어서 다듬고, 운영·이동도 검사해요. 끝나면 이 화면이 최신 결과로 바뀌어요. 코스 수정·홍보물 만들기는 그때 할 수 있어요.</p></div>':''}
       ${이전?'<div class="review-status state-대기"><b>이전 수정본을 보고 있어요</b><p>최신 코스로 돌아가서 현재 검토 내용을 확인해 주세요.</p><button class="btn" id="latestPlan">최신 코스 보기</button></div>':''}
       <div class="review-status state-${상태.종류}" role="status"><b>${esc(상태.제목)}</b><p>${esc(상태.설명)}</p>${주요확인.length?`<ul>${주요확인.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>
@@ -616,7 +616,7 @@ function showRecord(id,cond,rec){
       ${묶음변경||부분}${alt}${required}</div></div></section>
     <section class="card freedom"><h3>어디까지 자유롭게 이용하나요?</h3><p>표시된 순서와 시각은 권장 일정이에요. 관광·식사는 장소의 운영시간 안에서 선택할 수 있도록 기획합니다.</p><p class="note">예약이나 이용권에 실제로 정해진 시간이 있다면 그 조건을 따라야 해요. 미정인 사용처·유효시간·포함 혜택은 아직 확정된 상품 조건이 아니에요. 집결·해산이나 숙소 예약을 먼저 입력할 필요는 없어요.</p></section>
     ${wish}</div>
-    <aside class="course-panel edit-side" role="region" aria-label="코스 수정" id="panel-수정" data-panel="수정"${보임('수정')?'':' hidden'}><div class="edit-side-head"><div><h3>코스 수정하기</h3><p class="note">${검사중?'AI 검사가 끝나면 여기서 코스를 고칠 수 있어요.':'바꾸고 싶은 부분이 있나요? 옆의 코스를 보면서 골라 주세요.'}</p></div><button type="button" class="icon-close" data-close-edit aria-label="코스 수정 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="editRun" class="course-run" role="status" hidden></div>${검사중?'':`<div class="edit-card" id="editBody">${코스편집.화면(rec,이전)}</div>`}</aside></div>
+    <aside class="course-panel edit-side" role="region" aria-label="코스 수정" id="panel-수정" data-panel="수정"${보임('수정')?'':' hidden'}><div class="edit-side-head"><div><h3>${esc(rec.안id)}안 수정하기</h3><p class="note">${검사중?'AI 검사가 끝나면 여기서 코스를 고칠 수 있어요.':'바꾸고 싶은 부분이 있나요? 옆의 코스를 보면서 골라 주세요.'}</p></div><button type="button" class="icon-close" data-close-edit aria-label="코스 수정 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="editRun" class="course-run" role="status" hidden></div>${검사중?'':`<div class="edit-card" id="editBody">${코스편집.화면(rec,이전)}</div>`}</aside></div>
     ${panelOpen('홍보')}${홍보잠김?`<section class="card promo-locked"><h3>홍보물 · 제출 파일</h3><p class="note">${esc(홍보잠김)}</p>${검사중?'':'<button type="button" class="btn" data-go-compare>① A·B 비교로 가기</button>'}</section>`:''}</div>
     ${panelOpen('기록')}<section class="card run-history"><h3>AI가 이 코스를 만든 과정</h3><p class="note">에이전트가 어떤 순서로 일했는지는 AI 작업 화면에서 볼 수 있어요. 가장 최근 작업 한 건만 남아 있어요.</p>${last&&last.시험id===id?'<button type="button" class="btn" data-run-open>AI 작업 과정 보기</button>':'<p class="note">이 코스의 작업 과정은 지금 남아 있지 않아요.</p>'}</section>
     <details class="card technical"><summary>팀 검토용 상세 · 수정 이력과 검사 기록</summary><p class="note">${esc(rec.안id)}안은 ${rec.안id==='A'?'원래 요청으로 만든 코스':'구성을 조정한 대안'}이고, ${rec.버전}버전은 같은 코스를 ${rec.버전}번째로 작성한 기록이에요. 서로 다른 여행 상품 ${rec.버전}개를 뜻하지 않아요.</p>${vers}${검사}<p><a href="/admin/">서비스 제공자용 로그 보기 ↗</a></p></details></div>`;
@@ -624,7 +624,9 @@ function showRecord(id,cond,rec){
   // 홍보물은 '보고 있는 안'이 아니라 '확정한 안·버전'으로 만든다(①에서 확정한 것을 그대로 이어받음)
   if(!검사중&&globalThis.홍보화면)globalThis.홍보화면.붙이기(main,{id,cond,rec:확정유효?{...rec,안id:확정.안id,버전:확정.버전}:rec,잠김:!확정유효,돌아가기:()=>show(id,cond,rec.안id,rec.버전)});  // ④ 홍보물 · ⑤ 산출물 (검사 중에는 확정하지 않게 붙이지 않음)
   if($('latestPlan'))$('latestPlan').onclick=()=>show(id,cond,rec.안id);
-  main.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>show(id,cond,b.dataset.plan));
+  main.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{reviewScroll=true;show(id,cond,b.dataset.plan);});
+  // 표 머리·검토 메모 버튼으로 다른 안을 고르면 다시 그린 뒤 검토 메모 자리로 데려간다(맨 위로 튀지 않게)
+  if(reviewScroll){reviewScroll=false;const r=$('planReview');if(r)window.scrollTo({top:r.getBoundingClientRect().top+window.scrollY-100});}
   main.querySelectorAll('.vers .pill').forEach(b=>b.onclick=()=>show(id,cond,rec.안id,b.dataset.v));
   // 단계 칸 바꾸기: 다시 그리지 않고 보이는 칸만 바꾼다. 화살표 키로도 옮길 수 있다.
   const tabsEl=[...main.querySelectorAll('[data-tab]')];
@@ -949,7 +951,9 @@ $('newBtn').onclick=()=>newForm();
 $('runChip').onclick=()=>{if(last&&last.상태==='완료'&&last.시험id&&runDone===last.기획id){runDone=null;loadList(last.시험id);}else openRun();};
 $('historyBtn').onclick=()=>{$('historyPanel').hidden?showHistory():hideHistory();};
 $('historyClose').onclick=()=>{hideHistory();$('historyBtn').focus();};
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('historyPanel').hidden){hideHistory();$('historyBtn').focus();}});
+document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;
+  if(!$('historyPanel').hidden){hideHistory();$('historyBtn').focus();return;}
+  const close=document.querySelector('.edit-side:not([hidden]) [data-close-edit]');if(close)close.click();});
 (async()=>{
   showLanding();
   const items=await loadList();

@@ -380,11 +380,14 @@ test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸�
   assert.match(표,/<div class="ab-row ab-diff" role="row">[^]*?ab-none[^]*?향촌문화관/); // 오전 둘째 칸: A 없음 · B 향촌문화관
   assert.match(표,/<div class="ab-row ab-diff ab-first" role="row"><div class="ab-label" role="rowheader">1일차 <b>오후<\/b><\/div>[^]*?계산성당/);
   assert.match(표,/↓ 다음까지 도보 12분/);assert.doesNotMatch(표,/도보 0분|도보 undefined/);
-  assert.match(표,/&lt;b&gt;조정/);assert.match(표,/data-plan="B">이 안 자세히 보기/);
+  assert.match(표,/&lt;b&gt;조정/);assert.match(표,/data-plan="B">이 안 검토 메모 보기/);
   assert.match(표,/다른 안에 없는 곳 1곳/);
   const 안=[{안id:'A',버전:2,버전들:[1,2]},{안id:'B',버전:1,버전들:[1]}];
   const 전=render({버전:2,안비교:비교,코스확정:null,정리:{안}});
-  assert.match(전,/class="plan-choices is-compare"/);assert.match(전,/A안 자세히 보기/);
+  assert.match(전,/class="plan-choices is-compare"/);
+  assert.match(전,/id="planReview"><h3>검토 메모<\/h3>/);assert.match(전,/class="seg-btn" aria-pressed="true" data-plan="A"/);
+  assert.match(전,/<div class="plan-review"><div class="rec-side review-grid">/);
+  assert.doesNotMatch(전,/class="rec-split"/);   // 두 안이면 시간표를 비교표 아래에 다시 그리지 않음
   assert.match(전,/data-confirm-plan="A" data-confirm-version="2">A안으로 정하기/);
   assert.doesNotMatch(전,/코스 제목|코스이름/);    // 정할 때 제목은 묻지 않음(홍보물 단계에서 추천)
   assert.match(전,/id="tab-홍보" class="step-tab locked"/);
