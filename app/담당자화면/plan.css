@@ -990,3 +990,45 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .stop-transfer .mode-alt{display:inline;font-size:11px}
 .stop-transfer>a{flex:none;padding:2px 0;font-size:12px}
 .stop-transfer>small{flex:1 1 100%;font-size:11px;color:#9a8a77;line-height:1.45}
+
+/* 실시간 작성판(12/01): 서버가 저장한 값을 이벤트로 받아 한 글자씩 채운다 */
+.live-board{margin-top:16px}
+.lb-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.lb-head h3{margin:0;font-size:18px}.lb-head .note{flex-basis:100%;margin:0}
+.lb-dot{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 #d9771866;animation:lb-pulse 1.6s ease-out infinite}
+.live-board.done .lb-dot{background:var(--ok);animation:none}
+@keyframes lb-pulse{0%{box-shadow:0 0 0 0 #d9771866}100%{box-shadow:0 0 0 10px #d9771800}}
+.lb-sources{display:grid;gap:8px;margin-bottom:14px}
+.lb-field,.lb-slot{display:grid;grid-template-columns:88px 1fr auto;gap:10px;align-items:baseline;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fffdf8;transition:border-color .3s,background .3s}
+.lb-label,.lb-when{font-size:12px;font-weight:700;color:var(--sub)}
+.lb-val{font-size:14px;line-height:1.5;min-height:1.5em;word-break:keep-all;overflow-wrap:anywhere}
+.lb-val:empty::before{content:attr(data-wait);color:#b5a693}
+.lb-field:has(.lb-val:empty) .lb-label::after{content:'';display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:#e7c78f;animation:lb-pulse 1.6s ease-out infinite;vertical-align:middle}
+.lb-who{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.lb-who:empty{display:none}
+.lb-who.ai{background:var(--night-soft);color:var(--night)}
+.lb-who.code{background:var(--line);color:var(--sub)}
+.writing{border-color:var(--gold);background:var(--gold-soft)}
+.writing .lb-val::after,.lb-feed .writing .t::after{content:'';display:inline-block;width:2px;height:1.05em;margin-left:2px;background:var(--crust);vertical-align:-2px;animation:lb-caret .7s steps(1) infinite}
+@keyframes lb-caret{50%{opacity:0}}
+.fresh{border-color:#e3a13a}
+.lb-slot.gone .lb-val{color:var(--sub);text-decoration:line-through}
+.lb-plans{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.lb-plan h4{margin:0 0 8px;font-size:15px}.lb-plan h4 small{font-weight:500;color:var(--sub)}
+.lb-slots{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lb-slot{grid-template-columns:78px 1fr auto;border-left-width:5px}
+.lb-slot.slot-day{border-left-color:#F2B14C}.lb-slot.slot-eve{border-left-color:var(--sauce)}.lb-slot.slot-night{border-left-color:var(--night)}
+.lb-wait{display:grid;gap:6px;margin:0}.lb-plan.has .lb-wait{display:none}
+.lb-skel{display:block;height:38px;border-radius:12px;background:linear-gradient(90deg,#f6ecdc 0%,#fff7ea 50%,#f6ecdc 100%);background-size:200% 100%;animation:lb-shine 1.4s linear infinite}
+.lb-skel.short{width:70%}
+.live-board.done .lb-skel{animation:none}
+@keyframes lb-shine{from{background-position:200% 0}to{background-position:0 0}}
+.lb-feed-wrap{margin-top:14px;font-size:13px}
+.lb-feed{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.lb-feed li{display:flex;gap:6px;align-items:baseline;color:var(--sub)}
+.lb-feed li:first-child{color:var(--ink)}
+.lb-feed b{white-space:nowrap}
+@media(max-width:760px){.lb-plans{grid-template-columns:1fr}.lb-field,.lb-slot{grid-template-columns:70px 1fr}.lb-field .lb-who,.lb-slot .lb-who{grid-column:2;justify-self:start}}
+@media(prefers-reduced-motion:reduce){.lb-dot,.lb-skel,.lb-field .lb-label::after,.writing .lb-val::after{animation:none}}
+.live-board.done .lb-plan:not(.has) .lb-skel{display:none}
+.live-board.done .lb-plan:not(.has) .lb-wait::before{content:'이 안은 저장되지 않았어요. 위 진행 안내에서 이유를 볼 수 있어요.';font-size:13px;color:var(--sub);padding:9px 12px;border:1.5px dashed var(--line);border-radius:12px}

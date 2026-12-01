@@ -503,24 +503,161 @@ function syncRun(){
 // AI 작업 화면: 에이전트들이 일하는 과정만 크게 보여 준다
 function openRun(){
   if(!last)return showLanding();
-  hideHistory();mark(null);viewingId=null;runDone=null;$('main').innerHTML='';setView('run');
+  hideHistory();mark(null);viewingId=null;runDone=null;$('main').innerHTML=작성판그리기(last);setView('run');
+  맞추기(last);
   window.scrollTo?.({top:0});
 }
+let watching=null;
 function watch(id){
-  clearInterval(poll);
+  clearInterval(poll);watching=id;
   poll=setInterval(async()=>{
-    try{const p=await get('/api/plan/status?id='+encodeURIComponent(id));
-      // 첫 코스가 저장되면, 작업 화면을 보고 있을 때만 한 번 자동으로 코스 화면을 연다(다른 코스를 보는 중이면 그대로 둔다)
-      const 처음=기획표시.먼저보기(p)&&earlyShown!==p.기획id;if(처음)earlyShown=p.기획id;
-      showProgress(p);if(처음&&currentView==='run')loadList(p.시험id);
-      if(p.상태!=='진행중'){clearInterval(poll);clearInterval(tick);
-        const 보던=currentView==='course'&&viewing&&viewing.id===p.시험id;
-        if(!보던&&currentView!=='run')runDone=p.기획id;  // 다른 화면에 있으면 머리 줄 알림으로 알려 준다
-        if(보던){if(p.상태==='완료')courseTab='비교';loadList();show(viewing.id,viewing.cond,viewing.안id);}  // 보던 코스는 최신 결과로
-        else if(p.상태==='완료'||p.상태==='멈춤')loadList();
-        syncRun();}}
+    try{받기(await get('/api/plan/status?id='+encodeURIComponent(id)));}
     catch{clearInterval(poll);}
   },3000);
+}
+// 진행 상황 하나를 받았을 때(3초 조회 또는 알림 통로의 agent.status)
+function 받기(p){
+  if(!p||(watching&&p.기획id!==watching))return;
+  if(last&&last.기획id===p.기획id&&last.상태!=='진행중'&&p.상태==='진행중')return;  // 늦게 도착한 옛 상태는 버린다
+  const 끝남처음=p.상태!=='진행중'&&!(last&&last.기획id===p.기획id&&last.상태===p.상태&&last.완료시각===p.완료시각);
+  // 첫 코스가 저장되면, 작업 화면을 보고 있을 때만 한 번 자동으로 코스 화면을 연다(다른 코스를 보는 중이면 그대로 둔다).
+  // 알림 통로가 살아 있으면 작성판에 다 써진 뒤 서버의 ui.navigate가 화면을 옮긴다.
+  const 처음=!알림살아있음&&기획표시.먼저보기(p)&&earlyShown!==p.기획id;if(처음)earlyShown=p.기획id;
+  showProgress(p);if(처음&&currentView==='run')loadList(p.시험id);
+  // 알림 통로가 없을 때는 저장된 값을 바로 채운다(애니메이션 없음). 있을 때는 상태 바로 뒤에 오는 ui.patch가
+  // 재생줄에 들어갈 틈을 준 뒤 빠진 칸만 채운다(놓친 이벤트 보충).
+  clearTimeout(맞추기대기);
+  if(!알림살아있음)맞추기(p);else{작성판머리(p);맞추기대기=setTimeout(()=>맞추기(p),1200);}
+  if(p.상태!=='진행중'&&끝남처음){clearInterval(poll);clearInterval(tick);
+    const 보던=currentView==='course'&&viewing&&viewing.id===p.시험id;
+    if(!보던&&currentView!=='run')runDone=p.기획id;  // 다른 화면에 있으면 머리 줄 알림으로 알려 준다
+    if(보던){if(p.상태==='완료')courseTab='비교';loadList();show(viewing.id,viewing.cond,viewing.안id);}  // 보던 코스는 최신 결과로
+    else if(p.상태==='완료'||p.상태==='멈춤')loadList();
+    syncRun();}
+}
+
+// ---------- ②-1 실시간 작성판 ----------
+// 원리(12/01): 서버 도구가 값을 파일에 저장한 뒤 '어느 칸이 이 값이 됐다'는 이벤트(ui.patch)를 /api/events로 보낸다.
+// 화면은 그 값을 도착 순서대로 한 글자씩 채워 재생할 뿐이라, 보이는 것과 저장된 것이 어긋나지 않고 새로고침해도 같은 값이 나온다.
+const 작성판={기획id:null,값:{}};
+const 재생줄=[];let 재생중=false,알림=null,알림살아있음=false,쓰는중대상=null,맞추기대기=null;
+const 잠깐=ms=>new Promise(r=>setTimeout(r,ms));
+const 움직임줄이기=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const 자료칸=[['자료.근거','수요 근거','조건에 맞는 자료를 고르는 중'],['자료.요약','수요 요약','근거를 읽고 요약을 쓰는 중'],['자료.후보','후보 장소','코스에 넣을 후보를 고르는 중']];
+const 칸표시=c=>c?`${c.일차?c.일차+'일차 ':''}${칸이름[c.시간칸]||c.시간칸||''}`:'';
+function 작성판그리기(p){
+  if(!p)return '';
+  if(작성판.기획id!==p.기획id){작성판.기획id=p.기획id;작성판.값={};}
+  const 안=(id,이름,설명)=>`<div class="lb-plan" data-plan="${id}"><h4>${이름} <small>${설명}</small></h4><ol class="lb-slots"></ol><p class="lb-wait"><span class="lb-skel"></span><span class="lb-skel short"></span><span class="lb-skel"></span></p></div>`;
+  return `<section class="card live-board" id="liveBoard" data-plan-id="${esc(p.기획id)}" aria-label="AI가 쓰는 코스 작성판">
+    <div class="lb-head"><span class="lb-dot" aria-hidden="true"></span><h3 id="lbTitle"></h3><span class="note">이미 저장된 값만 이곳에 써져요. 새로고침해도 같은 값이 나와요.</span></div>
+    <div class="lb-sources">${자료칸.map(([k,이름,대기])=>`<div class="lb-field" data-target="${k}"><span class="lb-label">${이름}</span><span class="lb-val" data-wait="${esc(대기)}"></span><span class="lb-who"></span></div>`).join('')}</div>
+    <div class="lb-plans">${안('A','A안','기본 코스')}${안('B','B안','대안 코스')}</div>
+    <div class="lb-feed-wrap"><b>작업 기록</b><ol class="lb-feed" id="lbFeed" aria-live="polite"></ol></div>
+  </section>`;
+}
+function 작성판머리(p){
+  const t=$('lbTitle');if(!t||!p)return;
+  const 진행=p.상태==='진행중';$('liveBoard').classList.toggle('done',!진행);
+  t.textContent=진행?'AI가 코스를 쓰고 있어요':p.상태==='완료'?'AI가 쓴 코스 기록':'AI 작업이 멈춘 자리까지의 기록';
+}
+// 저장된 값(p.화면)을 애니메이션 없이 맞춘다. 재생을 기다리는 칸은 건드리지 않는다(곧 글자로 채워짐).
+function 맞추기(p){
+  const board=$('liveBoard');if(!board||!p||board.dataset.planId!==p.기획id)return;
+  작성판머리(p);
+  const 대기중=new Set([...재생줄.filter(e=>e.종류==='ui.patch').map(e=>e.값.대상),쓰는중대상]);
+  // 저장된 값 + 작성판이 없을 때 받아 둔 값(이벤트는 저장 뒤에 오므로 더 새 값)
+  const 값들={...(p.화면||{}),...(작성판.기획id===p.기획id?작성판.값:{})};
+  for(const [대상,v] of Object.entries(값들)){
+    if(대기중.has(대상))continue;
+    const el=board.querySelector(`[data-target="${CSS.escape(대상)}"]`);
+    if(el&&el.dataset.v===(v.값||'')&&el.dataset.order===String(v.칸?.순서??el.dataset.order))continue;
+    칸쓰기({...v,대상,기획id:p.기획id},false);
+  }
+  const feed=$('lbFeed');
+  if(feed&&!feed.children.length){
+    const 줄=[...(p.단계||[]).filter(s=>s.시작).map(s=>({에이전트:s.에이전트,하는일:s.하는일,AI:s.AI!==false})),...(p.활동||[]).map(a=>({에이전트:a.에이전트,하는일:a.하는일,AI:a.에이전트!=='담당자'}))];
+    for(const x of 줄.slice(-6))줄쓰기(x,false);
+  }
+}
+function 칸자리(대상,칸){
+  const board=$('liveBoard');if(!board)return null;
+  let el=board.querySelector(`[data-target="${CSS.escape(대상)}"]`);
+  if(el){if(칸)el.dataset.order=칸.순서;}
+  const 안=대상.split('.')[0];
+  if(!el&&['A','B'].includes(안)){
+    const list=board.querySelector(`[data-plan="${안}"] .lb-slots`);if(!list)return null;
+    el=document.createElement('li');el.dataset.target=대상;el.dataset.order=칸?.순서??99;
+    el.className='lb-slot slot-'+(칸?칸색(칸):'day');
+    el.innerHTML=`<span class="lb-when">${esc(칸표시(칸))}</span><span class="lb-val"></span><span class="lb-who"></span>`;
+    list.append(el);board.querySelector(`[data-plan="${안}"]`).classList.add('has');
+  }
+  if(el&&el.parentElement?.classList.contains('lb-slots')){  // 칸 순서가 바뀌면 줄을 다시 세운다
+    const list=el.parentElement;[...list.children].sort((a,b)=>Number(a.dataset.order)-Number(b.dataset.order)).forEach(x=>list.append(x));
+    if(칸)el.querySelector('.lb-when').textContent=칸표시(칸);
+  }
+  return el;
+}
+async function 칸쓰기(v,애니){
+  if(!v||!v.대상)return;
+  if(v.기획id&&v.기획id!==작성판.기획id){if($('liveBoard')&&작성판.기획id)return;작성판.기획id=v.기획id;작성판.값={};}
+  작성판.값[v.대상]={값:v.값,단계:v.단계,AI:v.AI,칸:v.칸};
+  const board=$('liveBoard');if(!board||board.dataset.planId!==v.기획id)return;   // 다른 화면을 보는 중이면 값만 기억한다
+  const el=칸자리(v.대상,v.칸);if(!el)return;
+  const val=el.querySelector('.lb-val'),who=el.querySelector('.lb-who');
+  const 빠짐=!v.값;el.classList.toggle('gone',빠짐);
+  const 이름=`${v.AI?'AI 에이전트':'코드 도구'} · ${v.단계||''}`;
+  who.className='lb-who '+(v.AI?'ai':'code');
+  if(빠짐){val.textContent='이 칸은 다듬으며 빠졌어요';who.textContent=이름;el.dataset.v='';return;}
+  if(el.dataset.v===v.값){who.textContent=이름;return;}
+  el.dataset.v=v.값;
+  if(!애니||움직임줄이기()||document.hidden){val.textContent=v.값;who.textContent=이름;return;}
+  쓰는중대상=v.대상;el.classList.add('writing');who.textContent=(v.AI?'AI 에이전트':'코드 도구')+' 쓰는 중';
+  el.scrollIntoView?.({block:'nearest',behavior:'smooth'});
+  const 빨리=재생줄.length>12;const ms=빨리?8:35;   // 서버 화면알림.py의 글자초(0.035)와 같은 속도
+  val.textContent='';
+  for(let i=1;i<=v.값.length;i++){val.textContent=v.값.slice(0,i);await 잠깐(ms);}
+  쓰는중대상=null;el.classList.remove('writing');el.classList.add('fresh');setTimeout(()=>el.classList.remove('fresh'),1600);
+  who.textContent=이름;
+  await 잠깐(빨리?60:250);
+}
+async function 줄쓰기(x,애니){
+  const feed=$('lbFeed');if(!feed)return;
+  const li=document.createElement('li');li.innerHTML=`<span class="lb-who ${x.AI?'ai':'code'}">${x.AI?'AI':'코드'}</span><b>${esc(x.에이전트)}</b> <span class="t"></span>`;
+  feed.prepend(li);while(feed.children.length>6)feed.lastElementChild.remove();
+  const t=li.querySelector('.t'),text=기획표시.문장(x.하는일||'');
+  if(!애니||움직임줄이기()||document.hidden){t.textContent=text;return;}
+  li.classList.add('writing');
+  for(let i=1;i<=text.length;i++){t.textContent=text.slice(0,i);await 잠깐(재생줄.length>12?4:18);}
+  li.classList.remove('writing');
+}
+async function 옮기기(v){
+  if(v.화면==='작업실'){
+    let p=null;try{p=await get('/api/plan/status?id='+encodeURIComponent(v.기획id));}catch{return;}
+    last=p;watch(p.기획id);
+    if(!(currentView==='course'&&viewing))openRun();   // 다른 코스를 읽는 중이면 끌고 가지 않는다(머리 줄 알림으로 알려 줌)
+    showProgress(p);
+  }else if(v.화면==='코스'){
+    if(currentView!=='run'||!last||last.기획id!==v.기획id||earlyShown===v.기획id)return;
+    earlyShown=v.기획id;await 잠깐(700);await loadList(v.시험id);
+  }
+}
+async function 재생(){
+  if(재생중)return;재생중=true;
+  try{while(재생줄.length){const e=재생줄.shift();
+    try{if(e.종류==='ui.navigate')await 옮기기(e.값);else if(e.종류==='ui.patch')await 칸쓰기(e.값,true);else if(e.종류==='agent.item'&&$('liveBoard')?.dataset.planId===e.값.기획id)await 줄쓰기(e.값,true);}
+    catch{}}}
+  finally{재생중=false;}
+}
+function 알림연결(){
+  if(!globalThis.EventSource||알림)return;
+  알림=new EventSource('/api/events');
+  알림.onopen=async()=>{알림살아있음=true;   // (다시) 붙었을 때 그사이 저장된 값을 맞춘다
+    if(last?.기획id){try{const p=await get('/api/plan/status?id='+encodeURIComponent(last.기획id));받기(p);맞추기(p);}catch{}}};
+  알림.onerror=()=>{알림살아있음=false;};
+  알림.addEventListener('agent.status',e=>{try{받기(JSON.parse(e.data));}catch{}});
+  for(const k of ['ui.navigate','ui.patch','agent.item'])
+    알림.addEventListener(k,e=>{let v;try{v=JSON.parse(e.data);}catch{return;}재생줄.push({종류:k,값:v});재생();});
 }
 
 // ---------- ③ 코스 확인 ----------
@@ -998,6 +1135,7 @@ document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;
   if(!$('historyPanel').hidden){hideHistory();$('historyBtn').focus();return;}
   const close=document.querySelector('.edit-side:not([hidden]) [data-close-edit]');if(close)close.click();});
 (async()=>{
+  알림연결();
   showLanding();
   const items=await loadList();
   let p=null;try{p=(await get('/api/plan/latest')).기획;}catch{}
