@@ -361,8 +361,8 @@ const T = {
     copied:'링크를 복사했어요', savedMsg:'내 일정에 저장했어요 · 예약은 아니에요', unsavedMsg:'저장을 취소했어요',
     credit:'사진 출처 · 라이선스', foot:'포롱이·여울이 대구 탐험 · 문의처 확정 후 기재',
     photoWait:'사진 준비 중', photo:'사진', charTagDay:'포롱이·여울이 · 크로스백', charTagNight:'포롱이·여울이 · 별랜턴',
-    pickTitleDinner:'저녁 후보', pickTitleNight:'밤 후보', pickOther:'다른 곳에서 먹을게요', pickOtherNight:'다른 곳에서 쉴게요',
-    picked:'고른 곳', tagChicken:'대구 치킨', tagOther:'다른 대구 음식', tagNight:'밤 산책', mapOne:'지도',
+    pickTitleDinner:'저녁 후보', pickTitleLunch:'점심 후보 · 고르지 않아도 돼요', pickTitleNight:'밤 후보', pickOther:'다른 곳에서 먹을게요', pickOtherNight:'다른 곳에서 쉴게요',
+    picked:'고른 곳', tagChicken:'대구 치킨', tagOther:'다른 대구 음식', tagLunch:'점심 식당', tagNight:'밤 산책', mapOne:'지도',
     day1:'DAY 1 · 골목과 시장', day2:'DAY 2 · 여유로운 마무리', end:'근대골목에서 코스 종료', endTime:'약 14:00'
   },
   ja:{
@@ -389,8 +389,8 @@ const T = {
     copied:'リンクをコピーしました', savedMsg:'自分の日程に保存しました・予約ではありません', unsavedMsg:'保存を取り消しました',
     credit:'写真の出典・ライセンス', foot:'ポロンとヨウリの大邱探検・お問い合わせ先は確定後に記載',
     photoWait:'写真準備中', photo:'写真', charTagDay:'ポロン・ヨウリ', charTagNight:'ポロン・ヨウリ・星のランタン',
-    pickTitleDinner:'夕食の候補', pickTitleNight:'夜の候補', pickOther:'ほかの店で食べます', pickOtherNight:'ほかの場所で休みます',
-    picked:'選んだ場所', tagChicken:'大邱チキン', tagOther:'ほかの大邱グルメ', tagNight:'夜の散歩', mapOne:'地図',
+    pickTitleDinner:'夕食の候補', pickTitleLunch:'お昼の候補・選ばなくても大丈夫', pickTitleNight:'夜の候補', pickOther:'ほかの店で食べます', pickOtherNight:'ほかの場所で休みます',
+    picked:'選んだ場所', tagChicken:'大邱チキン', tagOther:'ほかの大邱グルメ', tagLunch:'ランチのお店', tagNight:'夜の散歩', mapOne:'地図',
     day1:'DAY 1・路地と市場', day2:'DAY 2・ゆったり締めくくり', end:'大邱近代通りでコース終了', endTime:'約14:00',
     aiNote:'一部の外国語表記はAI翻訳の草案です（確認中）。'
   }
@@ -458,7 +458,7 @@ const PLACES = [
 /* 저녁 · 밤 후보 (같은 크기 카드): PLACES의 pick 칸에 있는 candidates를 그대로 읽는다.
    고른 값은 이 기기에만 저장 (예약 · 인증 아님) */
 const PICKS = Object.fromEntries(PLACES.filter(p=>p.pick).map(p=>[p.pick, p.candidates||[]]));
-const OTHER = {dinner:'pickOther', night:'pickOtherNight'};
+const OTHER = {dinner:'pickOther', night:'pickOtherNight', lunch:'pickOther'};
 
 /* 치킨 이야기 카드 3장 (기본 원고. 저녁 칸에 story가 있으면 그것을 쓴다) — research/industry_food/치킨_노포_중구.md 4절 원고 그대로 (신민지 11/26, 사람 검토 전).
    일본어판은 용어집 번역 · 검수 뒤에 넣는다 (11/29 제안 8절) → 한국어일 때만 보인다 */
@@ -495,16 +495,18 @@ const HAS_CHICKEN = !!DINNER && (DINNER.candidates||[]).some(o=>o.tag==='tagChic
 /* 11/30: 고르기는 캐릭터 화면(하루 미리보기)이 맡는다. 고른 곳에 따라 동선이 이어지기 때문. 여기서는 고른 곳만 보여 주고,
    캐릭터 화면이 없는 내려받은 파일에서는 카드를 펼쳐 둔다. */
 const WALK_URL = location.protocol.startsWith('http') && location.pathname==='/tour' ? '/tour/walk'+location.search : '';
-function pickHtml(kind){
-  const got = pickGet(kind);
-  const name = got==='other' ? t(OTHER[kind]) : (PICKS[kind].find(o=>o.id===got)||{}).name;
+/* 12/01: 점심 고르기(1·2일차 두 칸)를 위해 칸(P)마다 후보·기기 메모를 따로 읽는다. P를 안 주면 예전처럼 그 종류의 첫 칸. */
+function pickHtml(kind, P){
+  P = P || PLACES.find(p=>p.pick===kind); const list = (P && P.candidates) || [];
+  const got = pickGet(kind, P);
+  const name = got==='other' ? t(OTHER[kind]) : (list.find(o=>o.id===got)||{}).name;
   const lead = lang==='ja' ? (name ? '選んだ場所' : 'まだ選んでいません') : (name ? '고른 곳' : '아직 고르지 않았어요');
   const go = lang==='ja' ? (name ? 'キャラクターと選び直す' : 'キャラクターと選ぶ') : (name ? '캐릭터와 다시 고르기' : '캐릭터와 고르기');
   const why = lang==='ja' ? '選んだ場所はキャラクター画面の停留所にも表示されます。' : '고른 곳은 캐릭터 화면의 정류장에도 함께 보여요.';
   return `<div class="picked-row"><p class="picked">${esc(lead)}${name?`: <b>${esc(name)}</b>`:''}</p>
       ${WALK_URL?`<a class="btn pick-go" href="${esc(WALK_URL)}">${esc(go)}</a>`:''}<p class="pick-why">${esc(why)}</p></div>
-    <details class="pick-more"${WALK_URL?'':' open'}><summary>${lang==='ja'?'候補をここで見る':'후보를 여기서 보기'} (${PICKS[kind].length})</summary>
-    <div class="pick" data-kind="${kind}">${PICKS[kind].map(o=>`<button type="button" data-pick="${o.id}" aria-pressed="${got===o.id}">
+    <details class="pick-more"${WALK_URL?'':' open'}><summary>${lang==='ja'?'候補をここで見る':'후보를 여기서 보기'} (${list.length})</summary>
+    <div class="pick" data-kind="${kind}" data-place="${P?esc(P.id):''}">${list.map(o=>`<button type="button" data-pick="${o.id}" aria-pressed="${got===o.id}">
       <span class="tg${o.tag==='tagChicken'?' c':''}">${esc(t(o.tag))}</span><b>${esc(o.name)}</b><small>${esc(o[lang])}</small>
       <a href="${mapLinks(o.q)[0].url}" target="_blank" rel="noopener">${esc(t('mapOne'))} ›</a></button>`).join('')}
       <button type="button" class="other" data-pick="other" aria-pressed="${got==='other'}">${esc(t(OTHER[kind]))}</button></div></details>`;
@@ -531,14 +533,15 @@ const DINNER_KEY = 'haruharu:dinner:'+COURSE_KEY;
 function dinnerMemo(){ try{ const v=JSON.parse(localStorage.getItem(DINNER_KEY)||'{}'); if(v && typeof v==='object' && !Array.isArray(v)) return v; }catch(e){} return mem[DINNER_KEY]||{}; }
 /* 고르기 값: 저녁은 미리보기와 같은 키에 저장('other' ↔ 'free'), 밤은 랜딩 메모 */
 /* 11/30: 밤 선택도 하루 미리보기(캐릭터 화면)와 같은 키 'haruharu:night:<코스 key>' {밤 칸 id: 후보 id | 'free'} */
-const PICK_KEY = {dinner: DINNER_KEY, night: 'haruharu:night:'+COURSE_KEY};
+/* 12/01: 점심 선택은 저녁과 같은 키(칸 id로 구분) — 캐릭터 화면과 같다 */
+const PICK_KEY = {dinner: DINNER_KEY, night: 'haruharu:night:'+COURSE_KEY, lunch: DINNER_KEY};
 function pickMemo(kind){ try{ const v=JSON.parse(localStorage.getItem(PICK_KEY[kind])||'{}'); if(v && typeof v==='object' && !Array.isArray(v)) return v; }catch(e){} return mem[PICK_KEY[kind]]||{}; }
-function pickGet(kind){
-  const D = PLACES.find(p=>p.pick===kind); if(!D) return null;
+function pickGet(kind, P){
+  const D = P || PLACES.find(p=>p.pick===kind); if(!D) return null;
   const v = pickMemo(kind)[D.mealId||D.id]; return v==='free' ? 'other' : (v ?? null);
 }
-function pickSet(kind, v){
-  const D = PLACES.find(p=>p.pick===kind); if(!D) return;
+function pickSet(kind, v, P){
+  const D = P || PLACES.find(p=>p.pick===kind); if(!D) return;
   const memo = pickMemo(kind), id = D.mealId||D.id;
   if(v==null) delete memo[id]; else memo[id] = v==='other' ? 'free' : v;
   mem[PICK_KEY[kind]] = memo; try{ localStorage.setItem(PICK_KEY[kind], JSON.stringify(memo)); }catch(e){}
@@ -596,7 +599,7 @@ function renderPlaces(){
       const story = p.pick==='dinner' && lang==='ko' && HAS_CHICKEN
         ? `<details class="story-c story-fold" id="chickenDs"><summary>동성로 치킨 이야기 읽기</summary>${CHICKEN.ds}</details>` : '';
       const more = p.pick==='dinner' && lang==='ko' && HAS_CHICKEN && CHICKEN.more ? `<div class="story-c"><details>${CHICKEN.more}</details></div>` : '';
-      const pick = p.pick ? `<h4 id="pick-${p.pick}" style="margin:12px 0 0;font-size:14px">${esc(t(p.pick==='dinner'?'pickTitleDinner':'pickTitleNight'))}</h4>${pickHtml(p.pick)}` : '';
+      const pick = p.pick ? `<h4 id="pick-${p.pick}${p.pick==='lunch'?'-'+esc(p.id):''}" style="margin:12px 0 0;font-size:14px">${esc(t(p.pick==='dinner'?'pickTitleDinner':p.pick==='lunch'?'pickTitleLunch':'pickTitleNight'))}</h4>${pickHtml(p.pick, p)}` : '';
       // 주연: 'p' 포롱이 · 'y' 여울이 · 'both' 둘 함께 (지침 7_시안_캐릭터 2-2 배치 세트)
       const face = (c, size) => { const src = c==='y' ? IMG.faceY : IMG.faceP;
         return `<div class="f ${c} ${size}"${src?` style="background-image:url('${esc(src)}')"`:''}>${src?'':esc(t(c==='y'?'yeouri':'porong'))}</div>`; };
@@ -700,9 +703,9 @@ $('#visits').addEventListener('click',e=>{
 });
 $('#places').addEventListener('click',e=>{
   const b=e.target.closest('[data-pick]'); if(!b || e.target.closest('a')) return;
-  const kind=b.parentElement.dataset.kind, id=b.dataset.pick;
-  const cur=pickGet(kind), v = cur===id ? null : id;   // 같은 것을 다시 누르면 취소
-  pickSet(kind, v); renderPlaces(); toast(v ? t('savedMsg') : t('unsavedMsg'));
+  const kind=b.parentElement.dataset.kind, id=b.dataset.pick, P=PLACES.find(p=>p.id===b.parentElement.dataset.place);
+  const cur=pickGet(kind, P), v = cur===id ? null : id;   // 같은 것을 다시 누르면 취소
+  pickSet(kind, v, P); renderPlaces(); toast(v ? t('savedMsg') : t('unsavedMsg'));
 });
 $('#btnSave').addEventListener('click',()=>{ const v=!store.get('saved',false); store.set('saved',v); renderSave(); toast(v?t('savedMsg'):t('unsavedMsg')); });
 function shareUrl(){ const u=new URL(location.href); u.searchParams.delete('from'); u.searchParams.set('from','share'); return u.toString(); }

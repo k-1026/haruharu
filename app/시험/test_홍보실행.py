@@ -221,6 +221,12 @@ class 홍보시험(unittest.TestCase):
             b, _ = s._디자인자료(hid)
             self.assertEqual(b['저녁후보'][0]['이름'], ['원주통닭'])
             live.assert_not_called()
+            self.assertIsInstance(saved.get('점심'), list)  # 12/01: 점심 후보도 함께 고정
+            점심고정 = [{'id': '점심-1', 'day': 1, 'candidates': [{'id': '서영', 'name': '서영', 'available': True}]}]
+            path.write_text(json.dumps({**saved, '저녁': 고정, '점심': 점심고정}, ensure_ascii=False), encoding='utf8')
+            with mock.patch('app.단계4_홍보검토.여행자식사.점심목록', return_value=[]) as live점심:
+                self.assertEqual(s.관광객점심(hid, {}, {}), 점심고정)
+                live점심.assert_not_called()
             path.unlink()  # 이 기능 전에 만든 홍보 기록은 예전처럼 그때 계산
             self.assertEqual(s.관광객저녁(hid, {}, {}), 다른컴퓨터)
         self.assertFalse(path.exists())  # 조회는 파일을 새로 쓰지 않는다
@@ -277,6 +283,28 @@ class 홍보시험(unittest.TestCase):
         self.assertIn('course-A-v1', page)
         self.assertIn('랜딩_이미지', page)
         self.assertNotIn('if(day===1) rows.push', page)
+
+    def test_랜딩_점심칸마다_점심후보를_고르기로_채우고_후보가_없으면_자유시간만(self):
+        # 12/01 사용자 결정: 랜딩에도 점심 후보. 칸마다(1·2일차) 따로, 저녁과 같은 기기 메모 키(칸 id로 구분).
+        from app.단계4_홍보검토.디자인 import 랜딩
+        b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), {'문구목록': [], '번역목록': []}, self.값(코스이름='점심 고르기 코스'))
+        # 시험 코스에는 점심 칸이 없어 첫 낮 칸을 점심 자유시간 칸으로 바꿔 쓴다.
+        b['시간표'][0].update({'시간칸': '점심', '칸ID': '점심-1'}); b['장면'][0].update({'시간칸': '점심', '장면ID': '점심-1'})
+        칸 = [r['칸ID'] for r in b['시간표'] if r['시간칸'] == '점심']
+        self.assertEqual(칸, ['점심-1'])
+        점심 = [{'id': 칸[0], 'day': 1, 'candidates': [
+            {'id': '서영', 'name': '서영', 'chicken': False, 'available': True, 'walk': 5},
+            {'id': '먼 곳', 'name': '먼 곳', 'chicken': False, 'available': False, 'walk': 30}]}]
+        page = 랜딩(b, 'promo-key', '', None, 점심)
+        data = json.loads(page.split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])
+        lunch = [p for p in data['places'] if p.get('pick') == 'lunch']
+        self.assertEqual(len(lunch), 1)
+        self.assertEqual(lunch[0]['mealId'], 칸[0])
+        self.assertTrue(lunch[0]['freeTime'])
+        self.assertEqual([(c['id'], c['tag'], c['ko']) for c in lunch[0]['candidates']], [('서영', 'tagLunch', '앞 일정에서 도보 약 5분')])
+        self.assertIn("lunch: DINNER_KEY", page)
+        없음 = 랜딩(b, 'promo-key', '', None, [{'id': 칸[0], 'day': 1, 'candidates': []}])
+        self.assertNotIn('"pick": "lunch"', 없음)
 
     def test_랜딩_저녁칸에_실제_저녁후보를_고르기로_채우고_같은_메모키를_쓴다(self):
         from app.단계4_홍보검토.디자인 import 랜딩
