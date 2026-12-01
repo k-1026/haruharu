@@ -238,7 +238,10 @@
     const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const 진행=p.상태==='진행중';const 수정=작업종류(p)==='수정';const w=p.일하는중;
     const 제목=진행?(수정?'AI가 수정본을 만들고 다시 검사하고 있어요':'AI가 이 코스를 다듬고 검사하고 있어요'):(수정?'코스 수정이 멈췄어요':'AI 작업이 멈췄어요');
-    const 설명=진행?`${w?`지금 ${safe(w.에이전트)} — ${safe(w.하는일)}`:'다음 차례를 준비하고 있어요'}. 끝나면 이 화면이 최신 결과로 바뀌어요.`
+    // 하는일에 '낮-1, 낮-5' 같은 내부 칸 번호가 섞여 오면 '낮 일정'처럼 담당자 말로 바꾸고 같은 말은 한 번만 쓴다
+    const 하는일=w?문장(String(w.하는일||'').replace(/(?:(?:낮오후|낮|점심|저녁|밤|숙박)-\d+(?:\s*,\s*)?)+/g,m=>
+      [...new Set(m.match(/(낮오후|낮|점심|저녁|밤|숙박)(?=-)/g).map(x=>x==='낮오후'?'오후':x))].join('·')+' 일정 ')):'';
+    const 설명=진행?`${w?`지금 ${safe(w.에이전트)} — ${safe(하는일)}`:'다음 차례를 준비하고 있어요'}. 끝나면 이 화면이 최신 결과로 바뀌어요.`
       :`${safe(짧게(p.안내||'원인을 확인하지 못했어요.'))} ${수정?'요청 내용이나 범위를 고쳐 다시 보내 주세요.':'과정을 열어 멈춘 단계를 확인해 주세요.'}`;
     return `<span class="run-dot ${진행?'on':'stop'}" aria-hidden="true"></span><div class="run-text"><b>${제목}</b><small>${설명}${진행&&w?.시작?` <span class="run-time" data-since="${safe(w.시작)}"></span>`:''}</small></div>`
       +`<div class="run-acts"><button type="button" class="btn" data-run-open>과정 자세히 보기</button>${진행?'':'<button type="button" class="btn link" data-run-close>닫기</button>'}</div>`;
