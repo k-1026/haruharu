@@ -140,3 +140,18 @@ def 요약_불러오기(실행서비스, 시험id):
         return {'조건':{},'일정':[],'출발가능요일':None,'확인할것':['이 기록에는 아직 코스가 없습니다.'],'코스있음':False}
     if not isinstance(코스,dict):코스={}
     return 코스요약(코스,입력.get('코스작성조건',{}) if isinstance(입력,dict) else {})
+
+
+# 12/01 A·B 차이 한눈에: 담당자가 두 안을 고를 때 볼 세 가지(관광 장소·확인된 걷기 시간·확인할 점)만 센다.
+관광칸={'낮','낮오후','2일차오전','밤'}
+def 안비교요약(일정, 분류):
+    """일정은 코스요약()의 일정, 분류는 최신분류() 결과. 새 사실을 만들지 않고 저장된 값만 센다."""
+    장소=[]
+    for r in 일정 or []:
+        if r.get('시간칸') in 관광칸:
+            이름=str(r.get('표시명') or r.get('장소명') or '').strip()
+            if 이름 and 이름 not in 장소:장소.append(이름)
+    이동=[r.get('다음이동') for r in 일정 or [] if isinstance(r.get('다음이동'),dict)]
+    도보=[m.get('도보분') for m in 이동 if isinstance(m.get('도보분'),(int,float))]
+    return {'장소':장소,'관광수':len(장소),'도보분':int(sum(도보)),'도보구간':len(도보),
+            '확인수':sum(len(v) for v in (분류 or {}).values() if isinstance(v,list))}

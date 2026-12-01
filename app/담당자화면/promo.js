@@ -41,11 +41,13 @@ async function 붙이기(main,ctx){
   // 12/01 화면 나누기: 코스 화면의 '확정 · 홍보물' 칸에 붙인다(칸이 없는 이전 화면이면 팀 상세 앞).
   const host=main.querySelector('[data-panel="홍보"]');const tech=main.querySelector('.technical');
   host?host.append(sec):tech?main.insertBefore(sec,tech):main.append(sec);
-  sec.innerHTML=`<div class="next-head"><div><span class="step-no">다음 단계</span><h3>코스 확정 → 홍보물 · 랜딩페이지</h3>
-    <p class="note">이 코스로 정하면 홍보 검토 에이전트가 장면별 문구·번역 초안·캐릭터 시안을 만들고, 이어서 결재 파일·제안서·홍보물 묶음을 만들어요.</p></div>
-    <button class="btn primary" id="promoGo">${esc(ctx.rec.안id)}안으로 홍보 준비</button></div><div id="promoList"></div>`;
-  $('promoGo').onclick=()=>코스확정화면(ctx,()=>확인화면(ctx));
+  sec.innerHTML=`<div class="next-head"><div><span class="step-no">확정한 코스</span><h3>${esc(ctx.rec.안id)}안 ${esc(ctx.rec.버전)}번째 초안 → 홍보물 · 랜딩페이지</h3>
+    <p class="note">확정한 이 코스로 홍보 검토 에이전트가 장면별 문구·번역 초안·캐릭터 시안을 만들고, 이어서 결재 파일·제안서·홍보물 묶음을 만들어요.</p></div>
+    <button class="btn primary" id="promoGo">홍보물 준비하기</button></div><div id="promoList"></div>`;
+  // 12/01: 확정 전(잠김)에는 새 홍보 준비 버튼은 숨기고, 이미 만든 홍보물 목록만 보여 준다
+  if(ctx.잠김){sec.querySelector('.next-head').remove();}else $('promoGo').onclick=()=>코스확정화면(ctx,()=>확인화면(ctx));
   try{const {목록}=await get('/api/promo/list?id='+encodeURIComponent(ctx.rec.기획id));
+    if(!목록.length&&ctx.잠김){sec.remove();return;}
     if(목록.length)$('promoList').innerHTML=`<p class="note">이 기획에서 만든 홍보물</p><div class="promo-runs">${목록.map(x=>`<button class="promo-run" data-id="${esc(x.홍보id)}"><b>${esc(x.코스이름||'코스 이름 미정')}</b> <span class="st st-${esc(x.상태)}">${esc(상태말[x.상태]||x.상태)}</span><br><small>${esc(x.안id)}안 ${esc(x.버전)}버전 · ${esc((x.시작시각||'').replace('T',' ').slice(0,16))}</small></button>`).join('')}</div>`;
     sec.querySelectorAll('.promo-run').forEach(b=>b.onclick=()=>결과화면(b.dataset.id,ctx));
   }catch{}

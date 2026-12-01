@@ -357,7 +357,29 @@ test('12/01 코스 수정은 코스 옆 창: 수정 칸을 고르면 코스 비�
   const html=elements.get('main').innerHTML;
   assert.match(html,/id="courseWork" data-editing="true"/);
   assert.match(html,/data-panel="비교" aria-labelledby="tab-비교">/);   // 코스는 그대로 보임
-  assert.match(html,/<aside class="course-panel edit-side"[^>]*data-panel="수정" aria-labelledby="tab-수정">/);
+  assert.match(html,/<aside class="course-panel edit-side" role="region" aria-label="코스 수정" id="panel-수정" data-panel="수정">/);
+  assert.doesNotMatch(html,/id="tab-수정"/);   // 수정은 단계 칸이 아니라 지도 버튼 옆 버튼으로 연다
+  assert.match(html,/data-tab="비교" aria-selected="true"/);
   assert.match(html,/data-panel="홍보" aria-labelledby="tab-홍보" hidden>/);
   assert.match(html,/data-close-edit/);
+});
+
+test('12/01 A·B 카드: 차이 3줄과 이 안으로 확정, 확정 전에는 홍보물 칸을 잠근다',()=>{
+  assert.deepEqual(ui.안차이({장소:['중구 근대골목','중구 계산성당','중구 김광석길'],관광수:3,도보분:51,도보구간:3,확인수:7},
+    {장소:['중구 근대골목'],관광수:1,도보분:15,도보구간:2,확인수:1},'B'),
+    ['B안에 없는 곳 2곳: 계산성당 · 김광석길','확인된 걷기 약 51분(3구간) · B안 약 15분(2구간)','확인할 점 7개 · B안 1개']);
+  assert.equal(ui.안차이({장소:['a'],관광수:1,도보분:0,도보구간:0,확인수:0},{장소:['a'],도보구간:0},'A')[0],'관광 장소는 A안과 같아요');
+  const 비교={A:{버전:2,장소:['중구 근대골목'],관광수:1,도보분:10,도보구간:1,확인수:2},B:{버전:1,장소:['중구 향촌문화관'],관광수:1,도보분:0,도보구간:0,확인수:1}};
+  const 안=[{안id:'A',버전:2,버전들:[1,2]},{안id:'B',버전:1,버전들:[1]}];
+  const 전=render({버전:2,안비교:비교,코스확정:null,정리:{안}});
+  assert.match(전,/data-confirm-plan="A" data-confirm-version="2">이 안으로 확정 \(2번째 초안\)/);
+  assert.match(전,/data-confirm-plan="B"/);
+  assert.match(전,/B안에 없는 곳 1곳: 근대골목/);
+  assert.match(전,/id="tab-홍보" class="step-tab locked"/);
+  assert.match(전,/먼저 ① A·B 비교에서 홍보에 쓸 안을 확정해 주세요/);
+  const 후=render({버전:2,안비교:비교,코스확정:{안id:'B',버전:1,유효:true},정리:{안}});
+  assert.match(후,/✓ 확정한 안 · 1번째 초안/);assert.doesNotMatch(후,/data-confirm-plan="B"/);
+  assert.doesNotMatch(후,/id="tab-홍보" class="step-tab locked"/);assert.match(후,/B안 1번째 초안으로/);
+  const 풀림=render({버전:2,안비교:비교,코스확정:{안id:'A',버전:1,유효:false},정리:{안}});
+  assert.match(풀림,/확정이 풀렸어요/);assert.match(풀림,/id="tab-홍보" class="step-tab locked"/);
 });

@@ -824,3 +824,22 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 /* 12/01 수정 예시 버튼: 긴 문장이 둥근 알약 안에서 여러 줄로 넘치지 않게, 왼쪽 정렬된 둥근 사각 칩으로 */
 .edit-examples .pill{border-radius:12px;text-align:left;white-space:normal;line-height:1.45;font-size:13.5px;padding:7px 12px;max-width:100%}
 .edit-side .edit-examples{flex-direction:column;align-items:stretch}
+/* 12/01 A·B 카드: 고르기 · 차이 3줄 · 이 안으로 확정 */
+.plan-choices{align-items:stretch}
+.plan-card{flex:1 1 280px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:16px;padding:8px;background:#fffdf8}
+.plan-card.on{border-color:#e8c48f;background:#fffaf1}
+.plan-card.is-confirmed{border-color:#9fcdb0;box-shadow:0 0 0 2px #2f7d4a22}
+.plan-card>.plan-choice{min-width:0;width:100%}
+.plan-diff{list-style:none;margin:0;padding:2px 8px;display:grid;gap:3px;font-size:13px;color:#5e554a}
+.plan-diff li{position:relative;padding-left:12px}.plan-diff li::before{content:"";position:absolute;left:0;top:.6em;width:5px;height:5px;border-radius:50%;background:#d8b98d}
+.plan-confirm{margin-top:auto;padding:4px 6px 4px}
+.plan-confirm .confirm-plan{width:100%;padding:9px 12px;font-size:14px}
+.plan-confirm .confirmed{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ok);font-weight:700;font-size:14px;background:var(--ok-soft);border-radius:10px;padding:8px 10px}
+.plan-confirm .confirmed .btn{padding:4px 6px;font-size:13px}
+.plan-confirm .warn-soft{color:#8a4b1f;margin:0 0 6px;font-size:12.5px}
+.confirm-form{display:grid;gap:8px}.confirm-form label{display:grid;gap:4px;font-weight:700;font-size:13px}.confirm-form label small{font-weight:400;color:var(--sub)}
+.confirm-form input{font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px}
+.confirm-form .note{margin:0;font-size:12px}.confirm-acts{display:flex;gap:6px;align-items:center}.confirm-form .err:empty{display:none}
+.recommendation .aihead .open-edit{padding:10px 16px;font-size:15px}
+.open-edit.working{position:relative}.open-edit.working::after{content:"";position:absolute;right:-4px;top:-4px;width:11px;height:11px;border-radius:50%;background:var(--gold);border:2px solid #fff;animation:run-pulse 1.4s ease-in-out infinite}
+.promo-locked .btn{margin-top:6px}
