@@ -262,7 +262,7 @@
   // 12/01 A·B 나란히 비교표: 같은 날·같은 시간대(오전·점심·오후·저녁·밤·숙박)의 n번째 칸끼리 한 줄에 놓고, 서로 다른 칸을 색칠한다.
   // 12/01 ①안: 요약·정하기·수정 버튼은 표 위, 표는 하루씩(1일차/2일차), 오른쪽에 A·B 지도. 한 칸은 한 줄('근대골목 · 60분').
   // 이동 시간: 확인된 값(출처·확인일 있는 자료)은 진하게, 없으면 저장된 TMAP 걷는 길의 '지도 추정'을 흐리게 따로, 장소가 정해지지 않은 칸은 '장소 미정'.
-  function 비교표(cols,{day=null,행동=''}={}){
+  function 비교표(cols,{day=null,결정=''}={}){
     const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const 짧은=n=>String(n||'').replace(/^(대구광역시\s*)?(중구|동구)\s+/,'');
     const 순서=['오전','점심','오후','저녁','밤','숙박'];
@@ -288,17 +288,18 @@
       for(let k=0;k<len;k++){const cells=rows.map(r=>r[k]);const names=cells.map(c=>c?짧은(c.이름):'');const 다름=new Set(names).size>1;
         body+=`<div class="ab-row${다름?' ab-diff':''}${k===0?' ab-first':''}" role="row" data-day="${safe(d)}"${d===오늘?'':' hidden'}><div class="ab-label" role="rowheader">${k===0?`<b>${safe(label)}</b>`:''}</div>${cells.map(칸).join('')}</div>`;}}
     const 장소들=cols.map(c=>c.자료?.장소||[]);
-    // 안 카드는 눌러서 '고르는' 것만(고른 안이 아래 한 줄 행동·검토 메모·수정 대상). 버튼은 아래 한 줄에만 모은다.
+    // 안 카드: 누르면 그 안을 살펴봄(표 열·지도·검토 메모 강조). 귀퉁이 '수정'은 그 안을 바로 고치는 서랍을 연다.
     const 카드=(c,i)=>{const 없는=장소들[i].filter(x=>!장소들.some((y,j)=>j!==i&&y.includes(x))).length;const z=c.자료||{};
-      return `<button type="button" class="ab-plan ab-c${i}${c.보는중?' is-current':''}" data-pick-plan="${safe(c.안id)}" aria-pressed="${!!c.보는중}" title="${safe(c.이유)}"><span class="ab-plan-top"><b>${safe(c.이름)}</b>${c.확정표?`<span class="ab-badge">${safe(c.확정표)}</span>`:''}</span>`
-        +`<span class="ab-facts">관광 <b>${z.관광수||0}곳</b>${n>1?`(다른 안에 없는 곳 ${없는}곳)`:''} · 확인된 걷기 <b>${z.도보구간?`약 ${safe(z.도보분)}분`:'없음'}</b>${z.도보구간?`(${z.도보구간}구간)`:''} · 확인할 점 <b>${z.확인수||0}개</b></span></button>`;};
+      return `<div class="ab-plan ab-c${i}${c.보는중?' is-current':''}"><button type="button" class="ab-plan-pick" data-pick-plan="${safe(c.안id)}" aria-pressed="${!!c.보는중}" title="${safe(c.이유)}"><span class="ab-plan-top"><b>${safe(c.이름)}</b>${c.확정표?`<span class="ab-badge">${safe(c.확정표)}</span>`:''}</span>`
+        +`<span class="ab-facts">관광 <b>${z.관광수||0}곳</b>${n>1?`(다른 안에 없는 곳 ${없는}곳)`:''} · 확인된 걷기 <b>${z.도보구간?`약 ${safe(z.도보분)}분`:'없음'}</b>${z.도보구간?`(${z.도보구간}구간)`:''} · 확인할 점 <b>${z.확인수||0}개</b></span></button>`
+        +`${c.수정?`<button type="button" class="ab-plan-edit" data-edit-plan="${safe(c.안id)}" aria-label="${safe(c.안id)}안 수정">수정</button>`:''}</div>`;};
     const dayTabs=days.length>1?`<div class="seg" role="group" aria-label="비교할 날">${days.map(d=>`<button type="button" class="seg-btn" data-ab-day="${safe(d)}" aria-pressed="${d===오늘}">${safe(d)}일차</button>`).join('')}</div>`:'';
     const mapTabs=`<div class="ab-chips" role="group" aria-label="지도에 보일 안">${[...cols.map((c,i)=>[c.안id,`${c.안id}안`,i]),['all','둘 다',-1]].map(([k,t,i])=>`<button type="button" class="ab-chip${i>=0?` lg-${i}`:''}" data-ab-show="${safe(k)}" aria-pressed="${k==='all'}">${safe(t)}</button>`).join('')}</div>`;
     return `<section class="ab-compare" aria-label="A·B안 나란히 비교" data-day="${safe(오늘)}"><div class="ab-head"><h3>A·B안 한눈에 비교</h3>${dayTabs}</div>`
-      +`<div class="ab-plans" role="group" aria-label="살펴볼 안 고르기" style="--cols:${n}">${cols.map(카드).join('')}</div>${행동?`<div class="ab-action">${행동}</div>`:''}`
+      +`<div class="ab-plans" role="group" aria-label="살펴볼 안 고르기" style="--cols:${n}">${cols.map(카드).join('')}</div>`
       +`<div class="ab-body"><div class="ab-tablewrap"><div class="ab-table" role="table" style="--cols:${n}" data-cur="${cols.findIndex(c=>c.보는중)}"><div class="ab-row ab-top" role="row"><div class="ab-label" role="columnheader"></div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i} ab-colhead" role="columnheader"><b>${safe(c.안id)}안</b></div>`).join('')}</div>${body}</div>`
       +`<p class="note ab-key"><span class="ab-diffkey">색칠된 줄</span> 두 안이 다른 곳 · <span class="est">지도 추정</span> 확인 자료가 없어 지도 길로 어림한 값(일정·합계에 안 씀)</p></div>`
-      +`<div class="ab-mapcol"><div class="ab-maptools"><b>동선 지도</b>${mapTabs}</div><div class="ab-map" id="abMap" aria-label="A·B안 동선 지도"><p class="note">지도를 불러오는 중…</p></div><p class="note ab-maplegend"><span class="lg lg-same"></span>회색 점은 두 안 모두 가는 곳 · 점선은 저장된 길이 없어 곧게 이은 것</p></div></div></section>`;
+      +`<div class="ab-mapcol"><div class="ab-maptools"><b>동선 지도</b>${mapTabs}</div><div class="ab-map" id="abMap" aria-label="A·B안 동선 지도"><p class="note">지도를 불러오는 중…</p></div><p class="note ab-maplegend"><span class="lg lg-same"></span>회색 점은 두 안 모두 가는 곳 · 점선은 저장된 길이 없어 곧게 이은 것</p></div></div>${결정}</section>`;
   }
   const api={먼저보기,작업종류,진행자리,작업줄,안차이,비교표,문장,짧게,상태,할일,보완요약,위치안내,장소패널,식사비교,개인식사안내,입장화면,닭,치킨장소,묶음판정,저녁검토,저녁길안내,선택후보};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -570,15 +571,18 @@ function showRecord(id,cond,rec){
     if(내확정&&확정.유효)return `<div class="confirmed"><span>✓ 홍보에 쓸 안 · ${esc(확정.버전)}번째 초안</span><button type="button" class="btn link" data-go-promo>② 홍보물로 →</button></div>`;
     return `${내확정?'<p class="note warn-soft">정한 뒤 이 안을 고쳐서 다시 정해야 해요.</p>':''}<button type="button" class="btn confirm-plan" data-confirm-plan="${esc(a.안id)}" data-confirm-version="${esc(최신버전)}">${esc(a.안id)}안으로 정하기</button><small class="note">최신 ${esc(최신버전)}번째 초안 · 다른 안으로 언제든 바꿀 수 있어요</small>`;
   };
-  // 고른 안 하나에 대한 행동만 한 줄로: '○안으로 정하기' · '○안 수정' (안마다 버튼을 늘어놓지 않음)
-  const 행동=(()=>{const aid=rec.안id,최신버전=비교자료[aid]?.버전||rec.버전,내확정=확정&&확정.안id===aid;
-    if(검사중)return '<p class="note">AI 검사가 끝나면 정하거나 고칠 수 있어요.</p>';
-    const 수정=`<button type="button" class="btn ab-edit" data-edit-plan="${esc(aid)}">${esc(aid)}안 수정</button>`;
-    if(내확정&&확정.유효)return `<span class="ab-sel">✓ <b>${esc(aid)}안</b>을 홍보에 쓰기로 정했어요</span><button type="button" class="btn primary" data-go-promo>② 홍보물로 →</button>${수정}`;
-    const 안내=내확정?'정한 뒤 고쳐서 다시 정해야 해요':확정유효?`지금은 ${esc(확정.안id)}안으로 정해져 있어요`:`최신 ${esc(최신버전)}번째 초안`;
-    return `<span class="ab-sel">고른 안 <b>${esc(aid)}안</b><small>${안내}</small></span><button type="button" class="btn confirm-plan" data-confirm-plan="${esc(aid)}" data-confirm-version="${esc(최신버전)}">${esc(aid)}안으로 정하기</button>${수정}`;})();
-  const 확정표=a=>확정&&확정.안id===a.안id?(확정.유효?`✓ 홍보에 쓸 안 · ${확정.버전}번째 초안`:'정한 뒤 고침'):'';
-  const tabs=여러안?기획표시.비교표(정리.안.map(a=>({안id:a.안id,이름:이름표(a),이유:이유표(a),보는중:a.안id===rec.안id,자료:비교자료[a.안id],확정표:확정표(a)})),{day:abDay,행동})
+  // 12/01 다시 설계: '홍보에 쓸 안' 결정은 두 안을 늘 함께 보여 주는 고르기 줄(비교 칸 맨 아래, 고른 카드와 무관하게 그대로).
+  // 수정은 각 카드 귀퉁이의 작은 '수정'. 카드를 누를 때 버튼 글자가 바뀌지 않게 한다.
+  const 결정=(()=>{
+    if(검사중)return '<div class="ab-decide"><span class="ab-decide-q">홍보에 쓸 안</span><p class="ab-decide-note">AI 검사가 끝나면 고를 수 있어요.</p></div>';
+    const 칸=a=>{const aid=a.안id,v=비교자료[aid]?.버전||a.버전,내=확정&&확정.안id===aid;
+      return 내&&확정.유효?`<span class="ab-opt is-on ab-c${정리.안.indexOf(a)}" aria-current="true">✓ ${esc(aid)}안으로 정함<small>${esc(확정.버전)}번째 초안</small></span>`
+        :`<button type="button" class="ab-opt ab-c${정리.안.indexOf(a)} confirm-plan" data-confirm-plan="${esc(aid)}" data-confirm-version="${esc(v)}">${esc(aid)}안으로 정하기<small>최신 ${esc(v)}번째 초안</small></button>`;};
+    const 상태=확정유효?`<span>홍보물은 ${esc(확정.안id)}안으로 만들어요. 다른 안으로 언제든 바꿀 수 있어요.</span><button type="button" class="btn primary" data-go-promo>홍보물 만들기</button>`
+      :확정?'<span class="warn-soft">정한 안을 고쳐서 다시 골라야 해요.</span>':'<span>위에서 두 안을 다 비교했다면 하나를 골라 주세요. 제목은 홍보물 단계에서 정해요.</span>';
+    return `<div class="ab-decide" role="group" aria-label="홍보에 쓸 안 고르기"><span class="ab-decide-q">홍보에 쓸 안</span><div class="ab-decide-opts">${정리.안.map(칸).join('')}</div><p class="ab-decide-note">${상태}</p></div>`;})();
+  const 확정표=a=>확정&&확정.안id===a.안id?(확정.유효?'✓ 홍보에 쓸 안':'정한 뒤 고침'):'';
+  const tabs=여러안?기획표시.비교표(정리.안.map(a=>({안id:a.안id,이름:이름표(a),이유:이유표(a),보는중:a.안id===rec.안id,자료:비교자료[a.안id],확정표:확정표(a),수정:!검사중})),{day:abDay,결정})
     :정리.안.map(a=>{const active=a.안id===rec.안id;
       return `<div class="plan-card${active?' on':''}"><button class="tab plan-choice ${active?'on':''}" aria-pressed="${active}" data-plan="${esc(a.안id)}"><span class="choice-top"><b>${esc(이름표(a))}</b><span class="choice-badge">${active?'보고 있는 코스':'다른 코스 보기'}</span></span><small>${short(이유표(a))}</small></button><div class="plan-confirm">${확정칸(a)}</div></div>`;}).join('')
       +(!정리.안.some(a=>a.안id==='B')?`<div class="tab plan-choice missing-plan"><span class="choice-top"><b>B안 · 구성을 조정한 안</b><span class="choice-badge">${검사중?'만드는 중':'미생성'}</span></span><small>${검사중?'AI가 B안을 이어서 만들고 있어요. 끝나면 여기에 나타나요.':esc(정리.대안상태?.이유||'이 저장 기록에는 B안과 미생성 사유가 저장되지 않았어요.')}</small></div>`:'');

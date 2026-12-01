@@ -945,26 +945,35 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .ab-row[hidden]{display:none}
 .ab-actions>*{order:1}.ab-actions .warn-soft{order:0}.ab-actions .ab-edit{order:2}.ab-actions small.note{order:3}
 .course-work[data-editing=true] .ab-plan:not(.is-current){opacity:.38;transition:opacity .2s}
-/* 12/01 정리: 안 카드는 '고르기'만(버튼 없음), 정하기·수정은 고른 안 기준 한 줄에 */
-button.ab-plan{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border-top-width:4px;opacity:.72;transition:opacity .15s,box-shadow .15s}
-button.ab-plan:hover{opacity:1}
-button.ab-plan.is-current{opacity:1;box-shadow:0 0 0 2px #D9771B inset}
-button.ab-plan.ab-c1.is-current{box-shadow:0 0 0 2px #2F6FD0 inset}
-button.ab-plan:focus-visible{outline:3px solid #D9771888;outline-offset:2px}
+/* 12/01 다시 설계: 카드 = 살펴볼 안 고르기 + 귀퉁이 '수정'. 결정은 맨 아래 '홍보에 쓸 안' 줄 하나 */
+.ab-plan{position:relative;padding:0;opacity:.72;transition:opacity .15s,box-shadow .15s}
+.ab-plan:hover,.ab-plan.is-current{opacity:1}
+.ab-plan.is-current{box-shadow:0 0 0 2px #D9771B inset}.ab-plan.ab-c1.is-current{box-shadow:0 0 0 2px #2F6FD0 inset}
+.ab-plan-pick{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:inherit;padding:10px 64px 10px 12px;cursor:pointer}
+.ab-plan-pick:focus-visible,.ab-plan-edit:focus-visible,.ab-opt:focus-visible{outline:3px solid #D9771888;outline-offset:2px}
+.ab-plan-edit{position:absolute;top:8px;right:8px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:700;color:var(--night);cursor:pointer}
+.ab-plan-edit:hover{border-color:var(--night)}
 .ab-plan .ab-badge{font-size:11.5px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:2px 8px;white-space:nowrap}
 .ab-plan .ab-facts{display:block;margin:4px 0 0;font-size:12.5px;line-height:1.5}
-.ab-plans{margin-bottom:8px}
-.ab-action{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:#faf6ee}
-.ab-action .ab-sel{margin-right:auto;font-size:14px;color:var(--ink)}.ab-action .ab-sel small{margin-left:8px;color:var(--sub);font-size:12.5px}
-.ab-action .confirm-plan{padding:7px 16px;font-size:14px;background:var(--night);border-color:var(--night);color:#fff}
-.ab-action .btn{padding:7px 14px;font-size:14px}
-.ab-action>.note{margin:0}
+.ab-plan-top{justify-content:flex-start}
+.ab-decide{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:8px 16px;margin-top:12px;padding:10px 12px;border-top:1px solid #eadfcd}
+.ab-decide-q{font-weight:800;color:var(--night);font-size:14.5px}
+.ab-decide-opts{display:flex;gap:8px}
+.ab-opt{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:150px;padding:7px 14px;border-radius:10px;border:1.5px solid #D9771B;background:#fff;font:inherit;font-weight:800;font-size:14px;color:#9a4f0d;cursor:pointer;text-align:left}
+.ab-opt.ab-c1{border-color:#2F6FD0;color:#2558A8}
+.ab-opt small{font-weight:500;font-size:11.5px;color:var(--sub)}
+.ab-opt:hover{background:#FFF4E5}.ab-opt.ab-c1:hover{background:#EEF3FC}
+.ab-opt.is-on{background:#D9771B;color:#fff;cursor:default}.ab-opt.ab-c1.is-on{background:#2F6FD0}
+.ab-opt.is-on small{color:#ffffffd0}
+.ab-decide-note{margin:0;font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ab-decide-note .btn{padding:6px 14px;font-size:13.5px}
+@media(max-width:900px){.ab-decide{grid-template-columns:1fr}.ab-decide-opts{flex-wrap:wrap}.ab-opt{flex:1;min-width:0}}
 .ab-chips{display:flex;gap:6px}
 .ab-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 11px;font:inherit;font-size:12.5px;font-weight:700;color:var(--sub);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .ab-chip.lg-0::before,.ab-chip.lg-1::before{content:'';width:12px;height:4px;border-radius:2px;background:#D9771B}.ab-chip.lg-1::before{background:#2F6FD0}
 .ab-chip[aria-pressed=true]{background:var(--night);border-color:var(--night);color:#fff}
 .ab-chip:focus-visible{outline:3px solid #D9771888;outline-offset:2px}
-.course-work[data-editing=true] button.ab-plan:not(.is-current){opacity:.38}
+.course-work[data-editing=true] .ab-plan:not(.is-current){opacity:.38}
 /* 카카오 지도를 못 불러올 때: 바탕 지도 없이 핀·선만 그린 동선 그림 */
 .cmp-svg{position:absolute;inset:0;width:100%;height:100%}
 .cmp-svg text{font:700 11px system-ui,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:3px}
