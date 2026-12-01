@@ -118,8 +118,10 @@ class 코스시험:
     def _원본(self, 키):
         if not isinstance(키, str) or not re.fullmatch(rf'{실행이름_형식}/\d+회차', 키):
             raise ValueError('저장된 실행과 회차를 선택하세요.')
-        self.저장소.상세(키)
-        return self.저장소._경로(키)
+        폴더 = self.저장소._경로(키)
+        if not 폴더.is_dir():  # 있는지만 본다. 폴더 전체 요약(상세)을 만들면 목록이 느려진다.
+            raise FileNotFoundError('실행 기록 없음')
+        return 폴더
 
     def _시험(self, 키):
         if not isinstance(키, str) or not re.fullmatch(rf'{실행이름_형식}/\d+회차/통합시험_\d{{6}}_\d+', 키):
@@ -161,6 +163,18 @@ class 코스시험:
                 continue
         시험들.sort(key=lambda r: r.get('기록시각', ''), reverse=True)
         return {'확정체류기간': 값['확정체류기간'], '시험목록': 시험들}
+
+    def 최근목록(self):
+        """첫 화면 '지난 코스' 목록을 한 번에 만든다. 읽지 못하는 실행은 건너뛴다(예전 화면이 실패한 요청을 빼던 것과 같다)."""
+        결과 = []
+        for 실행 in self.저장소.목록():
+            try:
+                시험들 = self.정보(실행['id'])['시험목록']
+            except (ValueError, OSError, KeyError, TypeError):
+                continue
+            결과.append({'id': 실행['id'], '조건': 실행.get('조건') or {},
+                       '시험목록': [{'시험id': t.get('시험id'), '기록시각': t.get('기록시각', '')} for t in 시험들]})
+        return 결과
 
     def 저장(self, 키, 조건):
         입력 = copy.deepcopy(self._전달(키))

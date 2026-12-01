@@ -55,6 +55,18 @@ class 재개시험(unittest.TestCase):
         self.assertIn('시작시각 형식 오류', self.service.재검사(job['시험id'])['문제'])
         self.assertEqual(self.calls, [])
 
+    def test_최근목록은_한번에_조건과_시험을_주고_깨진실행은_건너뜀(self):
+        job = self.service.저장(self.key, 코스조건())
+        broken = Path(self.tmp.name) / '20261122_223325/01회차'
+        broken.mkdir(parents=True)
+        (broken / '3단계_전달_준비.json').write_text('{"검사결과": ["실패"]}', encoding='utf-8')
+        목록 = self.service.최근목록()
+        self.assertEqual([r['id'] for r in 목록], [self.key])
+        self.assertEqual(목록[0]['조건']['계절'], '봄')
+        self.assertEqual(목록[0]['시험목록'], [{'시험id': job['시험id'], '기록시각': job['기록시각']}])
+        with self.assertRaises(FileNotFoundError):
+            self.service.정보('20261122_223399/01회차')
+
     def test_저장결과_재검사는_AI호출없이_원문보존(self):
         job = self.service.저장(self.key, 코스조건())
         folder = Path(self.tmp.name) / job['시험id']

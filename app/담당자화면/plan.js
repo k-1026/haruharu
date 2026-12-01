@@ -265,9 +265,8 @@ const 칸색=s=>s.일차===2&&s.시간칸==='2일차오전'?'day':['저녁'].inc
 async function loadList(select){
   const box=$('saved');
   try{
-    const runs=await get('/api/runs');const items=[];
-    const infos=await Promise.all(runs.map(run=>get('/api/course?id='+encodeURIComponent(run.id)).catch(()=>null)));  // 한 번에 받아 첫 화면 목록이 빨리 뜨게
-    runs.forEach((run,i)=>{for(const t of infos[i]?.시험목록||[])if(t.시험id)items.push({id:t.시험id,조건:run.조건,시각:t.기록시각||''});});
+    const runs=await get('/api/course/recent');const items=[];  // 실행마다 따로 묻지 않고 한 번에 받아 첫 화면 목록이 빨리 뜨게
+    runs.forEach(run=>{for(const t of run.시험목록||[])if(t.시험id)items.push({id:t.시험id,조건:run.조건,시각:t.기록시각||''});});
     items.sort((a,b)=>b.시각.localeCompare(a.시각));savedItems=items;renderRecent();
     if(!items.length){box.innerHTML='<p class="empty">아직 만든 코스가 없어요.</p>';return items;}
     box.innerHTML='';
