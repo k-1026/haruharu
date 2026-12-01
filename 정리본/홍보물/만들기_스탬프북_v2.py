@@ -43,7 +43,7 @@ xx = x + S + 76
 for _, tm, name, sub, ic, kind in [c for c in 코스 if c[5] == "숙박"] + [c for c in 코스 if c[0] == 2]:
     s += [icon(ic, xx, r2 + 146, 40), t(xx + 46, r2 + 172, name if len(name) < 8 else "약령시 박물관", 14, INK, 700)]
     xx += 152
-s += [t(x + S, r2 + 225, "숙소는 중구 도심에서 직접 골라요 · 점심은 자유시간이에요", 14, GRAY),
+s += [t(x + S, r2 + 225, "숙소는 중구 도심에서 직접 골라요 · 점심은 후보 중 골라요", 14, GRAY),
       t(x + S, y + PH - 28, "그림 길이에요 · 실제 거리 · 방향과 달라요 · 실제 길은 지도 앱에서 확인해요", 12, GRAY)]
 
 # ── 오른쪽 면

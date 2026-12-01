@@ -55,7 +55,7 @@ for i, (name, food, ic, walk) in enumerate(저녁):
     s += [f'<rect x="{cx}" y="{cy}" width="{cw}" height="94" rx="20" fill="#fff" stroke="{ORANGE if ic == "chicken" else LINE}" stroke-width="2"/>',
           icon(ic, cx + 16, cy + 15, 64),
           t(cx + 92, cy + (34 if roman(name) else 42), name, 19 if len(name) < 8 else 17, INK, 700),
-          t(cx + 92, cy + 56, roman(name), 12, GRAY),   # 일본어판만: 상호 로마자
+          t(cx + 92, cy + 56, roman(name), 13, GRAY),   # 일본어판만: 상호 로마자
           t(cx + 92, cy + (78 if roman(name) else 68), f"동성로까지 걸어서 약 {walk}분", 14, GRAY)]
 s.append(say(M, y1 + 194, "y", [L(x).replace("\n", "") for x in 치킨이야기], 17))  # 포스터는 폭이 넓어 두 줄
 
