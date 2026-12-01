@@ -205,6 +205,26 @@ class 홍보시험(unittest.TestCase):
         self.assertIn('근대골목 산책', ''.join(x['svg'] for x in 결과))
         self.assertEqual(json.dumps(b, ensure_ascii=False), 원본)
 
+    def test_관광객_저녁후보는_확정때_저장한것을_어느컴퓨터서나_그대로쓴다(self):
+        # 12/1: 열 때마다 다시 계산하면 컴퓨터마다 길 자료가 달라 후보가 달라졌다. 홍보 시작(코스 확정) 때 한 번 저장한다.
+        s = self.서비스(가짜홍보())
+        s.코스확정(self.값())
+        hid = s.시작(self.값())['홍보id']; self.기다리기(s, hid)
+        path = self.runs / hid / '저녁후보_확정.json'
+        saved = json.loads(path.read_text(encoding='utf8'))
+        self.assertIsInstance(saved['저녁'], list)
+        고정 = [{'id': '저녁-1', 'day': 1, 'candidates': [{'id': '원주통닭', 'name': '원주통닭', 'chicken': True, 'available': True}]}]
+        path.write_text(json.dumps({**saved, '저녁': 고정}, ensure_ascii=False), encoding='utf8')
+        다른컴퓨터 = [{'id': '저녁-1', 'day': 1, 'candidates': []}]  # 길 자료가 적어 후보가 빠진 컴퓨터
+        with mock.patch('app.단계4_홍보검토.여행자식사.저녁목록', return_value=다른컴퓨터) as live:
+            self.assertEqual(s.관광객저녁(hid, {}, {}), 고정)
+            b, _ = s._디자인자료(hid)
+            self.assertEqual(b['저녁후보'][0]['이름'], ['원주통닭'])
+            live.assert_not_called()
+            path.unlink()  # 이 기능 전에 만든 홍보 기록은 예전처럼 그때 계산
+            self.assertEqual(s.관광객저녁(hid, {}, {}), 다른컴퓨터)
+        self.assertFalse(path.exists())  # 조회는 파일을 새로 쓰지 않는다
+
     def test_화면과_내려받기는_같은코스의_디자인과_랜딩으로_연결된다(self):
         import io
         import zipfile
