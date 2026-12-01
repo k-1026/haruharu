@@ -82,7 +82,7 @@ export async function mount(host,stops,options={}){
   host.__지도점검={model,routed,legs,pairs};  // 화면 점검용(어떤 구간에 어떤 길 선이 있는지)
   host.innerHTML=`<div class="map3d-tools"><button type="button" data-home>전체 지도</button></div>
     <div class="map3d-stage kmap-stage" data-camera="overview"><div class="kmap-canvas" aria-label="장소 순서와 이동 선을 표시한 카카오 지도"></div><div class="map3d-clock" data-course-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></div></div>
-    <p class="note" data-map-status role="status"></p>${options.planner?'<p class="note free-route-legend">황토색 영역: 점심 자유 권역 제안 · 황토색 점선: 앞뒤 관광 연결 관계(실제 경로·소요시간 아님)</p>':''}<div class="map3d-detail" data-map-detail></div>${CREDIT}`;
+    <p class="note" data-map-status role="status"></p>${options.planner?'<p class="note free-route-legend">황토색 영역: 점심 권역(이 주변 식당 후보를 골라요) · 황토색 점선: 앞뒤 관광 연결 관계(실제 경로·소요시간 아님)</p>':''}<div class="map3d-detail" data-map-detail></div>${CREDIT}`;
   const canvas=host.querySelector('.kmap-canvas'),status=host.querySelector('[data-map-status]'),detail=host.querySelector('[data-map-detail]'),clock=host.querySelector('[data-course-clock]');
   const L=p=>new kakao.maps.LatLng(p[0],p[1]);
   const all=[...model.entries.filter(s=>s.point).map(s=>s.point),...pairs.flatMap(p=>p.tmap||p.leg?.path||p.leg?.roadPath||[])];

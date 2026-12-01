@@ -155,6 +155,7 @@ class 점심검증입력시험(unittest.TestCase):
         입력=처리기.검증입력(r,'A')
         점심=입력['코스']['칸목록'][1]
         self.assertIn('재방문 아님',점심['점심표시']);self.assertIn('김광석길',점심['점심표시'])
+        self.assertIn('식당 후보',점심['점심표시']);self.assertNotIn('식당 지정 없음',점심['점심표시'])
         self.assertNotIn('점심표시',입력['코스']['칸목록'][0])
         self.assertNotIn('점심기준변경',입력['코스'])            # 내부 작업 기록은 검증 사본에서 뺌
         self.assertIn('수집',입력['운영자료부족기준'])

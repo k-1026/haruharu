@@ -168,7 +168,7 @@ def 변경_비교(이전, 새):
         else:
             n = 지금[id]
             if 점심(r) and 점심(n) and r.get('일차') == n.get('일차') and r.get('장소명') != n.get('장소명'):
-                변경.append(f"점심 자유 권역: {r.get('일차')}일차 {r.get('장소명', '')} 주변 → {n.get('장소명', '')} 주변")
+                변경.append(f"점심 권역: {r.get('일차')}일차 {r.get('장소명', '')} 주변 → {n.get('장소명', '')} 주변")
             elif (r.get('장소명'), r.get('일차')) != (n.get('장소명'), n.get('일차')):
                 변경.append(f'변경: {label(r)} → {label(n)}')
             if r.get('머무는시간') != n.get('머무는시간'):

@@ -196,7 +196,7 @@
   function 장소패널(s){
     const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     if(s.시간칸==='저녁'&&s.식사권역&&(s.식당후보||[]).length)return `<button type="button" class="meal-collapse" data-meal-collapse aria-label="저녁 후보 목록 접기" title="목록 접기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="panel-close" data-place-close aria-label="저녁 후보 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>${저녁검토(s)}`;
-    if(s.시간칸==='점심')return `<button type="button" class="panel-close" data-place-close aria-label="장소 설명 닫기">×</button><p>${safe(s.일차)}일차 · 점심</p><h2>점심 자유시간</h2>${s.자유권역?`<h3>${safe(s.자유권역.이름)} · 자유 권역 제안</h3><p>${safe(s.자유권역.설명)}</p>`:''}${점심후보표(s)}<p>후보 말고도 주변에서 원하는 곳을 골라 자유롭게 식사해도 됩니다. 재집결 장소는 지정하지 않습니다.</p><p>식사는 개별 선택·개별 결제입니다.</p><p class="note">지도 점선은 앞뒤 관광지의 연결 관계입니다. 실제 식당 경유 경로나 소요시간이 아닙니다.</p>`;
+    if(s.시간칸==='점심')return `<button type="button" class="panel-close" data-place-close aria-label="장소 설명 닫기">×</button><p>${safe(s.일차)}일차 · 점심</p><h2>점심 고르기</h2>${s.자유권역?`<h3>${safe(s.자유권역.이름)} · 점심 권역</h3><p>${safe(s.자유권역.설명)}</p>`:''}${점심후보표(s)}<p>후보 말고도 주변에서 원하는 곳을 골라 자유롭게 식사해도 됩니다. 재집결 장소는 지정하지 않습니다.</p><p>식사는 개별 선택·개별 결제입니다.</p><p class="note">지도 점선은 앞뒤 관광지의 연결 관계입니다. 실제 식당 경유 경로나 소요시간이 아닙니다.</p>`;
     const name=문장((s.표시명||s.장소명||'장소 미정').split(/\s+[—–]\s+/)[0]),info=s.장소안내||{};
     const candidates=s.식당후보||[];
     return `<button type="button" class="panel-close" data-place-close aria-label="장소 설명 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="eyebrow">${safe(s.일차)}일차 · ${safe(s.시간표시||s.시간칸||'자유시간')}</p>

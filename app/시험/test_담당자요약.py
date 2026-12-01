@@ -118,7 +118,7 @@ class 담당자요약시험(unittest.TestCase):
 
     def test_자유식은_한점이고_좌표미확인(self):
         s=self.summary()
-        self.assertEqual(s['일정'][1]['표시명'],'점심 자유시간')
+        self.assertEqual(s['일정'][1]['표시명'],'점심 고르기')
         self.assertEqual(s['일정'][1]['식당후보'],[])
         self.assertIsNone(s['일정'][1]['좌표'])
         self.assertIsNone(s['일정'][1]['지도링크'])  # 좌표가 없으면 링크도 만들지 않는다
@@ -140,7 +140,8 @@ class 담당자요약시험(unittest.TestCase):
            '식사목록':[{'칸ID':'점','방식':'자유식','권역':'서문시장 권역'},{'칸ID':'저','방식':'미선택','권역':'서문시장 권역'}]}
         with mock.patch.object(담당자요약,'좌표',return_value=None):
             s=담당자요약.코스요약(c,{})
-        self.assertEqual(s['일정'][0]['표시명'],'점심 자유시간')  # 점심은 기존 규칙대로
+        self.assertEqual(s['일정'][0]['표시명'],'점심 고르기')  # 12/01: 점심도 식당 후보를 고르는 칸
+        self.assertIn('식당 후보',s['일정'][0]['위치설명']);self.assertNotIn('지정하지 않는',s['일정'][0]['위치설명'])
         self.assertTrue(s['일정'][1]['표시명'].startswith('저녁 고르기 · '))
         self.assertNotIn('자유식',s['일정'][1]['표시명'])
 

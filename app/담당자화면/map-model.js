@@ -26,7 +26,7 @@
     for(const s of stops){
       if(s.시간칸==='점심'){
         const zone=s.자유권역||{},point=(planner||tourist)&&valid(zone.중심)?zone.중심.slice():null;
-        const item={...s,장소명:'점심 자유시간',표시명:'점심 자유시간',point,candidates:[],kind:point?'free-area':'free'};
+        const item={...s,장소명:'점심 자유시간',표시명:s.표시명||'점심 자유시간',point,candidates:[],kind:point?'free-area':'free'};
         entries.push(item);if(point)freeAreas.push(item);
         continue;
       }
