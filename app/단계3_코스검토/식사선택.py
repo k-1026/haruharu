@@ -260,6 +260,41 @@ def _이동분(r):
     return max(times,default=0)
 
 
+추천음식파일=Path(__file__).resolve().parents[2]/'research/data/외국인/대구_외국인추천음식상위20_2024.csv'
+# 설문 음식 이름 → 식당 대표메뉴에서 찾을 말. 치킨은 점심 후보에서 빠지므로 넣지 않는다.
+추천음식말={'불고기':['불고기'],'비빔밥':['비빔밥'],'김밥':['김밥'],'찜갈비':['찜갈비','갈비찜'],'잡채':['잡채'],
+        '김치찌개':['김치찌개'],'삼겹살/오겹살':['삼겹살','오겹살'],'라면':['라면'],'떡볶이':['떡볶이'],'떡갈비':['떡갈비'],
+        '국밥(돼지,소고기)':['국밥'],'냉면':['냉면'],'국수':['국수','칼국수'],'곱창,막창(구이,전골)':['곱창','막창'],
+        '만두(납작만두,삼각만두,잎새만두 등)':['만두'],'우동':['우동']}
+
+
+@lru_cache(maxsize=1)
+def _추천음식표():
+    """대구광역시관광실태조사 2024(KOSIS DT_203012_B093) 외국인이 대구 여행에서 가장 추천하고 싶은 음식, 전체·1+2순위."""
+    import csv
+    try:
+        with open(추천음식파일,encoding='utf-8-sig') as f:
+            rows=[r for r in csv.DictReader(f) if r.get('category')=='전체' and r.get('band')=='1 + 2순위']
+    except OSError:
+        return []
+    rows.sort(key=lambda r:-float(r.get('value_pct') or 0))
+    return [(r['item'],float(r['value_pct']),i+1) for i,r in enumerate(rows)]
+
+
+@lru_cache(maxsize=None)
+def 추천음식(장소명):
+    """12/01 사용자 결정: 점심 후보에 설문 상위 음식을 파는 식당을 넣는다. 식당 대표메뉴가 설문 음식에 해당하면
+    {'음식','순위','비율'}, 아니면 None. 대표메뉴가 자료에 없으면 추측하지 않는다."""
+    row=장소찾기(장소명) or {}
+    m=re.search(r'대표메뉴\s*([^.。]+)',str(row.get('비고') or ''))
+    # 대표메뉴가 적혀 있거나, 식당 이름 자체에 음식 이름이 들어 있으면(예: 산호찜갈비) 그것으로 본다
+    메뉴=re.sub(r'쌀국수|짬뽕','',(m.group(1) if m else '')+' '+str(장소명))  # 베트남 쌀국수·중식 짬뽕은 설문의 한식 국수가 아니다
+    for item,pct,rank in _추천음식표():
+        if any(w in 메뉴 for w in 추천음식말.get(item,[])):
+            return {'음식':item.split('(')[0].split(',')[0],'순위':rank,'비율':pct}
+    return None
+
+
 def 점심후보(reports,시드=None,최대=3,가까움분=20):
     """12/01 사용자 결정: 점심에도 식당 후보를 둔다. 치킨은 넣지 않는다(치킨 식사는 저녁 하루 1번).
     쓸 수 있는 후보(오류·불가 아님, 앞뒤 걸어서 가까움분 이내) 중에서 시드로 최대 3곳을 랜덤으로 뽑고,
@@ -268,7 +303,12 @@ def 점심후보(reports,시드=None,최대=3,가까움분=20):
           and r.get('분류')!='불가' and r.get('반영가능',True) and _이동분(r)<=가까움분]
     pool=sorted(pool,key=lambda r:(_이동분(r),r.get('권역거리m') if r.get('권역거리m') is not None else float('inf'),r['장소명']))
     if 시드 is not None:
-        chosen=random.Random(시드).sample(pool,min(max(최대,0),len(pool)))
+        rnd=random.Random(시드)
+        chosen=rnd.sample(pool,min(max(최대,0),len(pool)))
+        # 12/01 사용자 결정: 뽑은 후보에 설문 상위 음식 식당이 하나도 없고 쓸 수 있는 곳이 있으면, 가장 먼 후보 하나를 그중 하나로 바꾼다.
+        맞음=[r for r in pool if 추천음식(r['장소명'])]
+        if chosen and 맞음 and not any(r in 맞음 for r in chosen):
+            먼곳=max(chosen,key=pool.index);chosen[chosen.index(먼곳)]=rnd.choice(맞음)
         pool=[r for r in pool if r in chosen]
     return [r['장소명'] for r in pool[:max(최대,0)]]
 

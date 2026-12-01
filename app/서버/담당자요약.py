@@ -97,7 +97,7 @@ def 코스요약(코스, 조건):
                 '위치설명':'주변 식당 후보 중 고르거나 다른 곳 자유 · 개별 결제','위치근거URL':'','장소안내':{},'자유권역':zone})
             # 12/01 사용자 결정: 점심에도 식당 후보(치킨 제외)를 랜덤으로 뽑아 보여 준다. 관광객이 고르고, 다른 곳도 자유.
             # 공통 일정(점심 자유시간 칸)은 그대로 두고, 후보는 '점심후보'로 따로 넘긴다(저녁 후보 편집 화면과 섞지 않음).
-            from app.단계3_코스검토.식사선택 import 후보목록, 기본후보
+            from app.단계3_코스검토.식사선택 import 후보목록, 기본후보, 추천음식
             try:
                 reports=후보목록(코스,row,조건)
                 names=기본후보(코스,row,reports)
@@ -107,7 +107,7 @@ def 코스요약(코스, 조건):
             일정[-1]['점심후보']=[{'장소명':n,'이름':byname[n]['이름'],'좌표':byname[n].get('좌표'),
                 '지도링크':지도링크(byname[n]['이름'],byname[n].get('좌표')),
                 '걷는분':max([l['분'] for l in byname[n].get('후보이동',[]) if isinstance(l.get('분'),(int,float))],default=None),
-                '운영시간':byname[n].get('운영시간',''),'휴무':byname[n].get('휴무','')} for n in names if n in byname]
+                '운영시간':byname[n].get('운영시간',''),'휴무':byname[n].get('휴무',''),'추천음식':추천음식(n)} for n in names if n in byname]
             일정[-1]['점심후보저장']=bool((meal.get('후보묶음') or {}).get('후보'))
         if not 시각:확인.append(f"{미정이름.get(row.get('시간칸'),표시명)} 미정")
         if point is None and not 자유식 and row.get('시간칸') not in ['숙박','2일차오전']:확인.append('좌표 미확인: '+표시명)

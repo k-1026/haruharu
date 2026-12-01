@@ -169,6 +169,23 @@ class 식사후보시험(unittest.TestCase):
         self.assertEqual(self.m.점심후보(reports),['가','나','다'])
         self.assertEqual(self.m.점심후보([r('마',30)],1),[])
 
+    def test_점심후보는_설문_상위음식_식당을_1곳이상_넣는다(self):
+        # 12/01 사용자 결정: 대구관광실태조사 2024 외국인 추천 음식(찜갈비 4위 등)을 파는 식당이 쓸 수 있으면 1곳 이상 넣는다.
+        self.assertEqual(self.m.추천음식('유진찜갈비'),{'음식':'찜갈비','순위':4,'비율':9.3})
+        self.assertIsNone(self.m.추천음식('톤톤 돈카츠'))   # 대표메뉴가 설문 음식이 아니면 붙이지 않는다
+        self.assertIsNone(self.m.추천음식('포안'))   # 쌀국수는 한식 국수가 아니다
+        self.assertIsNone(self.m.추천음식('없는 식당'))      # 대표메뉴 자료가 없으면 추측하지 않는다
+        def r(name,minutes):
+            return {'장소명':name,'치킨':False,'구역형':False,'오류':[],'분류':'확인후','반영가능':True,'권역거리m':100,'후보이동':[{'분':minutes}]}
+        reports=[r('톤톤 돈카츠',2),r('오이쏘이식당',3),r('서영',4),r('없는 식당',5),r('유진찜갈비',18)]
+        for seed in range(30):
+            names=self.m.점심후보(reports,seed)
+            self.assertEqual(names,self.m.점심후보(reports,seed))
+            self.assertEqual(len(names),3)
+            self.assertIn('유진찜갈비',names)
+        # 쓸 수 있는 설문 식당이 없으면 예전처럼 랜덤만
+        self.assertEqual(len(self.m.점심후보(reports[:4],1)),3)
+
     def test_저녁_랜덤도_치킨을_넣고_이야기치킨이_가까우면_맨앞(self):
         def r(name,minutes,chicken=False):
             return {'장소명':name,'치킨':chicken,'구역형':False,'오류':[],'분류':'확인후','권역거리m':100,'후보이동':[{'분':minutes}]}

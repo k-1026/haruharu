@@ -189,9 +189,9 @@
   function 점심후보표(s){
     const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const list=s.점심후보||[];
-    const rows=list.length?`<ul class="lunch-picks">${list.map(c=>`<li><b>${safe(c.이름)}</b> <small>${Number.isFinite(c.걷는분)?`앞뒤 걸어서 최대 ${safe(c.걷는분)}분`:'이동시간 확인 중'}${c.운영시간?' · '+safe(c.운영시간):''}${c.휴무?' · 휴무 '+safe(c.휴무):''}</small></li>`).join('')}</ul>`
+    const rows=list.length?`<ul class="lunch-picks">${list.map(c=>`<li><b>${safe(c.이름)}</b>${c.추천음식?` <span class="survey-food">외국인 추천 음식 ${safe(c.추천음식.순위)}위 · ${safe(c.추천음식.음식)}</span>`:''} <small>${Number.isFinite(c.걷는분)?`앞뒤 걸어서 최대 ${safe(c.걷는분)}분`:'이동시간 확인 중'}${c.운영시간?' · '+safe(c.운영시간):''}${c.휴무?' · 휴무 '+safe(c.휴무):''}</small></li>`).join('')}</ul>`
       :'<p class="note">이 주변에서 걸어서 20분 안에 쓸 수 있는 점심 식당 자료가 아직 없어요. 관광객은 주변에서 자유롭게 고릅니다.</p>';
-    return `<section><h3>점심 식당 후보 · 관광객이 고름</h3><p class="note">등록된 식당 중 앞뒤 걸어서 20분 안인 곳에서 랜덤으로 최대 3곳을 뽑았어요(치킨 제외). 같은 코스는 다시 열어도 같아요. 관광객은 다른 곳을 골라도 돼요.</p>${rows}<button type="button" data-lunch-redraw>다시 뽑기</button><p id="lunchRedrawMessage" role="status"></p></section>`;
+    return `<section><h3>점심 식당 후보 · 관광객이 고름</h3><p class="note">등록된 식당 중 앞뒤 걸어서 20분 안인 곳에서 랜덤으로 최대 3곳을 뽑았어요(치킨 제외). 쓸 수 있는 곳이 있으면 1곳 이상은 외국인 추천 음식(대구관광실태조사 2024) 식당이에요. 같은 코스는 다시 열어도 같아요. 관광객은 다른 곳을 골라도 돼요.</p>${rows}<button type="button" data-lunch-redraw>다시 뽑기</button><p id="lunchRedrawMessage" role="status"></p></section>`;
   }
   function 장소패널(s){
     const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
