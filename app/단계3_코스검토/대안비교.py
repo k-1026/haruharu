@@ -18,6 +18,35 @@ def 장소차이(a,b):
     return sum((셈(b)-셈(a)).values())
 
 
+def _장소이름들(코스,뺄칸=('숙박','점심')):
+    from app.단계3_코스검토.장소정보 import _이름
+    return {_이름(x.get('장소명') or '') for x in (코스 or {}).get('칸목록',[])
+            if isinstance(x,dict) and x.get('시간칸') not in 뺄칸 and x.get('장소명')}
+
+
+def B에서_뺀곳(a,b):
+    """A안에는 있고 B안에서 뺀 장소 이름(괄호 앞 이름). 12/02 실측: B안이 '서상돈고택을 뺀다'고 했는데
+    빈 오후 채우기 코드가 그 곳을 다시 넣어 설명과 코스가 어긋났다(통합시험_022720_515900). 채우기·다듬기 후보에서 뺀다."""
+    return _장소이름들(a)-_장소이름들(b)
+
+
+def A대비차이(a,b):
+    """검증 AI에 주는 코드 계산 비교. 대안설명('○○를 뺀다')은 A안 기준이라 B안만 보면 '없는 곳을 뺐다'로 오해한다
+    (12/02 실측 통합시험_032615_879229). 일차별 장소와 머무는 시간 차이를 사실값으로만 적는다."""
+    from app.단계3_코스검토.장소정보 import _이름
+    def 표(c):
+        out={}
+        for x in (c or {}).get('칸목록',[]):
+            if isinstance(x,dict) and x.get('시간칸') not in ('숙박','점심') and x.get('장소명'):
+                out.setdefault((x.get('일차'),_이름(x['장소명'])),x.get('머무는시간'))
+        return out
+    ta,tb=표(a),표(b)
+    글=lambda k:f"{k[0]}일차 {k[1]}"
+    return {'A안에만':[글(k) for k in ta if k not in tb],
+            'B안에만':[글(k) for k in tb if k not in ta],
+            '머무는시간바뀜':[f"{글(k)} {ta[k]}분→{tb[k]}분" for k in ta if k in tb and ta[k]!=tb[k]]}
+
+
 # ②(12/01 사용자 결정): 07:31 실측에서 보완을 두 번 거치며 B안의 차이(근대골목 짧게·산호찜갈비 점심)가 깎여 A안과 밤 장소만 달라졌다.
 def B차이규칙(이전제안):
     무엇=str((이전제안 or {}).get('무엇을') or '').strip()
