@@ -212,8 +212,6 @@ export async function mount(host,stops,options={}){
 const PLAN_COLORS=['#D9771B','#2F6FD0'];
 export async function mountCompare(host,plans,{show='all'}={}){
   const ticket={};host.routeMount=ticket;
-  const kakao=await loadKakao();
-  if(host.routeMount!==ticket)return {show(){},destroy(){}};
   const 짧은=n=>String(n||'').replace(/^(대구광역시\s*)?(중구|동구)\s+/,'');
   const 핀이름=n=>n.replace(/^저녁 고르기\s*·\s*(중구|동구)?\s*/,'저녁 · ');
   const rows=plans.map(p=>({...p,color:PLAN_COLORS[p.index]||'#555',stops:(p.stops||[]).map(s=>({...s,key:짧은(s.이름)}))}));
@@ -227,6 +225,10 @@ export async function mountCompare(host,plans,{show='all'}={}){
     try{const q=new URLSearchParams({a:leg.a.좌표.join(','),b:leg.b.좌표.join(','),saved:'1'});
       const r=await fetch('/api/walk-route?'+q);if(r.ok){const d=await r.json();if(d.points?.length>=2)leg.path=d.points;}}catch{}
   }));
+  if(host.routeMount!==ticket)return {show(){},destroy(){}};
+  let kakao;
+  try{kakao=await loadKakao();}
+  catch(error){if(host.routeMount!==ticket)return {show(){},destroy(){}};return drawPlain(host,rows,legs,누가,핀이름,show,error);}
   if(host.routeMount!==ticket)return {show(){},destroy(){}};
   host.innerHTML='<div class="cmp-canvas"></div>';
   const canvas=host.firstElementChild,L=p=>new kakao.maps.LatLng(p[0],p[1]);
@@ -259,5 +261,30 @@ export async function mountCompare(host,plans,{show='all'}={}){
   };
   host.__비교지도=api.__점검;
   new ResizeObserver(()=>map.relayout()).observe(canvas);
+  api.show(show);return api;
+}
+
+// 카카오 지도를 못 불러올 때(키 없음·등록하지 않은 주소 등): 바탕 지도 없이 같은 핀·선을 그림으로 그린다. 위치 관계만 보는 용도.
+function drawPlain(host,rows,legs,누가,핀이름,show,error){
+  const pts=[...rows.flatMap(p=>p.stops.filter(s=>s.좌표).map(s=>s.좌표)),...legs.flatMap(l=>l.path||[])];
+  const W=Math.max(host.clientWidth,280),H=Math.max(host.clientHeight,260),pad=36;
+  const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]);
+  const [y0,y1,x0,x1]=pts.length?[Math.min(...la),Math.max(...la),Math.min(...lo),Math.max(...lo)]:[35.86,35.87,128.59,128.6];
+  const k=Math.cos(((y0+y1)/2)*Math.PI/180),sx=(x1-x0)*k||.001,sy=(y1-y0)||.001,sc=Math.min((W-pad*2)/sx,(H-pad*2-30)/sy);
+  const ox=(W-sx*sc)/2,oy=(H-30-sy*sc)/2;
+  const X=p=>(ox+(p[1]-x0)*k*sc).toFixed(1),Y=p=>(oy+(y1-p[0])*sc).toFixed(1);
+  let g='';
+  for(const l of legs){const path=(l.path||[l.a.좌표,l.b.좌표]).map(p=>X(p)+','+Y(p)).join(' ');
+    g+=`<polyline data-plans="${esc(l.plan.id)}" points="${path}" fill="none" stroke="${l.plan.color}" stroke-width="${l.path?4:3}" stroke-linecap="round" stroke-linejoin="round"${l.path?'':' stroke-dasharray="6 5"'} opacity=".9"/>`;}
+  const placed=new Set();
+  for(const p of rows){let n=0;for(const s of p.stops){if(!s.좌표)continue;n++;const who=누가.get(s.key)||new Set([p.id]),same=who.size>1;
+    if(same){if(placed.has(s.key))continue;placed.add(s.key);}
+    const x=X(s.좌표),y=Y(s.좌표),name=esc(핀이름(s.key)),left=+x>W*.62;  // 오른쪽 끝 이름은 핀 왼쪽에 적어 잘리지 않게
+    const tx=(d)=>left?`x="${+x-d}" text-anchor="end"`:`x="${+x+d}"`;
+    g+=same?`<g data-plans="${[...who].join(' ')}"><circle cx="${x}" cy="${y}" r="5" fill="#9a9a9a" stroke="#fff" stroke-width="2"/><text ${tx(8)} y="${+y+4}" fill="#666">${name}</text></g>`
+      :`<g data-plans="${esc(p.id)}"><circle cx="${x}" cy="${y}" r="12" fill="${p.color}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${+y+4}" fill="#fff" text-anchor="middle" style="stroke:none">${esc(p.id)}${n}</text><text ${tx(15)} y="${+y+4}" fill="#2b2b2b">${name}</text></g>`;}}
+  host.innerHTML=`<svg class="cmp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="A·B안 동선 그림(바탕 지도 없음)">${g}</svg><p class="cmp-warn">카카오 지도를 불러오지 못해 바탕 지도 없이 그렸어요. 이 주소(${esc(location.host)})가 카카오 개발자 사이트의 JavaScript SDK 도메인에 등록돼 있는지 확인해 주세요.</p>`;
+  host.__비교지도={legs:legs.map(l=>({안:l.plan.id,from:l.a.key,to:l.b.key,저장된길:!!l.path})),대체:true,이유:error?.message};
+  const api={show(which){for(const el of host.querySelectorAll('[data-plans]'))el.style.display=which==='all'||el.dataset.plans.split(' ').includes(which)?'':'none';},destroy(){host.routeMount=null;},__점검:host.__비교지도};
   api.show(show);return api;
 }
