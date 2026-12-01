@@ -56,7 +56,8 @@ def _필드(값, 객체필드, 목록필드):
 
 
 def _키(행, 필드='칸ID'):
-    return 행.get('안', '공통'), 행.get(필드, 행.get('대상 칸ID') if 필드 == '칸ID' else None)
+    # 미확인사항은 기록하는 곳마다 '대상 칸ID'·'대상칸ID' 두 가지 이름을 쓴다(담당자요약도 둘 다 읽음).
+    return 행.get('안', '공통'), 행.get(필드, (행.get('대상 칸ID') or 행.get('대상칸ID')) if 필드 == '칸ID' else None)
 
 
 def _시각(값):
