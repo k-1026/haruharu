@@ -419,68 +419,35 @@ def _v3장소사진(place):
     return None, ''
 
 
-# 12/1 저녁: 팀장 의견("아무도 안 볼 것 같다")으로 SNS 카드뉴스를 다시 그림. 이예진 v3 시안(c73e493)의 순서·문구 원칙을 바탕으로 한다.
-# 참고(팀장이 보낸 계정): 밀코 매거진 — 모든 장 위 같은 머리띠 · 칸 이름표, 사실은 작은 정보 타일, 표지에 목차 미리 보기.
-#   On.K — 장마다 같은 틀(시리즈 느낌), 흰 테두리 스티커 사진. 하나투어 — 굵은 큰 제목.
-# 테마(Anthropic theme-factory 원칙: 한 묶음에는 테마 하나 — 색 · 글꼴 · 꾸밈을 처음부터 끝까지 같게, 12/1 팀장 선택):
-#   A 따뜻한 귀향(기본, A+B 포함) = 여행 다이어리 — 연한 회색 종이 · 테이프 붙인 폴라로이드 · 형광펜 제목
-#   (12/1 밤 팀장: 크림 · 남색 바탕은 빼기 → 다이어리 = 연한 회색 #f1f0ec, 밤 잡지 = 검정 #141414)
-#   B 별빛 밤 = 밤 잡지 — 검정 바탕 · 사진 꽉 채움 · 명조 큰 제목 · 얇은 선
-#   C 정보 안내 → 12/1 밤 팀장 결정으로 따로 그리지 않고 A(다이어리)로 그린다(흰 가이드북·사진 스티커 시안 모두 '눈에 안 들어온다').
-# canvas-design 원칙: 장식은 덜고, 아무것도 겹치거나 화면 밖으로 나가지 않게, 여백을 지킨다.
-# 1박 2일 판매 상품이라 장마다 '몇 일차'를 보이고, 하루 흐름 대신 '1박 2일 일정' 한 장으로 보여 준다.
-# 사진 출처는 사진 바로 아래에 적는다. 사진이 없는 장소는 캐릭터 그림으로 채운다(빈 바탕 없음).
+# 12/1 밤 SNS 카드뉴스 '하루 하늘' 디자인(팀장: "틀 다 바꿔도 되니 잘 해 봐", 참고 = 하나투어 공식 인스타그램).
+# 하나투어 틀에서 가져온 것: 화면 가득한 바탕 · 맨 위 말풍선 띠 · 아주 큰 흰 글씨(진한 테두리)에 핵심만 노랑 ·
+#   둥근 창 안의 또렷한 사진 · 창 밖으로 튀어나오는 스티커(우리는 포롱이 · 여울이).
+# 우리 것으로 바꾼 점: 바탕은 시간대 하늘 — 낮 = 파란 하늘, 저녁 = 노을, 밤 = 보랏빛 밤하늘, 표지 = 낮→밤 한 장.
+#   '낮부터 밤까지 머무는 대구'를 넘길 때마다 하늘색으로 보여 준다. 크림 · 남색 단색 바탕은 쓰지 않는다(팀장).
+#   톤앤매너 B(별빛 밤)는 모든 장을 밤하늘로 그린다.
+# 지키는 것: 장소 설명 · 말풍선 · 표지 한 줄 · 마지막 한 줄은 4단계 AI 원문만. QR · 주소 · 예약/혜택 문구 없음.
+#   사진은 출처 확인된 것만, 사진마다 창 안 오른쪽 아래에 출처. 저녁 후보(식당 이름)는 SNS에 넣지 않는다(팀장 12/1).
+#   캐릭터는 표지 · 말풍선이 있는 장소 카드 · 마지막 장에만(팀장: 모든 장에 나올 필요 없음).
+_H하늘 = {
+    '낮': ('#2f9be8', '#7fcdf7', '#d9f2ff'),
+    '저녁': ('#e9622f', '#ff9f58', '#ffd89a'),
+    '밤': ('#191846', '#36287a', '#6a4aa6'),
+    '하루': ('#2f9be8', '#ff9f58', '#36287a'),
+}
+_H글 = '#1d2145'   # 큰 글씨 테두리
 _D별 = [(92, 196, 12), (1010, 210, 10), (980, 1250, 16), (54, 1290, 9), (1030, 640, 11), (40, 610, 12), (540, 1320, 7)]
 
 
 def _d조건(b, language):
     c = _v3조건(b, language)
     c['톤'] = str((b.get('확인') or {}).get('톤앤매너') or 'A+B')
-    c['테마'] = 'B' if c['톤'] == 'B' else 'A'  # 12/1 밤 팀장: C(가이드북)는 빼고 다이어리 · 밤 잡지 두 가지만
+    c['밤만'] = c['톤'] == 'B'
     return c
 
 
-def _d색(c):
-    NAVY, YELLOW = _V3['NAVY'], _V3['YELLOW']
-    if c['테마'] == 'B':
-        return dict(테마='B', bg='#141414', ink='#f4efe4', sub='#bdbdbd', 제목=YELLOW, dot=None, star=YELLOW, star_op='.75',
-                    상자='none', 상자선='#ffffff55', 상자글='#f4efe4', 상자부='#bdbdbd', 그림자=False, 기울기=False, 명조=True,
-                    강조=YELLOW, 탭=YELLOW, 노랑=YELLOW)
-    return dict(테마='A', bg='#f1f0ec', ink=NAVY, sub='#4a5170', 제목=NAVY, dot=NAVY, star=NAVY, star_op='.22',
-                상자='#fff', 상자선='none', 상자글=NAVY, 상자부='#5d6380', 그림자=True, 기울기=True, 명조=False,
-                강조=_V3['ORANGE'], 탭=_V3['ORANGE'], 노랑=YELLOW)
-
-
-def _d글꼴(c, 명조=False):
-    if 명조:
-        return ("font-family:'Yu Mincho','Noto Serif JP','Noto Serif KR',serif" if c['ja']
-                else "font-family:'Noto Serif KR','HANBatang',serif")
+def _d글꼴(c):
     return ("font-family:'Yu Gothic','Noto Sans JP','Meiryo','Noto Sans KR',sans-serif" if c['ja']
             else "font-family:'Noto Sans KR','Malgun Gothic','Yu Gothic',sans-serif")
-
-
-def _d판(c, night=False):
-    """종이 한 장. 테마 하나를 끝까지 쓴다(night는 A 테마의 밤 카드 별 포인트에만 쓴다)."""
-    W, H = _V3['W'], _V3['H']
-    p = _d색(c)
-    root = ET.Element(_tag('svg'), {'width': str(W), 'height': str(H), 'viewBox': f'0 0 {W} {H}'})
-    defs = _추가(root, 'defs')
-    sh = _추가(defs, 'filter', id='sh', x='-20%', y='-20%', width='140%', height='140%')
-    _추가(sh, 'feDropShadow', dx=0, dy=10, stdDeviation=12, flood_color='#0b1022', flood_opacity='.22')
-    _추가(root, 'rect', width=W, height=H, fill=p['bg'])
-    if p['dot']:
-        pat = _추가(defs, 'pattern', id='dot', width=36, height=36, patternUnits='userSpaceOnUse')
-        _추가(pat, 'circle', cx=2, cy=2, r=2, fill=p['dot'], opacity='.10')
-        _추가(root, 'rect', width=W, height=H, fill='url(#dot)')
-    if p['star']:
-        for x, y, r in _D별:
-            _d별(root, x, y, r, _V3['YELLOW'] if (night and p['테마'] == 'A') else p['star'],
-                 '.9' if (night and p['테마'] == 'A') else p['star_op'])
-    root.set('data-font', _d글꼴(c))
-    root.set('data-serif', _d글꼴(c, True))
-    root.set('data-theme', p['테마'])
-    root.set('data-yellow', p['노랑'])
-    return root, p
 
 
 def _d별(root, x, y, r, fill, opacity='1'):
@@ -488,9 +455,8 @@ def _d별(root, x, y, r, fill, opacity='1'):
           fill=fill, opacity=opacity)
 
 
-def _d글(root, x, y, text, size, fill, weight='700', anchor='start', extra='', serif=False):
-    t = _추가(root, 'text', x=x, y=y, fill=fill,
-              style=f"{root.get('data-serif' if serif else 'data-font')};font-size:{size}px;font-weight:{weight}{extra}")
+def _d글(root, x, y, text, size, fill, weight='700', anchor='start', extra=''):
+    t = _추가(root, 'text', x=x, y=y, fill=fill, style=f"{root.get('data-font')};font-size:{size}px;font-weight:{weight}{extra}")
     if anchor != 'start':
         t.set('text-anchor', anchor)
     t.text = str(text)
@@ -503,18 +469,6 @@ def _d맞춤(text, size, width, least=28):
     return size
 
 
-def _d큰제목(root, p, x, y, text, size, anchor='start', fill=None):
-    """카드 제목. A = 남색 글자 + 노란 형광펜, B = 명조 노란 글자."""
-    w = _폭(text, size) - 2*len(text)
-    sx = x - w/2 if anchor == 'middle' else x
-    if p['테마'] == 'A':
-        _추가(root, 'rect', x=sx - 8, y=y - size*.42, width=w + 16, height=size*.5, rx=6, fill=_V3['YELLOW'],
-              transform=f'rotate(-1 {sx} {y})')
-        _d글(root, x, y, text, size, fill or p['제목'], '900', anchor, ';letter-spacing:-2px')
-    else:
-        _d글(root, x, y, text, size, fill or p['제목'], '700', anchor, ';letter-spacing:-3px', serif=True)
-
-
 def _d출처(credit, ja):
     if ja:
         for k, v in [('사진:', '写真:'), ('잘라 씀', 'トリミング'), ('국가유산청', '国家遺産庁'), ('대구광역시 남구', '大邱広域市南区'),
@@ -524,12 +478,53 @@ def _d출처(credit, ja):
     return credit
 
 
+def _h하늘(c, slot):
+    if c['밤만']:
+        return '밤'
+    return '저녁' if slot == '저녁' else '밤' if slot == '밤' else '하루' if slot == '하루' else '낮'
+
+
+def _h판(c, sky):
+    """한 장: 시간대 하늘 + 구름(낮) · 해(저녁) · 별(밤). 머리띠 글씨는 흰색."""
+    W, H = _V3['W'], _V3['H']
+    root = ET.Element(_tag('svg'), {'width': str(W), 'height': str(H), 'viewBox': f'0 0 {W} {H}'})
+    defs = _추가(root, 'defs')
+    f = _추가(defs, 'filter', id='sh', x='-20%', y='-20%', width='140%', height='140%')
+    _추가(f, 'feDropShadow', dx=0, dy=12, stdDeviation=14, flood_color='#0b0b1e', flood_opacity='.30')
+    f = _추가(defs, 'filter', id='glow', x='-10%', y='-10%', width='120%', height='120%')
+    _추가(f, 'feGaussianBlur', stdDeviation=12)
+    f = _추가(defs, 'filter', id='soft', x='-30%', y='-30%', width='160%', height='160%')
+    _추가(f, 'feGaussianBlur', stdDeviation=18)
+    # 스티커: 그림 모양대로 흰 테두리 + 그림자
+    f = _추가(defs, 'filter', id='stk', x='-15%', y='-15%', width='130%', height='130%')
+    _추가(f, 'feMorphology', **{'in': 'SourceAlpha'}, operator='dilate', radius=8, result='d')
+    _추가(f, 'feFlood', flood_color='#fff', result='w')
+    _추가(f, 'feComposite', **{'in': 'w', 'in2': 'd'}, operator='in', result='o')
+    _추가(f, 'feDropShadow', **{'in': 'o'}, dx=0, dy=10, stdDeviation=10, flood_color='#0b0b1e', flood_opacity='.30', result='os')
+    m = _추가(f, 'feMerge')
+    _추가(m, 'feMergeNode', **{'in': 'os'})
+    _추가(m, 'feMergeNode', **{'in': 'SourceGraphic'})
+    top, mid, bottom = _H하늘[sky]
+    g = _추가(defs, 'linearGradient', id='sky', x1=0, y1=0, x2=0, y2=1)
+    for off, col in [(0, top), (.55, mid), (1, bottom)]:
+        _추가(g, 'stop', offset=off, stop_color=col)
+    _추가(root, 'rect', width=W, height=H, fill='url(#sky)')
+    if sky == '낮':
+        for cx, cy, rx, ry in [(170, 560, 190, 60), (930, 400, 210, 70), (860, 1200, 240, 70), (180, 1250, 200, 60)]:
+            _추가(root, 'ellipse', cx=cx, cy=cy, rx=rx, ry=ry, fill='#fff', opacity='.55', filter='url(#soft)')
+    elif sky == '저녁':
+        _추가(root, 'circle', cx=880, cy=330, r=150, fill='#fff3c4', opacity='.55', filter='url(#soft)')
+    else:
+        for x, y, r in _D별:
+            _d별(root, x, y, r * 1.3, _V3['YELLOW'], '.85')
+    root.set('data-font', _d글꼴(c))
+    root.set('data-yellow', _V3['YELLOW'])
+    return root
+
+
 def _d머리띠(root, c, page=None, total=None):
-    """모든 장 맨 위 같은 머리띠(시리즈 느낌): 왼쪽 얼굴 + 이름, 오른쪽 장 번호. 사진 위에서도 읽히게 B는 흰 글씨."""
+    """모든 장 맨 위 같은 머리띠(시리즈 느낌): 왼쪽 얼굴 + 이름, 오른쪽 장 번호."""
     M = _V3['M']
-    p = _d색(c)
-    on_photo = root.get('data-photo') == '1'
-    ink = '#fff' if on_photo else p['ink']
     cx, cy, r = M + 24, 62, 24
     _추가(root, 'circle', cx=cx, cy=cy, r=r + 4, fill='#fff')
     clip = _추가(root.find(_tag('defs')), 'clipPath', id='face')
@@ -538,98 +533,87 @@ def _d머리띠(root, c, page=None, total=None):
           preserveAspectRatio='xMidYMid slice', clip_path='url(#face)')
     name = c['L']('포롱이와 여울이의 ' + ('대구 하루 여행' if c['당일'] else '대구 1박 2일'),
                   'ポロンとヨウリの' + ('大邱日帰り旅' if c['당일'] else '大邱1泊2日'))
-    _d글(root, M + 62, 72, name, 26, ink, '800')
+    sh = f';paint-order:stroke;stroke:{_H글};stroke-opacity:.35;stroke-width:5px;stroke-linejoin:round'
+    _d글(root, M + 62, 72, name, 26, '#fff', '800', extra=sh)
     if page and total:
-        _d글(root, _V3['W'] - M, 72, f'{page} / {total}', 26, '#fff' if on_photo else p['sub'], '700', 'end')
+        _d글(root, _V3['W'] - M, 72, f'{page} / {total}', 26, '#fff', '800', 'end', sh)
 
 
-def _d탭(root, p, x, y, text, size=30):
-    """칸 이름표: '1일차 · 낮'처럼 1박 2일 어디쯤인지. A = 주황 바탕, B = 노란 테두리."""
-    w = _폭(text, size) + 44
-    if p['테마'] == 'B':
-        _추가(root, 'rect', x=x, y=y, width=w, height=size + 24, rx=(size + 24)/2, fill='none', stroke=_V3['YELLOW'], stroke_width=2.5)
-        _d글(root, x + w/2, y + size + 6, text, size, _V3['YELLOW'], '700', 'middle')
-    else:
-        _추가(root, 'rect', x=x, y=y, width=w, height=size + 24, rx=12 if p['테마'] == 'A' else (size + 24)/2, fill=p['탭'])
-        _d글(root, x + w/2, y + size + 6, text, size, '#fff', '800', 'middle')
-    return w
+def _h띠(root, cx, y, text, size=32):
+    """맨 위 말풍선 띠(하나투어식): 남색 알약 + 흰 테두리 + 아래 꼬리."""
+    NAVY = _V3['NAVY']
+    size = _d맞춤(text, size, _V3['W'] - 220, 22)
+    w = _폭(text, size) * .95 + 72
+    h = size + 34
+    g = _추가(root, 'g', filter='url(#sh)')
+    _추가(g, 'rect', x=cx - w/2, y=y, width=w, height=h, rx=h/2, fill=NAVY, stroke='#fff', stroke_width=4)
+    _추가(g, 'path', d=f'M{cx-16} {y+h-2} L{cx} {y+h+22} L{cx+16} {y+h-2} Z', fill=NAVY, stroke='#fff', stroke_width=4, stroke_linejoin='round')
+    _추가(g, 'rect', x=cx - 14, y=y + h - 8, width=28, height=8, fill=NAVY)
+    t = _추가(g, 'text', x=cx, y=y + size + 10, fill='#fff', style=f"{root.get('data-font')};font-size:{size}px;font-weight:800")
+    t.set('text-anchor', 'middle')
+    t.text = text
+    return y + h + 22
 
 
-def _d상자(parent, p, x, y, w, h, rx=22):
-    """흰 쪽지(A) · 얇은 선 칸(B)."""
-    return _추가(parent, 'rect', x=x, y=y, width=w, height=h, rx=rx, fill=p['상자'], stroke=p['상자선'],
-                 stroke_width=2, **({'filter': 'url(#sh)'} if p['그림자'] else {}))
+def _h제목(root, x, y, text, size, 노랑=False, anchor='middle'):
+    """아주 큰 글씨: 흰색(핵심은 노랑) + 진한 테두리."""
+    t = _추가(root, 'text', x=x, y=y, fill=_V3['YELLOW'] if 노랑 else '#fff',
+              style=(f"{root.get('data-font')};font-size:{size}px;font-weight:900;letter-spacing:{-size*.035:.1f}px;"
+                     f"paint-order:stroke;stroke:{_H글};stroke-width:{size*.14:.0f}px;stroke-linejoin:round"))
+    if anchor != 'start':
+        t.set('text-anchor', anchor)
+    t.text = text
+    return t
 
 
-def _d각도(p, rot):
-    return rot if p['기울기'] else 0
-
-
-def _d사진틀(root, c, p, href, x, y, w, h, rot, credit='', 빈칸=None):
-    """A = 테이프 붙인 폴라로이드(출처는 아래 흰 여백), B = 둥근 사진(출처는 바로 아래).
-    href가 없으면 노란 칸(A) 또는 별빛 칸(B)에 캐릭터 그림. 돌려주는 값은 틀의 아래쪽 y."""
-    NAVY, YELLOW = _V3['NAVY'], _V3['YELLOW']
-    lines = _단어줄(_d출처(credit, c['ja']), min(w - 20, 600), 20) if credit else []
-    if p['테마'] != 'A':
-        cid = f'clip{int(x)}{int(y)}'
-        clip = _추가(root.find(_tag('defs')), 'clipPath', id=cid)
-        _추가(clip, 'rect', x=x, y=y, width=w, height=h, rx=28)
-        if href:
-            _추가(root, 'image', href=href, x=x, y=y, width=w, height=h, preserveAspectRatio='xMidYMid slice', clip_path=f'url(#{cid})')
-        else:
-            _추가(root, 'rect', x=x, y=y, width=w, height=h, rx=28, fill='#262626' if p['테마'] == 'B' else '#fff1cc')
-            for sx, sy, r in [(x + 60, y + 70, 18), (x + w - 70, y + 90, 13), (x + w - 110, y + h - 60, 16), (x + 80, y + h - 90, 11)]:
-                _d별(root, sx, sy, r, YELLOW if p['테마'] == 'B' else _V3['ORANGE'], '.7')
-            if 빈칸:
-                _추가(root, 'image', href=_그림(빈칸), x=x + 30, y=y + 20, width=w - 60, height=h - 30, preserveAspectRatio='xMidYMax meet')
-        for i, s in enumerate(lines):
-            _d글(root, x + 4, y + h + 30 + i*26, s, 20, p['sub'], '400')
-        return y + h + (14 + len(lines)*26 if lines else 0)
-    bottom = max(64, 34 + len(lines) * 26)
-    g = _추가(root, 'g', transform=f'rotate({rot} {x + w/2} {y + h/2})')
-    _추가(g, 'rect', x=x - 20, y=y - 20, width=w + 40, height=h + 20 + bottom, rx=4, fill='#fff', filter='url(#sh)')
+def _h창(root, c, href, credit, x, y, w, h, 빈칸=None, rx=100, 출처왼쪽=False):
+    """둥근 창 안의 또렷한 사진(빛나는 흰 테두리). 사진이 없으면 반투명 창에 캐릭터 그림. 출처는 창 안 오른쪽 아래."""
+    _추가(root, 'rect', x=x - 8, y=y - 8, width=w + 16, height=h + 16, rx=rx + 8, fill='#fff', opacity='.6', filter='url(#glow)')
+    cid = f'win{int(x)}{int(y)}'
+    clip = _추가(root.find(_tag('defs')), 'clipPath', id=cid)
+    _추가(clip, 'rect', x=x, y=y, width=w, height=h, rx=rx)
     if href:
-        _추가(g, 'image', href=href, x=x, y=y, width=w, height=h, preserveAspectRatio='xMidYMid slice')
+        _추가(root, 'image', href=href, x=x, y=y, width=w, height=h, preserveAspectRatio='xMidYMid slice', clip_path=f'url(#{cid})')
     else:
-        _추가(g, 'rect', x=x, y=y, width=w, height=h, fill=YELLOW)
-        for sx, sy, r in [(x + 60, y + 70, 18), (x + w - 70, y + 90, 13), (x + w - 110, y + h - 60, 16), (x + 80, y + h - 90, 11)]:
-            _d별(g, sx, sy, r, NAVY, '.45')
+        _추가(root, 'rect', x=x, y=y, width=w, height=h, rx=rx, fill='#fff', opacity='.28')
         if 빈칸:
-            _추가(g, 'image', href=_그림(빈칸), x=x + 30, y=y + 20, width=w - 60, height=h - 30, preserveAspectRatio='xMidYMax meet')
-    for i, s in enumerate(lines):
-        t = _추가(g, 'text', x=x, y=y + h + 30 + i * 26, fill='#5d6380', style=f"{root.get('data-font')};font-size:20px;font-weight:400")
-        t.text = s
-    _추가(g, 'rect', x=x + w/2 - 95, y=y - 44, width=190, height=52, fill=YELLOW, opacity='.88',
-          transform=f'rotate(-5 {x + w/2} {y - 18})')
-    return y + h + bottom
+            _추가(root, 'image', href=_그림(빈칸), x=x + 40, y=y + 30, width=w - 80, height=h - 50,
+                  preserveAspectRatio='xMidYMax meet', filter='url(#stk)')
+    _추가(root, 'rect', x=x, y=y, width=w, height=h, rx=rx, fill='none', stroke='#fff', stroke_width=6, opacity='.92')
+    if href and credit:
+        text = _d출처(credit, c['ja'])
+        size = 19
+        tw = _폭(text, size) * .9 + 26
+        while tw > w - 80 and size > 14:
+            size -= 1
+            tw = _폭(text, size) * .9 + 26
+        bx, by = (x + rx/3 if 출처왼쪽 else x + w - rx/3 - tw), y + h - 46
+        _추가(root, 'rect', x=bx, y=by, width=tw, height=30, rx=15, fill='#0b0b1e', opacity='.6')
+        _d글(root, bx + 13, by + 21, text, size, '#fff', '500')
 
 
-def _d꽉사진(root, href, credit, ja, top=380, bottom_from=560):
-    """B 테마: 사진을 화면 가득. 위·아래를 어둡게 해서 글씨가 읽히게. 출처는 오른쪽 아래."""
-    W, H = _V3['W'], _V3['H']
-    defs = root.find(_tag('defs'))
-    for gid, stops in [('gt', [(0, '.7'), (1, '0')]), ('gb', [(0, '0'), ('.45', '.82'), (1, '.97')])]:
-        g = _추가(defs, 'linearGradient', id=gid, x1=0, y1=0, x2=0, y2=1)
-        for off, op in stops:
-            _추가(g, 'stop', offset=off, stop_color='#0b0b0b', stop_opacity=op)
-    _추가(root, 'image', href=href, width=W, height=H, preserveAspectRatio='xMidYMid slice')
-    _추가(root, 'rect', width=W, height=top, fill='url(#gt)')
-    _추가(root, 'rect', y=bottom_from, width=W, height=H - bottom_from, fill='url(#gb)')
-    if credit:
-        _d글(root, W - _V3['M'], H - 26, _d출처(credit, ja), 20, '#d9d9d9', '400', 'end')
-    root.set('data-photo', '1')
+def _h쪽지(root, x, y, w, h, rx=30):
+    _추가(root, 'rect', x=x, y=y, width=w, height=h, rx=rx, fill='#fff', filter='url(#sh)')
 
 
-def _d도장(root, x, y, a, b, rot=-10):
-    """날짜 도장(일기장 날짜, A 테마만). 스탬프 투어의 인증 도장이 아니다."""
-    ink = _V3['ORANGE']
-    g = _추가(root, 'g', transform=f'rotate({rot} {x} {y})')
-    _추가(g, 'circle', cx=x, cy=y, r=84, fill='#fff', stroke=ink, stroke_width=6)
-    _추가(g, 'circle', cx=x, cy=y, r=70, fill='none', stroke=ink, stroke_width=2)
-    for text, dy, size in [(a, -4, _d맞춤(a, 40, 120, 26)), (b, 36, _d맞춤(b, 26, 110, 18))]:
-        t = _추가(g, 'text', x=x, y=y + dy, fill=ink, style=f"{root.get('data-font')};font-size:{size}px;font-weight:900")
-        t.set('text-anchor', 'middle')
-        t.text = text
+def _h칩(root, x, y, items, maxw=None):
+    """흰 알약 칸: 작은 주황 이름 + 굵은 남색 값(머무는 시간 · 다음 일정 · 일차별 길)."""
+    maxw = maxw or (_V3['W'] - 2*x)
+    for label, value in items:
+        vs = _d맞춤(value, 28, maxw - _폭(label, 22) - 70, 18)
+        w = (_폭(label, 22) + _폭(value, vs)) * .93 + 64
+        g = _추가(root, 'g', filter='url(#sh)')
+        _추가(g, 'rect', x=x, y=y, width=w, height=58, rx=29, fill='#fff')
+        t = _추가(g, 'text', x=x + 26, y=y + 39, style=f"{root.get('data-font')};font-weight:900")
+        a = _추가(t, 'tspan', fill='#c96f00', style='font-size:22px;font-weight:700')
+        a.text = label + '  '
+        v = _추가(t, 'tspan', fill=_V3['NAVY'], style=f'font-size:{vs}px')
+        v.text = value
+        x += w + 14
+
+
+def _h캐릭터(root, symbol, x, y, w, h):
+    _추가(root, 'image', href=_단독그림(symbol), x=x, y=y, width=w, height=h, preserveAspectRatio='xMidYMax meet', filter='url(#stk)')
 
 
 def _d말풍선(root, x, y, lines, 사실, size=34, tail='right', at=None):
@@ -658,14 +642,10 @@ def _d말풍선(root, x, y, lines, 사실, size=34, tail='right', at=None):
     return w, h
 
 
-def _d캐릭터(root, symbol, x, y, w, h):
-    _추가(root, 'image', href=_단독그림(symbol), x=x, y=y, width=w, height=h, preserveAspectRatio='xMidYMax meet')
-
-
 def _d아이콘(root, kind, x, y, r=40):
     """일정 줄 앞 동그라미 아이콘. 숙박은 침대 모양."""
     NAVY = _V3['NAVY']
-    _추가(root, 'circle', cx=x, cy=y, r=r, fill=root.get('data-yellow') or _V3['YELLOW'])
+    _추가(root, 'circle', cx=x, cy=y, r=r, fill=_V3['YELLOW'])
     if kind == 'bed':
         _추가(root, 'rect', x=x - 24, y=y - 4, width=48, height=16, rx=4, fill=NAVY)
         _추가(root, 'rect', x=x - 24, y=y - 18, width=16, height=14, rx=4, fill=NAVY)
@@ -676,7 +656,7 @@ def _d아이콘(root, kind, x, y, r=40):
 
 
 def _코스사진들(b, scenes, 개수):
-    """표지에 붙일 코스 장소 사진(예진 사진·랜딩 사진, 출처 있는 것만). 같은 사진은 한 번만."""
+    """코스 장소 사진(예진 사진·랜딩 사진, 출처 있는 것만). 같은 사진은 한 번만."""
     out, seen = [], set()
     for s in scenes:
         if s.get('시간칸') in ['점심', '숙박']:
@@ -696,10 +676,10 @@ def _d이름(c, place):
 
 
 def _d일정(b, c, scenes, rows):
-    """1박 2일 일정(일차별 줄 목록). 코스 시간표 순서 그대로, 저녁은 그날 저녁 후보가 있으면 숙박 앞에 '저녁 고르기'."""
+    """1박 2일 일정(일차별 줄 목록). 코스 시간표 순서 그대로. 저녁은 식당 이름 없이 '저녁 고르기' 한 줄(팀장 12/1)."""
     L = c['L']
     meals = {m.get('day', 1) for m in b.get('저녁후보') or [] if m.get('후보') or m.get('이름')}
-    dinner = ('leg', L('저녁 고르기', '夕食えらび'), L('치킨 포함 후보 중', 'チキンを含む候補から'))
+    dinner = ('leg', L('저녁 고르기', '夕食えらび'), L('각자 골라요', '各自で選べます'))
     days = {}
     for s, r in zip(scenes, list(rows) + [{}] * len(scenes)):
         day = (r or {}).get('일차') or 1
@@ -725,155 +705,103 @@ def _d일정(b, c, scenes, rows):
     return sorted(days.items())
 
 
-def _d목차(root, c, p, plan, x, y, w):
-    """표지 목차 미리 보기(밀코식): 일차별로 갈 곳을 한 줄씩. 돌려주는 값은 상자 아래 y."""
-    L = c['L']
-    lines = []
-    for day, items in plan:
-        text = ' → '.join(name for _, name, _ in items)
-        for i, s in enumerate(_단어줄(text, w - 150, 28)[:2]):
-            lines.append((L(f'{day}일차', f'{day}日目') if i == 0 else '', s))
-    h = 36 + len(lines) * 46
-    _d상자(root, p, x, y, w, h, 20)
-    for i, (label, s) in enumerate(lines):
-        yy = y + 50 + i*46
-        if label:
-            _d글(root, x + 28, yy, label, 28, p['강조'], '900')
-        _d글(root, x + 150, yy, s, 28, p['상자글'], '700')
-    return y + h
-
-
 def _SNS표지v3(b, language, cover, scenes=(), rows=()):
-    """01 표지: 사진 + 큰 제목 + AI 표지 한 줄 + 1박 2일 목차 미리 보기 + 포롱이.
-    A = 폴라로이드 두 장(가을이면 단풍 + 코스 사진), B = 사진 한 장 꽉 채움, C = 위쪽 둥근 사진 한 장."""
+    """01 표지: 낮→밤 하늘 + AI 표지 한 줄 띠 + '○○ 대구, / 낮부터 밤까지' + 둥근 창 사진 + 일차별 길 + 포롱이 스티커."""
     c = _d조건(b, language)
     ja, L = c['ja'], c['L']
-    W, H, M = (_V3[k] for k in ['W', 'H', 'M'])
-    root, p = _d판(c)
+    W, H = _V3['W'], _V3['H']
+    root = _h판(c, _h하늘(c, '하루'))
     photos = []
     if c['계절'] == '가을' and _표지배경():
         photos.append((_표지배경(), '사진: 대구광역시 남구 · 공공누리 제1유형'))
-    photos += _코스사진들(b, scenes, 2 - len(photos))  # 사진은 두 장까지(겹치면 출처가 가려진다)
+    photos += _코스사진들(b, scenes, 1 - len(photos))  # 창은 한 장(사진마다 출처)
     l1 = (f"{c['계절ja']}の大邱、" if c['계절ja'] else '大邱、') if ja else (f"{c['계절']} 대구," if c['계절'] else '대구,')
     l2 = L('낮부터 밤까지', '昼から夜まで')
+    y = _h띠(root, W/2, 116, cover)
+    size = min(_d맞춤(l1, 124, W - 140), _d맞춤(l2, 124, W - 140))
+    _h제목(root, W/2, y + size * .92, l1, size)
+    _h제목(root, W/2, y + size * 2.02, l2, size, True)
+    top = y + size * 2.02 + 56
     plan = _d일정(b, c, scenes, rows)
-    감탄 = L(f"와, {c['계절']} 대구다!" if c['계절'] else '와, 대구다!', f"わあ、{c['계절ja']}の大邱だ！" if c['계절ja'] else 'わあ、大邱だ！')
-    if p['테마'] == 'B' and photos:
-        _d꽉사진(root, photos[0][0], photos[0][1], ja, 360, 520)
-        size = min(_d맞춤(l1, 132, W - 2*M), _d맞춤(l2, 132, W - 2*M))
-        y = 760
-        _d글(root, M, y, l1, size, '#fff', '700', extra=';letter-spacing:-4px', serif=True)
-        _d글(root, M, y + size*1.1, l2, size, _V3['YELLOW'], '700', extra=';letter-spacing:-4px', serif=True)
-        y += size*1.1 + 64
-        for line in _단어줄(cover, W - 2*M, 36, True)[:2]:
-            _d글(root, M, y, line, 36, '#efefef', '300')
-            y += 46
-        _d목차(root, c, dict(p, 상자='#0b0b0b99'), plan, M, y + 10, W - 2*M - 240)
-        _d캐릭터(root, 'chD', W - M - 210, H - 70 - 280, 210, 280)
-        return root
-    spots = {1: [(170, 160, 740, 470, -3)], 2: [(100, 170, 450, 450, -5), (620, 160, 340, 360, 5)]}
-    if photos:
-        for (href, credit), (x, yy, w, h, r) in zip(photos, spots[len(photos)]):
-            _d사진틀(root, c, p, href, x, yy, w, h, r, credit)
-    else:
-        _d사진틀(root, c, p, None, 170, 160, 740, 470, -3, 빈칸='캐릭터_낮_크로스백.webp')
-    _d도장(root, 900 if len(photos) != 1 else 930, 720 if len(photos) != 1 else 180,
-           L('하루' if c['당일'] else '1박2일', '日帰り' if c['당일'] else '1泊2日'), L('대구', '大邱'), -12)
-    y = 790
-    size = min(_d맞춤(l1, 116, W - 2*M), _d맞춤(l2, 116, W - 2*M))
-    _d글(root, M, y, l1, size, p['제목'], '900', extra=';letter-spacing:-3px')
-    _d큰제목(root, p, M, y + size*1.08, l2, size)
-    y += size*1.08 + 62
-    for line in _단어줄(cover, W - 2*M, 36, True)[:2]:
-        _d글(root, M, y, line, 36, p['sub'], '500')
-        y += 46
-    _d목차(root, c, p, plan, M, y + 6, W - 2*M - 250)
-    _d캐릭터(root, 'chC', W - M - 220, H - 40 - 290, 220, 290)
-    _d말풍선(root, W - M - 220 - 30, H - 40 - 290 - 64, [감탄], False, 28, tail='down', at=W - M - 110)
-    _d글(root, M, H - 40, L('옆으로 넘겨 보세요', '横にめくってね'), 26, p['ink'], '700')
+    routes = [(L(f'{d}일차', f'{d}日目'), ' → '.join(n for k, n, _ in items if k in ('sun', 'moon')) or '·')
+              for d, items in plan][:2]
+    bottom = H - 70 - len(routes) * 70
+    href, credit = photos[0] if photos else (None, '')
+    _h창(root, c, href, credit, 90, top, W - 180, bottom - top, 빈칸='캐릭터_낮_크로스백.webp', 출처왼쪽=True)  # 오른쪽 아래는 포롱이 자리
+    for i, item in enumerate(routes):
+        _h칩(root, 90, bottom + 20 + i*70, [item], 660)
+    if href:
+        _h캐릭터(root, 'chC', W - 300, bottom - 250, 250, 330)
     return root
 
 
 def _SNS소개(b, language, scenes=()):
-    """02 소개: 여행 티켓 두 장(미리 보는 것 · 고르는 것) + 코스 장소 사진. 숙소·가격·혜택은 미정이라 넣지 않는다.
-    12/1 밤 팀장: 캐릭터가 모든 장에 나올 필요는 없다 → 사진이 있으면 캐릭터 대신 코스 사진(출처 표시)."""
+    """02 소개: 미리 보는 것 · 고르는 것 두 쪽지 + 코스 사진 창. 숙소 · 가격 · 혜택 · 식당 이름은 넣지 않는다."""
     c = _d조건(b, language)
     L = c['L']
-    W, M, NAVY, YELLOW = (_V3[k] for k in ['W', 'M', 'NAVY', 'YELLOW'])
-    root, p = _d판(c)
-    _d탭(root, p, M, 112, L('여행 소개', '旅のしょうかい'))
+    W, H, NAVY = _V3['W'], _V3['H'], _V3['NAVY']
+    root = _h판(c, _h하늘(c, '낮'))
+    y = _h띠(root, W/2, 116, L('여행 소개', '旅のしょうかい'))
     head = L('이런 여행이에요', 'こんな旅です')
-    _d큰제목(root, p, M, 280, head, _d맞춤(head, 96, W - 2*M))
-    tickets = [(L('미리 보는 것', '事前に見るもの'), [L('캐릭터 지도로', 'キャラクター地図で'), L('하루를 둘러봐요', '一日を見てまわる')], -2, 'sun'),
-               (L('고르는 것', '選ぶもの'), [L('저녁은 정해 주지 않아요,', '夕食は決めつけません、'), L('치킨 포함 후보 중에 골라요', 'チキンを含む候補から選べます')], 1.5, 'leg')]
-    for i, (label, lines, rot, ico) in enumerate(tickets):
-        x, y, w, h = M + 10, 350 + i*250, W - 2*M - 20, 210
-        g = _추가(root, 'g', transform=f'rotate({_d각도(p, rot)} {x + w/2} {y + h/2})')
-        _d상자(g, p, x, y, w, h)
-        stub = YELLOW if (i == 0 or p['테마'] == 'B') else NAVY
-        if p['테마'] == 'A':
-            _추가(g, 'rect', x=x, y=y, width=150, height=h, rx=22, fill=stub)
-            _추가(g, 'rect', x=x + 120, y=y, width=30, height=h, fill=stub)
-            for cy in [y, y + h]:
-                _추가(g, 'circle', cx=x + 150, cy=cy, r=18, fill=p['bg'])
-            _추가(g, 'line', x1=x + 150, y1=y + 26, x2=x + 150, y2=y + h - 26, stroke='#c9cbd6', stroke_width=4, stroke_dasharray='10 10')
-            if i == 1:
-                _추가(g, 'circle', cx=x + 75, cy=y + h/2, r=40, fill=p['노랑'])
-            _v3아이콘(g, ico, x + 75, y + h/2)
-        else:
-            _d아이콘(g, ico, x + 75, y + h/2, 44)
-        t = _추가(g, 'text', x=x + 190, y=y + 62, fill=p['상자부'],
-                  style=f"{root.get('data-font')};font-size:28px;font-weight:700")
-        t.text = label
+    _h제목(root, W/2, y + 96, head, _d맞춤(head, 108, W - 160))
+    y += 150
+    notes = [(L('미리 보는 것', '事前に見るもの'), [L('캐릭터 지도로', 'キャラクター地図で'), L('하루를 미리 둘러봐요', '一日を先に見てまわる')], 'sun'),
+             (L('고르는 것', '選ぶもの'), [L('저녁과 밤 산책은', '夕食と夜さんぽは'), L('내가 직접 골라요', '自分で選べます')], 'moon')]
+    for label, lines, ico in notes:
+        _h쪽지(root, 90, y, W - 180, 180, 36)
+        _d아이콘(root, ico, 180, y + 90, 46)
+        _d글(root, 260, y + 58, label, 28, '#c96f00', '800')
         for j, s in enumerate(lines):
-            size = _d맞춤(s, 46, w - 230, 32)
-            t = _추가(g, 'text', x=x + 190, y=y + 122 + j*58, fill=p['상자글'],
-                      style=f"{root.get('data-font')};font-size:{size}px;font-weight:900")
-            t.text = s
-    photos = _코스사진들(b, scenes, 3)[-2:]  # 표지 첫 장과 겹치지 않게 뒤쪽 사진부터
-    if p['테마'] == 'B' and photos:
-        _d사진틀(root, c, p, photos[-1][0], M, 870, W - 2*M, 270, 0, photos[-1][1])
-    elif photos:
-        spots = [(110, 890, 380, 230, -3), (590, 880, 380, 230, 3)] if len(photos) == 2 else [(250, 885, 580, 230, -2)]
-        for (href, credit), (x, y, w, h, r) in zip(photos, spots):
-            _d사진틀(root, c, p, href, x, y, w, h, r, credit)
-    else:  # 사진이 하나도 없을 때만 캐릭터로 채운다(빈 바탕 없음)
-        _사진(root, '캐릭터_밤_크로스백_별랜턴.webp' if p['테마'] == 'B' else '캐릭터_낮_크로스백.webp', 240, 860, W - 480, 330)
-    _d글(root, W/2, 1246, L('포롱이와 여울이를 따라', 'ポロンとヨウリと一緒に'), 36, p['ink'], '500', 'middle')
-    _d글(root, W/2, 1298, L('대구에서 하루를 보내요' if c['당일'] else '대구에서 1박 2일을 보내요',
-                            '大邱で一日を過ごそう' if c['당일'] else '大邱で1泊2日を過ごそう'), 38, p['ink'], '900', 'middle')
+            _d글(root, 260, y + 112 + j*50, s, _d맞춤(s, 42, W - 400, 28), NAVY, '900')
+        y += 204
+    photos = _코스사진들(b, scenes, 3)[-2:]  # 표지 창 사진과 겹치지 않게 뒤쪽 사진부터
+    y += 10
+    if photos:
+        w = (W - 180 - 24 * (len(photos) - 1)) / len(photos)
+        for i, (href, credit) in enumerate(photos):
+            _h창(root, c, href, credit, 90 + i*(w + 24), y, w, H - 90 - y, rx=60)
+    else:  # 사진이 하나도 없을 때만 캐릭터로 채운다
+        _h창(root, c, None, '', 90, y, W - 180, H - 90 - y, 빈칸='캐릭터_낮_크로스백.webp', rx=60)
     return root
 
 
 def _SNS흐름(b, language, scenes=(), rows=()):
-    """03 1박 2일 일정: 일차마다 칸 한 장, 코스 순서대로 장소 · 점심 자유시간 · 저녁 고르기 · 하룻밤 머물기."""
+    """03 1박 2일 일정: 일차마다 흰 쪽지 한 장, 코스 순서대로 장소(번호) · 점심 자유시간 · 저녁 고르기 · 하룻밤 머물기."""
     c = _d조건(b, language)
     L = c['L']
-    W, H, M = (_V3[k] for k in ['W', 'H', 'M'])
-    root, p = _d판(c)
+    W, H, NAVY = _V3['W'], _V3['H'], _V3['NAVY']
+    root = _h판(c, _h하늘(c, '낮'))
     plan = _d일정(b, c, scenes, rows) or [(1, [])]
     one = c['당일'] or len(plan) == 1
-    _d탭(root, p, M, 112, L('하루 일정' if one else '1박 2일 일정', '一日の予定' if one else '1泊2日の予定'))
+    y = _h띠(root, W/2, 116, L('하루 일정' if one else '1박 2일 일정', '一日の予定' if one else '1泊2日の予定'))
     head = L('하루는 이렇게 흘러가요' if one else '1박 2일, 이렇게 흘러가요', '一日の流れ' if one else '1泊2日の流れ')
-    _d큰제목(root, p, M, 270, head, _d맞춤(head, 84, W - 2*M))
+    _h제목(root, W/2, y + 80, head, _d맞춤(head, 88, W - 140))
+    y += 126
     n = sum(len(items) for _, items in plan)
-    row_h = max(74, min(96, (H - 330 - 150 - len(plan)*96) // max(n, 1)))
-    y = 320
+    row_h = max(66, min(88, (H - y - 110 - len(plan) * 100) // max(n, 1)))
+    num = 0
     for day, items in plan:
-        h = 80 + len(items)*row_h
-        _d상자(root, p, M, y, W - 2*M, h, 24)
-        _d탭(root, p, M + 28, y + 22, L(f'{day}일차', f'{day}日目'), 28)
+        h = 84 + len(items)*row_h
+        _h쪽지(root, 90, y, W - 180, h, 32)
+        tw = _폭(L(f'{day}일차', f'{day}日目'), 26) + 40
+        _추가(root, 'rect', x=118, y=y + 22, width=tw, height=44, rx=22, fill=NAVY)
+        _d글(root, 118 + tw/2, y + 54, L(f'{day}일차', f'{day}日目'), 26, '#fff', '800', 'middle')
         for i, (kind, name, sub) in enumerate(items):
-            cy = y + 80 + i*row_h + row_h/2
+            cy = y + 84 + i*row_h + row_h/2
             if i:
-                _추가(root, 'line', x1=M + 28, y1=cy - row_h/2, x2=W - M - 28, y2=cy - row_h/2,
-                      stroke='#ffffff30' if p['테마'] == 'B' else _V3['LINE'], stroke_width=2)
-            _d아이콘(root, kind, M + 70, cy, 30)
-            _d글(root, M + 122, cy + 13, name, _d맞춤(name, 38, 470, 26), p['상자글'], '900')
+                _추가(root, 'line', x1=118, y1=cy - row_h/2, x2=W - 118, y2=cy - row_h/2, stroke=_V3['LINE'], stroke_width=2)
+            if kind in ('sun', 'moon'):
+                num += 1
+                _추가(root, 'circle', cx=158, cy=cy, r=27, fill=_V3['ORANGE'])
+                _d글(root, 158, cy + 11, str(num), 30, '#fff', '900', 'middle')
+            else:
+                _d아이콘(root, kind, 158, cy, 27)
+            _d글(root, 206, cy + 13, name, _d맞춤(name, 36, 450, 24), NAVY, '900')
             if sub:
-                _d글(root, W - M - 32, cy + 11, sub, _d맞춤(sub, 26, 330, 18), p['상자부'], '500', 'end')
-        y += h + 24
-    _d글(root, M, H - 56, L('점심 · 저녁은 각자 골라 결제해요', '昼食・夕食は各自で選んでお支払い'), 30, p['ink'], '500')
+                _d글(root, W - 118, cy + 11, sub, _d맞춤(sub, 25, 300, 18), '#5d6380', '500', 'end')
+        y += h + 22
+    _d글(root, W/2, H - 60, L('점심 · 저녁은 각자 골라 결제해요', '昼食・夕食は各自で選んでお支払い'), 30, '#fff', '800', 'middle',
+         f';paint-order:stroke;stroke:{_H글};stroke-width:8px;stroke-linejoin:round')
     return root
 
 
@@ -888,13 +816,14 @@ def _d말풍선글(scene, language, ja):
 
 
 def _SNS장소(b, scene, language, row=None, 여러날=False, 다음=''):
-    """04~ 장소 카드: 칸 이름표 + 사진 + 큰 장소 이름 + 장면 제목·본문 + 정보 타일(언제 · 머무는 시간 · 다음 일정) + 말풍선.
-    B 테마이고 사진이 있으면 사진을 화면 가득 깔고 글은 아래 어두운 곳에."""
+    """장소 카드: 시간대 하늘 + 일차 띠 + 노란 큰 장소 이름 + AI 제목(흰 큰 글씨) + 둥근 창 사진 + 알약 칸 + AI 본문 쪽지.
+    캐릭터는 AI 말풍선이 있을 때만 창 오른쪽 위에 스티커로."""
     c = _d조건(b, language)
     ja, L = c['ja'], c['L']
-    W, H, M, NAVY = (_V3[k] for k in ['W', 'H', 'M', 'NAVY'])
-    night = scene.get('시간칸') in ['저녁', '밤']
-    root, p = _d판(c, night)
+    W, H, NAVY = _V3['W'], _V3['H'], _V3['NAVY']
+    slot0 = scene.get('시간칸')
+    night = slot0 in ['저녁', '밤'] or c['밤만']
+    root = _h판(c, _h하늘(c, slot0))
     href, credit = _v3장소사진(scene['장소'])
     name = _d이름(c, scene['장소'])
     head, body = _원문(scene, language)
@@ -904,152 +833,96 @@ def _SNS장소(b, scene, language, row=None, 여러날=False, 다음=''):
     slot = _랜딩시각(row or {}, scene) if row else scene.get('시간칸', '')
     slot = L(slot, {'오전': '午前', '오후': '午後', '낮': '昼', '저녁': '夕方', '밤': '夜'}.get(slot, slot))
     when = (L(f'{day}일차 · ', f'{day}日目・') if 여러날 else '') + slot
+    y = _h띠(root, W/2, 116, when)
+    ns = _d맞춤(name, 128, W - 140, 64)
+    _h제목(root, W/2, y + ns * .9, name, ns, True)
+    y += ns * .9
+    hs = 52
+    hl = _단어줄(head, W - 220, hs, True) if head and head != name else []
+    if len(hl) > 2:
+        hs = 42
+        hl = _단어줄(head, W - 220, hs, True)
+    for s in hl[:3]:
+        y += round(hs * 1.28)
+        _h제목(root, W/2, y, s, hs)
+    # 아래부터 쌓기: AI 본문 쪽지 → 알약 칸 → 남는 높이가 사진 창
+    bs = 29
+    bl = _단어줄(body, W - 280, bs, True)
+    while len(bl) > 4 and bs > 23:
+        bs -= 2
+        bl = _단어줄(body, W - 280, bs, True)
+    card_h = 52 + len(bl) * round(bs * 1.55) if bl else 0
+    card_y = H - 56 - card_h
+    if bl:
+        _h쪽지(root, 90, card_y, W - 180, card_h, 30)
+        for i, s in enumerate(bl):
+            _d글(root, 134, card_y + 26 + bs + i*round(bs * 1.55), s, bs, '#2b3150', '500', extra=';letter-spacing:-.3px')
     stay = (row or {}).get('머무는시간')
-    tiles = [(L('언제', 'いつ'), when)]
+    chips = []
     if isinstance(stay, (int, float)) and stay > 0:
-        tiles.append((L('머무는 시간', '滞在'), L(f'약 {stay:g}분', f'約{stay:g}分')))
+        chips.append((L('머무는 시간', '滞在'), L(f'약 {stay:g}분', f'約{stay:g}分')))
     if 다음:
-        tiles.append((L('다음 일정', '次の予定'), 다음))
-    tile_h, tile_y = 120, H - 56 - 120
+        chips.append((L('다음', '次'), 다음))
+    chip_y = card_y - (76 if bl else 20) - (0 if chips else -58)
+    if chips:
+        _h칩(root, 90, chip_y, chips)
+    top = y + 48
+    bottom = chip_y - 24
+    _h창(root, c, href, credit, 90, top, W - 180, max(260, bottom - top),
+         빈칸=None if href else ('캐릭터_밤_크로스백_별랜턴.webp' if night else '캐릭터_낮_크로스백.webp'))
     who, text = _d말풍선글(scene, language, ja)
-    symbol = {('여울이', False): 'chE', ('여울이', True): 'chF', ('포롱이', False): 'chC', ('포롱이', True): 'chD'}[(who, night or p['테마'] == 'B')]
-    full = p['테마'] == 'B' and href
-    if full:
-        _d꽉사진(root, href, credit, ja, 300, 520)
-        _d탭(root, p, M, 112, when)
-    else:
-        _d탭(root, p, M, 112, when)
-    # 글 묶음 높이를 먼저 재고, 남는 높이만큼 사진을 키운다. 원문은 자르지 않고 글자를 줄여 맞춘다.
-    ns = _d맞춤(name, 120 if full else 104, W - 2*M, 64)
-    for hs, bs in [(42, 32), (40, 30), (38, 28), (36, 27), (34, 26), (30, 24)]:
-        hl, bl = _단어줄(head, W - 2*M, hs), _단어줄(body, W - 2*M, bs)
-        text_h = ns + 24 + len(hl)*round(hs*1.3) + 10 + len(bl)*round(bs*1.45)
-        if text_h <= 400:
-            break
-    if full:
-        y = tile_y - 40 - text_h + ns
-        bubble_anchor = y - ns - 60
-    else:
-        ph = max(340, min(600, tile_y - 36 - text_h - 50 - 64 - 200))
-        pw = 800 if p['테마'] == 'A' else W - 2*M
-        px, py = (W - pw)/2, 200
-        frame_bottom = _d사진틀(root, c, p, href, px, py, pw, ph, -2, credit if href else '',
-                               빈칸=None if href else ('캐릭터_밤_크로스백_별랜턴.webp' if (night or p['테마'] == 'B') else '캐릭터_낮_크로스백.webp'))
-        y = frame_bottom + 40 + ns
-        bubble_anchor = py + ph - 50
-    _d큰제목(root, p, M, y, name, ns, fill='#fff' if full else None)
-    y += 14
-    for s in hl:
-        y += round(hs*1.3)
-        _d글(root, M, y, s, hs, _V3['YELLOW'] if full else p['ink'], '800')
-    y += 10
-    for s in bl:
-        y += round(bs*1.45)
-        _d글(root, M, y, s, bs, '#e6e6e6' if full else p['sub'], '300' if full else '400')
-    # 정보 타일(밀코식): 코스 값 그대로만
-    gap = 16
-    tw = (W - 2*M - gap*(len(tiles) - 1)) / len(tiles)
-    tp = dict(p, 상자='#0b0b0bcc') if full else p
-    for i, (label, value) in enumerate(tiles):
-        tx = M + i*(tw + gap)
-        _d상자(root, tp, tx, tile_y, tw, tile_h, 20)
-        _d글(root, tx + 24, tile_y + 44, label, 24, p['강조'], '800')
-        _d글(root, tx + 24, tile_y + 94, value, _d맞춤(value, 36, tw - 48, 20), p['상자글'], '900')
-    # 캐릭터는 사진 오른쪽 아래(B 꽉 사진은 장소 이름 위 오른쪽), 말풍선은 그 왼쪽.
-    if href and text:  # 12/1 밤 팀장: 캐릭터는 말풍선(AI 원문)이 있을 때만
-        _d캐릭터(root, symbol, W - 30 - 210, bubble_anchor + (60 - 270 if not full else -230), 210, 270)
     if text:
-        size = 32
-        lines = _단어줄(text, 540, size, True)
-        while len(lines) > 3 and size > 24:
+        size = 30
+        lines = _단어줄(text, 520, size, True)
+        while len(lines) > 3 and size > 22:
             size -= 2
-            lines = _단어줄(text, 540, size, True)
+            lines = _단어줄(text, 520, size, True)
         bw = max(_폭(s, size) for s in lines) + 64
         bh = round(size * 1.32) * len(lines) + 36
+        symbol = {('여울이', False): 'chE', ('여울이', True): 'chF', ('포롱이', False): 'chC', ('포롱이', True): 'chD'}[(who, night)]
+        cw, ch = 175, 225
+        cx, cy = W - 90 - cw + 40, top - 50  # 제목을 가리지 않게 창 모서리에 걸침
         if href:
-            top = bubble_anchor - bh if not full else bubble_anchor - 170 - bh/2
-            _d말풍선(root, W - 30 - 210 - bw - 6, top, lines, who == '여울이', size, 'right', top + bh/2)
-        else:
-            _d말풍선(root, (W - (800 if p['테마'] == 'A' else W - 2*M))/2 + 30, 230, lines, who == '여울이', size, 'down')
-    return root
-
-
-def _SNS저녁(b, meal, language, 여러날):
-    """저녁 고르기: 관광객 화면과 같은 저녁 후보(고를 수 있는 것만)를 고르기 쪽지로. 메뉴·예약·혜택은 넣지 않는다."""
-    c = _d조건(b, language)
-    L = c['L']
-    W, H, M, NAVY, YELLOW = (_V3[k] for k in ['W', 'H', 'M', 'NAVY', 'YELLOW'])
-    root, p = _d판(c, True)
-    _d탭(root, p, M, 112, (L(f"{meal.get('day', 1)}일차 · ", f"{meal.get('day', 1)}日目・") if 여러날 else '') + L('저녁', '夕食'))
-    head = L('저녁은 골라요', '夕食は選ぼう')
-    _d큰제목(root, p, M, 290, head, _d맞춤(head, 100, W - 2*M))
-    _d글(root, M, 356, L('후보 중 하나, 또는 다른 곳도 좋아요', '候補からひとつ、ほかのお店もOK'), 36, p['ink'], '500')
-    cands = meal.get('후보') or [{'이름': n} for n in meal.get('이름', [])]
-    gap, rh = (212, 188) if len(cands) <= 3 else (140, 124)
-    y = 400
-    for i, cand in enumerate(cands):
-        chicken = cand.get('치킨')
-        rot = _d각도(p, [-1.5, 1, -0.8, 1.2][i % 4])
-        g = _추가(root, 'g', transform=f'rotate({rot} {W/2} {y + rh/2})')
-        _d상자(g, p, M, y, W - 2*M, rh, 20)
-        _추가(g, 'circle', cx=M + 64, cy=y + rh/2, r=26, fill='none', stroke=p['상자글'], stroke_width=5)
-        tag = L('대구 치킨', 'テグのチキン') if chicken else L('다른 대구 음식', 'ほかの大邱グルメ')
-        tw = _폭(tag, 26) + 40
-        _추가(g, 'rect', x=M + 120, y=y + 22, width=tw, height=44, rx=22,
-              fill=p['노랑'] if chicken else (_V3['ORANGE'] if p['테마'] == 'B' else NAVY))
-        t = _추가(g, 'text', x=M + 120 + tw/2, y=y + 53, fill=NAVY if chicken else '#fff',
-                  style=f"{root.get('data-font')};font-size:26px;font-weight:700")
-        t.set('text-anchor', 'middle')
-        t.text = tag
-        t = _추가(g, 'text', x=M + 120, y=y + rh - 30, fill=p['상자글'],
-                  style=f"{root.get('data-font')};font-size:{56 if rh > 140 else 42}px;font-weight:900")
-        t.text = cand['이름']
-        walk = cand.get('도보')
-        note = (L('조금 멀어요 · 택시나 버스 추천', '少し遠いです・タクシーやバスがおすすめ') if cand.get('멀다')
-                else L(f'앞 일정에서 도보 약 {walk}분', f'前の日程から徒歩約{walk}分') if isinstance(walk, (int, float)) else '')
-        if note:
-            t = _추가(g, 'text', x=W - M - 30, y=y + 53, fill=p['상자부'], style=f"{root.get('data-font')};font-size:26px;font-weight:500")
-            t.set('text-anchor', 'end')
-            t.text = note
-        y += gap
-    _d글(root, M, H - 104, L('예약은 아니에요 · 방문 전 영업시간 · 휴무 확인', '予約ではありません・営業時間と定休日は事前に確認'), 30, p['ink'], '500')
-    _d글(root, M, H - 58, L('식사는 각자 골라 결제해요', '食事は各自で選んでお支払い'), 26, p['sub'], '400')
+            _h캐릭터(root, symbol, cx, cy, cw, ch)
+        _d말풍선(root, cx - bw - 4 if href else 130, top + 30, lines, who == '여울이', size, 'right' if href else 'down',
+                 top + 30 + bh/2 if href else None)
     return root
 
 
 def _SNS끝(b, language, last, tags):
-    """마지막 장: 밤 엔딩. 큰 달 앞에 별랜턴 든 둘 + AI 마지막 한 줄·해시태그 + 출처 안내."""
+    """마지막 장: 밤하늘 + '저녁 다음, / 밤 산책까지' + 별랜턴 든 둘 + AI 마지막 한 줄 · 해시태그 + 출처 안내."""
     c = _d조건(b, language)
     L = c['L']
-    W, M, NAVY, YELLOW = (_V3[k] for k in ['W', 'M', 'NAVY', 'YELLOW'])
-    root, p = _d판(c, True)
+    W, H, NAVY = _V3['W'], _V3['H'], _V3['NAVY']
+    root = _h판(c, '밤')
+    y = _h띠(root, W/2, 116, L('밤 산책', '夜さんぽ'))
     a, bb = L('저녁 다음,', '夕食のあと、'), L('밤 산책까지', '夜さんぽまで')
-    _d글(root, W/2, 230, a, _d맞춤(a, 88, W - 2*M), p['ink'], '700' if p['명조'] else '900', 'middle', ';letter-spacing:-2px', serif=p['명조'])
-    _d큰제목(root, p, W/2, 340, bb, _d맞춤(bb, 104, W - 2*M), 'middle')
-    _d글(root, W/2, 415, L('별랜턴을 켜고 밤 산책도 골라요', '星ランタンを灯して夜さんぽも選べます'), 34, p['ink'], '500', 'middle')
-    _추가(root, 'circle', cx=W/2, cy=690, r=240, fill=p['노랑'], opacity='.18')
-    _추가(root, 'circle', cx=W/2, cy=690, r=180, fill=p['노랑'], opacity='.22')
-    _사진(root, '캐릭터_밤_크로스백_별랜턴.webp', M + 80, 460, W - 2*M - 160, 450)
-    y = 975
-    for s in _단어줄(last or L('포롱이와 여울이가 함께 걷는 밤', 'ポロンとヨウリと歩く夜'), W - 2*M, 42, True)[:2]:
-        _d글(root, W/2, y, s, 42, YELLOW if p['테마'] == 'B' else p['제목'], '700' if p['명조'] else '900', 'middle', serif=p['명조'])
-        y += 54
+    size = min(_d맞춤(a, 112, W - 140), _d맞춤(bb, 112, W - 140))
+    _h제목(root, W/2, y + size * .92, a, size)
+    _h제목(root, W/2, y + size * 2.02, bb, size, True)
+    y += size * 2.02 + 60
+    _d글(root, W/2, y, L('별랜턴을 켜고 밤 산책도 골라요', '星ランタンを灯して夜さんぽも選べます'), 34, '#fff', '700', 'middle')
+    _추가(root, 'circle', cx=W/2, cy=y + 230, r=210, fill=_V3['YELLOW'], opacity='.22', filter='url(#soft)')
+    _추가(root, 'image', href=_그림('캐릭터_밤_크로스백_별랜턴.webp'), x=W/2 - 230, y=y + 30, width=460, height=400,
+          preserveAspectRatio='xMidYMid meet', filter='url(#stk)')
+    y += 480
+    for s in _단어줄(last or L('포롱이와 여울이가 함께 걷는 밤', 'ポロンとヨウリと歩く夜'), W - 180, 44, True)[:2]:
+        _h제목(root, W/2, y, s, 44)
+        y += 58
     for s in ([s for s in str(tags or '').split('\n') if s][:2] or [L('저녁과 밤을 골라 나만의 하루를 이어요', '夕食と夜を選んで自分だけの一日に')]):
-        _d글(root, W/2, y, s, 28, p['ink'], '500', 'middle')
+        _d글(root, W/2, y, s, 28, _V3['YELLOW'], '700', 'middle')
         y += 40
     save = L('저장해 두고 여행 계획할 때 꺼내 봐요', '保存して旅の計画に使ってね')
     w = _폭(save, 30) + 64
-    _추가(root, 'rect', x=W/2 - w/2, y=y + 6, width=w, height=62, rx=31, fill=p['노랑'])
-    save_ink = NAVY
-    _d글(root, W/2, y + 48, save, 30, save_ink, '800', 'middle')
-    _추가(root, 'line', x1=M, y1=1214, x2=W - M, y2=1214, stroke=p['sub'], stroke_opacity='.4', stroke_width=2)
-    _d글(root, M, 1256, L('사진 출처는 각 사진 아래에 적었어요', '写真の出典は各写真の下に記載'), 24, p['sub'], '400')
-    _d글(root, M, 1292, L('운영시간 · 휴무는 바뀔 수 있어 방문 전 확인이 필요해요', '営業時間・休みは変わることがあるので事前に確認してください'), 24, p['sub'], '400')
+    _추가(root, 'rect', x=W/2 - w/2, y=y + 4, width=w, height=62, rx=31, fill=_V3['YELLOW'], filter='url(#sh)')
+    _d글(root, W/2, y + 46, save, 30, NAVY, '800', 'middle')
+    _d글(root, W/2, H - 74, L('사진 출처는 각 사진에 적었어요', '写真の出典は各写真に記載'), 22, '#e6e3f5', '500', 'middle')
+    _d글(root, W/2, H - 42, L('운영시간 · 휴무는 바뀔 수 있어 방문 전 확인이 필요해요', '営業時間・休みは変わることがあるので事前に確認してください'), 22, '#e6e3f5', '500', 'middle')
     return root
 
 
 def _d다음(c, scenes, rows, i, meals):
-    """장소 카드 '다음 일정' 타일: 코스 시간표의 다음 칸(점심 자유시간 · 저녁 고르기 · 하룻밤 머물기 · 다음 장소)."""
+    """장소 카드 '다음' 칸: 코스 시간표의 다음 칸(점심 자유시간 · 저녁 고르기 · 하룻밤 머물기 · 다음 장소)."""
     L = c['L']
     day = ((rows[i] if i < len(rows) else {}) or {}).get('일차') or 1
     for j in range(i + 1, len(scenes)):
@@ -1068,28 +941,22 @@ def _d다음(c, scenes, rows, i, meals):
 
 
 def _SNS카드뉴스(b, language, scenes, rows):
-    """01 표지 → 02 소개 → 03 1박 2일 일정 → 장소 카드(그날 장소 뒤에 저녁 고르기) → 밤 엔딩.
-    점심 자유시간·숙박은 카드를 만들지 않는다(예진 시안: 점심 = 자유시간 카드 없음). 다 만든 뒤 머리띠·장 번호를 붙인다."""
+    """01 표지 → 02 소개 → 03 1박 2일 일정 → 장소 카드(일차 순) → 밤 엔딩.
+    점심 자유시간 · 숙박은 카드가 없다. 저녁 후보(식당 이름) 카드는 만들지 않는다(팀장 12/1). 다 만든 뒤 머리띠 · 장 번호를 붙인다."""
     kind = 'SNS 카드뉴스'
     c = _d조건(b, language)
     pages = [_SNS표지v3(b, language, _짧은글(b, kind, '표지한줄', language, '대구의 낮과 밤을 만나요'), scenes, rows),
              _SNS소개(b, language, scenes), _SNS흐름(b, language, scenes, rows)]
-    meals = {m.get('day', 1): m for m in b.get('저녁후보') or [] if m.get('후보') or m.get('이름')}
+    meals = {m.get('day', 1) for m in b.get('저녁후보') or [] if m.get('후보') or m.get('이름')}
     days = [(r or {}).get('일차') or 1 for r in rows]
     여러날 = len(meals) > 1 or len(set(days)) > 1
     for i, s in enumerate(scenes):
         if s.get('시간칸') not in ['점심', '숙박'] and not str(s.get('장소', '')).startswith(('점심 자유시간', '저녁 고르기')):
-            pages.append(_SNS장소(b, s, language, rows[i] if i < len(rows) else None, 여러날, _d다음(c, scenes, rows, i, set(meals))))
-        day = days[i] if i < len(days) else 1
-        nxt = days[i+1] if i + 1 < len(scenes) and i + 1 < len(days) else None
-        if nxt != day and day in meals:
-            pages.append(_SNS저녁(b, meals.pop(day), language, 여러날))
-    for m in list(meals.values()):
-        pages.append(_SNS저녁(b, m, language, 여러날))
+            pages.append(_SNS장소(b, s, language, rows[i] if i < len(rows) else None, 여러날, _d다음(c, scenes, rows, i, meals)))
     pages.append(_SNS끝(b, language, _짧은글(b, kind, '마지막한줄', language, ''), _짧은글(b, kind, '해시태그', language, '')))
     for i, p in enumerate(pages):
         _d머리띠(p, c, i + 1 if i else None, len(pages))
-        for k in ['data-font', 'data-serif', 'data-theme', 'data-photo', 'data-yellow']:
+        for k in ['data-font', 'data-yellow']:
             p.attrib.pop(k, None)
     return pages
 

@@ -104,7 +104,8 @@ class 디자인시험(unittest.TestCase):
         for x in ko:
             self.assertNotIn('연결문장', x['svg'])
 
-    def test_SNS는_예진_v3_순서로_그리고_점심은_카드가_없고_저녁카드는_실제_후보만(self):
+    def test_SNS는_표지_소개_일정_장소_밤엔딩_순서이고_저녁후보와_점심카드는_없다(self):
+        # 12/1 밤 팀장: 저녁 후보(식당 이름)는 SNS에 넣지 않는다. 점심 자유시간 · 숙박은 카드 없음.
         import re
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         b['저녁후보'] = [{'day': 1, '이름': ['원주통닭', '산호찜갈비'],
@@ -115,22 +116,17 @@ class 디자인시험(unittest.TestCase):
         self.assertIn('낮부터 밤', 글[0])
         self.assertIn('이런 여행이에요', 글[1])
         self.assertIn('하루는 이렇게 흘러가요', 글[2])
-        저녁 = [x for x in 글 if '저녁은 골라요' in x]
-        self.assertEqual(len(저녁), 1)
-        self.assertIn('원주통닭', 저녁[0])
-        self.assertIn('대구 치킨', 저녁[0])
-        self.assertIn('앞 일정에서 도보 약 8분', 저녁[0])
         self.assertIn('밤 산책까지', 글[-1])
-        self.assertFalse(any('점심 자유시간' in x for x in 글))
-        장소 = 글[3:-1]
-        self.assertTrue(장소 and all('viewBox="0 0 1080 1350"' in x for x in sns))
         for x in 글:
+            self.assertNotIn('원주통닭', x)
+            self.assertNotIn('산호찜갈비', x)
+            self.assertNotIn('저녁은 골라요', x)
             self.assertNotIn('QR', x)
             for 금지 in ['할인', '예약하세요', '혜택', '보상']:
                 self.assertNotIn(금지, x)
+        self.assertTrue(all('viewBox="0 0 1080 1350"' in x for x in sns))
 
-    def test_SNS_표지는_가을만_단풍사진을_붙이고_사진마다_출처를_적는다(self):
-        # 12/1 여행 다이어리 디자인: 표지에 폴라로이드 사진(가을이면 단풍 + 코스 장소 사진, 두 장까지). 출처는 사진 아래 여백에.
+    def test_SNS_표지는_가을만_단풍사진을_쓰고_사진마다_출처를_적는다(self):
         import re
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         b['조건'] = {**b['조건'], '계절': '여름'}
@@ -140,50 +136,43 @@ class 디자인시험(unittest.TestCase):
         b['조건'] = {**b['조건'], '계절': '가을'}
         cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
         self.assertIn('대구광역시 남구', cover)
-        사진 = len(re.findall(r'<image href="data:image/(?:jpeg|webp)', cover)) - 2  # 포롱이 그림 · 머리띠 얼굴 빼기
-        출처 = len(re.findall(r'>사진: ', cover))
-        self.assertTrue(1 <= 사진 <= 2)
-        self.assertEqual(사진, 출처)
+        사진 = len(re.findall(r'href="data:image/jpeg', cover))
+        self.assertEqual(사진, 1)
+        self.assertEqual(사진, len(re.findall(r'>사진: ', cover)))
 
-    def test_SNS_사진없는_장소는_남색_빈바탕이_아니라_캐릭터_폴라로이드(self):
+    def test_SNS_사진없는_장소는_빈칸이_아니라_캐릭터_그림(self):
         from app.단계4_홍보검토.디자인 import _SNS장소
         import xml.etree.ElementTree as ET
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         scene = {'시간칸': '낮', '장소': '사진없는 시험 장소', '문구': {'제목': '시험 제목', '본문': '시험 본문', '말풍선': {'여울이': '시험 말풍선이야.'}}}
         svg = ET.tostring(_SNS장소(b, scene, '한국어', {'일차': 1, '시각': '낮', '머무는시간': 60}), encoding='unicode')
-        self.assertIn('#f1f0ec', svg)          # 다이어리 = 연한 회색 종이
-        self.assertIn('#ffc93c', svg)          # 노란 폴라로이드 칸
         self.assertIn('image/webp', svg)       # 캐릭터 그림
         self.assertNotIn('사진:', svg)         # 사진이 없으니 출처도 없다
         for 글 in ['시험 제목', '시험 본문', '시험 말풍선이야.', '머무는 시간', '약 60분']:
             self.assertIn(글, svg)
 
-    def test_SNS는_톤앤매너대로_종이색이_바뀐다(self):
-        # 12/1 밤 팀장: 다이어리(A · A+B · C)와 밤 잡지(B) 두 가지만. 첫 rect가 종이 바탕.
-        import re
-        def 바탕(톤):
+    def test_SNS_바탕은_시간대_하늘이고_톤B는_모두_밤하늘(self):
+        # 12/1 밤 팀장: 크림 · 남색 단색 바탕 빼기 → 낮 파란 하늘 · 저녁 노을 · 밤 보랏빛 하늘.
+        def 첫색(톤):
             b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
             b['확인'] = {**b['확인'], '톤앤매너': 톤}
-            b['저녁후보'] = [{'day': 1, '후보': [{'이름': '원주통닭', '치킨': True}]}]
-            return [re.search(r'<rect width="1080" height="1350" fill="([^"]+)"', x)[1] for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
-        self.assertEqual(set(바탕('A')), {'#f1f0ec'})  # 크림 대신 연한 회색
-        self.assertEqual(set(바탕('B')), {'#141414'})  # 남색 대신 검정
-        self.assertEqual(set(바탕('C')), {'#f1f0ec'})  # C도 다이어리
-        self.assertEqual(set(바탕('A+B')), {'#f1f0ec'})  # 한 묶음 한 테마: A+B도 다이어리(크림) 하나로
+            return [x['svg'] for x in 만들기(b, 'http://localhost/tour?c=t') if x['종류'] == 'SNS 카드뉴스']
+        a = 첫색('A')
+        self.assertIn('#2f9be8', a[1])        # 소개 = 낮 하늘
+        self.assertIn('#191846', a[-1])       # 밤 엔딩 = 밤하늘
+        self.assertTrue(all('#191846' in x for x in 첫색('B')))
+        for x in a:
+            self.assertNotIn('fill="#fff8ea"', x)    # 크림 바탕 없음
+            self.assertIn('fill="url(#sky)"', x)     # 바탕은 하늘 그라데이션
 
-    def test_SNS_캐릭터는_줄이고_소개는_코스사진_저녁은_고정말풍선_없음(self):
-        # 12/1 밤 팀장: 캐릭터가 모든 장에 나올 필요는 없다 → 소개는 코스 사진(출처), 저녁은 후보만, 장소는 말풍선 있을 때만.
+    def test_SNS_캐릭터는_줄이고_소개는_코스사진(self):
         import re
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
-        b['저녁후보'] = [{'day': 1, '후보': [{'이름': '원주통닭', '치킨': True, '도보': 8}]}]
-        글 = [re.sub(r'href="data:[^"]*"', '', x) for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
-        저녁 = next(x for x in 글 if '저녁은 골라요' in x)
-        self.assertNotIn('킁킁', 저녁)
         소개 = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[1]
         사진 = len(re.findall(r'href="data:image/jpeg', 소개))
         그림 = len(re.findall(r'href="data:image/webp', 소개))  # 머리띠 얼굴 1 + 캐릭터
-        self.assertEqual(그림, 1 if 사진 else 2)          # 코스 사진이 있으면 캐릭터는 빠진다
-        self.assertEqual(사진, len(re.findall(r'>사진: ', 소개)))  # 사진마다 출처
+        self.assertEqual(그림, 1 if 사진 else 2)
+        self.assertEqual(사진, len(re.findall(r'>사진: ', 소개)))
 
     def test_SNS는_1박2일_일정과_장마다_머리띠_장번호(self):
         import re
