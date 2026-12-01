@@ -153,5 +153,12 @@ def 안비교요약(일정, 분류):
             if 이름 and 이름 not in 장소:장소.append(이름)
     이동=[r.get('다음이동') for r in 일정 or [] if isinstance(r.get('다음이동'),dict)]
     도보=[m.get('도보분') for m in 이동 if isinstance(m.get('도보분'),(int,float))]
-    return {'장소':장소,'관광수':len(장소),'도보분':int(sum(도보)),'도보구간':len(도보),
+    # A·B 나란히 비교표용: 순서대로 칸 이름·머무는 시간·다음 장소까지 이동(확인된 값만)
+    줄=[]
+    for r in 일정 or []:
+        m=r.get('다음이동') if isinstance(r.get('다음이동'),dict) else {}
+        줄.append({'일차':r.get('일차'),'시간칸':r.get('시간칸'),'이름':str(r.get('표시명') or r.get('장소명') or '').strip(),
+                  '머무는시간':r.get('머무는시간'),'도보분':m.get('도보분') if isinstance(m.get('도보분'),(int,float)) else None,
+                  '대중교통분':m.get('대중교통분') if isinstance(m.get('대중교통분'),(int,float)) else None})
+    return {'장소':장소,'관광수':len(장소),'도보분':int(sum(도보)),'도보구간':len(도보),'일정':줄,
             '확인수':sum(len(v) for v in (분류 or {}).values() if isinstance(v,list))}

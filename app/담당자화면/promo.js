@@ -73,6 +73,8 @@ async function 확인화면(ctx){
   catch(e){main.innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}
   if(!p.코스확정)return 코스확정화면(ctx,()=>확인화면(ctx));
   const setting=재생성설정(p,ctx);
+  // 12/01: 코스를 정할 때는 제목을 묻지 않고, 여기서 자동 제안 제목을 보여 준다. 바꾸면 만들기 전에 같은 안·버전으로 이름만 다시 저장한다.
+  const 제목=p.코스확정?.코스이름||p.기본값?.코스이름||'';
   const 톤=Object.keys(톤설명).map(k=>`<label class="tone tone-${k.replace('+','')}"><input type="radio" name="톤앤매너" value="${esc(k)}" ${k===setting.톤앤매너?'checked':''}><b>${esc(톤설명[k][0])}</b><small>${esc(톤설명[k][1])}</small></label>`).join('');
   main.innerHTML=`<section class="card promo-form">${guide(4)}
     <button class="btn link" id="backCourse">← 코스로 돌아가기</button>
@@ -80,6 +82,7 @@ async function 확인화면(ctx){
     <p class="lead">확정한 코스로 문구와 번역을 만들어요. 일정은 다시 입력하지 않습니다.</p>
     ${확정요약(p)}
     <form id="promoForm" class="order">
+      <div class="q"><span>코스 제목<small>조건으로 자동 제안했어요 · 바꿔도 돼요</small></span><input name="코스이름" maxlength="40" autocomplete="off" value="${esc(제목)}"></div>
       <div class="q"><span>톤앤매너</span><div class="tones">${톤}</div></div>
       <div class="q"><span>만들 홍보물<small>여러 개 고를 수 있어요</small></span><div class="pills" data-name="홍보물" data-multi="1">${p.선택지.홍보물.map(v=>`<button type="button" class="pill" aria-pressed="${setting.홍보물.includes(v)}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>
       <div class="q"><span>번역 언어</span><p class="langs">${p.언어.length?p.언어.map(esc).join(' · '):'조건에 언어권이 없어 번역하지 않아요'} <span class="note">(1단계 조건 그대로)</span></p></div>
@@ -92,7 +95,9 @@ async function 확인화면(ctx){
     b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');}));
   const pick=n=>[...f.querySelectorAll(`[data-name="${n}"] [aria-pressed=true]`)].map(b=>b.dataset.v);
   f.onsubmit=async e=>{e.preventDefault();$('promoErr').textContent='';$('promoStart').disabled=true;
-    try{const r=await post('/api/promo/start',{시험id:ctx.id,안id:ctx.rec.안id,버전:p.버전,톤앤매너:f.톤앤매너.value,홍보물:pick('홍보물')});
+    try{const 새제목=f.코스이름.value.trim();
+      if(새제목&&새제목!==제목)await post('/api/plan/confirm',{시험id:ctx.id,안id:ctx.rec.안id,버전:p.버전,코스이름:새제목,확인동의:true});
+      const r=await post('/api/promo/start',{시험id:ctx.id,안id:ctx.rec.안id,버전:p.버전,톤앤매너:f.톤앤매너.value,홍보물:pick('홍보물')});
       결과화면(r.홍보id,ctx);}
     catch(err){$('promoErr').textContent=err.message;$('promoStart').disabled=false;}};
 }

@@ -15,9 +15,11 @@ class 안비교요약시험(unittest.TestCase):
         self.assertEqual(r['장소'], ['중구 근대골목', '중구 계산성당'])  # 같은 장소는 한 번, 점심·저녁·숙박 제외
         self.assertEqual((r['도보분'], r['도보구간']), (20, 2))  # 도보 값이 있는 구간만 더함
         self.assertEqual(r['확인수'], 3)
+        self.assertEqual(r['일정'][0], {'일차': None, '시간칸': '낮', '이름': '중구 근대골목', '머무는시간': None, '도보분': 12, '대중교통분': None})
+        self.assertEqual(r['일정'][2]['도보분'], None)  # 도보 값이 없으면 지어내지 않음
 
     def test_빈_값에도_멈추지_않는다(self):
-        self.assertEqual(안비교요약([], None), {'장소': [], '관광수': 0, '도보분': 0, '도보구간': 0, '확인수': 0})
+        self.assertEqual(안비교요약([], None), {'장소': [], '관광수': 0, '도보분': 0, '도보구간': 0, '일정': [], '확인수': 0})
 
 
 if __name__ == '__main__':
