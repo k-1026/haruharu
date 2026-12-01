@@ -156,7 +156,8 @@ class 점심검증입력시험(unittest.TestCase):
         점심=입력['코스']['칸목록'][1]
         self.assertIn('재방문 아님',점심['점심표시']);self.assertIn('김광석길',점심['점심표시'])
         self.assertNotIn('점심표시',입력['코스']['칸목록'][0])
-        self.assertIn('점심기준변경',입력['점심해석기준'])
+        self.assertNotIn('점심기준변경',입력['코스'])            # 내부 작업 기록은 검증 사본에서 뺌
+        self.assertIn('수집',입력['운영자료부족기준'])
         self.assertNotIn('점심표시',처리기.최신안(r,'A')['코스']['칸목록'][1])   # 저장 코스는 그대로
 
     def test_점심표시는_식사목록의_자유권역_이름을_쓴다(self):
