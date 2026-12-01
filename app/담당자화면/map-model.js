@@ -26,7 +26,7 @@
     for(const s of stops){
       if(s.시간칸==='점심'){
         const zone=s.자유권역||{},point=(planner||tourist)&&valid(zone.중심)?zone.중심.slice():null;
-        const item={...s,장소명:'점심 자유시간',표시명:'점심 자유시간',point,candidates:[],kind:point?'free-area':'free'};
+        const item={...s,장소명:'점심 자유시간',표시명:s.표시명||'점심 자유시간',point,candidates:[],kind:point?'free-area':'free'};
         entries.push(item);if(point)freeAreas.push(item);
         continue;
       }
@@ -307,6 +307,8 @@
     else if(slot==='저녁')bubble={who:'포롱이',text:'오늘 저녁은 통닭 어때? 다른 것도 좋아!'};
     else if(typeof s.소개==='string'&&s.소개.trim())bubble={who:'여울이',text:s.소개.trim()};
     const out={image:night?'night':'day',slot,bubble,dinner:null,nightText:null};
+    // 12/01: 점심도 후보가 있으면 저녁처럼 고르게 한다(후보가 없으면 자유시간 안내만).
+    if(slot==='점심'&&meal&&(meal.candidates||[]).length)out.dinner=meal.candidates.map(c=>({id:c.id,name:c.name,chicken:false,available:!!c.available,walk:Number.isFinite(c.walk)?c.walk:null}));
     if(slot==='저녁'&&meal)out.dinner=meal.candidates.map(c=>({id:c.id,name:c.name,chicken:!!c.chicken,available:!!c.available,walk:Number.isFinite(c.walk)?c.walk:null}));
     if(slot==='밤')out.nightText=chosen&&Number.isFinite(chosen.night)?`${chosen.name}에서 걸어서 ${chosen.night}분이에요.${chosen.night>20?' 버스·지하철도 지도 앱에서 확인해 보세요.':''}`:'저녁 구역에서 출발한다고 보고 보여 드려요.';
     return out;

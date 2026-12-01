@@ -104,9 +104,9 @@ test('관광객은 미검증·미등록 후보를 선택할 수 없고 직원의
  assert.throws(()=>model.personalMeals(pack,store,{preview:true}).select('m','식당B'),/충돌/);
 });
 
-test('직원 점심 패널은 과거 후보가 있어도 자유시간만 표시한다',()=>{
+test('직원 점심 패널은 과거 저장 식당이 있어도 그것을 쓰지 않고 점심 고르기로 표시한다',()=>{
  const html=display.장소패널({일차:1,시간칸:'점심',식사권역:true,저장후보:['식당B'],식당후보:[{장소명:'식당B',이름:'식당B'}]});
- assert.match(html,/점심 자유시간/);assert.doesNotMatch(html,/data-meal-option|후보 묶음 저장|식당B/);
+ assert.match(html,/점심 고르기/);assert.doesNotMatch(html,/data-meal-option|후보 묶음 저장|식당B/);
  const preview=display.식사비교({시간칸:'점심',반영가능:true,확인필요:['방문일 미정']});
  assert.doesNotMatch(preview,/이 후보로 반영|mealAcknowledge/);
 });
@@ -123,7 +123,7 @@ test('점심 패널은 선택 사항이며 치킨 필수·최소 2개 규칙을 
 });
 test('점심은 시간 블록이며 후보는 접힌 선택 영역에 두고 시장 자신은 후보에서 뺀다',()=>{
  const html=display.장소패널({일차:1,시간칸:'점심',장소명:'대구광역시 중구 서문시장',식사권역:true,식당후보:[{장소명:'서문시장',이름:'서문시장',구역형:true,분류:'확인후'},{장소명:'식당A',이름:'식당A',분류:'바로'}],제안후보:['식당A']});
- assert.match(html,/점심 자유시간/);assert.doesNotMatch(html,/서문시장|식당A|data-meal-option|meal-optional/);
+ assert.match(html,/점심 고르기/);assert.doesNotMatch(html,/서문시장|식당A|data-meal-option|meal-optional/);
 });
 test('식사 후보 경로 미리보기는 원본과 다른 일정·시각을 보존한다',()=>{
  const stops=[{순번:1,일차:1,장소명:'앞',좌표:[35.87,128.58]},{순번:2,일차:1,칸ID:'m',장소명:'원래 식당',식사권역:true,권역표시:{중심:[35.87,128.59]},시각:'12:00'},{순번:3,일차:1,장소명:'뒤',좌표:[35.87,128.61]}];
@@ -149,7 +149,7 @@ test('일정 선택 누락·빈 요청·시간 입력 오류는 전송 전에 �
  assert.throws(()=>edit.요청값(rec,{범위:'전체',작업:'체류시간',머무는분:0,요청:'짧게'}),/5~480/);
 });
 test('빈 구간 보완은 개별 일정 범위로 보내지 않고 하루 범위나 일정 추가를 안내',()=>{
- const 요청='오전·오후의 빈 구간에 가까운 관광·산책을 보완하고 점심은 주변 자유 권역으로 잡아 주세요.';
+ const 요청='오전·오후의 빈 구간에 가까운 관광·산책을 보완하고 점심은 관광 동선 가까운 권역으로 잡아 주세요.';
  assert.throws(()=>edit.요청값(rec,{범위:'일정',칸ID:['l2'],작업:'요청',요청}),/하루/);
  assert.throws(()=>edit.요청값(rec,{범위:'일정',칸ID:['l2'],작업:'교체',요청:'빈 시간을 채워 주세요'}),/일정 추가/);
  assert.equal(edit.요청값(rec,{범위:'하루',일차:1,작업:'요청',요청}).수정.범위,'하루');

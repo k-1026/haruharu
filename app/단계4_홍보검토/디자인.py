@@ -979,6 +979,20 @@ def _저녁후보(meal):
     return out
 
 
+def _점심후보(meal):
+    """여행자식사.점심목록의 한 점심 칸 → 랜딩 틀 candidates 모양(12/01 사용자 결정: 랜딩에도 점심 후보).
+    치킨 표시 없이 '점심 식당' 태그, 확인된 걷는 시간만 붙인다. 고를 수 없는 후보는 뺀다."""
+    out = []
+    for c in meal.get('candidates') or []:
+        if not c.get('available'):
+            continue
+        walk = c.get('walk')
+        out.append({'id': c['id'], 'tag': 'tagLunch', 'name': c['name'], 'q': c['name'],
+                    'ko': f'앞 일정에서 도보 약 {walk}분' if isinstance(walk, (int, float)) else '',
+                    'ja': f'前の日程から徒歩約{walk}分' if isinstance(walk, (int, float)) else ''})
+    return out
+
+
 # 11/30 사용자 승인: 밤 고르기 = 야외 장소가 주인공, 실내는 '비 올 때' 작은 안내.
 # 야외 추가 후보는 crosscheck C62~C64(S134~S136, 상시 개방·연중무휴 공식 안내, 사람 검토 전)만 쓴다. 조명·공연·행사는 말하지 않는다.
 # 중구 코스에만 붙인다(조사 범위). 도보분은 C69 실제 지도 큰길우선 원주통닭 출발 값이다.
@@ -1028,7 +1042,7 @@ def 밤목록(b, 저녁=None, 칸ID=None):
     return []
 
 
-def 랜딩(b, key, notice='', 저녁=None):
+def 랜딩(b, key, notice='', 저녁=None, 점심=None):
     """예진 랜딩 틀(정리본/QR랜딩페이지_v1.html)의 UI·이미지·출처를 유지하며 예시 데이터(PLACES)만 코스 값으로 바꾼다.
     11/30 새 틀은 앱 데이터 이름(stampEligible·freeTime·pick/candidates·mealId·short)을 직접 읽으므로 화면 코드는 거의 고치지 않는다.
     저녁: 여행자식사.저녁목록(course, 조건) 결과. 주면 첫 저녁 칸에 후보 고르기를 채운다(관광객 미리보기와 같은 기기 메모 키)."""
@@ -1036,6 +1050,7 @@ def 랜딩(b, key, notice='', 저녁=None):
     b = 공개묶음(b)
     source = (ROOT / '정리본/QR랜딩페이지_v1.html').read_text(encoding='utf-8')
     dinners = {m.get('id'): m for m in (저녁 or [])}
+    lunches = {m.get('id'): m for m in (점심 or [])}
     # 사진과 출처 메타데이터는 원본 페이지의 한 묶음 그대로 재사용한다.
     places = []
     for i, (s, row) in enumerate(zip(b['장면'], b['시간표']), 1):
@@ -1069,6 +1084,10 @@ def 랜딩(b, key, notice='', 저녁=None):
         if s['시간칸'] == '저녁' and meal and not any(x.get('pick') == 'dinner' for x in places):
             p.update({'pick': 'dinner', 'mealId': row.get('칸ID'), 'candidates': _저녁후보(meal)})
             p['ko']['phText'], p['ja']['phText'] = '저녁 고르기', '夕食を選ぶ'
+        # 12/01: 점심 칸마다(1·2일차) 후보가 있으면 고르기를 붙인다. 자유시간은 그대로이고 고르지 않아도 된다.
+        lunch = lunches.get(row.get('칸ID'))
+        if s['시간칸'] == '점심' and lunch and _점심후보(lunch):
+            p.update({'pick': 'lunch', 'mealId': row.get('칸ID'), 'candidates': _점심후보(lunch)})
         if s['시간칸'] == '밤' and not row.get('식사') and not any(x.get('pick') == 'night' for x in places):
             night = next(iter(밤목록(b, 저녁, row.get('칸ID'))), None)
             p.update({'pick': 'night', 'mealId': row.get('칸ID'), 'candidates': night['candidates'] if night else []})

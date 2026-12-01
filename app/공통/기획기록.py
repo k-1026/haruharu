@@ -176,16 +176,10 @@ def _경로(루트,기록id):
 
 
 def 저장(기록,루트):
-    path=_경로(루트,기록['기록id']);path.parent.mkdir(parents=True,exist_ok=True)
-    tmp=path.with_suffix('.tmp')
-    try:
-        with tmp.open('w',encoding='utf-8') as f:json.dump(기록,f,ensure_ascii=False,indent=2)
-        from app.공통.파일쓰기 import 바꿔쓰기
-        바꿔쓰기(tmp,path)
-    finally:
-        if tmp.exists():tmp.unlink()
-    return path
+    from app.공통 import 저장창구
+    return 저장창구.쓰기_json(_경로(루트,기록['기록id']),기록)
 
 
 def 읽기(루트,기록id):
-    return 맞추기(json.loads(_경로(루트,기록id).read_text(encoding='utf-8')))
+    from app.공통 import 저장창구
+    return 맞추기(저장창구.읽기_json(_경로(루트,기록id)))

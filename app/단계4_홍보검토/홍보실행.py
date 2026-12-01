@@ -395,14 +395,15 @@ class 홍보실행:
         # 11/30 예진 새 틀: 저녁 후보 고르기는 저녁 칸 안(#pick-dinner)에 있다. 예전처럼 별도 '저녁은 원하는 곳에서' 칸을 끼우지 않는다.
         # 기기 메모 키는 둘 다 'haruharu:dinner:'+홍보id, 값은 {저녁 칸ID: 후보 장소명 | 'free'}로 관광객 하루 미리보기와 같다.
         저녁 = self.관광객저녁(홍보id, course, b['조건'])
-        page = 랜딩(b, 홍보id, state.get('재확인안내', '') if state.get('다시확인필요') else '', 저녁)
+        점심 = self.관광객점심(홍보id, course, b['조건'])
+        page = 랜딩(b, 홍보id, state.get('재확인안내', '') if state.get('다시확인필요') else '', 저녁, 점심)
         from app.공통.여행표시 import 이동영역
         page=page.replace('<section id="stamp">',이동영역(course)+'<section id="stamp">',1)
         if not 오프라인:
             import html
             walk=self.랜딩주소(홍보id).replace('/tour?','/tour/walk?')
             # 11/30: 저녁·밤 고르기는 캐릭터 화면이 맡는다(고른 곳이 정류장에 이어짐). 버튼 이름도 그 일을 말한다.
-            button='<a class="btn" href="'+html.escape(walk,quote=True)+'">'+('캐릭터와 저녁·밤 고르기' if 저녁 else '캐릭터와 코스 둘러보기')+'</a><a class="btn" href="#transport">구간별 이동 안내</a>'
+            button='<a class="btn" href="'+html.escape(walk,quote=True)+'">'+(('캐릭터와 식사·밤 고르기' if any(m.get('candidates') for m in 점심) else '캐릭터와 저녁·밤 고르기') if 저녁 else '캐릭터와 코스 둘러보기')+'</a><a class="btn" href="#transport">구간별 이동 안내</a>'
             anchor='<a class="btn" href="#map" data-t="openMap"></a>'
             page=page.replace(anchor,anchor+button,1)
         if 오프라인:
@@ -505,12 +506,16 @@ class 홍보실행:
         """12/1 사용자 결정: 관광객 저녁 후보를 홍보 시작(코스 확정) 때 한 번 계산해 저장한다.
         열 때마다 다시 계산하면 컴퓨터마다 쌓인 길 자료(road-routes.json)가 달라 후보가 달라지기 때문이다.
         계산이 실패하면 저장하지 않고, 화면은 예전처럼 그때그때 계산한다."""
-        from app.단계4_홍보검토.여행자식사 import 저녁목록
+        from app.단계4_홍보검토.여행자식사 import 저녁목록, 점심목록
         try:
             저녁 = 저녁목록(확정, 조건)
         except Exception:
             return None
-        _쓰기(폴더, 저녁파일, {'만든시각': _지금(), '저녁': 저녁,
+        try:
+            점심 = 점심목록(확정, 조건)  # 12/01: 점심 후보도 같은 이유로 함께 고정한다
+        except Exception:
+            점심 = None
+        _쓰기(폴더, 저녁파일, {'만든시각': _지금(), '저녁': 저녁, **({'점심': 점심} if 점심 is not None else {}),
                          '안내': '코스 확정 때 고정한 관광객 저녁 후보. 길 자료가 다른 컴퓨터에서도 같은 후보를 보여 준다.'})
         return 저녁
 
@@ -521,6 +526,17 @@ class 홍보실행:
             return saved['저녁']
         from app.단계4_홍보검토.여행자식사 import 저녁목록
         return 저녁목록(course, 조건)
+
+    def 관광객점심(self, 홍보id, course, 조건):
+        """12/01: 점심 후보도 코스 확정 때 고정한 값을 쓴다. 없으면(이 기능 전 기록) 그때 계산한다. 조회에서 파일을 쓰지 않는다."""
+        saved = self._읽기(self._홍보폴더(홍보id), 저녁파일)
+        if isinstance(saved, dict) and isinstance(saved.get('점심'), list):
+            return saved['점심']
+        from app.단계4_홍보검토.여행자식사 import 점심목록
+        try:
+            return 점심목록(course, 조건)
+        except Exception:
+            return []
 
     @staticmethod
     def _확정코스(코스, 확인):

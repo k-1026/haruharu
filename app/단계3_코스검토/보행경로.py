@@ -85,6 +85,12 @@ def 길정리(응답):
     return {'points': points, 'distance': distance, 'durationSeconds': seconds}
 
 
+def 저장된길(a, b, 저장파일=None):
+    """이미 저장된 길만 돌려준다(없으면 None). 밖(TMAP)에 새로 묻지 않는다."""
+    with _잠금:
+        return _읽기(Path(저장파일 or 저장파일_기본)).get(열쇠(a, b))
+
+
 def 보행경로(a, b, 묻기=None, 저장파일=None):
     """두 좌표 사이 걷는 길. 저장된 것이 있으면 그대로, 없으면 TMAP에 한 번 묻고 저장한다."""
     path = Path(저장파일 or 저장파일_기본)

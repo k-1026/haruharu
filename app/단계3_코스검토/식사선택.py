@@ -3,8 +3,10 @@ from copy import deepcopy
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
+import hashlib
 import json
 import math
+import random
 import re
 
 from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, 영업구간, _이름
@@ -35,6 +37,7 @@ def 구간(a,b):
     try:route=추가경로.get(키(pa,pb)) or _캐시(str(경로파일),경로파일.stat().st_mtime_ns).get(키(pa,pb),{})
     except (OSError,ValueError):route={}
     table=이동안내(a,b) or {}
+    tmap=table if table.get('상태')=='API수집' and 'TMAP' in str(table.get('출처','')) else {}
     # 사람 확인 전 ODsay 수집·직선거리 추정값은 화면 참고용이라 판정에는 수기 이동표('확인')만 쓴다.
     if table.get('상태')!='확인':table={}
     seconds=route.get('durationSeconds');meters=route.get('distance')
@@ -54,6 +57,11 @@ def 구간(a,b):
             saved=이동캐시.읽기(a,b,파일=이동캐시.기본파일) or 이동캐시.읽기(정식(a),정식(b),파일=이동캐시.기본파일)
             minutes=saved.get('도보분') if saved else None
             if minutes:근거='자동 계산(OSM 거리×1.2)';확인=13<=minutes<=22
+            # 12/01: 다른 자동 값이 없으면 TMAP 자동 걷는 시간(사람 확인 전, 4km/h)을 쓴다. 새로 넣은 점심 식당처럼
+            # 길 모양 캐시가 아직 없는 구간이 '이동시간 자료 필요'로만 막히지 않게 한다. 판정 경계(13~22분)는 사람 확인.
+            elif ok(tmap.get('도보분')):
+                minutes=tmap['도보분'];근거='TMAP 자동(사람 확인 전)';확인=13<=minutes<=22
+                table={'출처':tmap.get('출처'),'확인일':tmap.get('확인일')}
     if minutes is None:return None
     return {'출발':a,'도착':b,'분':minutes,'경로':route.get('points'),
             '출처':table.get('출처') or route.get('source',''),'확인일':table.get('확인일') or route.get('fetchedAt',''),
@@ -233,7 +241,105 @@ def 후보목록(course,row,conditions):
 
 
 이야기치킨='원주통닭'
-def 자동후보(reports,최대=4,가까움분=20):
+
+
+def 추첨씨앗(course,row):
+    """12/01 사용자 결정: 식사 후보는 랜덤으로 뽑되, 같은 코스를 다시 열면 같은 후보가 보이게 한다.
+    씨앗 = 칸ID·안·그날 장소들·추첨번호. 조회만으로는 바뀌지 않고, 직원이 '다시 뽑기'(추첨번호+1)를 누르거나
+    그날 일정이 바뀔 때만 다른 후보가 나온다. 저장하지 않는다."""
+    meal=next((m for m in course.get('식사목록',[]) if m.get('칸ID')==row.get('칸ID')),{})
+    day=[str(r.get('장소명','')) for r in course.get('칸목록',[]) if r.get('일차')==row.get('일차')]
+    number=meal.get('추첨번호',0)
+    if not isinstance(number,int) or isinstance(number,bool):number=0
+    text='|'.join([str(row.get('칸ID')),str(row.get('안','공통')),*day,str(number)])
+    return int(hashlib.sha256(text.encode('utf-8')).hexdigest()[:12],16)
+
+
+def _이동분(r):
+    times=[l['분'] for l in r.get('후보이동',[]) if isinstance(l.get('분'),(int,float))]
+    return max(times,default=0)
+
+
+추천음식파일=Path(__file__).resolve().parents[2]/'research/data/외국인/대구_외국인추천음식상위20_2024.csv'
+# 설문 음식 이름 → 식당 대표메뉴에서 찾을 말. 치킨은 점심 후보에서 빠지므로 넣지 않는다.
+추천음식말={'불고기':['불고기'],'비빔밥':['비빔밥'],'김밥':['김밥'],'찜갈비':['찜갈비','갈비찜'],'잡채':['잡채'],
+        '김치찌개':['김치찌개'],'삼겹살/오겹살':['삼겹살','오겹살'],'라면':['라면'],'떡볶이':['떡볶이'],'떡갈비':['떡갈비'],
+        '국밥(돼지,소고기)':['국밥'],'냉면':['냉면'],'국수':['국수','칼국수'],'곱창,막창(구이,전골)':['곱창','막창'],
+        '만두(납작만두,삼각만두,잎새만두 등)':['만두'],'우동':['우동']}
+
+
+@lru_cache(maxsize=1)
+def _추천음식표():
+    """대구광역시관광실태조사 2024(KOSIS DT_203012_B093) 외국인이 대구 여행에서 가장 추천하고 싶은 음식, 전체·1+2순위."""
+    import csv
+    try:
+        with open(추천음식파일,encoding='utf-8-sig') as f:
+            rows=[r for r in csv.DictReader(f) if r.get('category')=='전체' and r.get('band')=='1 + 2순위']
+    except OSError:
+        return []
+    rows.sort(key=lambda r:-float(r.get('value_pct') or 0))
+    return [(r['item'],float(r['value_pct']),i+1) for i,r in enumerate(rows)]
+
+
+@lru_cache(maxsize=None)
+def 추천음식(장소명):
+    """12/01 사용자 결정: 점심 후보에 설문 상위 음식을 파는 식당을 넣는다. 식당 대표메뉴가 설문 음식에 해당하면
+    {'음식','순위','비율'}, 아니면 None. 대표메뉴가 자료에 없으면 추측하지 않는다."""
+    row=장소찾기(장소명) or {}
+    m=re.search(r'대표메뉴\s*([^.。]+)',str(row.get('비고') or ''))
+    # 대표메뉴가 적혀 있거나, 식당 이름 자체에 음식 이름이 들어 있으면(예: 산호찜갈비) 그것으로 본다
+    메뉴=re.sub(r'쌀국수|짬뽕','',(m.group(1) if m else '')+' '+str(장소명))  # 베트남 쌀국수·중식 짬뽕은 설문의 한식 국수가 아니다
+    for item,pct,rank in _추천음식표():
+        if any(w in 메뉴 for w in 추천음식말.get(item,[])):
+            return {'음식':item.split('(')[0].split(',')[0],'순위':rank,'비율':pct}
+    return None
+
+
+def 점심후보(reports,시드=None,최대=3,가까움분=20):
+    """12/01 사용자 결정: 점심에도 식당 후보를 둔다. 치킨은 넣지 않는다(치킨 식사는 저녁 하루 1번).
+    쓸 수 있는 후보(오류·불가 아님, 앞뒤 걸어서 가까움분 이내) 중에서 시드로 최대 3곳을 랜덤으로 뽑고,
+    화면에는 걷는 시간이 짧은 순으로 보여 준다. 쓸 후보가 없으면 빈 목록(관광객은 '다른 곳에서 자유롭게')."""
+    pool=[r for r in reports if not r.get('구역형') and not r.get('치킨') and not r.get('오류')
+          and r.get('분류')!='불가' and r.get('반영가능',True) and _이동분(r)<=가까움분]
+    pool=sorted(pool,key=lambda r:(_이동분(r),r.get('권역거리m') if r.get('권역거리m') is not None else float('inf'),r['장소명']))
+    if 시드 is not None:
+        rnd=random.Random(시드)
+        chosen=rnd.sample(pool,min(max(최대,0),len(pool)))
+        # 12/01 사용자 결정: 뽑은 후보에 설문 상위 음식 식당이 하나도 없고 쓸 수 있는 곳이 있으면, 가장 먼 후보 하나를 그중 하나로 바꾼다.
+        맞음=[r for r in pool if 추천음식(r['장소명'])]
+        if chosen and 맞음 and not any(r in 맞음 for r in chosen):
+            먼곳=max(chosen,key=pool.index);chosen[chosen.index(먼곳)]=rnd.choice(맞음)
+        pool=[r for r in pool if r in chosen]
+    return [r['장소명'] for r in pool[:max(최대,0)]]
+
+
+def 기본후보(course,row,reports):
+    """직원이 저장한 후보 묶음이 있으면 그것, 없으면 시드 랜덤 자동 후보. 점심·저녁 공통."""
+    meal=next((m for m in course.get('식사목록',[]) if m.get('칸ID')==row.get('칸ID')),{})
+    saved=(meal.get('후보묶음') or {}).get('후보') or []
+    if saved:return list(saved)
+    seed=추첨씨앗(course,row)
+    return 점심후보(reports,seed) if row.get('시간칸')=='점심' else 자동후보(reports,시드=seed)
+
+
+def 다시뽑기(course,id):
+    """직원 '다시 뽑기': 추첨번호를 올리고 저장된 후보 묶음을 지워 새 랜덤 후보가 나오게 한다. 새 코스(새 버전)를 돌려준다."""
+    row,meal,_,_=_행(course,id)
+    result=deepcopy(course)
+    _,newmeal,_,_=_행(result,id)
+    if not newmeal:
+        newmeal={'칸ID':id,'안':row.get('안','공통'),'권역':row.get('장소명',''),'식비포함':'불포함','방식':'자유식'}
+        result.setdefault('식사목록',[]).append(newmeal)
+    number=meal.get('추첨번호',0)
+    if not isinstance(number,int) or isinstance(number,bool):number=0
+    newmeal['추첨번호']=number+1
+    for key in ['후보묶음','경로선택후보','선택검토']:newmeal.pop(key,None)
+    result['식사후보묶음기록']={'칸ID':id,'후보':[],'선택주체':'관광객','추첨번호':number+1,
+        '안내':f"직원이 {row['시간칸']} 후보를 다시 뽑았습니다. 공통 일정은 그대로이고 후보만 바뀝니다."}
+    return result
+
+
+def 자동후보(reports,최대=4,가까움분=20,시드=None):
     """치킨 포함 소수 후보. 조회/생성에 공통 사용하며 저장·검토 판정을 바꾸지 않는다.
     4-F1(11/30): 결정사항대로 치킨 1~2곳 + 다른 대구 음식 1~2곳, 총 최대 4곳. 첫 치킨·첫 다른 음식은 가장 가까운 곳을 넣고,
     두 번째는 앞뒤 이동이 모두 가까움분(20분, 저녁 판정의 '주의' 상한) 안일 때만 넣는다. 멀리 있는 후보 하나가 저녁 전체를
@@ -247,17 +353,23 @@ def 자동후보(reports,최대=4,가까움분=20):
     if not nearby:nearby=[r for r in reports if not r.get('구역형') and r.get('권역거리m') is None and travel(r)<=30]
     nearby=[r for r in nearby if r.get('치킨') or (not r.get('오류') and r.get('분류')!='불가')]
     ranked=sorted(nearby,key=lambda r:(bool(r.get('오류')) or r.get('분류')=='불가',not r.get('치킨'),travel(r),distance(r),r['장소명']))
-    def pick(group):
-        group=[r for r in group];out=group[:1]
-        out+=[r for r in group[1:] if travel(r)<=가까움분][:1]
-        return out
+    rnd=random.Random(시드) if 시드 is not None else None
+    def pick(group,fixed=0):
+        group=[r for r in group];out=group[:max(fixed,1)] if rnd is None or fixed else []
+        if rnd is None:
+            out+=[r for r in group[1:] if travel(r)<=가까움분][:1]
+            return out
+        # 12/01 랜덤: 앞뒤 걸어서 가까움분 안인 쓸 수 있는 후보 중 시드로 뽑는다(같은 코스면 같은 결과). 없으면 가장 가까운 곳.
+        near=[r for r in group if r not in out and travel(r)<=가까움분 and not r.get('오류') and r.get('분류')!='불가']
+        if not out and not near:return group[:1]
+        return out+rnd.sample(near,min(2-len(out),len(near)))
     # 11/30 사용자 승인: 관광객 화면 치킨 이야기 카드(원주통닭 1978·S127)와 저녁 후보를 맞춘다.
     # 이야기 가게가 쓸 수 있는 상태(오류·불가 아님)면 치킨 첫 자리에 둔다. 다른 치킨은 기존 규칙대로 두 번째로만.
     chickens=[r for r in ranked if r.get('치킨')]
     story=[r for r in chickens if 이야기치킨 in r['장소명'] and not r.get('오류') and r.get('분류')!='불가' and travel(r)<=가까움분]
     # 11/30 사용자 결정: 이야기 가게라도 걸어서 20분(가까움분)을 넘으면 앞세우지 않는다(저녁 이동 '대중교통 확인' 방지).
     chickens=story[:1]+[r for r in chickens if r not in story[:1]]
-    chosen=pick(chickens)+pick([r for r in ranked if not r.get('치킨')])
+    chosen=pick(chickens,fixed=len(story[:1]))+pick([r for r in ranked if not r.get('치킨')])
     return list(dict.fromkeys(r['장소명'] for r in chosen))[:max(최대,0)]
 
 
@@ -321,7 +433,6 @@ def 묶음반영(course,id,names,conditions,미확인동의=False):
     """직원은 후보만 구성한다. 공통 방문 행·시각·기준점은 변경하지 않는다."""
     row,meal,_,_=_행(course,id)
     slot=row['시간칸']
-    if slot=='점심':raise ValueError('점심은 후보 없이 자유시간 블록으로 유지합니다.')
     least=1 if slot=='점심' else 2
     if not isinstance(names,list) or not least<=len(names)<=12 or any(not isinstance(n,str) for n in names):
         raise ValueError(f'{slot} 후보를 {least}개 이상 12개 이하로 선택하세요.')
@@ -329,6 +440,8 @@ def 묶음반영(course,id,names,conditions,미확인동의=False):
     reports=[비교(course,id,n,conditions) for n in names]
     errors=[e for r in reports for e in r['오류']]
     # 후보 구성은 방문 확정과 다르다. 충돌을 보존한 초안도 명시 동의 후 저장한다.
+    if slot=='점심' and any(r['치킨'] for r in reports):
+        raise ValueError('점심 후보에는 치킨을 넣지 않습니다. 치킨 식사는 저녁 후보에서 고릅니다.')
     if slot=='저녁' and not any(r['치킨'] and not r['구역형'] for r in reports):
         raise ValueError('저녁 후보 세트에는 치킨 후보가 1곳 이상 필요합니다.')
     if (errors or any(r['확인필요'] for r in reports)) and 미확인동의 is not True:
@@ -357,7 +470,7 @@ def 관광객묶음(course,conditions):
         pack=meal.get('후보묶음')
         if not isinstance(pack,dict):
             row=_행(course,meal['칸ID'])[0]
-            pack={'후보':자동후보(후보목록(course,row,conditions))}
+            pack={'후보':자동후보(후보목록(course,row,conditions),시드=추첨씨앗(course,row))}
         candidates=[]
         for name in pack.get('후보',[]):
             try:report=비교(course,meal['칸ID'],name,conditions)

@@ -56,7 +56,7 @@ def 저녁밤_항목(코스, 화면조건, 체류기간):
         if r.get('시간칸') != '저녁':
             continue
         try:
-            후보 = 식사.자동후보(식사.후보목록(코스, r, 화면조건))
+            후보 = 식사.자동후보(식사.후보목록(코스, r, 화면조건), 시드=식사.추첨씨앗(코스, r))
         except Exception as e:
             판정들.append('미확인'); 메모.append(f"{r.get('칸ID')} 후보 계산 실패 {type(e).__name__}"); continue
         if not 후보:

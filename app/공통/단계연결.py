@@ -200,8 +200,8 @@ def 홍보_검사(값, 결과3, 근거목록=None):
 
 
 def _저장(폴더, 이름, 값):
-    폴더.mkdir(parents=True, exist_ok=True)
-    (폴더 / 이름).write_text(json.dumps(값, ensure_ascii=False, indent=2), encoding='utf-8')
+    from app.공통 import 저장창구
+    저장창구.쓰기_json(Path(폴더) / 이름, 값, 안전=False)
 
 
 async def 통합_실행(폴더, 입력2, 실행함수, 선택함수):
@@ -230,8 +230,8 @@ async def 통합_실행(폴더, 입력2, 실행함수, 선택함수):
         _저장(폴더, f'{단계}단계_입력.json', 데이터)
         try:
             원문 = await 실행함수(STAGES[단계]['에이전트'], 요청)
-            폴더.mkdir(parents=True, exist_ok=True)
-            (폴더 / f'{단계}단계_결과.md').write_text(원문, encoding='utf-8')
+            from app.공통 import 저장창구
+            저장창구.쓰기_글(폴더 / f'{단계}단계_결과.md', 원문, 안전=False)
             결과 = JSON_읽기(원문)
             문제 = 코스_검사(결과, 입력2) if 단계 == 3 else 홍보_검사(결과, 결과3,입력2.get('근거목록',[]))
         except Exception as 오류:
