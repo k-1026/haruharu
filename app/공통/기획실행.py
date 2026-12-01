@@ -510,16 +510,19 @@ class 기획실행:
         return self.식사반영(값,묶음=True)
 
     def 식사반영(self, 값, 묶음=False):
-        from app.단계3_코스검토.식사선택 import 반영, 묶음반영, 경로보완
+        from app.단계3_코스검토.식사선택 import 반영, 묶음반영, 경로보완, 다시뽑기
         from app.공통 import 기획기록 as 기록모듈, 기록도구
         with self.잠금:
             if self.작업 and self.작업.is_alive():raise ValueError('다른 작업이 진행 중입니다. 완료 후 선택하세요.')
             if getattr(self.코스,'작업',None) and self.코스.작업.is_alive():raise ValueError('코스 작업 완료 후 선택하세요.')
             기록,안id,안=self._식사기록(값)
-            if any(r.get('칸ID')==값.get('칸ID') and r.get('시간칸')=='점심' for r in 안['코스'].get('칸목록',[])):
-                raise ValueError('점심은 후보 없이 자유시간 블록으로 유지합니다.')
+            # 12/01: 점심도 후보 묶음(관광객이 고름)·다시 뽑기는 된다. 식당 한 곳 지정(반영)만 막는다.
+            if not 묶음 and any(r.get('칸ID')==값.get('칸ID') and r.get('시간칸')=='점심' for r in 안['코스'].get('칸목록',[])):
+                raise ValueError('점심은 식당 하나를 지정하지 않습니다. 후보를 다시 뽑거나 후보 묶음으로 저장하세요.')
             조건={**기록모듈.적용조건(기록,안id)['조건'],**기록['조건'].get('코스작성조건',{})}
-            if 묶음:
+            if 묶음 and 값.get('다시뽑기') is True:
+                새코스=다시뽑기(안['코스'],값.get('칸ID'))
+            elif 묶음:
                 names=값.get('후보')
                 if not isinstance(names,list) or not 1<=len(names)<=12 or any(not isinstance(n,str) for n in names):
                     raise ValueError('식사 후보를 12개 이하로 선택하세요.')

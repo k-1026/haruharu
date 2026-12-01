@@ -84,6 +84,16 @@ test('저녁 장면은 직원 순서 후보와 고를 수 없는 후보를 구�
  assert.equal(m.tourScene(dayRows,3,dinnerData,{d:'free'}).nightText,'저녁 구역에서 출발한다고 보고 보여 드려요.');
  assert.equal(m.tourScene(dayRows,3,dinnerData,{}).nightText,'저녁 구역에서 출발한다고 보고 보여 드려요.');
 });
+test('점심 후보가 있으면 점심도 고르기 카드가 나오고 치킨 표시는 없으며, 후보가 없으면 자유시간 안내만',()=>{
+ const rows=[{순번:1,일차:1,시간칸:'오전',장소명:'근대골목'},{순번:2,일차:1,시간칸:'점심',칸ID:'l',장소명:'점심'},{순번:3,일차:1,시간칸:'저녁',칸ID:'d',장소명:'저녁 권역'}];
+ const lunch={id:'l',day:1,candidates:[{id:'서영',name:'서영',chicken:true,available:true,walk:5},{id:'원조국수',name:'원조국수',available:false,walk:4}]};
+ const sc=m.tourScene(rows,1,[...dinnerData,lunch],{});
+ assert.deepEqual(sc.dinner.map(c=>[c.name,c.chicken,c.available,c.walk]),[['서영',false,true,5],['원조국수',false,false,4]]);
+ assert.equal(sc.image,'day');
+ assert.equal(m.tourScene(rows,1,[...dinnerData,{...lunch,candidates:[]}],{}).dinner,null);
+ assert.equal(m.tourScene(rows,1,dinnerData,{}).dinner,null);
+ assert.equal(m.tourScene(rows,2,[...dinnerData,lunch],{}).dinner[0].name,'원주통닭');
+});
 test('공유 글은 고른 저녁과 밤 이동만 담는다',()=>{
  const t=m.shareText(dayRows,dinnerData,{d:'원주통닭 (치킨 옵션)'},'https://x/tour?c=1');
  assert.match(t,/저녁: 원주통닭 \(걸어서 12분\)/);assert.match(t,/밤: 동성로거리 \(식당에서 걸어서 8분\)/);assert.match(t,/https:\/\/x\/tour\?c=1/);

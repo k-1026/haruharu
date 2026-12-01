@@ -185,10 +185,18 @@
     const short=v=>safe(문장(String(v||'').split(/\s+[—–]\s+/)[0]).replace(/^대구광역시\s*중구\s*/,''));
     return `<span class="k">${far?'다음 일정까지 가장 먼 후보예요':'선택한 후보'}</span><b>${safe(c.이름||n)} 경유 길</b><span class="seq"><span>${short(inbound?.출발||'앞 일정')}</span>${chip(inbound)}<span>${safe(c.이름||n)}</span>${chip(out)}<span>${short(s.다음일정표시||out?.도착||'다음 일정')}</span></span>`;
   }
+  // 12/01 사용자 결정: 점심에도 식당 후보(치킨 제외)를 랜덤으로 뽑아 관광객이 고르게 한다. 직원은 '다시 뽑기'만 한다.
+  function 점심후보표(s){
+    const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const list=s.점심후보||[];
+    const rows=list.length?`<ul class="lunch-picks">${list.map(c=>`<li><b>${safe(c.이름)}</b> <small>${Number.isFinite(c.걷는분)?`앞뒤 걸어서 최대 ${safe(c.걷는분)}분`:'이동시간 확인 중'}${c.운영시간?' · '+safe(c.운영시간):''}${c.휴무?' · 휴무 '+safe(c.휴무):''}</small></li>`).join('')}</ul>`
+      :'<p class="note">이 주변에서 걸어서 20분 안에 쓸 수 있는 점심 식당 자료가 아직 없어요. 관광객은 주변에서 자유롭게 고릅니다.</p>';
+    return `<section><h3>점심 식당 후보 · 관광객이 고름</h3><p class="note">등록된 식당 중 앞뒤 걸어서 20분 안인 곳에서 랜덤으로 최대 3곳을 뽑았어요(치킨 제외). 같은 코스는 다시 열어도 같아요. 관광객은 다른 곳을 골라도 돼요.</p>${rows}<button type="button" data-lunch-redraw>다시 뽑기</button><p id="lunchRedrawMessage" role="status"></p></section>`;
+  }
   function 장소패널(s){
     const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     if(s.시간칸==='저녁'&&s.식사권역&&(s.식당후보||[]).length)return `<button type="button" class="meal-collapse" data-meal-collapse aria-label="저녁 후보 목록 접기" title="목록 접기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="panel-close" data-place-close aria-label="저녁 후보 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>${저녁검토(s)}`;
-    if(s.시간칸==='점심')return `<button type="button" class="panel-close" data-place-close aria-label="장소 설명 닫기">×</button><p>${safe(s.일차)}일차 · 점심</p><h2>점심 자유시간</h2>${s.자유권역?`<h3>${safe(s.자유권역.이름)} · 자유 권역 제안</h3><p>${safe(s.자유권역.설명)}</p>`:''}<p>주변에서 원하는 곳을 골라 자유롭게 식사하세요. 특정 식당이나 재집결 장소를 지정하지 않습니다.</p><p>식사는 개별 선택·개별 결제입니다.</p><p class="note">지도 점선은 앞뒤 관광지의 연결 관계입니다. 실제 식당 경유 경로나 소요시간이 아닙니다.</p>`;
+    if(s.시간칸==='점심')return `<button type="button" class="panel-close" data-place-close aria-label="장소 설명 닫기">×</button><p>${safe(s.일차)}일차 · 점심</p><h2>점심 자유시간</h2>${s.자유권역?`<h3>${safe(s.자유권역.이름)} · 자유 권역 제안</h3><p>${safe(s.자유권역.설명)}</p>`:''}${점심후보표(s)}<p>후보 말고도 주변에서 원하는 곳을 골라 자유롭게 식사해도 됩니다. 재집결 장소는 지정하지 않습니다.</p><p>식사는 개별 선택·개별 결제입니다.</p><p class="note">지도 점선은 앞뒤 관광지의 연결 관계입니다. 실제 식당 경유 경로나 소요시간이 아닙니다.</p>`;
     const name=문장((s.표시명||s.장소명||'장소 미정').split(/\s+[—–]\s+/)[0]),info=s.장소안내||{};
     const candidates=s.식당후보||[];
     return `<button type="button" class="panel-close" data-place-close aria-label="장소 설명 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="eyebrow">${safe(s.일차)}일차 · ${safe(s.시간표시||s.시간칸||'자유시간')}</p>
@@ -609,6 +617,8 @@ function selectStop(number,fromMap=false){
     try{const r=await post('/api/place-review/report',{장소명:stop.장소명,내용:report.내용.value});msg.textContent=r.안내;report.내용.value='';}
     catch(err){msg.textContent=err.message;}};
   panel.querySelectorAll('[data-explore-candidate]').forEach(button=>button.onclick=()=>showCandidate(number,Number(button.dataset.exploreCandidate)));
+  const redraw=panel.querySelector('[data-lunch-redraw]');
+  if(redraw)redraw.onclick=()=>redrawLunch(number);
   const tourist=panel.querySelector('#mealTouristPreview');
   if(tourist)tourist.onclick=()=>showTouristPreview(number);
   if(!fromMap)mapController?.selectStop?.(number,{notify:false});
@@ -718,6 +728,20 @@ function autoFillTravel(stop,number,rerender){
 function mealLegend(stop){
   const box=$('mealLegend');if(box?.id!=='mealLegend')return;
   const html=stop?기획표시.저녁길안내(stop):'';box.innerHTML=html;box.hidden=!html;
+}
+// 점심 '다시 뽑기': 새 버전을 만들고(이전 버전 보존) 새 랜덤 후보를 다시 불러온다.
+async function redrawLunch(number){
+  const stop=explorerStops.find(s=>s.순번===number),context=mealContext,rec=context.rec,msg=$('lunchRedrawMessage');
+  const button=document.querySelector('[data-lunch-redraw]');if(!rec||!stop)return;
+  const request=++mealRequest;if(button)button.disabled=true;if(msg)msg.textContent='점심 후보를 다시 뽑는 중…';
+  try{
+    await post('/api/plan/meal/bundle',{시험id:context.id,안id:rec.안id,기준버전:rec.버전,칸ID:stop.칸ID,다시뽑기:true});
+    if(context!==mealContext||request!==mealRequest||$('mapView').hidden)return;
+    const next=await get('/api/plan/record?id='+encodeURIComponent(context.id)+'&안='+encodeURIComponent(rec.안id));
+    if(context!==mealContext||request!==mealRequest||$('mapView').hidden)return;
+    showRecord(context.id,context.cond||{},next);openMap(next.요약.일정,{...context,rec:next});selectStop(number);
+    const m=$('lunchRedrawMessage');if(m)m.textContent=`다시 뽑았어요 · ${next.안id}안 v${next.버전}`;
+  }catch(e){if(msg?.isConnected){msg.textContent=e.message;if(button)button.disabled=false;}}
 }
 async function saveMealBundle(number){
   const stop=explorerStops.find(s=>s.순번===number),context=mealContext,rec=context.rec;
