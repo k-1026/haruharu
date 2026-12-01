@@ -80,10 +80,10 @@ class 끝까지시험(unittest.TestCase):
         self.assertFalse(p['단계'][0]['AI'])
         self.assertTrue(all(s.get('시작') and s.get('끝') for s in p['단계']))
         self.assertIsNone(p['일하는중'])
-        # 모의 응답의 저녁이 앞뒤 일정과 멀어 저녁 동선 보완을 한 번 더 요청한다(11/30 B안). 같은 응답이라 초안을 유지한다.
-        self.assertEqual([a for a, _ in 본], ['.claude/agents/수요요약.md'] + ['.claude/agents/코스주문.md'] * 3 + ['.claude/agents/검증.md'])
-        self.assertEqual(sum('저녁동선보완' in r for _, r in 본[1:4]), 1)
-        self.assertEqual(sum('B안보완요청' in r for _, r in 본[1:4]), 1)  # 예전 A-only 저장 응답에는 B만 한 번 보완한다
+        # 12/01 ②: 저녁 동선 다듬기는 코드가 해서 코스 AI는 첫 주문서와 B안 보완 두 번만 부른다.
+        self.assertEqual([a for a, _ in 본], ['.claude/agents/수요요약.md'] + ['.claude/agents/코스주문.md'] * 2 + ['.claude/agents/검증.md'])
+        self.assertEqual(sum('저녁동선보완' in r for _, r in 본[1:3]), 0)
+        self.assertEqual(sum('B안보완요청' in r for _, r in 본[1:3]), 1)  # 예전 A-only 저장 응답에는 B만 한 번 보완한다
         폴더 = Path(self.d.name) / 시작['기획id']
         for 이름 in ['1단계_선택.json', '2단계_선택.json']:
             self.assertIn('자동 진행', json.loads((폴더 / 이름).read_text(encoding='utf-8'))['자동처리'])
@@ -111,26 +111,35 @@ class 끝까지시험(unittest.TestCase):
                     본['수정'] = str(e)
                 return '{"통과":true,"문제":[]}'
             if 에이전트.endswith('총괄.md'):
+                본['총괄AI'] = True
                 return '{"행동":"담당자에게","대상":"A","이유":"모의 검증 완료"}'
             raise AssertionError(에이전트)
 
         요청들 = []
+        from app.단계3_코스검토 import 저녁동선
+
+        def 다듬기(*a, **k):
+            # ② 다듬기(12/01부터 코드가 하는 저녁 동선 보완) 중: 첫 코스 기록이 이미 화면에 열려 있어야 한다
+            if '다듬는중' in 본:
+                return None
+            # 실제 AI처럼 시간이 걸리는 동안 기획 쪽(0.5초마다 확인)이 초안을 알아챌 틈을 준다.
+            # 파일을 너무 자주 읽으면 Windows가 교체를 막으므로 화면처럼 띄엄띄엄 읽는다
+            for _ in range(15):
+                threading.Event().wait(0.3)
+                p = self.서비스.상태(self.서비스.현재id)
+                if p.get('초안보기'):break
+            본['다듬는중'] = (p['상태'], p.get('초안보기'), p.get('기록id'), p['단계'][2]['상태'])
+            r = 기록모듈.읽기(self.d.name, p['기록id'])
+            본['초안출처'] = any('3단계_결과_초안.md' in str(x.get('근거')) for x in r['결정이력'])
+            return None
 
         def 코스(에이전트, 요청):
             요청들.append(요청)
-            if len(요청들) == 2:   # ② 다듬기(저녁 동선 보완) 요청 중: 첫 코스 기록이 이미 화면에 열려 있어야 한다
-                # 실제 AI처럼 시간이 걸리는 동안 기획 쪽(0.5초마다 확인)이 초안을 알아챌 틈을 준다.
-                # 파일을 너무 자주 읽으면 Windows가 교체를 막으므로 화면처럼 띄엄띄엄 읽는다
-                for _ in range(15):
-                    threading.Event().wait(0.3)
-                    p = self.서비스.상태(self.서비스.현재id)
-                    if p.get('초안보기'):break
-                본['다듬는중'] = (p['상태'], p.get('초안보기'), p.get('기록id'), p['단계'][2]['상태'])
-                r = 기록모듈.읽기(self.d.name, p['기록id'])
-                본['초안출처'] = any('3단계_결과_초안.md' in str(x.get('근거')) for x in r['결정이력'])
             칸 = lambda id, 일차, 시간칸, p: {'칸ID': id, '일차': 일차, '시간칸': 시간칸, '장소': p, '머무는분': 60, '근거': [], '운영': [], '이유': ''}
             return json.dumps({'A': {'칸': [칸('낮-1', 1, '낮', 'P1'), 칸('저녁-1', 1, '저녁', 'P6'), 칸('낮-2', 2, '낮', 'P11')], '식사': []}}, ensure_ascii=False)
         self.준비(단계, 코스)
+        다듬기패치 = unittest.mock.patch.object(저녁동선, '코드로_다듬기', side_effect=다듬기)
+        다듬기패치.start();self.addCleanup(다듬기패치.stop)
         시작 = self.서비스.시작(좋은입력)
         self.assertFalse(시작.get('초안보기'))   # 코스가 나오기 전에는 꺼져 있다
         self.기다리기()
@@ -156,6 +165,7 @@ class 끝까지시험(unittest.TestCase):
             self.assertIn('선택한 근거를 참고합니다', 값['요약'])
             self.assertEqual(값['수요요약동시진행']['코스작성때_수요요약'], '없음(근거표만 사용)')
         self.assertEqual([s['상태'] for s in p['단계']], ['완료'] * 5)
+        self.assertNotIn('총괄AI', 본)   # ④ 다음 할 일은 규칙이 정한다(AI 총괄 판단 호출 없음)
 
     def test_진행중에_다시_누르면_같은_기획을_돌려준다(self):
         풀림 = threading.Event()

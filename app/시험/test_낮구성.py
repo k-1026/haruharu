@@ -132,7 +132,8 @@ class 낮구성시험(unittest.TestCase):
         src=inspect.getsource(코스조립)
         self.assertIn("번호들[a['칸ID']] == 번호들[b['칸ID']]",src)
 
-    def test_실제초기실행은_AB중부족한안만_한번보완하고_B를_잃지않는다(self):
+    def test_실제초기실행은_AB중부족한안만_코드로_한번보완하고_B를_잃지않는다(self):
+        # 12/01 ①: 빈 오전·오후 채우기는 AI 재요청 없이 코드(코드로_채우기)로 한다
         import json
         import tempfile
         from pathlib import Path
@@ -148,17 +149,40 @@ class 낮구성시험(unittest.TestCase):
         better.pop('대안제안')
         with tempfile.TemporaryDirectory() as tmp:
             service=코스시험(결과저장소(tmp),실행함수=unittest.mock.Mock(return_value='{"안":{"칸":[],"식사":[]}}'))
-            with patch.object(service,'_시험',return_value=Path(tmp)),patch.object(service,'_결과검사') as check,patch('app.단계3_코스검토.코스조립.후보표_만들기',return_value={'장소':{},'이동':[],'근거':[],'운영주체':[]}),patch('app.단계3_코스검토.코스조립.조립',side_effect=[(sparse,[]),(better,[])]):
+            with patch.object(service,'_시험',return_value=Path(tmp)),patch.object(service,'_결과검사') as check,patch('app.단계3_코스검토.코스조립.후보표_만들기',return_value={'장소':{},'이동':[],'근거':[],'운영주체':[]}),patch('app.단계3_코스검토.코스조립.조립',side_effect=[(sparse,[])]),patch('app.단계3_코스검토.낮구성.코드로_채우기',side_effect=[better]) as 채우기:
                 service._실행('test',{'기획모드':'자율이용'}, {})
-            self.assertEqual(service.실행함수.call_count,2)
+            self.assertEqual(service.실행함수.call_count,1)   # 첫 주문서만 AI
+            self.assertEqual(채우기.call_count,1)              # 부족한 A만 채운다(B는 충분)
             self.assertEqual(check.call_count,1)
             result=json.loads(check.call_args.args[2])
-            self.assertTrue(result['낮구성보완기록']['반영'])
+            self.assertTrue(result['낮구성보완기록']['반영']);self.assertEqual(result['낮구성보완기록']['방식'],'코드')
             self.assertEqual(result['대안제안']['코스']['칸목록'],b['칸목록'])
             self.assertIn('낮구성원칙',service.실행함수.call_args_list[0].args[1])
-            # 4-F4(11/30): 더하는 방문은 앞뒤 장소와 1km 안이라는 규칙을 첫 요청과 보완 요청 모두에 담는다
             self.assertIn('1km',service.실행함수.call_args_list[0].args[1])
-            self.assertIn('1km',service.실행함수.call_args_list[1].args[1])
+
+    def test_코드채우기는_1km안_관광지만_가까운순으로_넣고_식당은_넣지않는다(self):
+        from app.단계3_코스검토 import 낮구성
+        표={'장소':{'P1':{'장소명':'관광A','코스칸':'낮','장소유형':'관광지','상태':'확인'},
+                   'P2':{'장소명':'점심권역','코스칸':'점심','장소유형':'시장','상태':'확인'},
+                   'P3':{'장소명':'가까운곳','코스칸':'낮','장소유형':'관광지','상태':'확인'},
+                   'P4':{'장소명':'먼곳','코스칸':'낮','장소유형':'관광지','상태':'확인'},
+                   'P5':{'장소명':'옆식당','코스칸':'점심·저녁','장소유형':'식당','상태':'확인'},
+                   'P6':{'장소명':'운영미입력','코스칸':'낮','장소유형':'근대골목 안 시설','상태':'미입력'}}}
+        c={'칸목록':[{'칸ID':'낮-1','일차':1,'시간칸':'낮','장소명':'관광A','머무는시간':60},
+                    {'칸ID':'점심-1','일차':1,'시간칸':'점심','장소명':'점심권역','머무는시간':60}],'식사목록':[]}
+        거리={('관광A','운영미입력'):50,('운영미입력','점심권역'):50,('관광A','가까운곳'):400,('가까운곳','점심권역'):500,('관광A','먼곳'):3000,('먼곳','점심권역'):3000,
+             ('관광A','옆식당'):100,('옆식당','점심권역'):100}
+        넣은=[]
+        def 조립(주문,표_,입력):
+            넣은.append([표['장소'][x['장소']]['장소명'] for x in 주문['안']['칸']])
+            return {'칸목록':[{'칸ID':x['칸ID'],'일차':1,'시간칸':x['시간칸'],'장소명':표['장소'][x['장소']]['장소명'],'머무는시간':x['머무는분']} for x in 주문['안']['칸']],'식사목록':[]},[]
+        이전={'칸':[{'칸ID':'낮-1','일차':1,'시간칸':'낮','장소':'P1','머무는분':60},{'칸ID':'점심-1','일차':1,'시간칸':'점심','장소':'P2','머무는분':60}],'식사':[]}
+        with patch.object(낮구성,'직선',side_effect=lambda a,b:거리.get((a,b))),patch('app.단계3_코스검토.코스조립.조립',side_effect=조립),\
+             patch('app.단계3_코스검토.코스조립.이전_주문서',return_value=이전):
+            새=낮구성.코드로_채우기(c,표,{})
+        self.assertEqual([r['장소명'] for r in 새['칸목록']],['관광A','가까운곳','점심권역'])
+        self.assertEqual(넣은[0],['관광A','가까운곳','점심권역'])   # 먼곳·식당·운영 미입력은 시도조차 하지 않는다
+        self.assertEqual(새['칸목록'][1]['칸ID'],'낮-2')
 
     def test_고쳐쓴판에도_남은구간의_이동주의만_이어받는다(self):
         from app.단계3_코스검토.낮구성 import 이동주의_이어받기
@@ -327,37 +351,11 @@ class 고쳐쓴판_구성유지시험(unittest.TestCase):
 
 
 class B안보완시험(unittest.TestCase):
-    def _돌리기(self,둘째응답):
-        import json
-        import tempfile
-        from pathlib import Path
-        from app.서버.관리자실행 import 코스시험
-        from app.서버.관리자조회 import 결과저장소
-        sparse=course();b=course();sparse['대안제안']={'이유':'별도 대안','코스':b}
-        better=copy.deepcopy(sparse)
-        for r in better['칸목록']:
-            if r.get('시간칸')=='낮':r['머무는시간']=150
-        better.pop('대안제안')
-        with tempfile.TemporaryDirectory() as tmp:
-            service=코스시험(결과저장소(tmp),실행함수=unittest.mock.Mock(side_effect=['{"안":{"칸":[],"식사":[]}}',둘째응답]))
-            with patch.object(service,'_시험',return_value=Path(tmp)),patch.object(service,'_결과검사') as check,patch('app.단계3_코스검토.코스조립.후보표_만들기',return_value={'장소':{},'이동':[],'근거':[],'운영주체':[]}),patch('app.단계3_코스검토.코스조립.조립',side_effect=[(sparse,[]),(better,[])]):
-                service._실행('test',{'기획모드':'자율이용'}, {})
-            return service,json.loads(check.call_args.args[2])
-
-    def test_2_보완요청에_B안을_다시판단하지말고_꼭함께내라고_적는다(self):
-        from app.단계3_코스검토.낮구성 import B안유지규칙
-        service,_=self._돌리기('{"A":{"칸":[],"식사":[]},"B":null,"대안불가이유":"x"}')
-        보완글=service.실행함수.call_args_list[1].args[1]
-        self.assertIn('대안불가이유',B안유지규칙);self.assertIn('반드시 낸다',B안유지규칙)
-        self.assertIn(B안유지규칙[:30],보완글)
-
-    def test_1_AI가_B를_비우면_이유를_남기고_직원요약에_보인다(self):
+    def test_1_예전_AI가_B를_비운_기록도_이유가_직원요약에_보인다(self):
+        # 12/01 ①부터 낮 채우기는 코드가 하지만, 예전에 저장된 AI 보완 기록(AI이유)은 그대로 보여 준다
         from app.서버.담당자요약 import 코스요약
-        _,result=self._돌리기('{"A":{"칸":[],"식사":[]},"B":null,"대안불가이유":"이동 자료가 부족해 다른 안을 만들 수 없음"}')
-        기록=result['대안제안']['코스']['낮구성보완기록']
-        self.assertFalse(기록['반영']);self.assertEqual(기록['AI이유'],'이동 자료가 부족해 다른 안을 만들 수 없음')
-        요약=코스요약(result['대안제안']['코스'],{})
-        self.assertEqual(요약['낮구성보완안내']['AI이유'],'이동 자료가 부족해 다른 안을 만들 수 없음')
+        b=course();b['낮구성보완기록']={'시도':True,'반영':False,'점검':[],'AI이유':'이동 자료가 부족해 다른 안을 만들 수 없음'}
+        self.assertEqual(코스요약(b,{})['낮구성보완안내']['AI이유'],'이동 자료가 부족해 다른 안을 만들 수 없음')
         self.assertIsNone(코스요약(course(),{})['낮구성보완안내'])  # 보완을 시도하지 않았으면 안내 없음
 
     def test_1_직원화면은_보완실패_안내와_다음행동을_함께_보여준다(self):
@@ -377,17 +375,16 @@ class B안차이시험(unittest.TestCase):
         from app.서버.관리자조회 import 결과저장소
         sparse=course();b=course();b['칸목록'][2]['장소명']='관광C'  # B는 오후 장소가 A와 다르다
         sparse['대안제안']={'이유':'옛 이유','무엇을':'오후를 관광C로','코스':b}
-        better=copy.deepcopy(sparse)
+        better=copy.deepcopy(sparse);better.pop('대안제안')
         for r in better['칸목록']:
             if r.get('시간칸')=='낮':r['머무는시간']=150
         b_better=copy.deepcopy(b)
         for r in b_better['칸목록']:
             if r.get('시간칸')=='낮':r['머무는시간']=150
         b_better['칸목록'][2]['장소명']=b_better_places
-        better['대안제안']={'이유':'새 이유','무엇을':'새로 바꾼 내용','코스':b_better}
         with tempfile.TemporaryDirectory() as tmp:
-            service=코스시험(결과저장소(tmp),실행함수=unittest.mock.Mock(side_effect=['{"안":{"칸":[],"식사":[]}}','{"A":{"칸":[],"식사":[]}}']))
-            with patch.object(service,'_시험',return_value=Path(tmp)),patch.object(service,'_결과검사') as check,patch('app.단계3_코스검토.코스조립.후보표_만들기',return_value={'장소':{},'이동':[],'근거':[],'운영주체':[]}),patch('app.단계3_코스검토.코스조립.조립',side_effect=[(sparse,[]),(better,[])]):
+            service=코스시험(결과저장소(tmp),실행함수=unittest.mock.Mock(return_value='{"안":{"칸":[],"식사":[]}}'))
+            with patch.object(service,'_시험',return_value=Path(tmp)),patch.object(service,'_결과검사') as check,patch('app.단계3_코스검토.코스조립.후보표_만들기',return_value={'장소':{},'이동':[],'근거':[],'운영주체':[]}),patch('app.단계3_코스검토.코스조립.조립',side_effect=[(sparse,[])]),patch('app.단계3_코스검토.낮구성.코드로_채우기',side_effect=[better,b_better]):
                 service._실행('test',{'기획모드':'자율이용'}, {})
             return service,json.loads(check.call_args.args[2])
 
@@ -396,14 +393,12 @@ class B안차이시험(unittest.TestCase):
         a=course();b=course();self.assertEqual(장소차이(a,b),0)
         b['칸목록'][2]['장소명']='관광C';self.assertEqual(장소차이(a,b),1)
 
-    def test_1_B보완을_받으면_설명도_새응답으로_바꾼다(self):
+    def test_1_B를_코드로_채우면_반영하고_설명은_그대로_둔다(self):
         service,result=self._돌리기('관광C')
         제안=result['대안제안']
         self.assertTrue(제안['코스']['낮구성보완기록']['반영'])
-        self.assertEqual(제안['무엇을'],'새로 바꾼 내용');self.assertEqual(제안['이유'],'새 이유')
-        # ② 보완 요청에 B안의 핵심 차이를 지키라는 규칙과 초안 B의 '무엇을'이 들어간다
-        보완글=service.실행함수.call_args_list[1].args[1]
-        self.assertIn('핵심 차이',보완글);self.assertIn('오후를 관광C로',보완글)
+        self.assertEqual(제안['무엇을'],'오후를 관광C로');self.assertEqual(제안['이유'],'옛 이유')  # 방문만 더했으니 차이 설명 유지
+        self.assertEqual(service.실행함수.call_count,1)
 
     def test_2_보완뒤_A와_장소가_같아지면_B보완을_받지않고_설명도_그대로(self):
         _,result=self._돌리기('관광B')  # A와 같은 장소로 돌아감
@@ -417,4 +412,4 @@ class B안차이시험(unittest.TestCase):
         import inspect
         from app.서버.관리자실행 import 코스시험
         src=inspect.getsource(코스시험._저녁동선보완)
-        for k in ['B차이규칙(','B보완_차이확인(','B제안_합치기(']:self.assertIn(k,src)
+        for k in ['B보완_차이확인(','B제안_합치기(']:self.assertIn(k,src)

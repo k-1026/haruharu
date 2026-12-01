@@ -13,6 +13,7 @@ import asyncio
 import inspect
 import json
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -116,7 +117,15 @@ class 기획실행:
 
     def 상태(self, 기획id):
         폴더 = self._폴더(기획id)
-        값 = json.loads((폴더 / 진행파일).read_text(encoding='utf-8'))
+        # Windows는 진행 파일을 바꿔 넣는 순간 읽기도 잠깐 막는다. 화면 확인이 한 번 실패하면 진행 표시가 멈추므로 잠깐 기다렸다 다시 읽는다.
+        for 초 in [0.05, 0.1, 0.2, 0.4, 0.8, None]:
+            try:
+                값 = json.loads((폴더 / 진행파일).read_text(encoding='utf-8'))
+                break
+            except PermissionError:
+                if 초 is None:
+                    raise
+                time.sleep(초)
         if 값.get('상태') == '진행중' and not (self.현재id == 기획id and self.작업 and self.작업.is_alive()):
             값['상태'] = '중단됨'
             값['일하는중'] = None
@@ -367,7 +376,7 @@ class 기획실행:
                 if not (작업 and 작업.is_alive()):
                     break
                 # 12/01 ②: 첫 코스(다듬기 전)가 나오면 바로 기획 기록으로 만들어 화면에 먼저 보여 준다
-                if not 진행.get('초안보기') and self.코스.상태(시험['시험id']).get('초안준비'):
+                if not 진행.get('초안보기') and (self.runs / 시험['시험id'] / '3단계_결과_초안.md').exists():   # 파일을 열지 않고 확인(Windows 잠금 피함)
                     기록 = 가져오기(self.runs, 시험['시험id'], '사람:담당자(화면)', 목표=진행['목표'], 희망=진행['희망'],
                                 결과파일='3단계_결과_초안.md')
                     if 진행.get('일하는중'):
@@ -440,7 +449,10 @@ class 기획실행:
                 진행['일하는중'] = {'에이전트': '총괄 에이전트', '하는일': '다음에 할 일을 고르는 중', '시작': _지금()}
             _쓰기(폴더, 진행파일, 진행)
         실행함수 = None if self.단계함수 is _기본단계함수 else self.단계함수
-        총괄.돌리기(기록, self.runs, 실행함수, 저장=True, AI판단=True, 알림=알림, 빠른진행=True, 자료수집=False)
+        # 12/01 ④: 다음 할 일은 규칙 총괄(다음_할일)이 정한다. AI 총괄 판단(한 번 약 6~9초)을 부르지 않는다.
+        # 규칙: 모든 안 점검·검증 → AI가 고칠 것이 있고 버전이 남았으면 그 안을 고쳐 쓰기 → 아니면 담당자에게.
+        총괄.돌리기(기록, self.runs, 실행함수, 저장=True, AI판단=False, 알림=알림, 빠른진행=True, 자료수집=False,
+                     대안고쳐쓰기=False)
         기록모듈.저장(기록, self.runs)
         진행['정리'] = 총괄.정리(기록)
         self._단계(폴더, 진행, 4, '완료')
