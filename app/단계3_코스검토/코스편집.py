@@ -158,13 +158,18 @@ def 변경_비교(이전, 새):
     옛 = {r['칸ID']: r for r in 이전.get('칸목록') or []}
     지금 = {r['칸ID']: r for r in 새.get('칸목록') or []}
     변경 = []
-    label = lambda r: f"{r.get('일차')}일차 {r.get('장소명', '')}"
+    # 점심은 식당이 아니라 앞 관광지를 따르는 자유 권역이라, 관광지를 바꾼 것처럼 보이지 않게 따로 적는다(12/01 실측).
+    점심 = lambda r: r.get('시간칸') == '점심'
+    label = lambda r: (f"{r.get('일차')}일차 점심 자유시간({r.get('장소명', '')} 주변)" if 점심(r)
+                       else f"{r.get('일차')}일차 {r.get('장소명', '')}")
     for id, r in 옛.items():
         if id not in 지금:
             변경.append(f'제외: {label(r)}')
         else:
             n = 지금[id]
-            if (r.get('장소명'), r.get('일차')) != (n.get('장소명'), n.get('일차')):
+            if 점심(r) and 점심(n) and r.get('일차') == n.get('일차') and r.get('장소명') != n.get('장소명'):
+                변경.append(f"점심 자유 권역: {r.get('일차')}일차 {r.get('장소명', '')} 주변 → {n.get('장소명', '')} 주변")
+            elif (r.get('장소명'), r.get('일차')) != (n.get('장소명'), n.get('일차')):
                 변경.append(f'변경: {label(r)} → {label(n)}')
             if r.get('머무는시간') != n.get('머무는시간'):
                 변경.append(f"머무는 시간: {label(n)} {r.get('머무는시간')} → {n.get('머무는시간')}분")
