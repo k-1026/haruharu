@@ -186,6 +186,11 @@ class 기획실행:
 
     def 기록보기(self, 시험id, 안id=None, 버전=None):
         """화면의 코스 보기용: 안(A·B…)·버전별 요약, 세 가지 분류, 대안 설명, 희망 반영, 사람이 정할 것."""
+        from app.단계3_코스검토.장소정보 import 한번계산
+        with 한번계산():
+            return self._기록보기(시험id, 안id, 버전)
+
+    def _기록보기(self, 시험id, 안id=None, 버전=None):
         from app.공통 import 기획기록 as 기록모듈
         from app.단계3_코스검토 import 처리기
         from app.공통 import 총괄
