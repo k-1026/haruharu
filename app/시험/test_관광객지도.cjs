@@ -52,11 +52,11 @@ test('지도 로딩 중 고른 최신 일정을 이전 선택으로 되돌리지
   querySelectorAll(){return [];}querySelector(){return null;}
   setAttribute(k,v){this[k]=v;}
  }
- const ids=new Map(),doc={getElementById(id){if(!ids.has(id))ids.set(id,new Element());return ids.get(id);},createElement:tag=>new Element(tag),querySelectorAll:()=>[],querySelector:()=>null};
+ const ids=new Map(),doc={getElementById(id){if(!ids.has(id))ids.set(id,new Element());return ids.get(id);},createElement:tag=>new Element(tag),querySelectorAll:()=>[],querySelector:()=>null,documentElement:new Element('html')};
  doc.getElementById('tourData').textContent=JSON.stringify(rows());
  let resolve;const ready=new Promise(r=>resolve=r),selected=[];
  const source=fs.readFileSync(path.join(__dirname,'../담당자화면/tour-map.js'),'utf8').replace(/^import .*?;\s*/,'');
- const ctx={document:doc,location:{href:'http://localhost/tour/walk?c=test',origin:'http://localhost'},URL,코스지도모델:m,mount:()=>ready,localStorage:{getItem:()=>null,setItem(){}},navigator:{}};ctx.globalThis=ctx;
+ const ctx={document:doc,location:{href:'http://localhost/tour/walk?c=test',origin:'http://localhost'},URL,코스지도모델:m,mount:()=>ready,localStorage:{getItem:()=>null,setItem(){}},navigator:{},matchMedia:()=>({matches:true})};ctx.globalThis=ctx;
  vm.runInNewContext(source,ctx);
  ctx.__하루미리보기.selectStep(3);
  assert.equal(doc.getElementById('tourTitle').textContent,'점심 자유시간');
