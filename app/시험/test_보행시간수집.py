@@ -55,5 +55,51 @@ class 후보표합치기시험(unittest.TestCase):
         self.assertFalse([x for x in 표['이동'] if x.get('자동')])
 
 
+class 코스구간시험(unittest.TestCase):
+    """12/02 사용자 결정: 모든 쌍을 미리 모으지 않고 코스에 필요한데 모르는 구간만 묻는다."""
+    코스 = {'칸목록': [
+        {'칸ID': '낮-1', '일차': 1, '시간칸': '낮', '장소명': '가'},
+        {'칸ID': '점심-1', '일차': 1, '시간칸': '점심', '장소명': '가 주변'},
+        {'칸ID': '오후-1', '일차': 1, '시간칸': '오후', '장소명': '나'},
+        {'칸ID': '낮-2', '일차': 2, '시간칸': '낮', '장소명': '다'}]}
+    위치 = {'가': (35.8700, 128.5900), '가 주변': (35.8701, 128.5901), '나': (35.8710, 128.5910),
+           '식당1': (35.8702, 128.5902), '먼식당': (35.9500, 128.7000), '다': (35.8800, 128.6000)}
+
+    def 고르기(self, 아는구간=()):
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 식사선택 as 식사
+        아는 = set(아는구간)
+        with patch.object(식사, '위치', side_effect=lambda n: self.위치.get(n)),              patch.object(식사, '_등록후보', return_value=[{'장소명': '식당1'}, {'장소명': '먼식당'}]),              patch.object(식사, '구간', side_effect=lambda a, b: {'분': 5} if (a, b) in 아는 else None):
+            return [(s['출발장소'], s['도착장소']) for s in 수집.코스쌍([self.코스])]
+
+    def test_이어지는_일정과_반경_안_식당_후보의_앞뒤만_고르고_날이_바뀌는_구간은_뺀다(self):
+        self.assertEqual(self.고르기(), [('가', '가 주변'), ('가', '식당1'), ('식당1', '나'), ('가 주변', '나')])
+
+    def test_이미_시간을_아는_구간은_묻지_않는다(self):
+        self.assertEqual(self.고르기({('가', '가 주변'), ('식당1', '나')}), [('가', '식당1'), ('가 주변', '나')])
+
+    def test_고른_구간만_묻고_TMAP_파일에_쌓는다(self):
+        import tempfile, os
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 식사선택 as 식사
+        물은 = []
+        def 묻기(a, b):
+            물은.append((a, b))
+            return {'features': [{'geometry': {'type': 'LineString', 'coordinates': [[a[1], a[0]], [b[1], b[0]]]},
+                                  'properties': {'pointType': 'SP', 'totalDistance': 300, 'totalTime': 240}}]}
+        with tempfile.TemporaryDirectory() as d,              patch.object(식사, '위치', side_effect=lambda n: self.위치.get(n)),              patch.object(식사, '_등록후보', return_value=[{'장소명': '식당1'}]),              patch.object(식사, '구간', return_value=None):
+            새, 실패 = 수집.코스수집([self.코스], 묻기=묻기, 쉬기=0, path=os.path.join(d, 't.csv'),
+                                    길파일=os.path.join(d, '길.json'))
+            저장 = 수집._csv(os.path.join(d, 't.csv'))
+        self.assertEqual((len(새), 실패, len(물은)), (4, [], 4))
+        self.assertEqual({r['상태'] for r in 저장}, {'API수집'})
+        self.assertEqual(저장[0]['도보_분'], '5')  # 300m ÷ 4km/h = 4.5 → 5분
+
+    def test_자동시험에서는_뒤쪽_수집을_시작하지_않는다(self):
+        from unittest.mock import patch
+        with patch.object(수집, '코스수집', side_effect=AssertionError('밖에 물음')):
+            수집.코스수집_뒤에서([self.코스])
+
+
 if __name__ == '__main__':
     unittest.main()

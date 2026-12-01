@@ -6,12 +6,14 @@
 - 길 모양은 보행경로 캐시(app/.cache/tmap-routes.json)에 함께 남아 지도 선에도 다시 쓰인다.
 - API 키는 .env의 TMAP_APP_KEY에서 읽고 출력·기록하지 않는다. 보내는 것은 두 좌표뿐이다.
 
-사용:
-  python -m app.단계3_코스검토.보행시간수집 [--거리 2000] [--최대 600]
+평소(12/02~): 코스를 만들거나 고쳐 저장하면 코스수집_뒤에서()가 그 코스에 필요한 구간만 묻는다.
+예전 방식(모든 쌍 미리 모으기):
+  python -m app.단계3_코스검토.보행시간수집 --전체 [--거리 2000] [--최대 600]
 """
 import argparse
 import csv
 import math
+import threading
 import time
 from datetime import date
 
@@ -89,14 +91,18 @@ def 쓰기(path, rows):
 
 
 def 수집(거리=2000, 최대=600, 묻기=None, 쉬기=0.25, path=None):
-    from app.단계3_코스검토.보행경로 import 보행경로
     path = path or 파일()
     있는 = _csv(path)
     쌍 = 묻을쌍(장소점들(), _csv(자료_파일(설정_읽기(), 'HARUHARU_TRAVEL_FILE', 이동_기본파일)), 있는, 거리)[:최대]
+    return _묻고쓰기(쌍, 있는, path, 묻기, 쉬기)
+
+
+def _묻고쓰기(쌍, 있는, path, 묻기=None, 쉬기=0.25, 길파일=None):
+    from app.단계3_코스검토.보행경로 import 보행경로
     새, 실패 = [], []
     for i, s in enumerate(쌍, 1):
         try:
-            길 = 보행경로(tuple(s['출발좌표']), tuple(s['도착좌표']), 묻기=묻기)
+            길 = 보행경로(tuple(s['출발좌표']), tuple(s['도착좌표']), 묻기=묻기, 저장파일=길파일)
             새.append(행만들기(s, 길))
         except Exception as e:  # 한 구간 실패로 전체를 멈추지 않는다. 키·주소는 출력하지 않는다.
             실패.append((s['출발장소'], s['도착장소'], type(e).__name__))
@@ -109,11 +115,95 @@ def 수집(거리=2000, 최대=600, 묻기=None, 쉬기=0.25, path=None):
     return 새, 실패
 
 
+_코스잠금 = threading.Lock()
+
+
+def 코스쌍(courses, 반경=1500):
+    """코스에 실제로 필요한 걷는 구간만 고른다(12/02 사용자 결정: 모든 쌍을 미리 모으지 않고 필요한 구간만 묻기).
+
+    - 같은 날 이어지는 두 일정 사이
+    - 점심·저녁 칸: 식사 기준 장소에서 반경 안 등록 식당 후보마다 '앞 일정 → 후보', '후보 → 다음 일정'
+    이미 다른 자료(사람 확인 이동표·지도 길·저장 창구·TMAP 수집)로 시간을 알 수 있는 구간은 빼서 한도를 아낀다.
+    """
+    from app.단계3_코스검토 import 식사선택 as 식사
+    from app.단계3_코스검토.장소정보 import 좌표, 장소찾기
+    from app.단계3_코스검토.도로경로 import 거리 as 직선
+    필요 = []
+    for course in courses or []:
+        rows = [r for r in (course or {}).get('칸목록') or [] if isinstance(r, dict) and r.get('장소명')]
+        for i, row in enumerate(rows):
+            prev = rows[i - 1] if i and rows[i - 1].get('일차') == row.get('일차') else None
+            nxt = rows[i + 1] if i + 1 < len(rows) and rows[i + 1].get('일차') == row.get('일차') else None
+            if prev:
+                필요.append((prev['장소명'], row['장소명']))
+            if row.get('시간칸') not in ('점심', '저녁') or not row.get('칸ID'):
+                continue
+            try:
+                _, meal, _, _ = 식사._행(course, row['칸ID'])
+                후보들 = 식사._등록후보(course, row, {})
+            except (ValueError, KeyError):
+                continue
+            기준 = 식사.위치(meal.get('식사기준장소') or row['장소명'])
+            for p in 후보들:
+                pp = 식사.위치(p.get('장소명', ''))
+                if not 기준 or not pp or 직선(기준, pp) > 반경:
+                    continue
+                if prev:
+                    필요.append((prev['장소명'], p['장소명']))
+                if nxt:
+                    필요.append((p['장소명'], nxt['장소명']))
+    쌍, 본 = [], set()
+    for a, b in 필요:
+        키 = (_이름(a), _이름(b))
+        if 키 in 본 or 키[0] == 키[1]:
+            continue
+        본.add(키)
+        pa, pb = 식사.위치(a), 식사.위치(b)
+        if not 대구범위(pa) or not 대구범위(pb) or list(pa) == list(pb):
+            continue
+        if (식사.구간(a, b) or {}).get('분') is not None:
+            continue
+        기준 = lambda n: '시설대표점' if 좌표(n) else '권역대표점'
+        정식 = lambda n: (장소찾기(n) or {}).get('장소명') or n  # '대구광역시 중구 ○○' 같은 긴 이름은 장소 목록 이름으로 저장
+        쌍.append({'출발장소': 정식(a), '도착장소': 정식(b), '출발좌표': list(pa), '도착좌표': list(pb),
+                  '좌표기준': f'{기준(a)} → {기준(b)}', '직선거리_m': round(직선거리(pa, pb))})
+    return 쌍
+
+
+def 코스수집(courses, 최대=80, 묻기=None, 쉬기=0.25, path=None, 길파일=None):
+    """코스에 필요한데 아직 모르는 구간만 TMAP에 묻고 저장한다. 배포판·키 없음이면 묻지 않는다."""
+    from app.단계3_코스검토 import 이동캐시
+    설정 = 설정_읽기()
+    if 묻기 is None and (not 이동캐시.자동계산(설정) or not 설정.get('TMAP_APP_KEY')):
+        return [], []
+    with _코스잠금:  # 같은 파일을 두 곳에서 동시에 다시 쓰지 않게 한 번에 하나만
+        path = path or 파일()
+        return _묻고쓰기(코스쌍(courses)[:최대], _csv(path), path, 묻기, 쉬기, 길파일)
+
+
+def 코스수집_뒤에서(courses):
+    """코스 저장 뒤 화면을 기다리게 하지 않도록 뒤쪽에서 돈다. 실패해도 코스 만들기는 멈추지 않는다."""
+    import os
+    if str(os.environ.get('HARUHARU_TMAP_COURSE_FILL', 'on')).strip().lower() in ('off', '0', 'false', 'no'):
+        return  # 자동시험은 밖에 묻지 않는다(app/시험/__init__.py가 끈다)
+
+    def 돌기():
+        try:
+            코스수집(courses)
+        except Exception:
+            pass
+    threading.Thread(target=돌기, daemon=True).start()
+
+
 def main():
     p = argparse.ArgumentParser(description='장소 사이 걷는 시간을 TMAP으로 수집. AI 호출 없음')
     p.add_argument('--거리', type=int, default=2000, help='직선거리 상한(m)')
     p.add_argument('--최대', type=int, default=600, help='이번에 물을 최대 구간 수')
+    p.add_argument('--전체', action='store_true', help='(예전 방식) 2km 안 모든 장소 쌍을 미리 모으기. 평소에는 코스 저장 때 필요한 구간만 자동으로 묻는다')
     a = p.parse_args()
+    if not a.전체:
+        print('평소에는 코스를 만들거나 고칠 때 그 코스에 필요한 구간만 자동으로 묻습니다. 모든 쌍을 모으려면 --전체를 붙이세요.')
+        return
     새, 실패 = 수집(a.거리, a.최대)
     print(f'새 구간 {len(새)}개 저장 · 실패 {len(실패)}개 → {파일()}')
     for x in 실패:
