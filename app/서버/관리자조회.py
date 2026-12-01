@@ -296,6 +296,16 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     키 = 인자.get('id', [''])[0]
                     저장소._경로(키)  # 잘못된 경로는 ValueError → 400
                     return self.응답(200, 요약_불러오기(실행서비스, 키))
+                if 경로.path == '/api/walk-route':
+                    # 지도 선 그리기용 걷는 길(TMAP). 좌표 두 개만 받고, 저장된 길이 있으면 밖에 묻지 않는다.
+                    from app.단계3_코스검토.보행경로 import 보행경로, 좌표읽기
+                    a, b = 좌표읽기(인자.get('a', [''])[0]), 좌표읽기(인자.get('b', [''])[0])
+                    try:
+                        길 = 보행경로(a, b)
+                    except (OSError, KeyError, TypeError) as 오류:
+                        return self.응답(502, {'오류': 'TMAP 길을 받지 못했어요: ' + type(오류).__name__})
+                    return self.응답(200, {'points': 길['points'], 'distance': 길.get('distance'),
+                                          'durationSeconds': 길.get('durationSeconds'), 'source': 길.get('source')})
                 if 경로.path == '/plan/map-config.json':
                     # 카카오 JavaScript 키는 원래 브라우저에 보이는 키다(카카오에 등록한 주소에서만 동작). REST 키는 내보내지 않는다.
                     from app.공통.설정 import 설정_읽기

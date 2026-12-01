@@ -1,13 +1,13 @@
 // 12/01 카카오 지도 바탕. 직원 지도(planner)와 관광객 하루 미리보기(tourist)가 함께 쓴다.
 // three-map.js와 같은 mount(host,stops,options) 약속을 지킨다: select · selectStop · previewCandidate · playLeg · pause · routes · destroy.
 // - 카카오 JavaScript 키는 서버(/plan/map-config.json)가 .env의 KAKAO_JS_KEY에서 건넨다. 키가 없거나 카카오를 못 불러오면 기존 입체 지도(three-map.js)로 그린다.
-// - 걷는 길 선은 카카오가 걷기 길찾기를 주지 않아 기존 OSRM 자료(road-routes.json)를 그대로 그린다. 실제 길 안내는 지도 앱 링크로 한다.
+// - 걷는 길 선은 TMAP 보행자 경로(/api/walk-route, 서버가 받아 저장)로 그린다. 못 받으면 기존 OSRM 자료(road-routes.json), 그것도 없으면 점선. 실제 길 안내는 지도 앱 링크로 한다.
 // - 걷기 재생(캐릭터가 길을 따라 걷기)은 이 지도에 넣지 않는다. 직원 지도는 원래 재생을 막았고, 관광객 화면은 정류장 점프(tour-map.js)를 쓴다.
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const M=()=>globalThis.코스지도모델;
 const ROUTE={ink:'#167F7B',edge:'#FFFCF4',transit:'#80619D',free:'#b77a29'};
 const SLOT_MINUTES={오전:600,낮:780,점심:750,오후:900,저녁:1110,밤:1230,숙박:1320};
-const CREDIT='<p class="note map-credit">지도 © Kakao · 걷는 길 선 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a></p>';
+const CREDIT='<p class="note map-credit">지도 © Kakao · 걷는 길 선 TMAP · 일부 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a></p>';
 const routeDetails=legs=>legs.map(leg=>({from:leg.from.순번,to:leg.to.순번,mode:leg.mode,canWalk:leg.canWalk,
   durationSeconds:leg.durationSeconds,walkSeconds:leg.walkSeconds,transitSeconds:leg.transitSeconds,transport:leg.transport}));
 
@@ -68,12 +68,24 @@ export async function mount(host,stops,options={}){
   const routed=await loadRoutes(model);
   if(host.routeMount!==ticket)return {select(){},selectStop(){},destroy(){}};
   const legs=M().playableLegs(routed.legs,{tourist:!!options.tourist});
+  // 12/01 사용자 결정: 걷는 길 선은 TMAP 보행자 경로(한국 길 자료)로 그린다. 카카오 지도의 길과 맞추기 위해서다.
+  // 관광객 화면도 저녁·밤까지 이어지는 모든 구간에 선을 그린다(점심 자유시간은 장소가 정해지지 않아 제외).
+  // TMAP을 못 받은 구간은 기존 OSM 길(road-routes.json)로, 그것도 없으면 두 곳을 점선 직선으로 잇는다.
+  const pairs=[];
+  for(let i=1;i<model.entries.length;i++){const a=model.entries[i-1],b=model.entries[i];
+    if(a.point&&b.point&&a.일차===b.일차&&!b.이전연결없음&&![a,b].some(x=>x.시간칸==='점심')&&metres(a.point,b.point)>=5)pairs.push({from:a,to:b,leg:routed.legs.find(l=>l.from.순번===a.순번&&l.to.순번===b.순번)});}
+  await Promise.all(pairs.map(async pair=>{
+    try{const q=new URLSearchParams({a:pair.from.point.join(','),b:pair.to.point.join(',')});
+      const r=await fetch('/api/walk-route?'+q);if(r.ok){const d=await r.json();if(d.points?.length>=2)pair.tmap=d.points;}}catch{}
+  }));
+  if(host.routeMount!==ticket)return {select(){},selectStop(){},destroy(){}};
+  host.__지도점검={model,routed,legs,pairs};  // 화면 점검용(어떤 구간에 어떤 길 선이 있는지)
   host.innerHTML=`<div class="map3d-tools"><button type="button" data-home>전체 지도</button></div>
     <div class="map3d-stage kmap-stage" data-camera="overview"><div class="kmap-canvas" aria-label="장소 순서와 이동 선을 표시한 카카오 지도"></div><div class="map3d-clock" data-course-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></div></div>
     <p class="note" data-map-status role="status"></p>${options.planner?'<p class="note free-route-legend">황토색 영역: 점심 자유 권역 제안 · 황토색 점선: 앞뒤 관광 연결 관계(실제 경로·소요시간 아님)</p>':''}<div class="map3d-detail" data-map-detail></div>${CREDIT}`;
   const canvas=host.querySelector('.kmap-canvas'),status=host.querySelector('[data-map-status]'),detail=host.querySelector('[data-map-detail]'),clock=host.querySelector('[data-course-clock]');
   const L=p=>new kakao.maps.LatLng(p[0],p[1]);
-  const all=[...model.entries.filter(s=>s.point).map(s=>s.point),...legs.filter(l=>l.path).flatMap(l=>l.path)];
+  const all=[...model.entries.filter(s=>s.point).map(s=>s.point),...pairs.flatMap(p=>p.tmap||p.leg?.path||p.leg?.roadPath||[])];
   const start=all.length?all[0]:[35.8685,128.5935];
   const map=new kakao.maps.Map(canvas,{center:L(start),level:5});
   map.setMaxLevel?.(9);
@@ -98,20 +110,22 @@ export async function mount(host,stops,options={}){
     const overlay=new kakao.maps.CustomOverlay({position:L(point),content:el,xAnchor:0,yAnchor:0,clickable:true,zIndex:className.includes('stop-marker')?3:2});
     keep(overlay,overlays);return {el,overlay,point};
   };
-  for(const leg of legs){
-    if(!leg.canWalk||leg.ride){
-      if(leg.roadPath){const path=leg.roadPath.map(L);
-        keep(new kakao.maps.Polyline({path,strokeWeight:9,strokeColor:ROUTE.edge,strokeOpacity:.95}));
-        keep(new kakao.maps.Polyline({path,strokeWeight:5,strokeColor:ROUTE.transit,strokeOpacity:.95}));}
-      else keep(new kakao.maps.Polyline({path:[L(leg.from.point),L(leg.to.point)],strokeWeight:4,strokeColor:ROUTE.transit,strokeOpacity:.9,strokeStyle:'shortdash'}));
-      const mid=middle(leg.roadPath||[leg.from.point,leg.to.point],.5);
-      if(mid&&!options.tourist)label(M().legTimeLabel(leg),mid,'travel-time transit',()=>selectStop(leg.from.순번));
-      continue;
-    }
-    const path=leg.path.map(L);
-    keep(new kakao.maps.Polyline({path,strokeWeight:10,strokeColor:ROUTE.edge,strokeOpacity:.95}));
-    keep(new kakao.maps.Polyline({path,strokeWeight:6,strokeColor:ROUTE.ink,strokeOpacity:.95}));
-    const mid=middle(leg.path);if(mid&&!options.tourist)label(M().legTimeLabel(leg),mid,'travel-time foot',()=>selectStop(leg.from.순번));
+  // 12/01 사용자 지적 '선이 실제 위치와 안 맞음': 길 자료(OSRM)는 장소에서 가장 가까운 길 지점(최대 수십 m)부터 선을 그려
+  // 선 끝이 번호 핀에 닿지 않았다. 핀과 선 끝을 같은 색 점선으로 잇는다(실제 입구 경로가 아니라 '여기서 이어짐' 표시).
+  function connect(point,end,color){
+    if(!point||!end||metres(point,end)<3)return;
+    keep(new kakao.maps.Polyline({path:[L(point),L(end)],strokeWeight:4,strokeColor:color,strokeOpacity:.9,strokeStyle:'shortdot'}));
+  }
+  for(const pair of pairs){
+    const leg=pair.leg,transit=!!leg&&(leg.mode==='transit'||leg.ride||leg.canWalk===false);
+    const color=transit?ROUTE.transit:ROUTE.ink,line=pair.tmap||(transit?leg?.roadPath:leg?.path)||null;
+    if(line?.length>=2){const path=line.map(L);
+      keep(new kakao.maps.Polyline({path,strokeWeight:transit?9:10,strokeColor:ROUTE.edge,strokeOpacity:.95}));
+      keep(new kakao.maps.Polyline({path,strokeWeight:transit?5:6,strokeColor:color,strokeOpacity:.95}));
+      connect(pair.from.point,line[0],color);connect(pair.to.point,line.at(-1),color);}
+    else keep(new kakao.maps.Polyline({path:[L(pair.from.point),L(pair.to.point)],strokeWeight:4,strokeColor:color,strokeOpacity:.85,strokeStyle:'shortdash'}));
+    const mid=middle(line||[pair.from.point,pair.to.point],line?.length>=2?.55:.5);
+    if(mid&&leg&&!options.tourist)label(M().legTimeLabel(leg),mid,'travel-time '+(transit?'transit':'foot'),()=>selectStop(leg.from.순번));
   }
 
   // 장소 번호 핀. 거의 같은 자리(30m 안)의 핀은 옆으로 펼친다(예: 이웃한 두 고택).
@@ -183,7 +197,8 @@ export async function mount(host,stops,options={}){
   }
   function previewCandidate(number,index){const area=model.areas.find(s=>s.순번===number);if(area){select(number);candidatePreview(area,index);}}
   host.querySelector('[data-home]').onclick=()=>{select(null);overview();};
-  status.textContent=`청록: 걷기 ${legs.filter(l=>l.canWalk&&!l.ride).length}구간 · 보라: 버스·지하철 ${legs.filter(l=>!l.canWalk||l.ride).length}구간(선은 도로 경로, 실제 노선과 다를 수 있음)${routed.missing.length?` · 경로 미확인 ${routed.missing.length}구간`:''}`;
+  const tmapCount=pairs.filter(p=>p.tmap).length;
+  status.textContent=`청록: 걷기 · 보라: 버스·지하철(선은 걷는 길 모양, 실제 노선과 다를 수 있음) · 길 선 ${pairs.length}구간 중 TMAP ${tmapCount}구간${tmapCount<pairs.length?` · 나머지는 OSM 길 또는 점선`:''}`;
   const observer=new ResizeObserver(()=>{map.relayout();});observer.observe(canvas);
   overview();showTime(M().clockMinutes(model.entries[0]?.시각)??SLOT_MINUTES[model.entries[0]?.시간칸]??null);
   return {select,selectStop,previewCandidate,playLeg:()=>false,pause(){},routes:routeDetails(legs),map,
