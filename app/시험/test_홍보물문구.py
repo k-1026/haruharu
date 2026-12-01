@@ -104,8 +104,9 @@ class 디자인시험(unittest.TestCase):
         for x in ko:
             self.assertNotIn('연결문장', x['svg'])
 
-    def test_SNS는_표지_소개_일정_장소_밤엔딩_순서이고_저녁후보와_점심카드는_없다(self):
+    def test_SNS는_표지_소개_장소_밤엔딩_순서이고_저녁후보와_점심카드는_없다(self):
         # 12/1 밤 팀장: 저녁 후보(식당 이름)는 SNS에 넣지 않는다. 점심 자유시간 · 숙박은 카드 없음.
+        # 12/1 디자인 담당: 일정 장은 소개 장에 합친다. 소개에 지도 미리 보기는 넣지 않는다.
         import re
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         b['저녁후보'] = [{'day': 1, '이름': ['원주통닭', '산호찜갈비'],
@@ -115,9 +116,12 @@ class 디자인시험(unittest.TestCase):
         글 = [re.sub(r'href="data:[^"]*"', '', x) for x in sns]
         self.assertIn('낮부터 밤', 글[0])
         self.assertIn('이런 여행이에요', 글[1])
-        self.assertIn('하루는 이렇게 흘러가요', 글[2])
+        for 있음 in ['고르기', '저녁 · 밤 산책', '후보 중에 골라요', '근대골목', '각자 골라 결제']:
+            self.assertIn(있음, 글[1])
         self.assertIn('밤 산책까지', 글[-1])
         for x in 글:
+            for 없음 in ['하루는 이렇게 흘러가요', '1박 2일, 이렇게 흘러가요', '미리 보는 것', '캐릭터 지도']:
+                self.assertNotIn(없음, x)
             self.assertNotIn('원주통닭', x)
             self.assertNotIn('산호찜갈비', x)
             self.assertNotIn('저녁은 골라요', x)
@@ -165,14 +169,28 @@ class 디자인시험(unittest.TestCase):
             self.assertNotIn('fill="#fff8ea"', x)    # 크림 바탕 없음
             self.assertIn('fill="url(#sky)"', x)     # 바탕은 하늘 그라데이션
 
-    def test_SNS_캐릭터는_줄이고_소개는_코스사진(self):
+    def test_SNS_소개는_사진_캐릭터_없이_장소목록(self):
         import re
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         소개 = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[1]
-        사진 = len(re.findall(r'href="data:image/jpeg', 소개))
-        그림 = len(re.findall(r'href="data:image/webp', 소개))  # 머리띠 얼굴 1 + 캐릭터
-        self.assertEqual(그림, 1 if 사진 else 2)
-        self.assertEqual(사진, len(re.findall(r'>사진: ', 소개)))
+        self.assertEqual(len(re.findall(r'href="data:image/jpeg', 소개)), 0)
+        self.assertEqual(len(re.findall(r'href="data:image/webp', 소개)), 1)  # 머리띠 얼굴만
+
+    def test_SNS는_최대_10장이고_장소는_앞_7곳만(self):
+        # 12/1 디자인 담당: 표지 1 + 소개 1 + 장소 최대 7 + 마지막 1 = 인스타 캐러셀 10장 한도.
+        import copy, re
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        s0, r0 = b['장면'][0], b['시간표'][0]
+        b['장면'] = [{**copy.deepcopy(s0), '장소': f'시험장소{n}', '장면ID': f'낮-{n}'} for n in range(1, 10)] + b['장면'][1:]
+        b['시간표'] = [{**copy.deepcopy(r0), '장소': f'시험장소{n}', '칸ID': f'낮-{n}', '순서': n} for n in range(1, 10)] + b['시간표'][1:]
+        sns = [re.sub(r'href="data:[^"]*"', '', x) for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
+        self.assertEqual(len(sns), 10)
+        for n in range(1, 8):
+            self.assertIn(f'시험장소{n}', sns[1])      # 소개 목록 = 카드로 만든 7곳
+            self.assertIn(f'시험장소{n}', sns[n + 1])  # 장소 카드도 같은 순서
+        for n in (8, 9):
+            self.assertNotIn(f'시험장소{n}', sns[1])
+        self.assertIn('10 / 10', sns[-1])
 
     def test_SNS는_1박2일_일정과_장마다_머리띠_장번호(self):
         import re
