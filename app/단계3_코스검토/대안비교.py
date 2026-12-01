@@ -10,6 +10,40 @@ def _동선(코스):
     return [(x.get('일차'),x.get('시간칸'),x.get('장소명'),x.get('시각')) for x in 코스.get('칸목록',[]) if isinstance(x,dict)]
 
 
+def 장소차이(a,b):
+    """B안에만 있는 장소 수(일차별, 숙박 제외). 0이면 A안과 장소가 하나도 다르지 않다(머무는 시간만 다름)."""
+    from collections import Counter
+    def 셈(c):
+        return Counter((x.get('일차'),x.get('장소명')) for x in (c or {}).get('칸목록',[]) if isinstance(x,dict) and x.get('시간칸')!='숙박')
+    return sum((셈(b)-셈(a)).values())
+
+
+# ②(12/01 사용자 결정): 07:31 실측에서 보완을 두 번 거치며 B안의 차이(근대골목 짧게·산호찜갈비 점심)가 깎여 A안과 밤 장소만 달라졌다.
+def B차이규칙(이전제안):
+    무엇=str((이전제안 or {}).get('무엇을') or '').strip()
+    return ('B안은 A안과 다른 대안이다. 보완해도 B안의 핵심 차이'+(f'("{무엇[:200]}")' if 무엇 else '')+
+            '를 유지한다. A안이 바뀌어 그 차이가 사라지면 같은 취지의 차이를 새 A안 위에 다시 적용하고, B의 "이유"·"무엇을"도 실제 바꾼 칸에 맞게 쓴다.')
+
+
+def B보완_차이확인(이전A,이전B,새A,새B):
+    """보완 뒤 B안이 A안과 장소가 하나도 다르지 않게 되면(전에는 달랐는데) 그 B 보완은 받지 않는다. (받을 B, 안내 또는 None)"""
+    if isinstance(새B,dict) and 장소차이(새A,새B)==0 and 장소차이(이전A,이전B)>0:
+        return None,'보완 뒤 B안이 A안과 장소가 모두 같아져 B안 보완을 받지 않고 이전 B안을 유지합니다.'
+    return 새B,None
+
+
+def B제안_합치기(이전제안,새제안,b_course,b_record,차이안내=None):
+    """①(12/01 사용자 결정): B 보완을 받았으면 설명(이유·무엇을·바꾼희망)도 새 응답 것으로 바꾼다.
+    전에는 코스만 새것으로 바꾸고 설명은 처음 초안 것을 그대로 두어, 직원이 실제 B안과 다른 설명을 봤다(07:31 실측)."""
+    if 차이안내:b_record={**b_record,'안내':차이안내,'차이사라짐':True}
+    합=dict(이전제안 or {})
+    if b_record.get('반영'):
+        for k in ['이유','무엇을','바꾼희망']:
+            if (새제안 or {}).get(k):합[k]=새제안[k]
+    합['코스']=b_course
+    return 합,b_record
+
+
 def 등록(기록, 제안, 출처시험id):
     if 기록모듈.버전목록(기록,'B'):
         return False  # 이미 만든 안과 생성 상태를 보존한다

@@ -74,6 +74,11 @@ def _수집실패함(기록):
 _수집끔 = ContextVar('수집끔', default=False)
 
 
+# 12/01 ④ 뒤 실측: 규칙 총괄이 첫 생성에서 A·B 둘 다 고쳐 써 약 35초가 더 걸렸다(AI 총괄은 보통 A만 고침).
+# 화면 첫 생성에서는 대안(B 이후)을 고쳐 쓰지 않고, B의 검증 결과는 직원 검토용으로 남긴다.
+_대안고쳐쓰기끔 = ContextVar('대안고쳐쓰기끔', default=False)
+
+
 def _수집막힘(기록):
     return _수집끔.get() or _수집실패함(기록)
 
@@ -120,6 +125,8 @@ def 다음_할일(기록):
                     '이유': f'{안id}안 {버전}버전 검증에서 자료 부족'}
         # 코스를 다시 쓰는 경우: AI가 고칠 것이 있거나, 수집한 후보를 코스에 반영할 때. 담당자 문제만 남았으면 다시 쓰지 않는다
         후보반영 = 분류['자료보완'] and _검사후_수집함(기록, 안id) and any(x.get('상태') in ['후보', '승인'] for x in 기록['후보'])
+        if _대안고쳐쓰기끔.get() and 안id != 안들[0]:
+            continue
         if (분류['AI수정'] or 후보반영) and 버전 < 제한 and not _고쳐쓰기막힘(기록, 안id):
             고칠것 = [x['문구'] for x in 분류['AI수정']] or [x['문구'] for x in _경고(기록, '검증', 안id, 버전)]
             return {'행동': '코스', '대상': 안id, '지시': '; '.join(고칠것)[:500],
@@ -266,7 +273,8 @@ def _미리보내기(기록, 현재안, 원래함수, 미리, 풀):
             미리[key] = 풀.submit(_한번, 원래함수(), *key)
 
 
-def 돌리기(기록, runs루트, 실행함수=None, 최대단계=20, 저장=False, AI판단=False, 알림=None, 빠른진행=False, 자료수집=True):
+def 돌리기(기록, runs루트, 실행함수=None, 최대단계=20, 저장=False, AI판단=False, 알림=None, 빠른진행=False, 자료수집=True,
+           대안고쳐쓰기=True):
     """다음 할 일을 고르고 실행하기를 되풀이한다. 알림(종류, 내용)으로 화면에 진행을 알린다."""
     from concurrent.futures import ThreadPoolExecutor
     알림 = 알림 or (lambda *a: None)
@@ -279,6 +287,7 @@ def 돌리기(기록, runs루트, 실행함수=None, 최대단계=20, 저장=Fal
     미리 = {}
     풀 = ThreadPoolExecutor(max_workers=2, thread_name_prefix='미리검증')
     수집설정 = _수집끔.set(not 자료수집)
+    대안설정 = _대안고쳐쓰기끔.set(not 대안고쳐쓰기)
     def 실행(지침, 입력글):
         먼저 = 미리.pop((지침, 입력글), None)
         if 먼저 is not None:
@@ -289,6 +298,7 @@ def 돌리기(기록, runs루트, 실행함수=None, 최대단계=20, 저장=Fal
                      lambda 안id: _미리보내기(기록, 안id, 원래함수, 미리, 풀))
     finally:
         _수집끔.reset(수집설정)
+        _대안고쳐쓰기끔.reset(대안설정)
         풀.shutdown(wait=False, cancel_futures=True)
 
 

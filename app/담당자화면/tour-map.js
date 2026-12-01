@@ -1,7 +1,7 @@
-import {mount} from './three-map.js';
+import {mount} from './kakao-map.js';
 // 3단계 하루 미리보기(관광객). 정류장 점프: 정류장을 넘길 때마다 포롱이·여울이(낮=크로스백, 저녁·밤·숙소=별랜턴)가
 // 지도 위 선택한 정류장 표시로 깡충 이동한다. 실제 길은 지도 앱으로 연결하고, 저녁 선택은 이 기기 메모(랜딩과 같은 키)에만 남긴다.
-// 이전 걷기 재생 기능은 three-map.js(playLeg)에 그대로 남아 있다.
+// 카카오 지도(kakao-map.js)에 그린다. 카카오를 못 불러오면 기존 입체 지도로 그린다. 이전 걷기 재생 기능은 three-map.js(playLeg)에 남아 있다.
 const model=globalThis.코스지도모델,$=id=>document.getElementById(id);
 const raw=JSON.parse($('tourData').textContent);
 const data=Array.isArray(raw)?{일정:raw,저녁:[],메모키:''}:raw;

@@ -779,3 +779,6 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .meal-row .mv small.auto{display:block;font-size:9.5px;font-weight:600;color:#7a6c5d;opacity:.9;line-height:1.2;margin-top:1px}
 .meal-row .mv small.bus{display:block;font-size:9.5px;font-weight:600;color:#3d5a80;line-height:1.2;margin-top:1px}
 .meal-savebar .sug-state{font-size:12px;color:#2f7d4a;background:#e4f2e8;border-radius:999px;padding:3px 10px;white-space:nowrap}.meal-savebar .btn.sug{color:#8a4b1f;border:1px solid #ecdfca;background:#fff}.meal-savebar{flex-wrap:wrap}
+/* 12/01 카카오 지도: 지도 칸을 꽉 채우고, 저녁·밤 분위기는 바탕 지도 그림에만 입힌다(이름표·캐릭터는 그대로). */
+.kmap-stage{position:relative}.kmap-canvas{width:100%;height:100%}.kmap-canvas img:not(.tour-pair):not(.map3d-character){filter:var(--kmap-tile-filter,none)}
+.kmap-canvas .map3d-label{position:absolute}.kmap-fallback{font-size:12px;color:#8a5a1f;background:#fff5e3;border-radius:6px;padding:4px 8px;margin:0 0 6px}

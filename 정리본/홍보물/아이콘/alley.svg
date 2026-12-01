@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>alley</title>
+  <circle cx="32" cy="32" r="30" fill="#FFF8EA" stroke="#E98B1F" stroke-width="2.5"/>
+  <rect x="10" y="14" width="44" height="26" fill="#B5523B"/>
+  <path d="M10 20.5 H54 M10 27 H54 M10 33.5 H54 M21 14 V20.5 M43 14 V20.5 M32 20.5 V27 M15 27 V33.5 M37 27 V33.5 M24 33.5 V40 M46 33.5 V40" stroke="#FFF8EA" stroke-width="1.4"/>
+  <path d="M26 40 L20 54 H44 L38 40 Z" fill="#E98B1F"/>
+  <path d="M32 42 V52" stroke="#FFF8EA" stroke-width="1.6" stroke-dasharray="2.5 2.5"/>
+</svg>

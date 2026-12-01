@@ -49,7 +49,9 @@ def 구간(a,b):
         elif ok(seconds):minutes=math.ceil(seconds/60);근거='OSRM 도보 예상';확인=True
         else:
             # 경로 모양이 없어도 저장 창구에 남은 자동 계산 값(90일 이내)은 쓴다.
-            saved=이동캐시.읽기(a,b,파일=이동캐시.기본파일)
+            # 코스에는 '대구광역시 중구 ○○'처럼 긴 이름이 올 수 있어, 저장 창구의 장소 목록 이름으로도 찾는다.
+            정식=lambda n:(장소찾기(n) or {}).get('장소명') or n
+            saved=이동캐시.읽기(a,b,파일=이동캐시.기본파일) or 이동캐시.읽기(정식(a),정식(b),파일=이동캐시.기본파일)
             minutes=saved.get('도보분') if saved else None
             if minutes:근거='자동 계산(OSM 거리×1.2)';확인=13<=minutes<=22
     if minutes is None:return None

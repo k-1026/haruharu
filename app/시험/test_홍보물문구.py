@@ -97,12 +97,48 @@ class 디자인시험(unittest.TestCase):
         self.assertNotIn('대구의 밤도 함께', poster)
         sns = self.svg(ko, 'SNS 카드뉴스')
         self.assertIn('골목에서 시작하는 하루', sns[0])
-        self.assertEqual(len(sns), len(self.svg(기본, 'SNS 카드뉴스')) + 1)
+        self.assertEqual(len(sns), len(self.svg(기본, 'SNS 카드뉴스')))  # 12/1 v3: 밤 엔딩은 늘 마지막 장, AI 글이 있으면 그 안에
         self.assertIn('낮의 골목, 밤의 불빛까지', sns[-1])
         self.assertIn('#대구여행 #근대골목 #대구야경', sns[-1])
         self.assertIn('나의 대구 하루 기록', self.svg(ko, '스탬프 투어 북')[0])
         for x in ko:
             self.assertNotIn('연결문장', x['svg'])
+
+    def test_SNS는_예진_v3_순서로_그리고_점심은_카드가_없고_저녁카드는_실제_후보만(self):
+        import re
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        b['저녁후보'] = [{'day': 1, '이름': ['원주통닭', '산호찜갈비'],
+                       '후보': [{'이름': '원주통닭', '치킨': True, '도보': 8, '멀다': False},
+                              {'이름': '산호찜갈비', '치킨': False, '도보': None, '멀다': False}]}]
+        sns = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')
+        글 = [re.sub(r'href="data:[^"]*"', '', x) for x in sns]
+        self.assertIn('낮부터 밤', 글[0])
+        self.assertIn('이런 여행이에요', 글[1])
+        self.assertIn('하루는 이렇게 흘러가요', 글[2])
+        저녁 = [x for x in 글 if '저녁은 골라요' in x]
+        self.assertEqual(len(저녁), 1)
+        self.assertIn('원주통닭', 저녁[0])
+        self.assertIn('대구 치킨', 저녁[0])
+        self.assertIn('앞 일정에서 도보 약 8분', 저녁[0])
+        self.assertIn('밤 산책까지', 글[-1])
+        self.assertFalse(any('점심 자유시간' in x for x in 글))
+        장소 = 글[3:-1]
+        self.assertTrue(장소 and all('viewBox="0 0 1080 1350"' in x for x in sns))
+        for x in 글:
+            self.assertNotIn('QR', x)
+            for 금지 in ['할인', '예약하세요', '혜택', '보상']:
+                self.assertNotIn(금지, x)
+
+    def test_SNS_표지는_가을만_사진을_깔고_다른_계절은_남색(self):
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        b['조건'] = {**b['조건'], '계절': '여름'}
+        cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
+        self.assertIn('여름 대구,', cover)
+        self.assertNotIn('image/jpeg', cover)
+        b['조건'] = {**b['조건'], '계절': '가을'}
+        cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
+        self.assertIn('image/jpeg', cover)
+        self.assertIn('공공누리', cover)
 
     def test_일본어는_번역을_쓰고_번역이_없으면_예전_문장을_쓴다(self):
         ja = 만들기(묶음(짧은글()), 'http://localhost/tour?c=t', '일본어')

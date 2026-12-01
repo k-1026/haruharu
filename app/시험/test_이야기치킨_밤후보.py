@@ -32,6 +32,14 @@ class 이야기치킨_밤후보(unittest.TestCase):
         self.assertEqual([c['name'] for c in _밤후보('동성로 거리', '중구')].count('동성로 거리'), 1)
         self.assertEqual([c['name'] for c in _밤후보('어느 밤 장소', '동구')], ['어느 밤 장소'])
 
+    def test_예전저장본_저녁칸도_공개에서_남음(self):
+        from app.단계5_산출물.공개자료 import 공개묶음
+        b = {'조건': {}, '장면': [], '시간표': [
+            {'칸ID': '저녁-1', '일차': 1, '시간칸': '저녁', '식사': '',
+             '장소': '저녁 고르기 · 식사 방식 미선택 · 권역 후보: 대구광역시 중구 산호찜갈비'}]}
+        rows = 공개묶음(b)['시간표']
+        self.assertEqual([r['장소'] for r in rows], ['저녁 고르기 · 중구'])
+
 
 if __name__ == '__main__':
     unittest.main()

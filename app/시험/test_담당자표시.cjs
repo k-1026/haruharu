@@ -273,3 +273,53 @@ test('이동 멂: 걸어서 20분 넘는 구간을 이동 주의와 나눠 먼�
   const only=render({요약:{코스있음:true,확인할것:[],일정:[],낮구성점검:[],이동주의:[{종류:'이동 멂',칸ID:'낮-3',내용:'가 → 나'}]}});
   assert.doesNotMatch(only,/이동 주의 ·/);
 });
+
+test('먼저 보여 주기: 첫 코스가 저장되고 진행 중일 때만 먼저 볼 수 있다',()=>{
+  assert.equal(ui.먼저보기({상태:'진행중',초안보기:true,시험id:'a/01회차/t'}),true);
+  assert.equal(ui.먼저보기({상태:'진행중',초안보기:false,시험id:'a/01회차/t'}),false);
+  assert.equal(ui.먼저보기({상태:'완료',초안보기:true,시험id:'a/01회차/t'}),false);
+  assert.equal(ui.먼저보기({상태:'진행중',초안보기:true}),false);
+  assert.equal(ui.먼저보기(null),false);
+});
+
+test('먼저 보는 코스는 검사 중 안내를 보이고 코스 수정·B안 미생성 표시를 미룬다',()=>{
+  const elements=new Map();
+  const document={getElementById(id){if(!elements.has(id))elements.set(id,{innerHTML:'',querySelectorAll:()=>[],querySelector:()=>null});return elements.get(id);}};
+  const fixture={안id:'A',버전:1,시간칸:[],요약:{일정:[],코스있음:true,확인할것:[]},원래요청:{희망:[]},검사함:false,분류:{},
+    정리:{안:[{안id:'A',버전:1,버전들:[1]}],대안상태:{이유:'저장 안 됨'}}};
+  const source=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8').split('// ---------- 시작 ----------')[0];
+  const run=진행=>{vm.runInNewContext(source+`\nlast=${JSON.stringify(진행)};draw=()=>{};showRecord("x/01회차/t",{},fixture);\n}`,{document,fixture,console,코스편집:require('../담당자화면/편집.js')});return elements.get('main').innerHTML;};
+  const 검사중=run({상태:'진행중',초안보기:true,시험id:'x/01회차/t'});
+  assert.match(검사중,/AI가 아직 다듬고 검사하고 있어요/);
+  assert.match(검사중,/만드는 중/);
+  assert.doesNotMatch(검사중,/코스 수정하기 · 바꾸고 싶은 부분이 있나요/);
+  const 끝=run({상태:'완료',초안보기:true,시험id:'x/01회차/t'});
+  assert.doesNotMatch(끝,/AI가 아직 다듬고 검사하고 있어요/);
+  assert.match(끝,/미생성/);
+  assert.match(끝,/코스 수정하기 · 바꾸고 싶은 부분이 있나요/);
+  const 다른코스=run({상태:'진행중',초안보기:true,시험id:'y/01회차/t'});
+  assert.doesNotMatch(다른코스,/AI가 아직 다듬고 검사하고 있어요/);
+});
+
+test('화면 방식 C: 첫 코스와 최종 코스의 바뀐 점을 한두 줄로 만든다(점심은 뺌)',()=>{
+  const 전={안id:'A',일정:[{칸ID:'낮-1',일차:1,시간칸:'낮오전',장소명:'근대골목'},{칸ID:'점심-1',일차:1,시간칸:'점심',장소명:'근대골목 주변'},{칸ID:'밤-1',일차:1,시간칸:'밤',장소명:'대구 동성로거리'}]};
+  const 후={안id:'A',B새로:true,일정:[{칸ID:'낮-1',일차:1,시간칸:'낮오전',장소명:'근대골목'},{칸ID:'점심-1',일차:1,시간칸:'점심',장소명:'서문시장 주변'},{칸ID:'낮-2',일차:1,시간칸:'낮오후',장소명:'약령시 한의약박물관'},{칸ID:'밤-1',일차:1,시간칸:'밤',장소명:'국채보상운동기념공원'}]};
+  const 줄=ui.바뀐점(전,후);
+  assert.equal(줄.length,2);
+  assert.match(줄[0],/^A안: /);
+  assert.match(줄[0],/1일차 약령시 한의약박물관·국채보상운동기념공원 추가, 대구 동성로거리 빠짐/);
+  assert.doesNotMatch(줄[0],/서문시장/);
+  assert.equal(줄[1],'B안이 새로 나왔어요.');
+  assert.deepEqual(ui.바뀐점(전,{안id:'A',일정:전.일정}),['장소는 그대로예요. AI가 운영·이동 검사를 마쳤어요.']);
+});
+
+test('바뀐 점: 고쳐 쓰며 자리가 밀려도 줄줄이 → 대신 추가·빠짐으로 묶는다(실제 AI 17:22 기록)',()=>{
+  const 칸=(id,d,n,c='낮')=>({칸ID:id,일차:d,시간칸:c,장소명:n});
+  const 전={일정:[칸('낮-1',1,'중구 근대골목'),칸('낮-2',1,'중구 이상화고택'),칸('점심-1',1,'점심 자유시간','점심'),칸('낮-3',1,'중구 계산성당'),칸('낮-5',1,'중구 약령시 한의약박물관'),칸('밤-1',1,'중구 대구 동성로거리','밤'),칸('낮-4',2,'중구 김광석길')]};
+  const 후={안id:'A',일정:[칸('낮-1',1,'중구 근대골목'),칸('낮-2',1,'중구 약령시 한의약박물관'),칸('점심-1',1,'점심 자유시간','점심'),칸('낮-3',1,'중구 대구근대역사관'),칸('낮-5',1,'중구 향촌문화관'),칸('밤-1',1,'중구 대구 동성로거리','밤'),칸('낮-4',2,'중구 김광석길')]};
+  assert.deepEqual(ui.바뀐점(전,후),['A안: 1일차 대구근대역사관·향촌문화관 추가, 이상화고택·계산성당 빠짐']);
+  const 하나={안id:'A',일정:전.일정.map(x=>x.칸ID==='밤-1'?{...x,장소명:'중구 국채보상운동기념공원'}:x)};
+  assert.deepEqual(ui.바뀐점(전,하나),['A안: 1일차 대구 동성로거리 → 국채보상운동기념공원']);
+  const 순서={안id:'A',일정:[전.일정[0],전.일정[3],전.일정[2],전.일정[1],전.일정[4],전.일정[5],전.일정[6]]};
+  assert.deepEqual(ui.바뀐점(전,순서),['A안: 1일차 방문 순서 바뀜']);
+});

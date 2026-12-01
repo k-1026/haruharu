@@ -118,8 +118,10 @@ class 코스시험:
     def _원본(self, 키):
         if not isinstance(키, str) or not re.fullmatch(rf'{실행이름_형식}/\d+회차', 키):
             raise ValueError('저장된 실행과 회차를 선택하세요.')
-        self.저장소.상세(키)
-        return self.저장소._경로(키)
+        폴더 = self.저장소._경로(키)
+        if not 폴더.is_dir():  # 있는지만 본다. 폴더 전체 요약(상세)을 만들면 목록이 느려진다.
+            raise FileNotFoundError('실행 기록 없음')
+        return 폴더
 
     def _시험(self, 키):
         if not isinstance(키, str) or not re.fullmatch(rf'{실행이름_형식}/\d+회차/통합시험_\d{{6}}_\d+', 키):
@@ -161,6 +163,18 @@ class 코스시험:
                 continue
         시험들.sort(key=lambda r: r.get('기록시각', ''), reverse=True)
         return {'확정체류기간': 값['확정체류기간'], '시험목록': 시험들}
+
+    def 최근목록(self):
+        """첫 화면 '지난 코스' 목록을 한 번에 만든다. 읽지 못하는 실행은 건너뛴다(예전 화면이 실패한 요청을 빼던 것과 같다)."""
+        결과 = []
+        for 실행 in self.저장소.목록():
+            try:
+                시험들 = self.정보(실행['id'])['시험목록']
+            except (ValueError, OSError, KeyError, TypeError):
+                continue
+            결과.append({'id': 실행['id'], '조건': 실행.get('조건') or {},
+                       '시험목록': [{'시험id': t.get('시험id'), '기록시각': t.get('기록시각', '')} for t in 시험들]})
+        return 결과
 
     def 저장(self, 키, 조건):
         입력 = copy.deepcopy(self._전달(키))
@@ -342,40 +356,51 @@ class 코스시험:
                 상태.update({'상태': '검사확인필요', '문제': 문제, '담당자확인대기': [], '담당자확정': False,
                            '안내': 'AI 주문서에 고칠 점이 있어 코스를 조립하지 않았습니다. 문제 목록을 확인하세요.'})
             else:
-                from app.단계3_코스검토.낮구성 import 구성점검, 구성보완, 가까움규칙
+                # 12/01 ② 먼저 보여 주기: 다듬기(낮 구성·저녁 동선 보완) 전 첫 코스를 따로 저장해 화면이 먼저 열 수 있게 한다.
+                # 최종 결과(3단계_결과.md)·검사·상태는 아래 다듬기가 끝난 뒤 그대로 만든다.
+                초안임시 = 폴더 / '3단계_결과_초안.md.tmp'   # 다 쓴 뒤 한 번에 바꿔 넣어 반쯤 쓴 파일을 읽지 않게 한다
+                초안임시.write_text(json.dumps(코스, ensure_ascii=False), encoding='utf-8')
+                from app.공통.파일쓰기 import 바꿔쓰기
+                바꿔쓰기(초안임시, 폴더 / '3단계_결과_초안.md')
+                상태['초안준비'] = True
+                _저장(폴더, '통합시험_상태.json', 상태)
+                from app.단계3_코스검토.낮구성 import 구성점검, 구성보완
+                from app.단계3_코스검토.대안비교 import B보완_차이확인, B제안_합치기
                 a_needs=[r for r in 구성점검(코스) if r['보완필요']]
                 b_original=(코스.get('대안제안') or {}).get('코스')
                 b_needs=[r for r in 구성점검(b_original or {}) if r['보완필요']]
                 if a_needs or b_needs:
-                    상태['안내']='오전·오후의 빈 구간을 가까운 후보로 한 번 더 검토하고 있습니다.'
+                    # 12/01 ①(사용자 결정): 빈 오전·오후 채우기를 AI 재요청(약 40초) 대신 코드로 한다.
+                    # 후보표의 가까운 관광지를 넣어 보고, 기존 채택 판정(구성보완)을 통과한 것만 받는다.
+                    from app.단계3_코스검토.낮구성 import 코드로_채우기
+                    상태['안내']='오전·오후의 빈 구간을 가까운 후보로 채우고 있습니다.'
                     _저장(폴더,'통합시험_상태.json',상태)
-                    보완글=주문요청(표,입력,한안=한안,추가={'낮구성보완':{'A':a_needs,'B':b_needs},'초안주문서':주문,
-                        '보완규칙':'가까운 관광·산책으로 빈 구간을 보완한다. '+가까움규칙+' 예약 시각·필수 조건·A/B 차이를 유지하며 식당은 점심 방문으로 추가하지 않는다.'})
-                    보완원문=None
+                    이전코스=코스
                     try:
-                        응답=self.실행함수(주문지침,보완글)
-                        if inspect.isawaitable(응답):
-                            async def 보완한번():
-                                return await asyncio.wait_for(응답,timeout=제한초_읽기(설정_읽기(),주문지침))
-                            보완원문=asyncio.run(보완한번())
-                        else:보완원문=응답
-                        보완주문=주문서_읽기(보완원문) if isinstance(보완원문,str) else None
-                        보완코스,보완문제=조립(보완주문,표,입력) if 보완주문 else (None,['보완 주문서 응답 없음'])
+                        a_cand=코드로_채우기(이전코스,표,입력) if a_needs else None
                     except Exception as 보완오류:
                         from app.공통.오류기록 import 오류문장
-                        보완코스,보완문제=None,[오류문장(보완오류)]
-                    이전코스=코스
-                    코스,a_record=구성보완(이전코스,lambda _:보완코스)
+                        a_cand,보완문제=None,[오류문장(보완오류)]
+                    else:
+                        보완문제=[]
+                    if isinstance(a_cand,dict):
+                        a_cand={**{k:v for k,v in 이전코스.items() if k in ['대안불가이유','B안문제']},**a_cand}
+                    코스,a_record=구성보완(이전코스,lambda _:a_cand)
                     코스=dict(코스)
-                    코스['낮구성보완기록']=a_record
+                    코스['낮구성보완기록']={**a_record,'방식':'코드'}
                     if b_original:
-                        b_new=(보완코스 or {}).get('대안제안') or {}
-                        b_course,b_record=구성보완(b_original,lambda _:b_new.get('코스'))
-                        코스['대안제안']={**이전코스['대안제안'],'코스':{**b_course,'낮구성보완기록':b_record}}
+                        try:
+                            b_new=코드로_채우기(b_original,표,입력) if b_needs else None
+                        except Exception as 보완오류:
+                            from app.공통.오류기록 import 오류문장
+                            b_new=None;보완문제.append(오류문장(보완오류))
+                        b_cand,차이안내=B보완_차이확인(이전코스,b_original,코스,b_new)
+                        b_course,b_record=구성보완(b_original,lambda _:b_cand)
+                        제안,b_record=B제안_합치기(이전코스['대안제안'],{},b_course,{**b_record,'방식':'코드'},차이안내)
+                        코스['대안제안']={**제안,'코스':{**b_course,'낮구성보완기록':b_record}}
                     else:코스['대안제안']=이전코스.get('대안제안')
-                    _저장(폴더,'3단계_낮구성보완.json',{'원문':보완원문,'문제':보완문제,'A':a_record,
-                            'B':(코스.get('대안제안') or {}).get('코스',{}).get('낮구성보완기록'),
-                            '받은글자':len(보완글),'쓴글자':len(보완원문 or '')})
+                    _저장(폴더,'3단계_낮구성보완.json',{'방식':'코드','문제':보완문제,'A':코스['낮구성보완기록'],
+                            'B':(코스.get('대안제안') or {}).get('코스',{}).get('낮구성보완기록')})
                 코스=self._저녁동선보완(코스, 표, 입력, 한안, 주문지침, 폴더, 상태)
                 (폴더 / '3단계_결과.md').write_text(json.dumps(코스, ensure_ascii=False), encoding='utf-8')
                 self._결과검사(키, 입력, json.dumps(코스, ensure_ascii=False), 상태)
@@ -394,10 +419,11 @@ class 코스시험:
             _저장(폴더, '통합시험_상태.json', 상태)
 
     def _저녁동선보완(self, 코스, 표, 입력, 한안, 주문지침, 폴더, 상태):
-        """저녁 앞뒤가 가장 먼 후보 기준 20분을 넘으면 AI에 한 번만 다시 요청한다(11/30 승인 B안).
-        나아진 안만 채택하고, 남은 경고는 직원 저녁 패널의 원인 설명·일정 시간 조정 요청으로 이어진다."""
-        from app.단계3_코스검토.저녁동선 import 점검, 보완
-        from app.단계3_코스검토.코스조립 import 주문요청, 주문서_읽기, 조립, 이전_주문서
+        """저녁 앞뒤가 가장 먼 후보 기준 20분을 넘으면 한 번만 다듬는다(11/30 승인 B안).
+        12/01 ②(사용자 결정): AI 재요청(약 40초) 대신 코드가 '한 곳 고치기' 안들(오후 순서·저녁 앞 관광지·밤 장소)을
+        조립·점검해 가장 나은 안을 고른다. 나아진 안만 채택하고, 남은 경고는 직원 저녁 패널의 원인 설명·일정 시간 조정 요청으로 이어진다."""
+        from app.단계3_코스검토.저녁동선 import 점검, 보완, 코드로_다듬기
+        from app.단계3_코스검토.낮구성 import 이동주의_이어받기
         조건 = 입력.get('조건') or {}
         b_original = (코스.get('대안제안') or {}).get('코스')
         a_needs = [r for r in 점검(코스, 조건) if r['보완필요']]
@@ -405,42 +431,40 @@ class 코스시험:
         if not a_needs and not b_needs:
             코스 = dict(코스); 코스['저녁동선보완기록'] = {'시도': False, '반영': False, '점검': 점검(코스, 조건)}
             return 코스
-        상태['안내'] = '저녁 앞뒤 이동이 길어 저녁 식당 근처로 순서를 한 번 더 검토하고 있습니다.'
+        상태['안내'] = '저녁 앞뒤 이동이 길어 저녁 식당 근처로 순서를 다듬고 있습니다.'
         _저장(폴더, '통합시험_상태.json', 상태)
-        초안 = 이전_주문서(코스, 표) if 한안 else {'A': 이전_주문서(코스, 표), 'B': 이전_주문서(b_original, 표) if b_original else None}
-        보완글 = 주문요청(표, 입력, 한안=한안, 추가={'저녁동선보완': a_needs if 한안 else {'A': a_needs, 'B': b_needs},
-                    '초안주문서': 초안,
-                    '보완규칙': '저녁 앞 관광지·저녁 뒤 밤 장소를 저녁 식당 후보 근처로 바꾼다. 예약 시각·필수 조건·A/B 차이와 낮 구성은 유지한다.'})
-        보완원문, 보완코스, 보완문제 = None, None, []
-        try:
-            from app.공통.run_stage import 제한초_읽기
-            from app.공통.설정 import 설정_읽기
-            응답 = self.실행함수(주문지침, 보완글)
-            if inspect.isawaitable(응답):
-                async def 보완한번():
-                    return await asyncio.wait_for(응답, timeout=제한초_읽기(설정_읽기(), 주문지침))
-                보완원문 = asyncio.run(보완한번())
-            else:
-                보완원문 = 응답
-            보완주문 = 주문서_읽기(보완원문) if isinstance(보완원문, str) else None
-            보완코스, 보완문제 = 조립(보완주문, 표, 입력) if 보완주문 else (None, ['보완 주문서 응답 없음'])
-        except Exception as 보완오류:
-            from app.공통.오류기록 import 오류문장
-            보완코스, 보완문제 = None, [오류문장(보완오류)]
-        if 보완문제: 보완코스 = None
+        보완문제 = []
+
+        def 다듬기(c, 필요):
+            if not 필요:
+                return None
+            try:
+                새 = 코드로_다듬기(c, 표, 입력, 조건)
+            except Exception as 오류:
+                from app.공통.오류기록 import 오류문장
+                보완문제.append(오류문장(오류))
+                return None
+            if not isinstance(새, dict):
+                return None
+            # 다시 조립하면 빠지는 앞 단계 기록(낮 구성 보완·이동 주의)을 이어 준다
+            새 = {**{k: v for k, v in c.items() if k in ['낮구성보완기록', '대안불가이유', 'B안문제']}, **새}
+            return 이동주의_이어받기(c, 새)
         이전코스 = 코스
-        코스, a_record = 보완(이전코스, 조건, lambda _: 보완코스)
+        a_cand = 다듬기({k: v for k, v in 이전코스.items() if k != '대안제안'}, a_needs)
+        코스, a_record = 보완(이전코스, 조건, lambda _: a_cand)
         코스 = dict(코스)
-        코스['저녁동선보완기록'] = a_record
+        코스['저녁동선보완기록'] = {**a_record, '방식': '코드', **({'고친곳': a_cand.get('저녁동선코드수정')} if a_record.get('반영') else {})}
         if b_original:
-            b_new = (보완코스 or {}).get('대안제안') or {}
-            b_course, b_record = 보완(b_original, 조건, lambda _: b_new.get('코스'))
-            코스['대안제안'] = {**이전코스['대안제안'], '코스': {**b_course, '저녁동선보완기록': b_record}}
+            from app.단계3_코스검토.대안비교 import B보완_차이확인, B제안_합치기
+            b_new = 다듬기(b_original, b_needs)
+            b_cand, 차이안내 = B보완_차이확인(이전코스, b_original, 코스, b_new)
+            b_course, b_record = 보완(b_original, 조건, lambda _: b_cand)
+            제안, b_record = B제안_합치기(이전코스['대안제안'], {}, b_course, {**b_record, '방식': '코드'}, 차이안내)
+            코스['대안제안'] = {**제안, '코스': {**b_course, '저녁동선보완기록': b_record}}
         else:
             코스['대안제안'] = 이전코스.get('대안제안')
-        _저장(폴더, '3단계_저녁동선보완.json', {'원문': 보완원문, '문제': 보완문제, 'A': a_record,
-                'B': ((코스.get('대안제안') or {}).get('코스') or {}).get('저녁동선보완기록'),
-                '받은글자': len(보완글), '쓴글자': len(보완원문 or '')})
+        _저장(폴더, '3단계_저녁동선보완.json', {'방식': '코드', '문제': 보완문제, 'A': 코스['저녁동선보완기록'],
+                'B': ((코스.get('대안제안') or {}).get('코스') or {}).get('저녁동선보완기록')})
         return 코스
 
     def _결과검사(self, 키, 입력, 원문, 상태):
