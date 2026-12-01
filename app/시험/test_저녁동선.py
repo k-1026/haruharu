@@ -93,7 +93,8 @@ class 저녁동선시험(unittest.TestCase):
 
 
 class 초기실행연결시험(unittest.TestCase):
-    def test_초기AB실행은_저녁보완을_한번만_요청하고_나아진A와_B를_보존한다(self):
+    def test_초기AB실행은_저녁을_AI없이_코드로_한번_다듬고_나아진A와_B를_보존한다(self):
+        # 12/01 ②: 저녁 동선 다듬기는 AI 재요청 없이 코드(코드로_다듬기)로 한다
         import json
         import tempfile
         from pathlib import Path
@@ -102,23 +103,67 @@ class 초기실행연결시험(unittest.TestCase):
         from app.서버.관리자조회 import 결과저장소
         from app.단계3_코스검토 import 저녁동선
         far=course();b=course('가까운관광');far['대안제안']={'이유':'별도 대안','코스':b}
-        near=course('가까운관광')
+        near=course('가까운관광');near['저녁동선코드수정']='저녁-1 앞 관광지 → P9'
         with tempfile.TemporaryDirectory() as tmp:
             service=코스시험(결과저장소(tmp),실행함수=Mock(return_value='{"A":{"칸":[],"식사":[]}}'))
             with patch.object(service,'_시험',return_value=Path(tmp)),patch.object(service,'_결과검사') as check,\
                  patch('app.단계3_코스검토.코스조립.후보표_만들기',return_value={'장소':{},'이동':[],'근거':[],'운영주체':[]}),\
-                 patch('app.단계3_코스검토.코스조립.조립',side_effect=[(far,[]),(near,[])]),\
-                 patch('app.단계3_코스검토.코스조립.이전_주문서',return_value={}),\
+                 patch('app.단계3_코스검토.코스조립.조립',side_effect=[(far,[])]),\
+                 patch.object(저녁동선,'코드로_다듬기',side_effect=[near]) as 다듬기,\
                  patch.object(저녁동선,'_실제측정',측정):
                 service._실행('test',{'기획모드':'자율이용'},{})
-            self.assertEqual(service.실행함수.call_count,2)
-            self.assertIn('저녁동선보완',service.실행함수.call_args_list[1].args[1])
+            self.assertEqual(service.실행함수.call_count,1)   # 첫 주문서만 AI
+            self.assertEqual(다듬기.call_count,1)              # 먼 A만 다듬는다(B는 이미 가까움)
             self.assertIn('저녁동선원칙',service.실행함수.call_args_list[0].args[1])
             result=json.loads(check.call_args.args[2])
-            self.assertTrue(result['저녁동선보완기록']['반영'])
+            기록=result['저녁동선보완기록']
+            self.assertTrue(기록['반영']);self.assertEqual(기록['방식'],'코드');self.assertIn('P9',기록['고친곳'])
             self.assertEqual(result['칸목록'][2]['장소명'],'가까운관광')
             self.assertEqual(result['대안제안']['코스']['칸목록'],b['칸목록'])
             self.assertTrue((Path(tmp)/'3단계_저녁동선보완.json').is_file())
+
+
+class 코드다듬기시험(unittest.TestCase):
+    def 준비(self):
+        표={'장소':{'P1':{'장소명':'관광A','코스칸':'낮','장소유형':'관광지','상태':'확인'},
+                   'P2':{'장소명':'점심 권역','코스칸':'점심','장소유형':'시장','상태':'확인'},
+                   'P3':{'장소명':'관광B','코스칸':'낮','장소유형':'관광지','상태':'확인'},
+                   'P4':{'장소명':'저녁 권역','코스칸':'저녁','장소유형':'식당','상태':'확인'},
+                   'P5':{'장소명':'밤 산책','코스칸':'밤','장소유형':'야간산책(거리)','상태':'확인'},
+                   'P6':{'장소명':'조금가까운관광','코스칸':'낮','장소유형':'관광지','상태':'확인'},
+                   'P7':{'장소명':'가까운관광','코스칸':'낮','장소유형':'관광지','상태':'확인'},
+                   'P8':{'장소명':'옆식당','코스칸':'점심·저녁','장소유형':'식당','상태':'확인'},
+                   'P9':{'장소명':'다른 밤','코스칸':'밤','장소유형':'야간산책(거리)','상태':'확인'}}}
+        order={'칸':[{'칸ID':'낮-1','일차':1,'시간칸':'낮','장소':'P1','머무는분':120},
+                     {'칸ID':'점심-1','일차':1,'시간칸':'점심','장소':'P2','머무는분':60},
+                     {'칸ID':'낮-2','일차':1,'시간칸':'낮','장소':'P3','머무는분':120},
+                     {'칸ID':'저녁-1','일차':1,'시간칸':'저녁','장소':'P4','머무는분':90},
+                     {'칸ID':'밤-1','일차':1,'시간칸':'밤','장소':'P5','머무는분':40}],'식사':[]}
+        return 표,order
+
+    def test_한곳고치기안들_중_저녁후보와_가장_가까운_안을_고른다(self):
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 저녁동선
+        표,order=self.준비();시도=[]
+        def 조립(주문,표_,입력):
+            이름들=[표['장소'][x['장소']]['장소명'] for x in 주문['안']['칸']];시도.append(이름들)
+            c=course(이름들[2]);c['칸목록'][0]['장소명']=이름들[0]
+            return c,[]
+        with patch('app.단계3_코스검토.코스조립.조립',side_effect=조립),\
+             patch('app.단계3_코스검토.낮구성._주문서로',return_value=order):
+            새=저녁동선.코드로_다듬기(course(),표,{},{},측정=측정)
+        self.assertEqual(새['칸목록'][2]['장소명'],'가까운관광')   # 29분 → 9분
+        self.assertIn('P7',새['저녁동선코드수정'])
+        self.assertFalse([x for x in 시도 if '옆식당' in x])          # 식당은 관광 자리에 넣지 않는다
+        self.assertTrue([x for x in 시도 if x[4]!='밤 산책'])          # 밤 장소 바꾸기도 시도한다
+
+    def test_고칠_필요가_없으면_조립하지_않는다(self):
+        from unittest.mock import patch
+        from app.단계3_코스검토 import 저녁동선
+        표,_=self.준비()
+        with patch('app.단계3_코스검토.코스조립.조립') as 조립:
+            self.assertIsNone(저녁동선.코드로_다듬기(course('가까운관광'),표,{},{},측정=측정))
+        조립.assert_not_called()
 
 
 if __name__=='__main__':

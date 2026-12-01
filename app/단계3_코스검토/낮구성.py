@@ -286,6 +286,11 @@ def 점심권역(course,row):
     daily=[r for r in course.get('칸목록',[]) if r.get('일차')==row.get('일차')]
     index=next((i for i,r in enumerate(daily) if r.get('칸ID')==row.get('칸ID')),None)
     neighbors=[] if index is None else list(reversed(daily[:index]))+daily[index+1:]
+    # 12/01: 점심 칸이 시장·관광 권역(서문시장 등, 식당 아님)이면 그 칸 자체를 권역 기준으로 쓴다.
+    # 이웃 관광지 기준만 쓰면 '칸=서문시장, 권역=근대골목 주변'이 어긋나 검증이 매번 반려했다.
+    from app.단계3_코스검토.장소정보 import 장소찾기
+    자기=장소찾기(row.get('장소명','')) or {}
+    if 자기 and 자기.get('장소유형') not in ['식당','식당가']:neighbors=[{**row,'시간칸':'낮'}]+neighbors
     for nearby in neighbors:
         if nearby.get('시간칸') not in ['낮','낮오후']:continue
         name=nearby.get('장소명','');area=대표위치(name) or {};point=좌표(name) or area.get('중심')
@@ -295,3 +300,81 @@ def 점심권역(course,row):
                 '위치주의':'보유 관광지/권역 대표 위치 기준 · 실제 식당과 보행 경로는 선택에 따라 달라집니다.'}
     return {'이름':'주변 자유 권역','중심':None,'반경m':None,'기준장소':'',
             '설명':'점심은 식당 지정 없이 자유롭게 이용합니다. 권역 위치 자료 보완 필요','위치주의':''}
+
+
+# 12/01 ①(사용자 결정): 오전·오후 빈 구간 채우기를 AI(약 40초) 대신 코드로 한다.
+# 후보표의 관광지 중 앞뒤 장소와 직선 1km(걸어서 약 15분) 안인 곳을 가까운 순으로 하나씩 넣어 보고,
+# 기존 채택 판정(구성보완: 확정 시각·식사 칸 유지, 운영 충돌·이동 문제 늘지 않음, 부족 점수 줄어듦)을 통과한 것만 남긴다.
+# 근거·운영주체 번호는 지어내지 않고 비워 둔다(코드가 후보표에서 사실 값만 조립).
+채우기이유='오전·오후가 짧아 앞뒤 관광 동선에 이어 더한 관광입니다.'
+채우기분=60
+
+
+def _채울후보(후보표,쓴이름):
+    from app.단계3_코스검토.장소정보 import _이름
+    out=[]
+    for p,r in 후보표.get('장소',{}).items():
+        유형=str(r.get('장소유형',''))
+        if str(r.get('코스칸','')) not in ['낮','대체(실내)']:continue
+        if not any(k in 유형 for k in ['관광지','시설']) or any(k in 유형 for k in ['식당','시장','야간','해설']):continue
+        # 12/01 16:25 실측: 운영시간 '미입력'(이상화고택)을 넣었다가 검증 반려 → A안 고쳐 쓰기(+38초). 운영 확인된 곳만 넣는다
+        if r.get('상태')!='확인':continue
+        if _이름(r.get('장소명','')) in 쓴이름:continue
+        out.append((p,r.get('장소명','')))
+    return out
+
+
+def _구간위치(order,day,period):
+    """주문서 칸 목록에서 (넣을 자리, 앞 장소 번호, 뒤 장소 번호, 구간 방문 수)."""
+    칸=order['칸'];idx=[i for i,c in enumerate(칸) if c.get('일차')==day]
+    if not idx:return None
+    lunch=next((i for i in idx if 칸[i].get('시간칸')=='점심'),None)
+    if lunch is None:return None
+    if period=='오전':
+        seg=[i for i in idx if i<lunch];pos=lunch
+    else:
+        end=next((i for i in idx if i>lunch and 칸[i].get('시간칸') in ['저녁','밤','숙박']),None)
+        seg=[i for i in idx if i>lunch and (end is None or i<end)];pos=end if end is not None else idx[-1]+1
+    visits=[i for i in seg if 칸[i].get('시간칸') in ['낮','낮오후','2일차오전']]
+    앞=칸[pos-1]['장소'] if pos-1 in idx else None
+    뒤=칸[pos]['장소'] if pos<len(칸) and pos in idx else None
+    return pos,앞,뒤,len(visits)
+
+
+def 코드로_채우기(course,후보표,입력):
+    """완성 코스 한 안 → 빈 구간을 가까운 관광지로 채운 새 코스(조립 결과). 채운 곳이 없으면 None."""
+    from copy import deepcopy
+    from app.단계3_코스검토.코스조립 import 조립
+    from app.단계3_코스검토.장소정보 import _이름
+    if not isinstance(course,dict) or not course.get('칸목록'):return None
+    order=_주문서로(course,후보표);현재=course;넣음=0
+    이름=lambda p:(후보표['장소'].get(p) or {}).get('장소명','')
+    def 새id():
+        n=[int(m.group(1)) for c in order['칸'] for m in [re.fullmatch(r'낮-(\d+)',str(c.get('칸ID','')))] if m]
+        return f"낮-{max(n,default=0)+1}"
+    for need in [r for r in 구성점검(course) if r['보완필요']]:
+        for _ in range(2):   # 빈 구간은 두 곳까지(짧은 관람 둘로 반나절)
+            자리=_구간위치(order,need['일차'],need['시간대'])
+            if not 자리:break
+            pos,앞,뒤,_n=자리
+            쓴={_이름(r.get('장소명','')) for r in 현재.get('칸목록',[])}|{_이름(이름(c['장소'])) for c in order['칸']}
+            후보=[]
+            for p,name in _채울후보(후보표,쓴):
+                da=직선(이름(앞),name) if 앞 else None;db=직선(name,이름(뒤)) if 뒤 else None
+                if 앞 is None and 뒤 is None:continue
+                if (앞 and (da is None or da>가까움m)) or (뒤 and (db is None or db>주의m)):continue
+                후보.append((min(x for x in [da,db] if x is not None),p))
+            채움=False
+            for _d,p in sorted(후보):
+                시도=deepcopy(order)
+                시도['칸'].insert(pos,{'칸ID':새id(),'일차':need['일차'],'시간칸':'낮','장소':p,'머무는분':채우기분,
+                                   '근거':[],'운영':[],'이유':채우기이유})
+                cand,문제=조립({'안':시도},후보표,입력)
+                if 문제 or not cand:continue
+                _r,기록=구성보완(현재,lambda _:cand)
+                if 기록.get('반영'):
+                    order,현재,채움=시도,cand,True;넣음+=1;break
+            if not 채움:break
+            남은={(r['일차'],r['시간대']) for r in 구성점검(현재) if r['보완필요']}
+            if (need['일차'],need['시간대']) not in 남은:break
+    return 현재 if 넣음 else None

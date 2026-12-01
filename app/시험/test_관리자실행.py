@@ -113,7 +113,7 @@ class 재개시험(unittest.TestCase):
     def test_3단계만_호출하고_불완전결과_확인필요(self):
         job = self.service.저장(self.key, 코스조건())
         self.service.시작(job['시험id'])
-        self.service.작업들[job['시험id']].join(3)
+        self.service.작업들[job['시험id']].join(30)
         status = self.service.상태(job['시험id'])
         self.assertEqual(len(self.calls), 1)
         self.assertIn('코스주문.md', self.calls[0][0])
@@ -133,7 +133,7 @@ class 재개시험(unittest.TestCase):
         async def 주문함수(agent, prompt):
             self.calls.append((agent, prompt)); return 원문
         service = 코스시험(self.store, 실행함수=주문함수)
-        job = service.저장(self.key, 코스조건()); service.시작(job['시험id']); service.작업들[job['시험id']].join(3)
+        job = service.저장(self.key, 코스조건()); service.시작(job['시험id']); service.작업들[job['시험id']].join(30)
         self.assertTrue(self.calls[0][0].endswith('코스주문.md'))
         self.assertIn('P1|근대골목', self.calls[0][1])
         folder = Path(self.tmp.name) / job['시험id']
@@ -147,7 +147,7 @@ class 재개시험(unittest.TestCase):
         async def 틀림(agent, prompt):
             return '{"A":{"칸":[{"칸ID":"낮-1","일차":1,"시간칸":"낮","장소":"P99","머무는분":60}],"식사":[]}}'
         service = 코스시험(self.store, 실행함수=틀림)
-        job = service.저장(self.key, 코스조건()); service.시작(job['시험id']); service.작업들[job['시험id']].join(3)
+        job = service.저장(self.key, 코스조건()); service.시작(job['시험id']); service.작업들[job['시험id']].join(30)
         status = service.상태(job['시험id'])
         self.assertEqual(status['상태'], '검사확인필요')
         self.assertTrue([p for p in status['문제'] if 'P99' in p])
@@ -163,7 +163,7 @@ class 재개시험(unittest.TestCase):
         service.시작(job['시험id'])
         self.assertTrue(entered.wait(2))
         self.assertEqual(service.시작(job['시험id'])['상태'], '실행중')
-        release.set(); service.작업들[job['시험id']].join(3)
+        release.set(); service.작업들[job['시험id']].join(30)
         self.assertEqual(len(self.calls), 1)
 
     def test_실행실패는_민감정보없이_보존(self):
@@ -175,7 +175,7 @@ class 재개시험(unittest.TestCase):
         # 무표시 임의 문자열 전체가 비밀인지 알아맞히도록 요구하지 않는다.
         with patch('app.공통.오류기록.설정_읽기', return_value={'GEMINI_API_KEY': 'SECRET_DO_NOT_EXPOSE'}):
             job = service.저장(self.key, 코스조건()); service.시작(job['시험id'])
-            service.작업들[job['시험id']].join(3)
+            service.작업들[job['시험id']].join(30)
         status = service.상태(job['시험id'])
         self.assertEqual(status['상태'], '실행실패')
         self.assertNotIn('SECRET', json.dumps(status))

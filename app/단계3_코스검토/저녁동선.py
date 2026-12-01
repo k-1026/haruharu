@@ -98,3 +98,65 @@ def 보완(course,conditions,callback,enabled=True,측정=None):
         return candidate,{'시도':True,'반영':True,'점검':after,'안내':guide}
     return course,{'시도':True,'반영':False,'점검':before,
                    '안내':f'더 가까운 순서를 찾지 못해 초안을 유지합니다. {needs[0]["원인"]}. {다음행동}'}
+
+
+# 12/01 ②(사용자 결정): 저녁 앞뒤 동선 다듬기를 AI 재요청(약 40초) 대신 코드로 한다.
+# 바꿔 볼 수 있는 한 곳 고치기 안을 모두 만들어(오후 방문 순서 바꾸기 · 저녁 앞 관광지 바꾸기 · 밤 장소 바꾸기)
+# 조립·점검한 뒤 가장 나은 안 하나를 고른다. 채택 판정은 기존 보완()을 그대로 쓴다(나아진 안만).
+다듬기이유='저녁 식당 후보 쪽 동선에 맞춰 코드가 고른 방문입니다.'
+최대시도=24
+
+
+def _밤후보(후보표,쓴이름):
+    out=[]
+    for p,r in 후보표.get('장소',{}).items():
+        if str(r.get('코스칸',''))!='밤' or r.get('상태')!='확인' or _이름(r.get('장소명','')) in 쓴이름:continue
+        out.append(p)
+    return out
+
+
+def _한곳고치기안(order,후보표,need_ids):
+    """주문서 → 저녁 칸마다 (설명, 고친 주문서) 후보들."""
+    from copy import deepcopy
+    from app.단계3_코스검토.낮구성 import _채울후보
+    칸=order['칸'];이름=lambda p:(후보표['장소'].get(p) or {}).get('장소명','')
+    쓴={_이름(이름(c['장소'])) for c in 칸}
+    out=[]
+    for i,c in enumerate(칸):
+        if c.get('시간칸')!='저녁' or c.get('칸ID') not in need_ids:continue
+        day=c.get('일차');같은날=[j for j,x in enumerate(칸) if x.get('일차')==day]
+        lunch=next((j for j in 같은날 if 칸[j].get('시간칸')=='점심'),-1)
+        오후=[j for j in 같은날 if lunch<j<i and 칸[j].get('시간칸') in ['낮','낮오후']]
+        앞=i-1 if i-1 in 오후 else None
+        if 앞 is not None:
+            for j in 오후[:-1]:          # 오후 방문 중 다른 곳을 저녁 바로 앞으로
+                o=deepcopy(order);o['칸'][j],o['칸'][앞]=o['칸'][앞],o['칸'][j]
+                out.append((f"순서 {c['칸ID']} 앞 ↔ {o['칸'][앞]['칸ID']}",o))
+            for p,_n in _채울후보(후보표,쓴):
+                o=deepcopy(order);o['칸'][앞]={**o['칸'][앞],'장소':p,'근거':[],'운영':[],'이유':다듬기이유}
+                out.append((f"{c['칸ID']} 앞 관광지 → {p}",o))
+        뒤=i+1 if i+1<len(칸) and 칸[i+1].get('일차')==day and 칸[i+1].get('시간칸')=='밤' else None
+        if 뒤 is not None:
+            for p in _밤후보(후보표,쓴):
+                o=deepcopy(order);o['칸'][뒤]={**o['칸'][뒤],'장소':p,'근거':[],'운영':[],'이유':다듬기이유}
+                out.append((f"{c['칸ID']} 뒤 밤 장소 → {p}",o))
+    return out
+
+
+def 코드로_다듬기(course,후보표,입력,conditions,측정=None):
+    """완성 코스 한 안 → 저녁 앞뒤가 가장 많이 나아진 새 코스(조립 결과). 나아진 안이 없으면 None."""
+    from app.단계3_코스검토.코스조립 import 조립
+    from app.단계3_코스검토.낮구성 import _주문서로
+    if not isinstance(course,dict) or not course.get('칸목록'):return None
+    before=점검(course,conditions,측정);need_ids={r['칸ID'] for r in before if r['보완필요']}
+    if not need_ids:return None
+    order=_주문서로(course,후보표);best=None
+    for 설명,o in _한곳고치기안(order,후보표,need_ids)[:최대시도]:
+        cand,문제=조립({'안':o},후보표,입력)
+        if 문제 or not cand:continue
+        _c,기록=보완(course,conditions,lambda _:cand,측정=측정)
+        if not 기록.get('반영'):continue
+        key=점수(기록['점검'])
+        if best is None or key<best[0]:best=(key,cand,설명)
+    if best is None:return None
+    return {**best[1],'저녁동선코드수정':best[2]}
