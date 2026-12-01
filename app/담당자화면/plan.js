@@ -742,7 +742,7 @@ function draw(stops){
   }
   const version=++mapVersion;mapController?.destroy();mapController=null;
   const box=$('mapbox');box.innerHTML='<p class="note">큰 지도를 불러오는 중…</p>';
-  import('/plan/three-map.js').then(m=>{
+  import('/plan/kakao-map.js').then(m=>{
     if(version!==mapVersion)return null;
     return m.mount(box,stops,{externalDetails:true,planner:true,onSelect:(number,event)=>{
       selectStop(number,true);

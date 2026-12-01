@@ -13,6 +13,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 from app.공통.설정 import 설정_읽기, 자료_파일
 from app.단계3_코스검토.장소정보 import 장소_기본파일, 좌표, 대표위치, _이름
@@ -97,7 +98,7 @@ def 확인대기(신고파일=신고파일_기본):
         후보 = []
         a = 자동.get(r['장소명'])
         if a and a.get('위도'):
-            후보.append({**a, '출처': '자동 검색(OpenStreetMap)'})
+            후보.append({**a, '출처': '자동 검색(카카오)' if 'kakao.com' in str(a.get('근거URL', '')) else '자동 검색(OpenStreetMap)'})
         t = 검토표.get(r['장소명'])
         if t and t.get('위도'):
             후보.append({'위도': t['위도'], '경도': t['경도'], '정밀도': t.get('정밀도', ''), '찾은이름': t.get('찾은이름', ''),
@@ -189,7 +190,7 @@ def 후보찾기(묻기=None, 쉬기=1.0, 신고파일=신고파일_기본):
         if 찾은:
             위도, 경도, 정밀, 이름 = 찾은
             자동[r['장소명']] = {'위도': str(위도), '경도': str(경도), '정밀도': 정밀, '찾은이름': 이름,
-                              '근거URL': 'https://www.openstreetmap.org/?mlat={}&mlon={}#map=18/{}/{}'.format(위도, 경도, 위도, 경도),
+                              '근거URL': 'https://map.kakao.com/link/map/{},{},{}'.format(quote(r['장소명']), 위도, 경도),
                               '찾은시각': 시각}
             새로 += 1
         else:

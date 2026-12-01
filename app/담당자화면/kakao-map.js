@@ -1,0 +1,191 @@
+// 12/01 카카오 지도 바탕. 직원 지도(planner)와 관광객 하루 미리보기(tourist)가 함께 쓴다.
+// three-map.js와 같은 mount(host,stops,options) 약속을 지킨다: select · selectStop · previewCandidate · playLeg · pause · routes · destroy.
+// - 카카오 JavaScript 키는 서버(/plan/map-config.json)가 .env의 KAKAO_JS_KEY에서 건넨다. 키가 없거나 카카오를 못 불러오면 기존 입체 지도(three-map.js)로 그린다.
+// - 걷는 길 선은 카카오가 걷기 길찾기를 주지 않아 기존 OSRM 자료(road-routes.json)를 그대로 그린다. 실제 길 안내는 지도 앱 링크로 한다.
+// - 걷기 재생(캐릭터가 길을 따라 걷기)은 이 지도에 넣지 않는다. 직원 지도는 원래 재생을 막았고, 관광객 화면은 정류장 점프(tour-map.js)를 쓴다.
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M=()=>globalThis.코스지도모델;
+const ROUTE={ink:'#167F7B',edge:'#FFFCF4',transit:'#80619D',free:'#b77a29'};
+const SLOT_MINUTES={오전:600,낮:780,점심:750,오후:900,저녁:1110,밤:1230,숙박:1320};
+const CREDIT='<p class="note map-credit">지도 © Kakao · 걷는 길 선 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a></p>';
+const routeDetails=legs=>legs.map(leg=>({from:leg.from.순번,to:leg.to.순번,mode:leg.mode,canWalk:leg.canWalk,
+  durationSeconds:leg.durationSeconds,walkSeconds:leg.walkSeconds,transitSeconds:leg.transitSeconds,transport:leg.transport}));
+
+let sdk=null;
+export function loadKakao(){
+  if(globalThis.kakao?.maps?.LatLng)return Promise.resolve(globalThis.kakao);
+  sdk??=(async()=>{
+    const response=await fetch('/plan/map-config.json');if(!response.ok)throw Error('지도 설정을 받지 못했어요.');
+    const {kakaoKey}=await response.json();if(!kakaoKey)throw Error('카카오 지도 키(KAKAO_JS_KEY)가 없어요.');
+    await new Promise((ok,fail)=>{
+      const script=document.createElement('script');const timer=setTimeout(()=>fail(Error('카카오 지도 응답이 늦어요.')),10000);
+      script.src='https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey='+encodeURIComponent(kakaoKey);
+      script.onload=()=>{clearTimeout(timer);ok();};script.onerror=()=>{clearTimeout(timer);fail(Error('카카오 지도 스크립트를 불러오지 못했어요.'));};
+      document.head.append(script);
+    });
+    if(!globalThis.kakao?.maps?.load)throw Error('카카오 지도 키 또는 등록한 주소를 확인하세요.');
+    await new Promise((ok,fail)=>{const timer=setTimeout(()=>fail(Error('카카오 지도 준비가 늦어요.')),10000);globalThis.kakao.maps.load(()=>{clearTimeout(timer);ok();});});
+    return globalThis.kakao;
+  })().catch(error=>{sdk=null;throw error;});
+  return sdk;
+}
+
+async function loadRoutes(model){
+  try{const response=await fetch('/plan/road-routes.json');if(!response.ok)throw Error();return M().routesFor(model,await response.json());}
+  catch{return M().routesFor(model,{});}
+}
+
+// 저녁·밤으로 갈수록 지도 바탕 그림만 어둡게(이름표·선은 그대로). 실제 일몰 예측이 아니라 코스 시각의 분위기다.
+function tileFilter(minutes){
+  const t=M().sceneTime(minutes);
+  const warm=t.warm*(1-t.night),night=t.night;
+  return {label:t.label,filter:`sepia(${(warm*.35).toFixed(2)}) saturate(${(1+warm*.15-night*.35).toFixed(2)}) brightness(${(1-warm*.05-night*.42).toFixed(2)}) hue-rotate(${Math.round(night*-12)}deg)`};
+}
+
+// 경로 일부(0~1)만 잘라 낸다. 길이는 위도·경도를 미터로 바꿔 잰다.
+function metres(a,b){const k=Math.cos(a[0]*Math.PI/180);return Math.hypot((b[0]-a[0])*110540,(b[1]-a[1])*111320*k);}
+function middle(path,t=.55){
+  if(!path?.length)return null;if(path.length<2)return path[0];
+  const lengths=[0];for(let i=1;i<path.length;i++)lengths.push(lengths[i-1]+metres(path[i-1],path[i]));
+  const want=lengths.at(-1)*t;let i=1;while(i<lengths.length-1&&lengths[i]<want)i++;
+  const span=lengths[i]-lengths[i-1]||1,f=(want-lengths[i-1])/span,a=path[i-1],b=path[i];
+  return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
+}
+
+export async function mount(host,stops,options={}){
+  host.classList.toggle('planner-map',!!options.planner);
+  const ticket={};host.routeMount=ticket;
+  let kakao;
+  try{kakao=await loadKakao();}
+  catch(error){
+    if(host.routeMount!==ticket)return {select(){},selectStop(){},destroy(){}};
+    console.warn('카카오 지도를 쓰지 못해 기본 지도로 그립니다:',error.message);
+    const fallback=await import('./three-map.js');const controller=await fallback.mount(host,stops,options);
+    host.insertAdjacentHTML('afterbegin',`<p class="note kmap-fallback" role="status">카카오 지도를 불러오지 못해 기본 지도로 보여 드려요. (${esc(error.message)})</p>`);
+    return controller;
+  }
+  const model=M().model(stops,{planner:!!options.planner,tourist:!!options.tourist});
+  const routed=await loadRoutes(model);
+  if(host.routeMount!==ticket)return {select(){},selectStop(){},destroy(){}};
+  const legs=M().playableLegs(routed.legs,{tourist:!!options.tourist});
+  host.innerHTML=`<div class="map3d-tools"><button type="button" data-home>전체 지도</button></div>
+    <div class="map3d-stage kmap-stage" data-camera="overview"><div class="kmap-canvas" aria-label="장소 순서와 이동 선을 표시한 카카오 지도"></div><div class="map3d-clock" data-course-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></div></div>
+    <p class="note" data-map-status role="status"></p>${options.planner?'<p class="note free-route-legend">황토색 영역: 점심 자유 권역 제안 · 황토색 점선: 앞뒤 관광 연결 관계(실제 경로·소요시간 아님)</p>':''}<div class="map3d-detail" data-map-detail></div>${CREDIT}`;
+  const canvas=host.querySelector('.kmap-canvas'),status=host.querySelector('[data-map-status]'),detail=host.querySelector('[data-map-detail]'),clock=host.querySelector('[data-course-clock]');
+  const L=p=>new kakao.maps.LatLng(p[0],p[1]);
+  const all=[...model.entries.filter(s=>s.point).map(s=>s.point),...legs.filter(l=>l.path).flatMap(l=>l.path)];
+  const start=all.length?all[0]:[35.8685,128.5935];
+  const map=new kakao.maps.Map(canvas,{center:L(start),level:5});
+  map.setMaxLevel?.(9);
+  const shapes=[],overlays=[];
+  const keep=(x,list=shapes)=>{x.setMap(map);list.push(x);return x;};
+  const bounds=points=>{const b=new kakao.maps.LatLngBounds();for(const p of points)b.extend(L(p));return b;};
+  // 직원 지도는 왼쪽 '방문 순서'·오른쪽 위 버튼·장소 설명 칸이 지도를 덮으므로 그만큼 비켜서 맞춘다(좁은 화면은 고르게).
+  const pads=()=>options.tourist?[50,50,50,50]:canvas.clientWidth>760?[80,350,60,290]:[70,40,180,40];
+  function overview(){if(all.length>1)map.setBounds(bounds(all),...pads());else if(all.length)map.setCenter(L(all[0]));}
+  function fit(points,maxLevel=null){
+    if(!points.length)return;if(points.length===1){map.setCenter(L(points[0]));if(maxLevel)map.setLevel(Math.min(map.getLevel(),maxLevel));return;}
+    map.setBounds(bounds(points),...pads());if(maxLevel&&map.getLevel()<2)map.setLevel(2);
+  }
+
+  // 점심 자유 권역(원)과 앞뒤 관광 연결(점선, 실제 경로 아님)
+  for(const item of model.freeAreas||[])keep(new kakao.maps.Circle({center:L(item.point),radius:item.자유권역?.반경m||500,strokeWeight:2,strokeColor:ROUTE.free,strokeOpacity:.8,strokeStyle:'dash',fillColor:'#e6ae56',fillOpacity:.18}));
+  for(const link of model.freeLinks||[])keep(new kakao.maps.Polyline({path:[L(link.from.point),L(link.to.point)],strokeWeight:3,strokeColor:ROUTE.free,strokeOpacity:.85,strokeStyle:'shortdash'}));
+  // 이동 선: 걷기는 청록, 버스·지하철은 보라(도로 선이 없으면 두 곳을 점선 직선으로)
+  const label=(text,point,className,onClick)=>{
+    const el=document.createElement('button');el.type='button';el.className='map3d-label '+className;el.textContent=text;
+    if(onClick)el.addEventListener('click',onClick);
+    const overlay=new kakao.maps.CustomOverlay({position:L(point),content:el,xAnchor:0,yAnchor:0,clickable:true,zIndex:className.includes('stop-marker')?3:2});
+    keep(overlay,overlays);return {el,overlay,point};
+  };
+  for(const leg of legs){
+    if(!leg.canWalk||leg.ride){
+      if(leg.roadPath){const path=leg.roadPath.map(L);
+        keep(new kakao.maps.Polyline({path,strokeWeight:9,strokeColor:ROUTE.edge,strokeOpacity:.95}));
+        keep(new kakao.maps.Polyline({path,strokeWeight:5,strokeColor:ROUTE.transit,strokeOpacity:.95}));}
+      else keep(new kakao.maps.Polyline({path:[L(leg.from.point),L(leg.to.point)],strokeWeight:4,strokeColor:ROUTE.transit,strokeOpacity:.9,strokeStyle:'shortdash'}));
+      const mid=middle(leg.roadPath||[leg.from.point,leg.to.point],.5);
+      if(mid&&!options.tourist)label(M().legTimeLabel(leg),mid,'travel-time transit',()=>selectStop(leg.from.순번));
+      continue;
+    }
+    const path=leg.path.map(L);
+    keep(new kakao.maps.Polyline({path,strokeWeight:10,strokeColor:ROUTE.edge,strokeOpacity:.95}));
+    keep(new kakao.maps.Polyline({path,strokeWeight:6,strokeColor:ROUTE.ink,strokeOpacity:.95}));
+    const mid=middle(leg.path);if(mid&&!options.tourist)label(M().legTimeLabel(leg),mid,'travel-time foot',()=>selectStop(leg.from.순번));
+  }
+
+  // 장소 번호 핀. 거의 같은 자리(30m 안)의 핀은 옆으로 펼친다(예: 이웃한 두 고택).
+  const pins=[];
+  for(const item of model.entries)if(item.point){
+    const name=M().label(item);
+    const row=label('',item.point,'stop-marker '+item.kind+' slot-'+(item.시간칸==='저녁'?'eve':['밤','숙박'].includes(item.시간칸)?'night':'day'),()=>selectStop(item.순번));
+    row.el.dataset.mapStop=String(item.순번);
+    row.el.setAttribute('aria-label',`${item.순번}. ${name}${item.kind==='area'?' · 식당 후보 보기':''}`);
+    row.el.innerHTML=`<span class="map-stop-badge" aria-hidden="true">${item.순번}</span><span class="map-stop-name">${item.kind==='area'?'<span class="map-meal-tag">식사</span> ':''}${esc(name)}</span>`;
+    const same=pins.filter(p=>metres(p.point,item.point)<30).length;if(same)row.el.style.marginLeft=(same*26)+'px';
+    row.number=item.순번;pins.push(row);
+  }
+  let focused=null,selected=null;
+  // 이름표 겹침 정리: 직원 지도는 겹치는 이름만 접고, 관광객 지도는 지금 정류장만 이름을 보인다.
+  function tidy(){
+    const projection=map.getProjection(),w=canvas.clientWidth,h=canvas.clientHeight;
+    const rows=pins.map(row=>{const p=projection.containerPointFromCoords(L(row.point));return {id:row.number,row,x:p.x,y:p.y,w:row.el.offsetWidth||100,h:row.el.offsetHeight||28};});
+    for(const layout of M().labelLayout(rows,w,h,focused)){
+      const compact=options.tourist?layout.row.number!==focused:!layout.showName&&layout.row.number!==focused;
+      layout.row.el.classList.toggle('is-compact',compact);
+    }
+  }
+  kakao.maps.event.addListener(map,'idle',tidy);
+
+  // 식사 권역 후보(미리보기만, 확정 아님)
+  let candidateRows=[];
+  function clearCandidates(){for(const row of candidateRows){row.overlay.setMap(null);const i=overlays.indexOf(row.overlay);if(i>=0)overlays.splice(i,1);}candidateRows=[];}
+  function candidatePreview(area,index){
+    const c=M().preview(model,area.순번,index);if(!c)return;
+    detail.innerHTML=`<b>${esc(c.이름)} · 후보 미리보기</b><p>아직 고른 식당이 아닙니다. 코스·선택·확정 상태는 바뀌지 않습니다.</p><button type="button" data-back>권역 후보로 돌아가기</button>`;
+    detail.querySelector('[data-back]').onclick=()=>select(area.순번);
+    if(c.좌표){map.setCenter(L(c.좌표));if(map.getLevel()>3)map.setLevel(3);}
+    options.onCandidate?.(area.순번,index);
+  }
+  function select(number){
+    clearCandidates();selected=number;const area=model.areas.find(s=>s.순번===number);
+    if(!area){detail.innerHTML='';return;}
+    detail.innerHTML=`<b>${esc(area.순번+'. '+M().label(area))}</b><p class="note">${esc(area.basis)}. 식당 후보 확인은 방문 확정이 아닙니다.</p>
+      ${area.candidates.length?`<ul>${area.candidates.map((c,i)=>`<li><button type="button" data-candidate="${i}">${esc(c.이름)} · 미리보기</button>${c.좌표?'':' <small>좌표 확인 중</small>'}</li>`).join('')}</ul>`:'<p>등록된 식당 후보는 없습니다. 권역만 표시하며 특정 식당을 지정하지 않습니다.</p>'}
+      <button type="button" data-close>후보 닫기</button>`;
+    detail.querySelector('[data-close]').onclick=()=>select(null);
+    detail.querySelectorAll('[data-candidate]').forEach(b=>b.onclick=()=>candidatePreview(area,Number(b.dataset.candidate)));
+    for(const [i,c] of area.candidates.entries())if(c.좌표){
+      const kind=c.구역형?' zone':c.치킨?' chicken':'';
+      candidateRows.push(label((c.치킨&&!c.구역형?'치킨 · ':'')+c.이름+(area.저장후보?.includes(c.장소명)?' · 저장됨':'')+(c.분류==='불가'?' · 검토 필요':''),c.좌표,'candidate'+kind,()=>candidatePreview(area,i)));
+    }
+    if(area.point)fit([area.point,...area.candidates.filter(c=>c.좌표).map(c=>c.좌표)],3);
+  }
+  function highlight(number){focused=number;for(const row of pins){row.el.classList.toggle('is-focused',row.number===number);row.overlay.setZIndex(row.number===number?5:3);}tidy();}
+  function showTime(minutes){
+    const mood=tileFilter(minutes);clock.textContent=mood.label;canvas.style.setProperty('--kmap-tile-filter',mood.filter);
+  }
+  function selectStop(number,{notify=true}={}){
+    const item=model.entries.find(s=>s.순번===number);if(!item)return;
+    if(item.kind==='area')select(number);else{select(null);detail.textContent=M().label(item);}
+    if(item.point){
+      if(!options.tourist){if(item.kind!=='area'){map.setCenter(L(item.point));map.setLevel(3);}}
+      else{
+        // 11/30 사용자 승인 '가까우면 확대': 이 정류장 가까이(하루 지도 폭의 18% 안)에 다른 정류장이 있으면 그 동네로 확대하고, 없으면 하루 전체를 보여 준다.
+        const span=all.length>1?Math.max(...all.map(p=>metres(all[0],p)))*2:0;
+        const near=model.entries.filter(s=>s.point&&s.순번!==number&&metres(s.point,item.point)<span*.18).map(s=>s.point);
+        if(near.length)fit([item.point,...near]);else overview();
+      }
+    }
+    highlight(number);
+    showTime(M().clockMinutes(item.시각)??SLOT_MINUTES[item.시간칸]??null);
+    if(notify)options.onSelect?.(number);
+  }
+  function previewCandidate(number,index){const area=model.areas.find(s=>s.순번===number);if(area){select(number);candidatePreview(area,index);}}
+  host.querySelector('[data-home]').onclick=()=>{select(null);overview();};
+  status.textContent=`청록: 걷기 ${legs.filter(l=>l.canWalk&&!l.ride).length}구간 · 보라: 버스·지하철 ${legs.filter(l=>!l.canWalk||l.ride).length}구간(선은 도로 경로, 실제 노선과 다를 수 있음)${routed.missing.length?` · 경로 미확인 ${routed.missing.length}구간`:''}`;
+  const observer=new ResizeObserver(()=>{map.relayout();});observer.observe(canvas);
+  overview();showTime(M().clockMinutes(model.entries[0]?.시각)??SLOT_MINUTES[model.entries[0]?.시간칸]??null);
+  return {select,selectStop,previewCandidate,playLeg:()=>false,pause(){},routes:routeDetails(legs),map,
+    destroy(){observer.disconnect();kakao.maps.event.removeListener(map,'idle',tidy);for(const x of [...shapes,...overlays])x.setMap(null);clearCandidates();}};
+}

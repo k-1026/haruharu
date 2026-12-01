@@ -9,10 +9,10 @@ async function post(url,body){
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},body:JSON.stringify(body)});
   const d=await r.json();if(!r.ok)throw new Error(d.오류||'저장하지 못했습니다.');return d;
 }
-const 지도=(위도,경도)=>`https://www.openstreetmap.org/?mlat=${encodeURIComponent(위도)}&mlon=${encodeURIComponent(경도)}#map=18/${encodeURIComponent(위도)}/${encodeURIComponent(경도)}`;
+const 지도=(위도,경도,이름='위치')=>`https://map.kakao.com/link/map/${encodeURIComponent(이름)},${encodeURIComponent(위도)},${encodeURIComponent(경도)}`;
 function 카드(p,i){
   const c=p.후보[0]||{};
-  const 후보=p.후보.length?p.후보.map(x=>`<li>${esc(x.출처)} · ${esc(x.정밀도||'정밀도 미상')} · ${esc(x.찾은이름||'')} · <a href="${esc(지도(x.위도,x.경도))}" target="_blank" rel="noopener">지도에서 보기 ↗</a></li>`).join('')
+  const 후보=p.후보.length?p.후보.map(x=>`<li>${esc(x.출처)} · ${esc(x.정밀도||'정밀도 미상')} · ${esc(x.찾은이름||'')} · <a href="${esc(지도(x.위도,x.경도,p.장소명))}" target="_blank" rel="noopener">지도에서 보기 ↗</a></li>`).join('')
     :`<li>${p.못찾음?'자동 검색으로 찾지 못했어요. 지도에서 직접 찾아 숫자를 넣어 주세요.':'아직 찾는 중이에요.'}</li>`;
   const 신고=p.신고.length?`<p class="warn">기획자 신고: ${p.신고.map(x=>esc(x.내용)).join(' · ')}</p>`:'';
   return `<article class="place-card"><h3>${esc(p.장소명)} <small>${esc(p.구)} · ${esc(p.주소||'주소 없음')}</small></h3>${신고}

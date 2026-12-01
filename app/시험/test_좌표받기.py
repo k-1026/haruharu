@@ -36,16 +36,17 @@ class 좌표받기시험(unittest.TestCase):
             self.assertEqual(장소정보.좌표('가게'),(35.8,128.6))
 
     def test_정밀도를_구분한다(self):
-        self.assertEqual(좌표받기.정밀도({'address': {'house_number': '1'}}), '건물')
-        self.assertEqual(좌표받기.정밀도({'category': 'highway', 'type': 'secondary'}), '도로 단위')
-        self.assertTrue(좌표받기.정밀도({'addresstype': 'suburb'}).startswith('근처'))
+        self.assertEqual(좌표받기.정밀도({'address_type': 'ROAD_ADDR'}), '건물')
+        self.assertEqual(좌표받기.정밀도({'address_type': 'REGION_ADDR'}), '건물')
+        self.assertEqual(좌표받기.정밀도({'address_type': 'ROAD'}), '도로 단위')
+        self.assertTrue(좌표받기.정밀도({'address_type': 'REGION'}).startswith('근처'))
 
     def test_주소없는_장소는_묻지_않고_못찾으면_빈칸(self):
         물음 = []
 
         def 묻기(url):
             물음.append(url)
-            return [] if len(물음) == 2 else [{'lat': '35.1', 'lon': '128.6', 'address': {'house_number': '1'}, 'display_name': '가게'}]
+            return {'documents': []} if len(물음) == 2 else {'documents': [{'y': '35.1', 'x': '128.6', 'address_type': 'ROAD_ADDR', 'address_name': '대구 중구 어느로 1'}]}
         with TemporaryDirectory() as d:
             장소CSV(d)
             with mock.patch.dict(os.environ, {'HARUHARU_DATA_DIR': d, 'HARUHARU_PLACES_FILE': 'places.csv'}):
@@ -53,6 +54,13 @@ class 좌표받기시험(unittest.TestCase):
         self.assertEqual(len(물음), 3)  # 주소 2번 + 못 찾은 곳 이름 보완 1번 (주소 없는 곳은 묻지 않음)
         self.assertEqual([r['정밀도'] for r in 표], ['건물', '주소 없음', '못 찾음'])
         self.assertEqual(표[2]['위도'], '')
+        self.assertTrue(all(u.startswith('https://dapi.kakao.com/v2/local/search/') for u in 물음))
+        self.assertEqual(표[0]['출처'], '카카오 로컬 API')
+
+    def test_카카오키가_없으면_분명히_알린다(self):
+        with TemporaryDirectory() as d, mock.patch.object(좌표받기, '설정_읽기', return_value={}):
+            with self.assertRaisesRegex(ValueError, 'KAKAO_REST_API_KEY'):
+                좌표받기.카카오묻기('https://dapi.kakao.com/v2/local/search/address.json?query=x')
 
     def test_반영은_사용O_행만_옮기고_나머지는_보존(self):
         with TemporaryDirectory() as d:
@@ -97,13 +105,10 @@ class 좌표받기시험(unittest.TestCase):
                 self.assertEqual(p.read_bytes(),before)
 
     def test_이름보완은_이름과_구가_맞을때만_받는다(self):
-        맞음=lambda url:[{'lat':'35.87','lon':'128.59','display_name':'향촌문화관, 서성로14길, 중구, 대구광역시'}]
-        self.assertEqual(좌표받기.이름으로_보완('향촌문화관','대구광역시 중구 중앙대로 449',맞음)[2],'시설 (이름 검색 · 사람 확인 필요)')
-        다른이름=lambda url:[{'lat':'35.87','lon':'128.59','display_name':'대구역, 중앙대로, 중구, 대구광역시'}]
-        self.assertIsNone(좌표받기.이름으로_보완('향촌문화관','대구광역시 중구 중앙대로 449',다른이름))
-        다른구=lambda url:[{'lat':'35.87','lon':'128.59','display_name':'향촌문화관, 어느로, 동구, 대구광역시'}]
-        self.assertIsNone(좌표받기.이름으로_보완('향촌문화관','대구광역시 중구 중앙대로 449',다른구))
-
+        곳=lambda 이름,구:{'documents':[{'place_name':이름,'address_name':f'대구 {구} 향촌동 1','road_address_name':f'대구 {구} 서성로14길 1','y':'35.87','x':'128.59'}]}
+        self.assertEqual(좌표받기.이름으로_보완('향촌문화관','대구광역시 중구 중앙대로 449',lambda url:곳('향촌문화관','중구'))[2],'시설 (이름 검색 · 사람 확인 필요)')
+        self.assertIsNone(좌표받기.이름으로_보완('향촌문화관','대구광역시 중구 중앙대로 449',lambda url:곳('대구역','중구')))
+        self.assertIsNone(좌표받기.이름으로_보완('향촌문화관','대구광역시 중구 중앙대로 449',lambda url:곳('향촌문화관','동구')))
 
 if __name__ == '__main__':
     unittest.main()

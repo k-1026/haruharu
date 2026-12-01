@@ -179,6 +179,11 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
         def 호스트확인(self):
             return self.headers.get('Host') in [f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}']
 
+        # 12/01 카카오 지도: SDK 스크립트(dapi.kakao.com → t1.kakaocdn.net)와 지도 그림(*.daumcdn.net·*.kakaocdn.net)을 허용한다.
+        # 카카오 SDK는 페이지 주소(http)를 따라 http로도 부르므로 주소 앞 방식(https://)을 적지 않는다(같은 방식·https 둘 다 허용).
+        카카오허용 = {'script': 'dapi.kakao.com *.kakaocdn.net *.daumcdn.net', 'img': '*.daumcdn.net *.kakaocdn.net *.kakao.com',
+                   'connect': 'dapi.kakao.com *.kakao.com *.kakaocdn.net *.daumcdn.net'}
+
         def 응답(self, 상태, 본문, 타입='application/json; charset=utf-8', 보안=None, 다운로드=None):
             데이터 = 본문 if isinstance(본문, bytes) else json.dumps(본문, ensure_ascii=False).encode('utf-8')
             self.send_response(상태)
@@ -267,7 +272,7 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                             저녁,메모키=저녁목록(course,cond),f'haruharu:dinner:preview:{rid}:{aid}:{ver}'
                         except (OSError,ValueError,KeyError,StopIteration,AttributeError):pass
                     return self.응답(200,문서(rec['요약']['일정'],저녁=저녁,메모키=메모키,밤=밤,밤메모키=밤메모키,일본어=일본어,언어키=언어키),'text/html; charset=utf-8',
-                        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'")
+                        f"default-src 'self'; script-src 'self' 'unsafe-inline' {self.카카오허용['script']}; style-src 'self' 'unsafe-inline'; img-src 'self' data: {self.카카오허용['img']}; connect-src 'self' {self.카카오허용['connect']}; frame-ancestors 'self'")
                 if 경로.path == '/product':
                     hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])
                     return self.응답(200,홍보서비스.판매시안문서(hid),'text/html; charset=utf-8',
@@ -291,7 +296,12 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     키 = 인자.get('id', [''])[0]
                     저장소._경로(키)  # 잘못된 경로는 ValueError → 400
                     return self.응답(200, 요약_불러오기(실행서비스, 키))
+                if 경로.path == '/plan/map-config.json':
+                    # 카카오 JavaScript 키는 원래 브라우저에 보이는 키다(카카오에 등록한 주소에서만 동작). REST 키는 내보내지 않는다.
+                    from app.공통.설정 import 설정_읽기
+                    return self.응답(200, {'kakaoKey': 설정_읽기().get('KAKAO_JS_KEY', '')})
                 지도자산={
+                    '/plan/kakao-map.js':('kakao-map.js','text/javascript; charset=utf-8'),
                     '/plan/editor.js':('편집.js','text/javascript; charset=utf-8'),
                     '/plan/map-model.js':('map-model.js','text/javascript; charset=utf-8'),
                     '/plan/three-map.js':('three-map.js','text/javascript; charset=utf-8'),
@@ -318,7 +328,10 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     이름, 타입 = {'/plan.js': ('plan.js', 'text/javascript; charset=utf-8'),
                                '/plan.css': ('plan.css', 'text/css; charset=utf-8')}.get(
                         경로.path.removeprefix('/plan'), ('index.html', 'text/html; charset=utf-8'))
-                    return self.응답(200, (기준 / '담당자화면' / 이름).read_bytes(), 타입)
+                    # 카카오 지도는 원·선 색과 위치를 화면 안 꾸밈(inline style)으로 넣으므로 직원 화면에 'unsafe-inline'을 허용한다.
+                    보안 = (f"default-src 'self'; script-src 'self' {self.카카오허용['script']}; style-src 'self' 'unsafe-inline'; img-src 'self' data: {self.카카오허용['img']}; "
+                          f"connect-src 'self' {self.카카오허용['connect']}; frame-ancestors 'none'") if 이름 == 'index.html' else None
+                    return self.응답(200, (기준 / '담당자화면' / 이름).read_bytes(), 타입, 보안)
                 if 경로.path == '/api/runs':
                     return self.응답(200, 저장소.목록())
                 if 경로.path == '/api/run':
