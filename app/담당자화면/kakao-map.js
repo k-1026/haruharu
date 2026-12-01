@@ -253,14 +253,16 @@ export async function mountCompare(host,plans,{show='all'}={}){
       el.innerHTML=`<span class="no">${esc(p.id)}${n}</span><span class="nm">${esc(핀이름(s.key))}</span>`;}
     add(new kakao.maps.CustomOverlay({position:L(s.좌표),content:el,xAnchor:.5,yAnchor:.5,zIndex:same?2:3}),who);}}
   const b=new kakao.maps.LatLngBounds();for(const p of all)b.extend(L(p));
-  if(all.length>1)map.setBounds(b,40,40,40,40);
+  // 지도 칸 크기가 정해진 뒤(처음 그릴 때·칸 크기가 바뀔 때) 모든 핀·선이 보이게 다시 맞춘다
+  const fitAll=()=>{map.relayout();if(all.length>1)map.setBounds(b,40,40,40,40);else if(all.length)map.setCenter(L(all[0]));};
+  fitAll();requestAnimationFrame(fitAll);
   const api={
     show(which){for(const it of items)it.obj.setMap(which==='all'||it.plans.has(which)?map:null);},
     destroy(){host.routeMount=null;for(const it of items)it.obj.setMap(null);items.length=0;},
     __점검:{legs:legs.map(l=>({안:l.plan.id,from:l.a.key,to:l.b.key,저장된길:!!l.path}))}
   };
   host.__비교지도=api.__점검;
-  new ResizeObserver(()=>map.relayout()).observe(canvas);
+  let lastSize='';new ResizeObserver(()=>{const size=canvas.clientWidth+'x'+canvas.clientHeight;if(size!==lastSize){lastSize=size;fitAll();}}).observe(canvas);
   api.show(show);return api;
 }
 
