@@ -48,9 +48,10 @@ class 기록시험(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             r=new();p=기록모듈.저장(r,Path(d));before=p.read_text(encoding='utf-8')
             r['목표']='바뀜'
-            with mock.patch.object(기록모듈.json,'dump',side_effect=OSError('디스크')):
+            with mock.patch('app.공통.파일쓰기.바꿔쓰기',side_effect=OSError('디스크')):
                 with self.assertRaises(OSError):기록모듈.저장(r,Path(d))
             self.assertEqual(p.read_text(encoding='utf-8'),before)
+            self.assertEqual([x.name for x in p.parent.iterdir()],[p.name])
 
 
 class 한도시험(unittest.TestCase):
