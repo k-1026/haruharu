@@ -408,15 +408,43 @@ function fitBackdrop(){
 function setView(v){
   globalThis.홍보화면?.멈추기?.();  // 홍보물을 만드는 중에 다른 코스·화면으로 옮기면 그 화면이 덮어쓰지 않게 멈춘다
   currentView=v;document.body?.setAttribute?.('data-view',v);syncRun();}
+// 12/02: 화면을 바꿀 때 주소 끝(#)에 표시를 남긴다. 그래야 브라우저 뒤로가기가 첫 화면이 아니라 바로 전 화면으로 가고, 새로고침해도 보던 화면이 남는다.
+// 첫 화면: (표시 없음) · 새 코스 조건: #new · 만드는 중: #run · 코스: #course/<시험id> · 코스 지도: #course/<시험id>/map
+let 경로복원=false;  // 뒤로가기로 화면을 되살리는 동안에는 기록을 또 쌓지 않는다
+const 지금주소=()=>globalThis.location?.hash||'';
+const 기본주소=()=>(globalThis.location?.pathname||'')+(globalThis.location?.search||'');
+function 주소기록(hash){
+  if(경로복원||지금주소()===hash)return;
+  globalThis.history?.pushState?.({하루:true},'',hash||기본주소());
+}
+async function 주소따라가기(){
+  경로복원=true;
+  try{
+    const [화면,raw,지도]=지금주소().slice(1).split('/');
+    const id=raw?decodeURIComponent(raw):'';
+    if(!(화면==='course'&&지도==='map'&&viewingId===id))closeMap();
+    if(화면==='new')newForm();
+    else if(화면==='run'&&last)openRun();
+    else if(화면==='course'&&id){
+      if(!(viewingId===id&&(currentView==='course'||currentView==='map'))){
+        if(!allSaved.length&&!savedItems)await loadList();
+        const it=[...allSaved,...(savedItems||[])].find(x=>x.id===id);
+        await show(id,it?.조건||{});
+      }
+      if(지도==='map'&&currentView!=='map')($('openMap')||document.querySelector('[data-open-big]'))?.click();
+    }else{showLanding();if(지금주소())globalThis.history?.replaceState?.(null,'',기본주소());}
+  }finally{경로복원=false;}
+}
+globalThis.addEventListener?.('popstate',주소따라가기);
 function mark(id){$('saved').querySelectorAll('.saved-open').forEach(x=>x.classList.toggle('on',x.dataset.id===id));}
 function hideHistory(){const panel=$('historyPanel');if(panel)panel.hidden=true;$('historyBtn')?.setAttribute('aria-expanded','false');}
 function showHistory(){const panel=$('historyPanel');if(!panel)return;panel.hidden=false;$('historyBtn').setAttribute('aria-expanded','true');$('historyClose').focus();}
-function showLanding(){hideHistory();mark(null);viewingId=null;setView('landing');$('main').innerHTML=기획표시.입장화면();$('entryNew').onclick=()=>newForm();$('entrySaved').onclick=showHistory;$('toDay').onclick=()=>$('dayTitle').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});renderRecent();fitBackdrop();addEventListener('resize',fitBackdrop);}
+function showLanding(){주소기록('');hideHistory();mark(null);viewingId=null;setView('landing');$('main').innerHTML=기획표시.입장화면();$('entryNew').onclick=()=>newForm();$('entrySaved').onclick=showHistory;$('toDay').onclick=()=>$('dayTitle').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});renderRecent();fitBackdrop();addEventListener('resize',fitBackdrop);}
 
 // ---------- ① 조건 고르기 (주문서) ----------
 const 선택지={계절:['봄','여름','가을','겨울'],언어권:['영어권','일본어','중국어 간체','중국어 번체'],지역:['중구','동구'],체류기간:['당일','1박2일']};
 const 여러개={언어권:1,지역:1};
-function newForm(){viewingId=null;globalThis.scrollTo?.(0,0);  // 12/02: 첫 화면에서 내려와 있던 위치를 이어받으면 작업 순서 띠가 가려져서 맨 위에서 시작
+function newForm(){주소기록('#new');viewingId=null;globalThis.scrollTo?.(0,0);  // 12/02: 첫 화면에서 내려와 있던 위치를 이어받으면 작업 순서 띠가 가려져서 맨 위에서 시작
   
   hideHistory();
   mark(null);setView('form');
@@ -559,7 +587,7 @@ function syncRun(){
 // AI 작업 화면: 에이전트들이 일하는 과정만 크게 보여 준다
 function openRun(){
   if(!last)return showLanding();
-  hideHistory();mark(null);viewingId=null;runDone=null;$('main').innerHTML=작성판그리기(last);setView('run');
+  주소기록('#run');hideHistory();mark(null);viewingId=null;runDone=null;$('main').innerHTML=작성판그리기(last);setView('run');
   맞추기(last);
   window.scrollTo?.({top:0});
 }
@@ -754,7 +782,7 @@ function 알림연결(){
 
 // ---------- ③ 코스 확인 ----------
 async function show(id,cond,안,버전){
-  mark(id);setView('course');viewingId=id;const main=$('main');main.innerHTML='<p class="empty">불러오는 중…</p>';
+  주소기록('#course/'+encodeURIComponent(id));mark(id);setView('course');viewingId=id;const main=$('main');main.innerHTML='<p class="empty">불러오는 중…</p>';
   try{const rec=await get('/api/plan/record?id='+encodeURIComponent(id)+(안?'&안='+안:'')+(버전?'&버전='+버전:''));if(rec.있음)return showRecord(id,cond||{},rec);}catch{}
   let s;try{s=await get('/api/plan/course?id='+encodeURIComponent(id));}catch(e){main.innerHTML=`<p class="empty">${esc(e.message)}</p>`;return;}
   const k=s.조건||{};cond=cond||{};
@@ -941,6 +969,8 @@ function closeMap(){
   document.body.classList.remove('map-open');
   document.querySelector('.wrap').inert=false;document.querySelector('body > header').inert=false;
   (returnFocus?.isConnected?returnFocus:$('openMap'))?.focus();
+  // 닫기 버튼·Esc로 지도를 닫으면 주소 기록도 한 칸 되돌려, 다음 뒤로가기가 지도를 다시 열지 않게 한다
+  if(!경로복원&&지금주소().endsWith('/map'))globalThis.history?.state?.하루?history.back():globalThis.history?.replaceState?.(null,'',지금주소().replace(/\/map$/,''));
 }
 function openMap(stops,context={}){
   mealContext=context;mealRequest++;mealPreview=null;
@@ -978,6 +1008,7 @@ function openMap(stops,context={}){
     <div class="explorer-map"><div id="mapbox"></div><div class="meal-legend" id="mealLegend" hidden></div><button type="button" class="meal-open" id="mealOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>저녁 후보 <span id="mealOpenCount"></span></button><p class="map-reference-note">시설·권역의 대표 위치 기준 · 코스 이해용으로 정리한 동선(실제 보행 안내와 다를 수 있음) · 이동시간은 원본 자료 기준 · 대중교통 경로 미연결</p></div>
     <aside class="place-panel" id="placePanel" aria-label="선택한 장소 설명" aria-live="polite" hidden></aside></div>`;
   view.hidden=false;view.classList.remove('place-open');document.body.classList.add('map-open');setView('map');
+  주소기록(`#course/${encodeURIComponent(context.id||viewingId||'')}/map`);
   document.querySelector('.wrap').inert=true;document.querySelector('body > header').inert=true;
   $('backCompare').onclick=closeMap;
   view.querySelectorAll('[data-stop]').forEach(button=>button.onclick=()=>selectStop(Number(button.dataset.stop)));
@@ -1253,10 +1284,11 @@ document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;
   const close=document.querySelector('.edit-side:not([hidden]) [data-close-edit]');if(close)close.click();});
 (async()=>{
   알림연결();
-  showLanding();
+  경로복원=true;showLanding();경로복원=false;  // 새로고침한 주소(#)는 아래에서 따라간다
   const items=await loadList();
   let p=null;try{p=(await get('/api/plan/latest')).기획;}catch{}
-  if(p&&p.상태==='진행중'){last=p;openRun();watch(p.기획id);return;}  // 새로고침해도 진행 상황을 이어서 보여 줌
+  if(p&&p.상태==='진행중'){last=p;if(지금주소().length<=1||지금주소()==='#run'){openRun();watch(p.기획id);return;}watch(p.기획id);}
+  if(지금주소().length>1)await 주소따라가기();  // 새로고침해도 진행 상황을 이어서 보여 줌
 })();
 
 }
