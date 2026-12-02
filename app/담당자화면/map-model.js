@@ -24,6 +24,10 @@
     const stops=input.map((s,i)=>({...s,순번:s.순번??i+1}));
     const places=[],areas=[],missing=[],entries=[],freeAreas=[],freeLinks=[];
     for(const s of stops){
+      // 12/02 사용자 요청 '식당을 고르면 그 식당으로 동선이 정해지게': 관광객 화면에서 고른 식당(고른식당.point)이 있으면
+      // 그 식사 정류장을 식당 자리에 두고 앞뒤 정류장과 길 선으로 잇는다. 고르지 않았거나 '다른 곳'이면 예전 그대로.
+      const picked=tourist&&valid(s.고른식당?.point)?s.고른식당.point.slice():null;
+      if(picked&&(s.식사권역||['점심','저녁'].includes(s.시간칸))){const item={...s,point:picked,candidates:[],kind:'place'};entries.push(item);places.push(item);continue;}
       if(s.시간칸==='점심'){
         const zone=s.자유권역||{},point=(planner||tourist)&&valid(zone.중심)?zone.중심.slice():null;
         const item={...s,장소명:'점심 자유시간',표시명:s.표시명||'점심 자유시간',point,candidates:[],kind:point?'free-area':'free'};

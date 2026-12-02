@@ -12,7 +12,7 @@ const mealOf=s=>MEALS.find(m=>m.id===s.칸ID)||(s.시간칸==='저녁'?(data.저
 const days=[...new Set(steps.map(s=>s.일차))];
 const IMG={day:'/랜딩_이미지/캐릭터_낮_크로스백.webp',night:'/랜딩_이미지/캐릭터_밤_크로스백_별랜턴.webp'};
 const COLOR={day:'#D97718',점심:'#c9b99c',저녁:'#C2551F',밤:'#252D4A',숙박:'#8d8aa6'};
-let controller=null,current=null,day=null,mountToken=0,choices={};
+let controller=null,current=null,day=null,mountToken=0,choices={},prevStop=null;
 try{choices=JSON.parse(localStorage.getItem(data.메모키)||'{}')||{};if(typeof choices!=='object'||Array.isArray(choices))choices={};}catch{choices={};}
 const backToken=new URL(location.href).searchParams.get('c');
 $('tourBack').href=backToken?'/tour?c='+encodeURIComponent(backToken):'/plan/';
@@ -51,6 +51,17 @@ function chosenName(s){
   const meal=mealOf(s);
   const c=meal&&meal.candidates.find(x=>x.id===choices[meal.id]);return c?CN(c):name(s);
 }
+// 12/02: 지도에 넘길 정류장 목록. 식사 칸에서 식당을 골랐으면 그 식당 자리·이름으로 정류장을 옮긴다(동선이 그 식당을 지나게).
+function pickedMeal(s){
+  if(!['저녁','점심'].includes(s.시간칸))return null;const meal=mealOf(s);
+  const c=meal&&meal.candidates.find(x=>x.id===choices[meal.id]);return c&&model.valid(c.point)?c:null;
+}
+function mapRows(){
+  return dayRows().map(r=>{
+    const c=pickedMeal(r);if(c)return {...r,고른식당:{point:c.point},표시명:CN(c)};
+    return lang==='ko'?r:['점심','저녁','숙박'].includes(r.시간칸)?{...r,표시명:name(r)}:trOf(r).이름?{...r,표시명:trOf(r).이름}:r;
+  });
+}
 function nextLegText(i){
   const rows=dayRows(),a=rows[i],b=rows[i+1];if(!b)return L('오늘 일정 끝','今日の予定はここまで');
   if(b.시간칸==='숙박')return L('다음: 숙소로','次：宿へ');
@@ -68,13 +79,16 @@ function drawTrack(){
   $('tourTrack').querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>selectStep(Number(b.dataset.stop)));
   $('tourCaption').innerHTML=`<b><span>${i+1}/${rows.length}</span>${esc(chosenName(current))}</b><small>${esc(nextLegText(i))}</small>`;
 }
-// 11/30 사용자 승인 '짧게 걸어가는 점프': 정류장을 바꾸면 약 1초 동안 걷는 그림으로 다음 정류장까지 곧게 이동한다.
-// 실제 길을 따라가지 않는다(길 안내로 오해하지 않게). 움직임 줄이기 설정이면 바로 이동한다.
+// 11/30 사용자 승인 '짧게 걸어가는 점프': 정류장을 바꾸면 걷는 그림으로 다음 정류장까지 이동한다.
+// 12/02 사용자 요청: 걷는 길을 지도에 그린 선과 맞춘다. 지도가 준 선의 점(controller.walkPath)을 따라 걷고,
+// 선을 못 받으면(기본 입체 지도 등) 예전처럼 곧게 걷는다. 미리보기 그림일 뿐 실제 위치·길 안내가 아니다. 움직임 줄이기 설정이면 바로 이동한다.
 const WALK={p:'/plan/characters/transparent/raccoon-side.png',y:'/plan/characters/transparent/weasel-side.png'};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-function walkBetween(from,to,done){
-  // from: 이전 정류장 표시, to: 새 캐릭터 그림. 두 점 사이를 곧게 걷는다(실제 길 아님).
+const metres=(a,b)=>{const k=Math.cos(a[0]*Math.PI/180);return Math.hypot((b[0]-a[0])*110540,(b[1]-a[1])*111320*k);};
+function walkBetween(from,to,done,path){
+  // from: 이전 정류장 표시, to: 새 캐릭터 그림, path: 지도 선의 위도·경도 점들(없으면 곧게).
   if(!from||!to||calm.matches){done();return;}
+  if(path?.length>=2&&controller?.screenPoint){walkAlong(from,to,path,done);return;}
   // to: 도착 캐릭터 그림(숨긴 채 자리만 잡힘). 지도가 확대·이동하는 동안 도착점이 바뀌므로 매 프레임 다시 읽는다.
   const start=()=>{const r=from.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+8};};let a=start();const at=()=>{const r=to.getBoundingClientRect();return {x:r.left+r.width/2,y:r.bottom};};
   let b=at();const dist=Math.hypot(b.x-a.x,b.y-a.y);if(dist<6){done();return;}
@@ -88,6 +102,34 @@ function walkBetween(from,to,done){
     if(k<1)requestAnimationFrame(step);else{w.remove();done();}
   })(t0);
 }
+function walkAlong(from,to,path,done){
+  const ctl=controller,P=p=>ctl.screenPoint(p);
+  // 캐릭터가 서는 자리는 핀 기준으로 늘 같은 만큼 떨어져 있다. 도착 핀에서 그 차이를 재서 선 전체에 똑같이 더한다
+  // (이전 핀은 화면 밖으로 나가면 지도가 지워 버려 기준으로 쓰지 않는다).
+  const at=()=>{const r=to.getBoundingClientRect();return {x:r.left+r.width/2,y:r.bottom};};
+  const lengths=[0];for(let i=1;i<path.length;i++)lengths.push(lengths[i-1]+metres(path[i-1],path[i]));
+  const total=lengths.at(-1);if(!total){done();return;}
+  const pointAt=d=>{let i=1;while(i<lengths.length-1&&lengths[i]<d)i++;const f=(d-lengths[i-1])/((lengths[i]-lengths[i-1])||1),a=path[i-1],b=path[i];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];};
+  // 화면에서 선 길이(픽셀)로 걷는 시간을 정한다: 가까우면 짧게, 멀면 길게(최대 약 2.6초).
+  let px=0;for(let i=1;i<path.length;i++){const a=P(path[i-1]),b=P(path[i]);px+=Math.hypot(b.x-a.x,b.y-a.y);}
+  if(px<6){done();return;}
+  const w=document.createElement('div');w.className='tour-walker';w.setAttribute('aria-hidden','true');
+  w.innerHTML=`<img src="${WALK.y}" alt=""><img src="${WALK.p}" alt="">`;document.body.append(w);
+  const t0=performance.now(),D=Math.min(2600,Math.max(900,px*4));let lastX=null;
+  (function step(now){
+    if(!w.isConnected||controller!==ctl){w.remove();done();return;}
+    const k=Math.min(1,(now-t0)/D),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    // 처음 15%는 이전 자리에서 선 위로 내려오고, 가운데는 발이 선 위를 밟고, 마지막 15%에 도착 자리로 올라선다.
+    const p=P(pointAt(total*e)),s1=at(),p1=P(path.at(-1)),lift=Math.max(0,1-e/.15)+Math.max(0,(e-.85)/.15);
+    const x=p.x+(s1.x-p1.x)*lift,y=p.y+(s1.y-p1.y)*lift;
+    if(lastX!=null&&Math.abs(x-lastX)>.3)w.classList.toggle('left',x<lastX);lastX=x;
+    // 지도 칸 밖(위쪽 글·아래 버튼 위)으로는 보이지 않게 한다.
+    const box=document.querySelector('#mapbox .kmap-canvas')?.getBoundingClientRect();
+    w.style.opacity=box&&(x<box.left||x>box.right||y<box.top+20||y>box.bottom+10)?'0':'';
+    w.style.left=x+'px';w.style.top=y+'px';
+    if(k<1)requestAnimationFrame(step);else{w.remove();done();}
+  })(t0);
+}
 function placeCharacter(scene,hop){
   // 출발점: 이전 정류장 표시(지도가 움직여도 함께 움직이는 요소). 지도 밖 카드에 있었으면 걷지 않는다.
   const prev=document.querySelector('.tour-pair.on-map');const from=hop&&prev?prev.parentElement:null;
@@ -98,7 +140,7 @@ function placeCharacter(scene,hop){
   if(marker&&marker.tagName!=='g'){
     img.classList.add('on-map');marker.classList.add('has-pair');marker.append(img);
     if(from){img.classList.remove('hop');img.style.animation='none';img.style.visibility='hidden';
-      walkBetween(from,img,()=>{img.style.visibility='';img.style.animation='';});}
+      walkBetween(from,img,()=>{img.style.visibility='';img.style.animation='';},prevStop!=null?controller?.walkPath?.(prevStop,current.순번):null);}
   }
   else{img.classList.add('in-card');$('tourScene').prepend(img);}
 }
@@ -125,7 +167,7 @@ function drawScene(hop){
     $('tourDinner').innerHTML=`<p class="tour-pick-lead">${lunchPick?L('점심 먹을 곳을 골라 두세요. 걸어서 가까운 식당 후보예요.','お昼に食べるお店を選んでおきましょう。歩いて行ける近くのお店です。'):(hasNight?L('저녁 먹을 곳을 하나 골라 주세요. 고른 곳에서 밤 일정으로 이어져요.','夕食のお店をひとつ選んでください。選んだお店から夜の予定につながります。'):L('저녁 먹을 곳을 하나 골라 주세요. 먼 곳은 택시나 버스를 이용해 주세요.','夕食のお店をひとつ選んでください。遠いお店はタクシーやバスをご利用ください。'))}</p><div class="tour-cards">${scene.dinner.map(c=>`<button type="button" class="tour-card-pick" data-pick="${esc(c.id)}" aria-pressed="${pick===c.id}" ${c.available?'':'disabled'}><b>${c.chicken?`<span class="chk">${L('대구 치킨','大邱チキン')}</span>`:''}${esc(CN(c))}</b><span class="min">${c.walk!=null?L('걸어서 {n}분','徒歩{n}分',{n:c.walk}):''}</span><small>${!c.available?L('이 일정에서는 고를 수 없어요','この日程では選べません'):c.far?L('조금 멀어요 · 택시나 버스 추천','少し遠いです・タクシーやバスがおすすめ'):L('방문 전 영업시간을 확인해 주세요','営業時間は訪問前にご確認ください')}</small></button>`).join('')}</div>
       <button type="button" class="tour-free" data-pick="free" aria-pressed="${pick==='free'}">${L('다른 곳에서 먹을게요','ほかのお店で食べます')}</button>
       <p class="tour-memo">${esc(lang!=='ko'?dinnerMemoL(meal,pick):model.dinnerMemo(meal,pick))} ${L('이 휴대폰에만 저장돼요.','この端末にだけ保存されます。')}</p>`;
-    $('tourDinner').querySelectorAll('[data-pick]').forEach(btn=>btn.onclick=()=>{choices={...choices,[meal.id]:btn.dataset.pick};save();drawTrack();drawScene(false);});
+    $('tourDinner').querySelectorAll('[data-pick]').forEach(btn=>btn.onclick=()=>{const before=pickedMeal(s);choices={...choices,[meal.id]:btn.dataset.pick};save();drawTrack();drawScene(false);if(before!==pickedMeal(s))redrawMap();});
   }
   const nt=lang!=='ko'?nightTextL(rows,i):scene.nightText;
   $('tourNight').hidden=!nt;$('tourNight').textContent=nt||'';
@@ -168,13 +210,22 @@ async function selectStep(number){
     for(const b of $('tourDays').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.day===String(day)));
     drawTrack();drawScene(false);
     try{
-      const created=await mount($('mapbox'),dayRows().map(r=>lang==='ko'?r:['점심','저녁','숙박'].includes(r.시간칸)?{...r,표시명:name(r)}:trOf(r).이름?{...r,표시명:trOf(r).이름}:r),{tourist:true,mealTag:L('식사','食事'),onSelect(n,event){if(!event?.playback&&n!==current?.순번)selectStep(n);}});
-      if(token!==mountToken){created?.destroy();return;}controller=created;
-      // 지도 출처 줄의 '지도 수정 제보' 링크 글자도 화면 언어로(출처·라이선스 이름은 그대로).
-      $('mapbox').querySelectorAll('a[href*="fixthemap"]').forEach(a=>{a.textContent=L('지도 수정 제보','地図の修正を報告');});
+      await mountDay(token);
     }catch{if(token!==mountToken)return;$('mapbox').textContent=L('지도를 불러오지 못했어요. 아래 정류장과 지도 앱 링크로 확인할 수 있어요.','地図を読み込めませんでした。下の停留所と地図アプリのリンクで確認できます。');}
   }
-  controller?.selectStop(current.순번,{notify:false});drawTrack();drawScene(moved);
+  controller?.selectStop(current.순번,{notify:false,from:moved?prevStop:null});drawTrack();drawScene(moved);prevStop=current.순번;
+}
+async function mountDay(token){
+  const created=await mount($('mapbox'),mapRows(),{tourist:true,mealTag:L('식사','食事'),onSelect(n,event){if(!event?.playback&&n!==current?.순번)selectStep(n);}});
+  if(token!==mountToken){created?.destroy();return;}controller=created;
+  // 지도 출처 줄의 '지도 수정 제보' 링크 글자도 화면 언어로(출처·라이선스 이름은 그대로).
+  $('mapbox').querySelectorAll('a[href*="fixthemap"]').forEach(a=>{a.textContent=L('지도 수정 제보','地図の修正を報告');});
+}
+// 12/02: 식당을 고르거나 바꾸면 지도를 다시 그려 정류장·길 선이 고른 식당을 지나게 한다(이 기기 화면에만).
+async function redrawMap(){
+  controller?.destroy();controller=null;const token=++mountToken;
+  try{await mountDay(token);}catch{return;}
+  if(token!==mountToken)return;controller?.selectStop(current.순번,{notify:false});drawScene(false);
 }
 for(const d of days){const b=document.createElement('button');b.type='button';b.textContent='DAY '+d;b.dataset.day=d;b.onclick=()=>selectStep(steps.find(s=>s.일차===d).순번);$('tourDays').append(b);}
 $('tourShare').onclick=async()=>{

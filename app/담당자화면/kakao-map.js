@@ -73,7 +73,7 @@ export async function mount(host,stops,options={}){
   // TMAP을 못 받은 구간은 기존 OSM 길(road-routes.json)로, 그것도 없으면 두 곳을 점선 직선으로 잇는다.
   const pairs=[];
   for(let i=1;i<model.entries.length;i++){const a=model.entries[i-1],b=model.entries[i];
-    if(a.point&&b.point&&a.일차===b.일차&&!b.이전연결없음&&![a,b].some(x=>x.시간칸==='점심')&&metres(a.point,b.point)>=5)pairs.push({from:a,to:b,leg:routed.legs.find(l=>l.from.순번===a.순번&&l.to.순번===b.순번)});}
+    if(a.point&&b.point&&a.일차===b.일차&&!b.이전연결없음&&![a,b].some(x=>x.시간칸==='점심'&&x.kind!=='place')&&metres(a.point,b.point)>=5)pairs.push({from:a,to:b,leg:routed.legs.find(l=>l.from.순번===a.순번&&l.to.순번===b.순번)});}
   await Promise.all(pairs.map(async pair=>{
     try{const q=new URLSearchParams({a:pair.from.point.join(','),b:pair.to.point.join(',')});
       const r=await fetch('/api/walk-route?'+q);if(r.ok){const d=await r.json();if(d.points?.length>=2)pair.tmap=d.points;}}catch{}
@@ -125,8 +125,10 @@ export async function mount(host,stops,options={}){
     if(line?.length>=2){const path=line.map(L);
       keep(new kakao.maps.Polyline({path,strokeWeight:transit?9:10,strokeColor:ROUTE.edge,strokeOpacity:.95}));
       keep(new kakao.maps.Polyline({path,strokeWeight:transit?5:6,strokeColor:color,strokeOpacity:.95}));
-      connect(pair.from.point,line[0],color);connect(pair.to.point,line.at(-1),color);}
-    else keep(new kakao.maps.Polyline({path:[L(pair.from.point),L(pair.to.point)],strokeWeight:4,strokeColor:color,strokeOpacity:.85,strokeStyle:'shortdash'}));
+      connect(pair.from.point,line[0],color);connect(pair.to.point,line.at(-1),color);
+      pair.drawn=[pair.from.point,...line,pair.to.point];}
+    else{keep(new kakao.maps.Polyline({path:[L(pair.from.point),L(pair.to.point)],strokeWeight:4,strokeColor:color,strokeOpacity:.85,strokeStyle:'shortdash'}));
+      pair.drawn=[pair.from.point,pair.to.point];}
     const mid=middle(line||[pair.from.point,pair.to.point],line?.length>=2?.55:.5);
     if(mid&&leg&&!options.tourist)label(M().legTimeLabel(leg),mid,'travel-time '+(transit?'transit':'foot'),()=>selectStop(leg.from.순번));
   }
@@ -183,7 +185,7 @@ export async function mount(host,stops,options={}){
   function showTime(minutes){
     const mood=tileFilter(minutes);clock.textContent=mood.label;canvas.style.setProperty('--kmap-tile-filter',mood.filter);
   }
-  function selectStop(number,{notify=true}={}){
+  function selectStop(number,{notify=true,from=null}={}){
     const item=model.entries.find(s=>s.순번===number);if(!item)return;
     if(item.kind==='area')select(number);else{select(null);detail.textContent=M().label(item);}
     if(item.point){moved(true);
@@ -192,6 +194,9 @@ export async function mount(host,stops,options={}){
         // 11/30 사용자 승인 '가까우면 확대': 이 정류장 가까이(하루 지도 폭의 18% 안)에 다른 정류장이 있으면 그 동네로 확대하고, 없으면 하루 전체를 보여 준다.
         const span=all.length>1?Math.max(...all.map(p=>metres(all[0],p)))*2:0;
         const near=model.entries.filter(s=>s.point&&s.순번!==number&&metres(s.point,item.point)<span*.18).map(s=>s.point);
+        // 12/02: 캐릭터가 이전 정류장에서 걸어오는 길이 화면 안에 다 보이게 이전 정류장도 함께 넣는다.
+        const prev=from!=null&&model.entries.find(s=>s.순번===from&&s.point&&s.순번!==number);
+        if(prev&&near.length&&!near.includes(prev.point))near.push(prev.point);
         if(near.length)fit([item.point,...near]);else overview();
       }
     }
@@ -200,12 +205,26 @@ export async function mount(host,stops,options={}){
     if(notify)options.onSelect?.(number);
   }
   function previewCandidate(number,index){const area=model.areas.find(s=>s.순번===number);if(area){select(number);candidatePreview(area,index);}}
+  // 12/02 사용자 요청 '캐릭터가 걷는 길과 지도 선을 맞추기': 두 정류장 사이에 지도에 그린 선 그대로의 점 목록을 준다.
+  // 사이에 여러 정류장이 있으면 이어 붙이고, 뒤로 가면 거꾸로 준다. 선이 없는 구간(점심 자유시간 등)은 두 곳을 곧게 잇는다.
+  function walkPath(fromNumber,toNumber){
+    const stops=model.entries.filter(s=>s.point),ia=stops.findIndex(s=>s.순번===fromNumber),ib=stops.findIndex(s=>s.순번===toNumber);
+    if(ia<0||ib<0||ia===ib)return null;
+    const path=[];
+    for(let i=Math.min(ia,ib);i<Math.max(ia,ib);i++){
+      const a=stops[i],b=stops[i+1],seg=pairs.find(p=>p.from===a&&p.to===b)?.drawn||[a.point,b.point];
+      path.push(...(path.length?seg.slice(1):seg));
+    }
+    return ia<ib?path:path.reverse();
+  }
+  // 위도·경도 → 화면(창) 좌표. 캐릭터 그림은 화면 위에 떠서 걸으므로 매 순간 다시 계산한다.
+  function screenPoint(p){const c=map.getProjection().containerPointFromCoords(L(p)),r=canvas.getBoundingClientRect();return {x:r.left+c.x,y:r.top+c.y};}
   host.querySelector('[data-home]').onclick=()=>{select(null);overview();};
   const tmapCount=pairs.filter(p=>p.tmap).length;
   status.textContent=`청록: 걷기 · 보라: 버스·지하철(선은 걷는 길 모양, 실제 노선과 다를 수 있음) · 길 선 ${pairs.length}구간 중 TMAP ${tmapCount}구간${tmapCount<pairs.length?` · 나머지는 OSM 길 또는 점선`:''}`;
   const observer=new ResizeObserver(()=>{map.relayout();});observer.observe(canvas);
   overview();showTime(M().clockMinutes(model.entries[0]?.시각)??SLOT_MINUTES[model.entries[0]?.시간칸]??null);
-  return {select,selectStop,previewCandidate,playLeg:()=>false,pause(){},routes:routeDetails(legs),map,
+  return {select,selectStop,previewCandidate,walkPath,screenPoint,playLeg:()=>false,pause(){},routes:routeDetails(legs),map,
     destroy(){observer.disconnect();kakao.maps.event.removeListener(map,'idle',tidy);for(const x of [...shapes,...overlays])x.setMap(null);clearCandidates();}};
 }
 
