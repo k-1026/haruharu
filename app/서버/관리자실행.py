@@ -1,4 +1,5 @@
 """저장된 2단계에서 코스 조건 저장과 3단계만 실행. 원본 덮어쓰기·자동 확정 없음."""
+from app.공통 import 저장창구
 import asyncio
 import copy
 from datetime import datetime
@@ -91,11 +92,8 @@ def 조건_검사(값, 체류):
 
 
 def _저장(폴더, 이름, 값):
-    경로 = 폴더 / 이름
-    임시 = 경로.with_suffix(경로.suffix + '.tmp')
-    임시.write_text(json.dumps(값, ensure_ascii=False, indent=2), encoding='utf-8')
-    from app.공통.파일쓰기 import 바꿔쓰기
-    바꿔쓰기(임시, 경로)
+    from app.공통 import 저장창구
+    저장창구.쓰기_json(폴더 / 이름, 값)
 
 
 def _해시(경로):
@@ -283,7 +281,7 @@ class 코스시험:
             폴더 = self._시험(새키)
             새입력 = self._읽기(새키, '3단계_입력.json')
             새원문 = json.dumps(결과, ensure_ascii=False, indent=2)
-            (폴더 / '3단계_결과.md').write_text(새원문, encoding='utf-8')
+            저장창구.쓰기_글(폴더 / '3단계_결과.md', 새원문, 안전=False)
             상태.update({'수동수정본': True, '기준시험id': 키, '기준결과해시': _해시(self._시험(키) / '3단계_결과.md')})
             self._결과검사(새키, 새입력, 새원문, 상태)
             상태['안내'] = 'AI 재실행 없이 수정본을 저장했습니다. 시작 시각에 맞춰 시작일의 가정 시각을 조정했으며 이동·영업시간 검증은 별도입니다.'
@@ -330,12 +328,12 @@ class 코스시험:
             status.update({'수동수정본':True,'운영검토수정본':True,'기준시험id':키,'기준결과해시':_해시(self._시험(키)/'3단계_결과.md')})
             _저장(folder,'3단계_운영확인.json',checked)
             raw=json.dumps(revised,ensure_ascii=False,indent=2)
-            (folder/'3단계_결과.md').write_text(raw,encoding='utf-8')
+            저장창구.쓰기_글(folder/'3단계_결과.md',raw,안전=False)
             self._결과검사(newkey,newinput,raw,status)
             if status['4단계준비검사']['진행가능']:
                 revised['확정조건'].update({'시작종료확정':True,'겹침처리':True,'2일차오전선택':True,
                                           '메모':'담당자 입력·최종 확인과 앱 준비 검사 통과. 4단계 AI는 실행하지 않음.'})
-                (folder/'3단계_결과.md').write_text(json.dumps(revised,ensure_ascii=False,indent=2),encoding='utf-8')
+                저장창구.쓰기_json(folder/'3단계_결과.md',revised,안전=False)
                 _저장(folder,'3단계_구조화.json',revised)
             status['안내']='운영·일정 확인을 새 수정본에 저장했습니다. 4단계 준비 검사 결과를 확인하세요. AI는 실행하지 않았습니다.'
             _저장(folder,'통합시험_상태.json',status)
@@ -405,17 +403,15 @@ class 코스시험:
                                          '경과초': round(time.monotonic() - 시작, 1)})
             코스, 문제 = 조립(주문, 표, 입력) if 주문 is not None else (None, ['주문서 JSON을 읽지 못함'])
             if 문제:
-                (폴더 / '3단계_결과.md').write_text(원문, encoding='utf-8')
+                저장창구.쓰기_글(폴더 / '3단계_결과.md', 원문, 안전=False)
                 _저장(폴더, '3단계_구조화.json', {'읽기오류': '주문서 검사 통과 못 함', '주문서문제': 문제})
                 상태.update({'상태': '검사확인필요', '문제': 문제, '담당자확인대기': [], '담당자확정': False,
                            '안내': 'AI 주문서에 고칠 점이 있어 코스를 조립하지 않았습니다. 문제 목록을 확인하세요.'})
             else:
                 # 12/01 ② 먼저 보여 주기: 다듬기(낮 구성·저녁 동선 보완) 전 첫 코스를 따로 저장해 화면이 먼저 열 수 있게 한다.
                 # 최종 결과(3단계_결과.md)·검사·상태는 아래 다듬기가 끝난 뒤 그대로 만든다.
-                초안임시 = 폴더 / '3단계_결과_초안.md.tmp'   # 다 쓴 뒤 한 번에 바꿔 넣어 반쯤 쓴 파일을 읽지 않게 한다
-                초안임시.write_text(json.dumps(코스, ensure_ascii=False), encoding='utf-8')
-                from app.공통.파일쓰기 import 바꿔쓰기
-                바꿔쓰기(초안임시, 폴더 / '3단계_결과_초안.md')
+                # 다 쓴 뒤 한 번에 바꿔 넣어 반쯤 쓴 파일을 읽지 않게 한다(저장창구 안전 쓰기)
+                저장창구.쓰기_글(폴더 / '3단계_결과_초안.md', json.dumps(코스, ensure_ascii=False))
                 상태['초안준비'] = True
                 _저장(폴더, '통합시험_상태.json', 상태)
                 from app.단계3_코스검토.낮구성 import 구성점검, 구성보완
@@ -460,7 +456,7 @@ class 코스시험:
                 if b_original:
                     from app.단계3_코스검토.대안비교 import 채운곳_설명넣기
                     코스=채운곳_설명넣기(코스, b_original)
-                (폴더 / '3단계_결과.md').write_text(json.dumps(코스, ensure_ascii=False), encoding='utf-8')
+                저장창구.쓰기_글(폴더 / '3단계_결과.md', json.dumps(코스, ensure_ascii=False), 안전=False)
                 self._결과검사(키, 입력, json.dumps(코스, ensure_ascii=False), 상태)
         except Exception as 오류:
             from app.공통.오류기록 import 저장, 안전문장
@@ -626,7 +622,7 @@ class 코스시험:
                 이전 = 폴더 / 이름
                 사본 = 폴더 / 이름.replace('.json', '_재검사전.json')
                 if 이전.exists() and not 사본.exists():
-                    사본.write_bytes(이전.read_bytes())
+                    저장창구.쓰기_바이트(사본, 저장창구.읽기_바이트(이전), 안전=False)
             원문 = self.저장소.파일(키 + '/3단계_결과.md')['본문']
             입력 = self._읽기(키, '3단계_입력.json')
             self._결과검사(키, 입력, 원문, 상태)
