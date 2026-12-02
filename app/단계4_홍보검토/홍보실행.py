@@ -447,6 +447,25 @@ class 홍보실행:
             return {'결재':산출물.결재파일, '제안서':산출물.제안서, '홍보물':산출물.홍보물묶음}[종류](b).encode('utf-8')
         return (folder / 이름).read_bytes()
 
+    def 문서워드(self, 홍보id, 종류):
+        """12/02: 결재 파일·제안서를 받는 사람이 고쳐 쓸 수 있는 Word(.docx)로. 같은 HTML에서 만들어 내용이 같다."""
+        if 종류 not in ('결재', '제안서'):
+            raise ValueError('Word로는 결재 파일과 제안서만 받을 수 있어요.')
+        from app.단계5_산출물 import 워드
+        from app.단계5_산출물.산출물 import _조건줄
+        html_bytes = self.문서(홍보id, 종류)
+        정보 = None
+        try:
+            b, _ = self._디자인자료(홍보id)
+            묶음 = self._읽기(self._홍보폴더(홍보id) / '산출물', '5단계_묶음.json') or {}
+            받는쪽 = str(묶음.get('받는쪽') or '')
+            정보 = [('기획명', b['확인'].get('코스이름', '')), ('기획 조건', _조건줄(b['조건'])),
+                  *([('제안 대상', re.sub(r'^O\d+\s*', '', 받는쪽) + ' (협의 전)' if 받는쪽 and not 받는쪽.startswith('[') else '[담당자 기입]')] if 종류 == '제안서' else []),
+                  ('작성일', str(묶음.get('만든시각') or b.get('만든시각') or '')[:10])]
+        except (OSError, ValueError, KeyError, TypeError):
+            정보 = None
+        return 워드.만들기(html_bytes, 정보)
+
     def _디자인자료(self, 홍보id):
         """저장된 확정 코스와 실제 4단계 응답만 사용. 예전 저장본을 고치지 않는다."""
         from app.단계5_산출물.산출물 import 묶기
@@ -694,6 +713,61 @@ class 홍보실행:
             token, repo = 설정()
             저장소 = GitHub저장소(token, repo)
         return 보내기(저장소, out)
+
+    # ---------- 12/02 최종 산출물 → 메일(Resend) ----------
+    # 결재 파일·제안서는 받는 사람이 고쳐 쓰도록 Word로, 홍보물 묶음은 그림 위주라 웹 문서(HTML) 그대로 보낸다.
+    _메일문서 = [('결재', '결재파일.docx', '결재 파일'), ('제안서', '제안서.docx', '제안서'), ('홍보물', '홍보물묶음.html', '홍보물 묶음')]
+
+    def 파일앞이름(self, 홍보id):
+        """받은 파일 이름 앞부분(코스 이름). 다운로드 폴더에서 어떤 코스 파일인지 바로 보이게."""
+        from app.단계4_홍보검토.디자인 import _코스명
+        b, _ = self._디자인자료(홍보id)
+        return re.sub(r'[^0-9A-Za-z가-힣 _-]', '', str(_코스명(b) or '코스')).strip().replace(' ', '_')[:40] or '코스'
+
+    def _메일첨부(self, 홍보id, 기본주소, 고른=None):
+        """보낼 수 있는 첨부 목록 [(키, 파일이름, 화면이름, bytes)]. 만든 최종 산출물이 최신일 때만.
+        고른(키 목록)을 주면 그 파일만 만든다(ZIP은 만들 때 시간이 걸려서)."""
+        from app.단계4_홍보검토.디자인 import _코스명
+        진행 = self.상태(홍보id)
+        if 진행['다시확인필요']:
+            raise ValueError(진행['재확인안내'])
+        if 진행.get('상태') != '산출물완료' or not self._읽기(self._홍보폴더(홍보id) / '산출물', '5단계_묶음.json'):
+            raise ValueError('최종 산출물을 만든 뒤 메일로 보낼 수 있어요.')
+        b, _ = self._디자인자료(홍보id)
+        name = self.파일앞이름(홍보id)
+        쓸 = lambda k: 고른 is None or k in 고른
+        out = [(k, f'{name}_{파일}', 화면, self.문서워드(홍보id, k) if 파일.endswith('.docx') else self.문서(홍보id, k))
+               for k, 파일, 화면 in self._메일문서 if 쓸(k)]
+        if 쓸('디자인'):
+            out.append(('디자인', f'{name}_홍보물.zip', '홍보물 디자인', self.디자인묶음(홍보id, 기본주소)))
+        return _코스명(b) or '코스', out
+
+    def 메일미리보기(self, 홍보id, 기본주소='http://127.0.0.1:8790'):
+        from app.단계5_산출물.메일보내기 import 설정, 시험주소인가, 무료메일인가, 최대첨부
+        이름, files = self._메일첨부(홍보id, 기본주소)
+        key, sender = 설정()
+        return {'코스이름': 이름, '제목': f'[대구 체류관광] {이름} 최종 산출물', '연결됨': bool(key), '시험주소': 시험주소인가(sender),
+                '무료메일': 무료메일인가(sender),
+                '최대크기': 최대첨부, '첨부': [{'키': k, '파일': f, '이름': n, '크기': len(data)} for k, f, n, data in files]}
+
+    def 메일보내기(self, 값, 기본주소='http://127.0.0.1:8790', 요청=None):
+        from app.단계5_산출물 import 메일보내기 as 메일
+        if not isinstance(값, dict):
+            raise ValueError('입력 형식을 확인하세요.')
+        받는 = 메일.받는사람(값.get('받는사람'))
+        제목 = _글(값.get('제목'), '메일 제목', 120, 필수=False)
+        메모 = _글(값.get('메모'), '메모', 1000, 필수=False)
+        고른 = 값.get('첨부')
+        if not isinstance(고른, list) or not 고른:
+            raise ValueError('보낼 파일을 하나 이상 골라 주세요.')
+        이름, files = self._메일첨부(값.get('홍보id'), 기본주소, set(map(str, 고른)))
+        if not files:
+            raise ValueError('보낼 파일을 하나 이상 골라 주세요.')
+        key, sender = 메일.설정()
+        제목 = 제목 or f'[대구 체류관광] {이름} 최종 산출물'
+        mail_id = 메일.보내기(key, sender, 받는, 제목, 메일.본문(이름, [n for _, n, _, _ in files], 메모 or ''),
+                          [(f, data) for _, f, _, data in files], 요청)
+        return {'받는사람': 받는, '첨부': [n for _, _, n, _ in files], '보낸시각': _지금(), '메일id': mail_id}
 
     @staticmethod
     def _읽기(폴더, 이름):

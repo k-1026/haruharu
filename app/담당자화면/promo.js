@@ -128,6 +128,62 @@ async function 인스타확인(홍보id){
     catch(e){$('instaErr').textContent=e.message;$('instaSend').disabled=false;$('instaCancel').disabled=false;}};
 }
 
+// ---------- 12/02 최종 산출물 → 메일(Resend) ----------
+// 받는 사람은 서버에 저장하지 않고, 최근 보낸 주소만 이 기기 메모에 5개까지 둔다(다시 칠 필요 없게).
+const 최근메일키='haruharu:mail:recent';
+const 최근메일=()=>{try{const a=JSON.parse(localStorage.getItem(최근메일키));return Array.isArray(a)?a:[];}catch{return [];}};
+const 메일주소=s=>s.split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);
+const 메일모양=/^[^@\s<>,;"]+@[^@\s<>,;"]+\.[^@\s<>,;"]+$/;
+const 크기글=n=>n<1048576?Math.max(1,Math.round(n/1024))+'KB':(n/1048576).toFixed(1)+'MB';
+function 메일닫기(){const box=$('mailBox');if(!box)return;box.hidden=true;box.innerHTML='';$('mailGo')?.setAttribute('aria-expanded','false');$('mailGo')?.focus();}
+async function 메일창(홍보id){
+  const box=$('mailBox');box.hidden=false;$('mailGo').setAttribute('aria-expanded','true');
+  box.innerHTML='<p class="note">보낼 파일을 준비하는 중…</p>';
+  let p;try{p=await get('/api/promo/mail/preview?id='+encodeURIComponent(홍보id));}
+  catch(e){box.innerHTML=`<p class="err" role="alert">${esc(e.message)}</p>`;return;}
+  const recent=최근메일();
+  // 앞에서부터 한도 안에 드는 파일만 처음에 체크한다. 혼자서도 한도를 넘는 파일(보통 홍보물 ZIP)은 고를 수 없게 하고 이유를 적는다.
+  let 누적=0;const 첨부=p.첨부.map(f=>{const 큼=f.크기>p.최대크기,켬=!큼&&누적+f.크기<=p.최대크기;if(켬)누적+=f.크기;return {...f,큼,켬};});
+  box.innerHTML=`<form class="mail-form" id="mailForm" novalidate>
+    <h3>메일로 보내기</h3>
+    ${p.연결됨?'':'<p class="mail-off" role="alert">메일 연결 설정이 아직 없어요. .env에 RESEND_API_KEY를 넣고 서버를 다시 켜면 보낼 수 있어요.</p>'}
+    ${p.연결됨&&p.무료메일?'<p class="mail-off" role="alert">보내는 주소(RESEND_FROM)가 gmail 같은 무료 메일이라 Resend가 거절해요. .env의 RESEND_FROM을 비우거나, Resend에서 인증한 도메인 주소로 바꿔 주세요.</p>':''}
+    <div class="mail-field"><label for="mailTo">받는 사람</label>
+      <input id="mailTo" type="text" inputmode="email" autocomplete="email" spellcheck="false" placeholder="name@korea.kr" aria-describedby="mailToHint">
+      <small id="mailToHint">여러 명은 쉼표(,)로 나눠 적어요. 한 번에 10명까지.${p.시험주소?' 지금은 시험용 보내는 주소라 Resend에 가입한 본인 메일로만 보내져요.':''}</small>
+      ${recent.length?`<div class="mail-recent"><span>최근 보낸 곳</span>${recent.map(a=>`<button type="button" class="mail-chip" data-addr="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:''}</div>
+    <div class="mail-field"><label for="mailSubject">제목</label><input id="mailSubject" maxlength="120" value="${esc(p.제목)}"></div>
+    <fieldset class="mail-files"><legend>첨부할 파일</legend>
+      ${첨부.map(f=>`<label class="mail-file${f.큼?' too-big':''}"><input type="checkbox" value="${esc(f.키)}" data-size="${f.크기}" ${f.켬?'checked':''} ${f.큼?'disabled':''}><span><b>${esc(f.이름)} <i class="mail-fmt">${/\.docx$/.test(f.파일)?'Word':/\.zip$/.test(f.파일)?'ZIP':'웹 문서'}</i></b><small>${f.큼?`메일 한도(${크기글(p.최대크기)})보다 커서 보낼 수 없어요. 위 홍보물 내려받기로 전해 주세요.`:esc(f.파일)}</small></span><em>${크기글(f.크기)}</em></label>`).join('')}
+      <small class="mail-limit">첨부는 모두 합쳐 ${크기글(p.최대크기)}까지 보낼 수 있어요. 받는 메일함 대부분이 25MB까지만 받아서예요.</small></fieldset>
+    <div class="mail-field"><label for="mailMemo">짧은 메모 <small>(선택)</small></label><textarea id="mailMemo" maxlength="1000" rows="3" placeholder="예: 다음 주 회의 전에 검토 부탁드립니다."></textarea></div>
+    <p class="note">메일 본문에는 코스 이름·첨부 목록·메모만 들어가요. 내부 경고와 검토 기록은 보내지 않아요.</p>
+    <div class="mail-foot"><span class="mail-total" id="mailTotal" aria-live="polite"></span><button class="btn" type="button" id="mailCancel">그만두기</button><button class="btn primary" type="submit" id="mailSend">보내기</button></div>
+    <p class="err" id="mailErr" role="alert"></p></form>`;
+  const form=$('mailForm'),to=$('mailTo'),send=$('mailSend'),err=$('mailErr');
+  const 고른=()=>[...form.querySelectorAll('.mail-files input:checked')];
+  const 합계=()=>{const sel=고른(),size=sel.reduce((n,x)=>n+Number(x.dataset.size||0),0),over=size>p.최대크기;
+    $('mailTotal').textContent=sel.length?`파일 ${sel.length}개 · ${크기글(size)}${over?` · ${크기글(p.최대크기)}를 넘어요. 하나를 빼 주세요`:''}`:'보낼 파일을 골라 주세요';
+    $('mailTotal').classList.toggle('over',over||!sel.length);
+    send.disabled=!p.연결됨||!sel.length||over;send.textContent=sel.length?`파일 ${sel.length}개 보내기`:'보내기';};
+  form.querySelectorAll('.mail-files input').forEach(x=>x.onchange=합계);합계();
+  form.querySelectorAll('.mail-chip').forEach(c=>c.onclick=()=>{const list=메일주소(to.value);if(!list.includes(c.dataset.addr))list.push(c.dataset.addr);to.value=list.join(', ');to.focus();err.textContent='';});
+  to.oninput=()=>{err.textContent='';to.removeAttribute('aria-invalid');};
+  $('mailCancel').onclick=메일닫기;
+  form.onsubmit=async e=>{e.preventDefault();err.textContent='';
+    const list=메일주소(to.value),bad=list.filter(a=>!메일모양.test(a));
+    if(!list.length||bad.length||list.length>10){to.setAttribute('aria-invalid','true');to.focus();
+      err.textContent=!list.length?'받는 사람 메일 주소를 적어 주세요.':bad.length?`메일 주소 모양을 확인해 주세요: ${bad.slice(0,3).join(', ')}`:'한 번에 10명까지 보낼 수 있어요.';return;}
+    const files=고른().map(x=>x.value);
+    form.querySelectorAll('input,textarea,button').forEach(x=>x.disabled=true);send.textContent='보내는 중…';form.setAttribute('aria-busy','true');
+    try{const d=await post('/api/promo/mail',{홍보id,받는사람:list,제목:$('mailSubject').value,메모:$('mailMemo').value,첨부:files});
+      localStorage.setItem(최근메일키,JSON.stringify([...d.받는사람,...최근메일()].filter((a,i,all)=>all.indexOf(a)===i).slice(0,5)));
+      box.innerHTML=`<div class="mail-done" role="status" tabindex="-1"><b>메일을 보냈어요</b><p>${esc(d.받는사람.join(', '))}</p><small>${esc(d.첨부.join(' · '))} · ${esc((d.보낸시각||'').replace('T',' ').slice(11,16))}</small><div class="design-actions"><button class="btn" type="button" id="mailAgain">다른 사람에게도 보내기</button><button class="btn link" type="button" id="mailClose">닫기</button></div></div>`;
+      box.querySelector('.mail-done').focus();$('mailAgain').onclick=()=>메일창(홍보id);$('mailClose').onclick=메일닫기;}
+    catch(x){form.removeAttribute('aria-busy');form.querySelectorAll('input,textarea,button').forEach(el=>el.disabled=el.closest('.too-big')!==null);합계();err.textContent=x.message;}};
+  to.focus();
+}
+
 async function 결과화면(홍보id,ctx,바로=false){
   멈추기();const 차례=화면차례;지금ctx=ctx;
   탑재대기={홍보id,까지:Date.now()+5000};   // 화면이 뜨는 동안 도착한 글자 알림은 잠시 보관했다가 넘긴다
@@ -408,8 +464,12 @@ function 홍보화면(홍보id,r,ctx){
     <h3>장면 → 홍보물</h3><table class="tbl"><thead><tr><th>장면</th><th>장소</th><th>홍보물</th><th>상태</th></tr></thead><tbody>${(h.대응표||[]).map(d=>`<tr><td>${esc(d.장면ID)}</td><td>${esc(d.장소)}</td><td>${esc(text(d.홍보물))}</td><td>${esc(d.상태)}</td></tr>`).join('')}</tbody></table>
     </section>
     <section class="card deliver"><h2>최종 산출물</h2>
-    ${산?`<div class="docs">${[['결재','결재 파일','기관 내부 보고 · 코스·추진 내용·결재란'],['제안서','제안서','여행사·운영 주체 후보용 · 코스·협력 제안'],['홍보물','홍보물 묶음','코스 카드·장면 시안·언어별 문구표']].map(([k,t,s])=>`<a class="doc" href="${esc(산.문서[k])}" target="_blank" rel="noopener"><b>${t}</b><small>${s}</small><span>열기 · PDF로 저장 ↗</span></a>`).join('')}</div>
+    ${산?`<div class="docs">${[['결재','결재 파일','기관 내부 보고용. 결재란이 맨 위에 있어요.',true],['제안서','제안서','여행사·운영 주체 후보에게 보내는 코스·협력 제안',true],['홍보물','홍보물 묶음','코스 카드·장면 시안·언어별 문구표. 그림이 많아 보기용이에요.',false]].map(([k,t,s,word])=>`<div class="doc"><b>${t}</b><small>${s}</small>
+        <span class="doc-kind">${word?'Word 파일 · 한글(HWP)에서도 열려요':'웹 문서 · 인쇄해 PDF로 저장'}</span>
+        <div class="doc-acts">${word?`<a class="btn primary" href="${esc(산.문서[k])}&format=docx" download>Word로 받기</a><a class="btn link" href="${esc(산.문서[k])}" target="_blank" rel="noopener">미리 보기</a>`:`<a class="btn" href="${esc(산.문서[k])}" target="_blank" rel="noopener">열기 · PDF로 저장</a>`}</div></div>`).join('')}</div>
       <h3>세 파일 대조</h3><table class="tbl"><thead><tr><th>항목</th><th>결과</th><th>다른 곳</th></tr></thead><tbody>${산.대조.항목.map(x=>`<tr class="r-${esc(x.결과)}"><td>${esc(x.항목)}</td><td>${esc(x.결과)}</td><td>${esc(x.다른곳)}</td></tr>`).join('')}</tbody></table>
+      <div class="mail-row"><button class="btn" type="button" id="mailGo" aria-expanded="false" aria-controls="mailBox" ${r.다시확인필요?'disabled title="최신 코스로 파일을 다시 만든 뒤 보낼 수 있어요"':''}>메일로 보내기</button><span class="note">받는 사람을 적고, 첨부할 파일을 골라 바로 보내요.</span></div>
+      <div class="mail-box" id="mailBox" hidden></div>
       <p class="note">검토 기록은 담당자 화면에 보관하고 제출 파일에는 넣지 않아요. 만든 시각 ${esc((산.만든시각||'').replace('T',' ').slice(0,16))}. 변경한 내용이 있으면 아래에서 파일을 갱신하세요. AI는 실행하지 않아요.</p>`:'<p class="lead">문구·번역과 수정이 필요한 표현을 검토한 뒤 공개 미리보기를 확인하세요. 최종 파일은 새 AI 실행 없이 검토한 내용을 문서로 묶어요.</p>'}
     <form id="deliverForm" class="order">
       ${필터.length?`<div class="sec">수정이 필요한 홍보 표현</div><table class="tbl"><thead><tr><th>장면</th><th>표현</th><th>종류</th><th>처리</th></tr></thead><tbody>${필터.map((f,i)=>`<tr><td>${esc(f.장면ID)}</td><td>${esc(f.표현)}</td><td>${esc(f.종류)}</td><td><select data-key="${esc(r.필터키[i])}" aria-label="${esc(f.표현)} 처리"><option value="미처리">미처리</option><option value="그대로둠">근거 확인 · 사용</option><option value="고침필요">수정 필요</option></select></td></tr>`).join('')}</tbody></table><p class="note">최상급·운영시간·제공 서비스처럼 근거 확인이 필요한 표현입니다. 미처리 또는 수정 필요가 있으면 파일을 만들 수 없어요. 근거를 확인한 표현만 사용으로 결정하세요.</p>`:'<p class="note">수정이 필요한 홍보 표현이 없어요.</p>'}
@@ -418,6 +478,7 @@ function 홍보화면(홍보id,r,ctx){
       <div class="go"><span class="err" id="deliverErr"></span><button class="btn link" type="button" id="remake">문구·번역 새로 생성</button><button class="btn primary big" id="deliverGo" type="submit" ${r.다시확인필요||!r.코스확정?'disabled':''}>${r.다시확인필요?'최신 코스로 홍보물 재작성 필요':!r.코스확정?'위에서 사용할 코스 확정 필요':산?'변경사항으로 파일 갱신':'결재 파일 · 제안서 · 홍보물 묶음 만들기'}</button></div>
     </form></section>`;
   if($('instaGo'))$('instaGo').onclick=()=>인스타확인(홍보id);
+  if($('mailGo'))$('mailGo').onclick=()=>$('mailBox').hidden?메일창(홍보id):메일닫기();
   $('backCourse').onclick=()=>ctx.돌아가기();$('remake').onclick=()=>확인화면({...ctx,id:r.진행.시험id,
     rec:{...ctx.rec,안id:r.진행.안id,버전:r.현재코스버전},이전확인:r.확인,이전버전:r.진행.버전});
   // 12/02: 홍보물 바로 위에도 언어 버튼을 두고(번역본 확인), 아래 원문 탭과 같이 움직인다. '크게 보기'도 고른 언어로 연다.

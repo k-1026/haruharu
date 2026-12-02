@@ -173,3 +173,47 @@
 .short-name{color:#6b6253;font-size:13px}
 .edit-msg{margin:0 0 8px}
 .insta-box{padding:16px;border:1px solid #d8c9ae;border-radius:12px;margin:0 0 16px;background:#fffdf8}.insta-box h4{margin:0 0 8px}.insta-caption{white-space:pre-wrap;font:inherit;background:#f6f1e7;border-radius:8px;padding:10px;max-height:260px;overflow:auto;margin:4px 0 10px}.insta-box .warn-line{color:#8a4b00}.insta-done{margin:0;color:#24663d}.insta-late{margin:0;color:#8a4b00}
+/* 12/02 최종 산출물 → 메일로 보내기. 편지지처럼 위에 받는 사람·제목, 아래에 첨부 파일 목록과 보내기 줄 */
+.mail-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:4px 0 12px}
+.mail-row .note{margin:0}
+.mail-box{margin:0 0 16px}
+.mail-form{border:1.5px solid var(--ink);border-radius:16px;padding:18px 20px 14px;background:#fffdf8;display:grid;gap:14px;max-width:640px;
+  background-image:repeating-linear-gradient(90deg,var(--gold) 0 18px,transparent 18px 26px,var(--crust) 26px 44px,transparent 44px 52px);background-size:100% 4px;background-repeat:no-repeat}
+.mail-form h3{margin:2px 0 0}
+.mail-field{display:grid;gap:5px}
+.mail-field label{font-weight:700;font-size:14px}.mail-field label small{font-weight:400;color:var(--sub)}
+.mail-field input,.mail-field textarea{font:inherit;padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;width:100%;box-sizing:border-box}
+.mail-field input:focus-visible,.mail-field textarea:focus-visible{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
+.mail-field input[aria-invalid=true]{border-color:var(--err);background:var(--err-soft)}
+.mail-field>small{color:var(--sub);font-size:12.5px}
+.mail-recent{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--sub)}
+.mail-chip{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:2px 10px;background:#fff;color:var(--ink);cursor:pointer}
+.mail-chip:hover,.mail-chip:focus-visible{border-color:var(--gold);background:var(--gold-soft)}
+.mail-files{border:0;margin:0;padding:0;display:grid;gap:6px}
+.mail-files legend{font-weight:700;font-size:14px;padding:0;margin-bottom:5px}
+.mail-file{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;cursor:pointer}
+.mail-file:has(input:checked){border-color:var(--gold);background:var(--gold-soft)}
+.mail-file:has(input:focus-visible){outline:2px solid var(--gold)}
+.mail-file input{width:18px;height:18px;accent-color:var(--crust);margin:0}
+.mail-file span{display:grid;min-width:0}.mail-file small{color:var(--sub);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-file em{font-style:normal;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.mail-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-top:1px dashed var(--line);padding-top:12px}
+.mail-total{margin-right:auto;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}.mail-total.over{color:var(--err);font-weight:700}
+.mail-form .err:empty{display:none}.mail-form .err{margin:0}
+.mail-form[aria-busy=true]{opacity:.75}
+.mail-off{margin:0;background:var(--err-soft);color:var(--err);border-radius:10px;padding:8px 12px;font-size:13.5px}
+.mail-done{border:1.5px solid var(--ok);border-radius:16px;padding:14px 18px;background:var(--ok-soft);max-width:640px;outline:none}
+.mail-done b{color:var(--ok);font-size:15px}.mail-done p{margin:6px 0 2px;word-break:break-all}.mail-done small{color:var(--sub)}
+.mail-done .design-actions{margin:10px 0 0}
+@media(max-width:600px){.mail-form{padding:16px 14px 12px}.mail-foot .btn{flex:1}.mail-total{flex-basis:100%}}
+.mail-file.too-big{cursor:not-allowed;background:#f6f2ea;border-style:dashed}.mail-file.too-big b{color:var(--sub)}.mail-file.too-big small{white-space:normal;color:var(--crust)}
+.mail-limit{color:var(--sub);font-size:12px}
+.mail-done .btn.link{margin:0}
+/* 12/02 산출물 카드: 고쳐 쓸 문서(결재·제안서)는 'Word로 받기'가 첫 버튼, 보기용(홍보물 묶음)은 열기만 */
+div.doc{align-content:start;gap:6px}
+div.doc:hover{background:#fff}
+.doc .doc-kind{font-size:12px;font-weight:600;color:var(--sub)}
+.doc-acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px}
+.doc-acts .btn{text-decoration:none}.doc-acts .btn.link{margin:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.mail-fmt{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;background:#fff;border:1px solid var(--line);color:var(--sub);vertical-align:1px}
+div.doc{display:flex;flex-direction:column}.doc-acts{margin-top:auto;padding-top:8px}

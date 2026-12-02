@@ -190,7 +190,13 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
             self.send_header('Content-Type', 타입)
             self.send_header('Content-Length', str(len(데이터)))
             if 다운로드:
-                self.send_header('Content-Disposition', 'attachment; filename="' + 다운로드 + '"')
+                # 한글 파일 이름은 filename*(UTF-8)로, 옛 브라우저용 filename은 영문 글자만 남긴다.
+                from urllib.parse import quote
+                쉬운이름 = re.sub(r'[^A-Za-z0-9._-]', '', 다운로드.replace(' ', '_')) or 'haruharu'
+                if 쉬운이름.startswith('.'):
+                    쉬운이름 = 'haruharu' + 쉬운이름
+                self.send_header('Content-Disposition', f'attachment; filename="{쉬운이름}"'
+                                 + ('' if 다운로드.isascii() else f"; filename*=UTF-8''{quote(다운로드)}"))
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Content-Security-Policy', 보안 or "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'")
@@ -249,6 +255,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                 if 경로.path == '/plan/design/thumb':
                     from app.단계4_홍보검토.시안틀 import 썸네일
                     return self.응답(200, 썸네일(인자.get('t', [''])[0]), 'image/png')
+                if 경로.path == '/api/promo/mail/preview':
+                    return self.응답(200, 홍보서비스.메일미리보기(인자.get('id', [''])[0], f'http://127.0.0.1:{self.server.server_port}'))
                 if 경로.path == '/api/promo/instagram/preview':
                     return self.응답(200, 홍보서비스.인스타미리보기(인자.get('id', [''])[0], f'http://127.0.0.1:{self.server.server_port}'))
                 if 경로.path in ['/plan/design', '/plan/design.zip']:
@@ -308,6 +316,11 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     if name not in {p.name for p in (기준.parent / '정리본/랜딩_이미지').glob('*.webp')}:
                         raise ValueError('이미지 이름을 확인하세요.')
                     return self.응답(200, (기준.parent / '정리본/랜딩_이미지' / name).read_bytes(), 'image/webp')
+                if 경로.path == '/plan/doc' and 인자.get('format', [''])[0] == 'docx':
+                    hid, 종류 = 인자.get('id', [''])[0], 인자.get('kind', [''])[0]
+                    return self.응답(200, 홍보서비스.문서워드(hid, 종류),
+                                   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                   다운로드=f"{홍보서비스.파일앞이름(hid)}_{ {'결재': '결재파일', '제안서': '제안서'}[종류]}.docx")
                 if 경로.path == '/plan/doc':
                     # 산출물 HTML은 내려받아도 혼자 열리도록 스타일·그림을 파일 안에 담는다. 스크립트는 허용하지 않는다.
                     return self.응답(200, 홍보서비스.문서(인자.get('id', [''])[0], 인자.get('kind', [''])[0]), 'text/html; charset=utf-8',
@@ -448,6 +461,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(201, 홍보서비스.산출물(값, f'http://127.0.0.1:{self.server.server_port}'))
                 if self.path == '/api/promo/instagram':
                     return self.응답(201, 홍보서비스.인스타보내기(값, f'http://127.0.0.1:{self.server.server_port}'))
+                if self.path == '/api/promo/mail':
+                    return self.응답(201, 홍보서비스.메일보내기(값, f'http://127.0.0.1:{self.server.server_port}'))
                 if self.path == '/api/plan/start':
                     return self.응답(202, 기획서비스.시작(값))
                 if self.path == '/api/course/save':
