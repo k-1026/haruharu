@@ -63,6 +63,9 @@ def _자료동봉(본문):
 기본_제한초 = 120  # 전체 기획 시간이 아니라 AI 응답 한 번의 상한
 역할_제한초 = {'기획조건.md': 20, '수요근거.md': 30, '수요요약.md': 30, '코스검토.md': 60, '코스주문.md': 60, '총괄.md': 10, '검증.md': 30, '자료수집.md': 30, '홍보검토.md': 420}
 호출_기한 = ContextVar('AI호출_기한', default=None)
+# 12/02: 홍보 작성판이 AI가 쓰는 글을 다 끝나기 전에 받아 장면을 먼저 보여 주려고 쓴다.
+# 함수(글조각 문자열 하나를 받음)를 넣으면 Claude 호출이 쓰는 대로 글조각을 넘긴다. 결과 문자열은 예전과 같다.
+글조각_받기 = ContextVar('AI글조각_받기', default=None)
 
 
 class AI응답시간초과(TimeoutError):
@@ -90,7 +93,7 @@ async def 단계_실행(에이전트_경로: str, 입력: str) -> str:
         from app.공통.오류기록 import 진단
         config=설정_읽기(저장소)
         provider=(config.get('AI_PROVIDER') or 'claude').strip().lower()
-        model=config.get('GEMINI_MODEL','') if provider=='gemini' else config.get('CLAUDE_MODEL') or 'claude-sonnet-5-5'
+        model={'gemini':config.get('GEMINI_MODEL',''),'groq':config.get('GROQ_MODEL','')}.get(provider) or config.get('CLAUDE_MODEL') or 'claude-sonnet-5-5'
         error.AI진단=진단(error,제공자=provider,모델=model,단계=에이전트_경로,경과초=round(time.monotonic()-start,3))
         raise
 
@@ -105,16 +108,22 @@ async def _단계_실행(에이전트_경로: str, 입력: str) -> str:
         제한초=min(제한초,max(0,기한-time.monotonic()))
         if 제한초<=0:raise AI응답시간초과('AI 호출 제한 시간을 소진했습니다.')
     provider=(config.get('AI_PROVIDER') or 'claude').strip().lower()
+    groq키=(config.get('GROQ_API_KEY') or '').strip()
+    groq모델=(config.get('GROQ_MODEL') or '').strip()
     if provider=='gemini':
         key=(config.get('GEMINI_API_KEY') or '').strip()
         model=(config.get('GEMINI_MODEL') or '').strip()
         if not key:raise ValueError('GEMINI_API_KEY가 없습니다. 프로젝트 .env에 각자의 키를 넣으세요.')
         if not model:raise ValueError('GEMINI_MODEL을 .env에서 지정하세요.')
-        일=_제미나이_실행(본문,입력,model,key,도구,제한초)
+        일=_제미나이_후_groq(본문,입력,model,key,도구,제한초,groq모델,groq키,(config.get('GEMINI_API_KEY_2') or '').strip(),(config.get('GEMINI_MODEL_2') or '').strip())
+    elif provider=='groq':
+        if not groq키:raise ValueError('GROQ_API_KEY가 없습니다. 프로젝트 .env에 각자의 키를 넣으세요.')
+        if not groq모델:raise ValueError('GROQ_MODEL을 .env에서 지정하세요.')
+        일=_groq_실행(본문,입력,groq모델,groq키,도구,제한초)
     elif provider=='claude':
         일=_클로드_실행(본문,입력,(config.get('CLAUDE_MODEL') or 'claude-sonnet-5-5').strip(),도구)
     else:
-        raise ValueError('AI_PROVIDER는 gemini 또는 claude만 선택할 수 있습니다.')
+        raise ValueError('AI_PROVIDER는 gemini · groq · claude 중에서 고르세요.')
     try:
         return await asyncio.wait_for(일,timeout=제한초)
     except asyncio.TimeoutError:
@@ -141,14 +150,57 @@ async def _클로드_실행(본문,입력,model,도구):
             cwd=str(저장소),
             max_turns=40,
             setting_sources=[],  # 프로젝트 설정 대신 동봉한 지침을 사용한다
+            include_partial_messages=글조각_받기.get() is not None,
         )
         조각: list[str] = []
+        받기 = 글조각_받기.get()
         async for 메시지 in query(prompt=입력, options=옵션):
+            if 받기 is not None and type(메시지).__name__ == 'StreamEvent':
+                사건 = getattr(메시지, 'event', None) or {}
+                글 = (사건.get('delta') or {}).get('text') if 사건.get('type') == 'content_block_delta' else None
+                if 글:
+                    try:
+                        받기(글)
+                    except Exception:
+                        pass  # 화면 미리보기 실패가 AI 결과를 막지 않게
+                continue
             if isinstance(메시지, AssistantMessage):
                 for 블록 in 메시지.content:
                     if isinstance(블록, TextBlock):
                         조각.append(블록.text)
         return "\n".join(조각).strip()
+
+
+async def _groq_실행(본문,입력,model,key,도구,제한초=기본_제한초):
+    from app.공통 import groq실행
+    return await asyncio.to_thread(groq실행.실행,본문,입력,model,key,도구,저장소,제한초)
+
+
+async def _제미나이_후_groq(본문,입력,model,key,도구,제한초,groq모델,groq키,예비키='',예비모델=''):
+    """Gemini가 한도 초과·혼잡(429·503 등)으로 실패하면 남은 시간 안에 차례로 넘긴다:
+    예비 Gemini 키(GEMINI_API_KEY_2, 내 한도 소진=429에 도움) → 예비 Gemini 모델(GEMINI_MODEL_2,
+    모델 붐빔=503에 도움) → Groq. 채운 것만 쓴다."""
+    from app.공통.에이전트실행 import 혼잡오류인가
+    시작=time.monotonic()
+    try:
+        return await _제미나이_실행(본문,입력,model,key,도구,제한초)
+    except Exception as error:
+        차례=[]
+        if 예비키 and 예비키!=key:차례.append(('예비 Gemini 키',lambda 남은:_제미나이_실행(본문,입력,model,예비키,도구,남은)))
+        if 예비모델 and 예비모델!=model:차례.append((f'예비 모델 {예비모델}',lambda 남은:_제미나이_실행(본문,입력,예비모델,key,도구,남은)))
+        if groq키 and groq모델:차례.append(('Groq',lambda 남은:_groq_실행(본문,입력,groq모델,groq키,도구,남은)))
+        예비이름=[이름 for 이름,_ in 차례];예비=[부르기 for _,부르기 in 차례]
+        if not (예비 and 혼잡오류인가(error)):raise
+        마지막=None;이유=[]
+        for 이름,부르기 in zip(예비이름,예비):
+            남은초=max(1,int(제한초-(time.monotonic()-시작)))
+            try:
+                return await 부르기(남은초)
+            except Exception as 예비오류:
+                마지막=예비오류;이유.append(f'{이름}: {type(예비오류).__name__}: {str(예비오류)[:160]}')
+        if hasattr(error,'add_note'):error.add_note('예비 연결도 실패 → '+' / '.join(이유))
+        # 예비도 모두 실패하면(무료 한도·요청 크기 초과 등) 원래 Gemini 오류를 올려 기존 혼잡 재시도가 그대로 돌게 한다.
+        raise error from 마지막
 
 
 async def _제미나이_실행(본문,입력,model,key,도구,제한초=기본_제한초):
@@ -160,15 +212,28 @@ async def _제미나이_실행(본문,입력,model,key,도구,제한초=기본_�
     available={'Read':0,'Grep':1,'Glob':2}
     file_tools=저장소도구(저장소)
     tools=[file_tools[available[name]] for name in 도구 if name in available]
+    실행표={함수.__name__:함수 for 함수 in tools}
+    # 12/02: SDK의 자동 도구 반복을 끄고, 'AI 호출 → 도구 요청 실행 → 결과를 대화에 붙여 다시 호출'을
+    # 이 함수가 직접 돈다(Groq와 같은 직접 구현 방식). 대화 기록도 코드가 만들고 늘린다.
     options=types.GenerateContentConfig(
         system_instruction=본문,
         tools=tools or None,
-        automatic_function_calling=types.AutomaticFunctionCallingConfig(maximum_remote_calls=21) if tools else None,
+        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True) if tools else None,
     )
+    대화=[types.Content(role='user',parts=[types.Part.from_text(text=입력)])]
     # 비동기 SDK를 직접 기다려 시간 초과 취소가 실제 요청까지 전달되게 한다.
     client=genai.Client(api_key=key,http_options=types.HttpOptions(timeout=max(1,int(제한초*1000))))
     try:
-        response=await client.aio.models.generate_content(model=model,contents=입력,config=options)
+        for _ in range(제미나이_최대반복):
+            response=await client.aio.models.generate_content(model=model,contents=대화,config=options)
+            요청들=getattr(response,'function_calls',None) or []
+            if not 요청들:break
+            대화.append(response.candidates[0].content)
+            대화.append(types.Content(role='user',parts=[
+                types.Part.from_function_response(name=요청.name,response={'result':_도구_실행(실행표,요청.name,요청.args)})
+                for 요청 in 요청들]))
+        else:
+            raise ValueError(f'Gemini가 도구를 {제미나이_최대반복}번 넘게 요청해 멈췄습니다. 지침이나 입력을 줄여 보세요.')
     finally:
         try:
             await client.aio.aclose()
@@ -176,3 +241,15 @@ async def _제미나이_실행(본문,입력,model,key,도구,제한초=기본_�
             client.close()
     if not response.text:raise ValueError('Gemini가 텍스트 결과를 반환하지 않았습니다. 원본·사용량은 별도 확인이 필요합니다.')
     return response.text.strip()
+
+
+제미나이_최대반복=21  # 예전 SDK 자동 반복 상한과 같게 둔다
+
+
+def _도구_실행(실행표,이름,인수):
+    """AI가 요청한 도구 하나를 실행한다. 허락 안 된 도구·잘못된 요청도 글로 돌려줘 AI가 고치게 한다."""
+    if 이름 not in 실행표:return f'허락되지 않은 도구입니다: {이름}'
+    try:
+        return str(실행표[이름](**dict(인수 or {})))
+    except Exception as error:
+        return f'도구 오류: {type(error).__name__}: {error}'

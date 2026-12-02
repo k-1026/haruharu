@@ -1,4 +1,5 @@
 """기관 표 업로드: 읽기·숫자 검사·원래 행 추적은 코드가 맡는다. 공식 자료는 수정하지 않는다."""
+from app.공통 import 저장창구
 import base64
 import binascii
 import csv
@@ -155,10 +156,10 @@ class 보관함:
         if not any(s['행수'] for s in sheets):raise ValueError('읽을 수 있는 데이터가 없습니다. 필수 열과 숫자 값을 확인하세요.')
         ident=secrets.token_hex(16);folder=self.root/ident
         folder.mkdir(parents=True,exist_ok=False)
-        (folder/('원본'+ext)).write_bytes(data)
+        저장창구.쓰기_바이트(folder/('원본'+ext),data,안전=False)
         result={'업로드id':ident,'파일명':name,'시트':sheets,
                 '안내':'출처·기간·지역·대상별 원래 수치를 따로 사용합니다. 서로 다른 조사 수치를 합산하지 않습니다. 가상 자료는 실제 조사 근거로 쓰지 않습니다.'}
-        (folder/'미리보기.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+        저장창구.쓰기_json(folder/'미리보기.json',result,안전=False)
         return result
 
     def 선택(self,ident,sheet,confirmed,조건=None):
@@ -179,8 +180,8 @@ class 보관함:
     def 실행에보존(self,data,folder):
         target=Path(folder)/'기관데이터';target.mkdir(parents=True,exist_ok=True)
         ext=Path(data['파일명']).suffix.lower()
-        (target/('원본'+ext)).write_bytes((self.root/data['업로드id']/('원본'+ext)).read_bytes())
-        (target/'적용자료.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
+        저장창구.쓰기_바이트(target/('원본'+ext),저장창구.읽기_바이트(self.root/data['업로드id']/('원본'+ext)),안전=False)
+        저장창구.쓰기_json(target/'적용자료.json',data,안전=False)
 
 
 def 근거합치기(r,data):

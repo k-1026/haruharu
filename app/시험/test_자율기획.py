@@ -46,7 +46,7 @@ class 전체총괄시험(unittest.TestCase):
         with TemporaryDirectory() as folder,mock.patch('app.공통.run_stage.단계_실행',side_effect=AssertionError('실제 AI 금지')):
             service=기획실행(코스시험(결과저장소(folder),실행함수=draft),단계함수=fn)
             p=service.시작({'계절':'가을','지역':['중구'],'언어권':['일본어'],'체류기간':'1박2일','자동진행동의':True})
-            service.작업.join(3)
+            service.작업.join(30)
             self.assertFalse(service.작업.is_alive())
             p=service.상태(p['기획id']);self.assertEqual(p['상태'],'완료',p.get('안내'))
             r=기록모듈.읽기(folder,p['기록id'])

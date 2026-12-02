@@ -84,7 +84,8 @@ class 홍보시험(unittest.TestCase):
         snapshot=json.loads((self.runs/hid/'3단계_확정.json').read_text(encoding='utf8'))
         agent_input=json.loads((self.runs/hid/'4단계_입력.json').read_text(encoding='utf8'))
         self.assertEqual(snapshot,original)
-        self.assertEqual(agent_input['확정코스'],original)
+        # 12/02: AI에 보내는 확정코스는 남은경고의 적용근거ID(긴 근거 목록)만 빠지고 나머지는 원본 그대로다.
+        self.assertEqual(agent_input['확정코스'],{**original,'남은경고':[{k:v for k,v in w.items() if k!='적용근거ID'} for w in original['남은경고']]})
         self.assertEqual(기록모듈.읽기(self.runs,시험id.split('/')[-1]),before)
         self.assertFalse(snapshot['확정조건']['시작종료확정'])
 
@@ -116,6 +117,7 @@ class 홍보시험(unittest.TestCase):
         from app.단계4_홍보검토.디자인 import 랜딩
         c=코스();c['칸목록'][0].update({'장소명':'대구광역시 중구 김광석길','머무는시간':60,'시각':{'값':'13:01','종류':'가정'}})
         b=산출물.묶기(입력2()['조건'],입력2(),c,{'문구목록':[],'번역목록':[]},self.값())
+        b['언어']=['한국어','일본어']  # 12/02: 1단계에서 일본어를 고른 코스만 랜딩에 일본어 칸·버튼이 생긴다
         page=랜딩(b,'layout-test')
         data=json.loads(page.split('const COURSE = ',1)[1].split(';\nconst PLACES',1)[0])
         first=data['places'][0]
@@ -205,6 +207,41 @@ class 홍보시험(unittest.TestCase):
         self.assertIn('근대골목 산책', ''.join(x['svg'] for x in 결과))
         self.assertEqual(json.dumps(b, ensure_ascii=False), 원본)
 
+    def test_관광객_저녁후보는_확정때_저장한것을_어느컴퓨터서나_그대로쓴다(self):
+        # 12/1: 열 때마다 다시 계산하면 컴퓨터마다 길 자료가 달라 후보가 달라졌다. 홍보 시작(코스 확정) 때 한 번 저장한다.
+        s = self.서비스(가짜홍보())
+        s.코스확정(self.값())
+        hid = s.시작(self.값())['홍보id']; self.기다리기(s, hid)
+        path = self.runs / hid / '저녁후보_확정.json'
+        saved = json.loads(path.read_text(encoding='utf8'))
+        self.assertIsInstance(saved['저녁'], list)
+        고정 = [{'id': '저녁-1', 'day': 1, 'candidates': [{'id': '원주통닭', 'name': '원주통닭', 'chicken': True, 'available': True}]}]
+        path.write_text(json.dumps({**saved, '저녁': 고정}, ensure_ascii=False), encoding='utf8')
+        다른컴퓨터 = [{'id': '저녁-1', 'day': 1, 'candidates': []}]  # 길 자료가 적어 후보가 빠진 컴퓨터
+        with mock.patch('app.단계4_홍보검토.여행자식사.저녁목록', return_value=다른컴퓨터) as live:
+            # 12/02: 후보·순서·판정은 저장한 그대로이고, 일본어 화면 이름(용어집 v0.14)만 읽을 때 덧붙인다. 저장 파일은 그대로.
+            보기 = s.관광객저녁(hid, {}, {})
+            self.assertEqual(보기[0]['candidates'][0].pop('nameJa'), '원주통닭（ウォンジュトンダク）')
+            # 12/02: 영어·중국어 화면 이름(국문 상호 + 로마자 읽기)도 읽을 때만 덧붙인다.
+            self.assertEqual(보기[0]['candidates'][0].pop('nameI18n')['en'], '원주통닭 (Wonjutongdak)')
+            self.assertEqual(보기, 고정)
+            self.assertNotIn('nameJa', path.read_text(encoding='utf8'))
+            self.assertNotIn('nameI18n', path.read_text(encoding='utf8'))
+            b, _ = s._디자인자료(hid)
+            self.assertEqual(b['저녁후보'][0]['이름'], ['원주통닭'])
+            live.assert_not_called()
+            self.assertIsInstance(saved.get('점심'), list)  # 12/01: 점심 후보도 함께 고정
+            점심고정 = [{'id': '점심-1', 'day': 1, 'candidates': [{'id': '서영', 'name': '서영', 'available': True}]}]
+            path.write_text(json.dumps({**saved, '저녁': 고정, '점심': 점심고정}, ensure_ascii=False), encoding='utf8')
+            with mock.patch('app.단계4_홍보검토.여행자식사.점심목록', return_value=[]) as live점심:
+                점심보기 = s.관광객점심(hid, {}, {})
+                self.assertEqual(점심보기[0]['candidates'][0].pop('nameI18n')['en'], '서영 (Seoyeong)')  # 12/02 로마자 읽기만 덧붙임
+                self.assertEqual(점심보기, 점심고정)
+                live점심.assert_not_called()
+            path.unlink()  # 이 기능 전에 만든 홍보 기록은 예전처럼 그때 계산
+            self.assertEqual(s.관광객저녁(hid, {}, {}), 다른컴퓨터)
+        self.assertFalse(path.exists())  # 조회는 파일을 새로 쓰지 않는다
+
     def test_화면과_내려받기는_같은코스의_디자인과_랜딩으로_연결된다(self):
         import io
         import zipfile
@@ -240,6 +277,7 @@ class 홍보시험(unittest.TestCase):
     def test_랜딩은_실제일정과_번역을_사용하고_예시코스를_남기지않는다(self):
         from app.단계4_홍보검토.디자인 import 랜딩
         b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), {'문구목록': [], '번역목록': []}, self.값(코스이름='현재 코스 </script><script>bad()</script>'))
+        b['언어']=['한국어','일본어']  # 12/02: 1단계에서 일본어를 고른 코스만 랜딩에 일본어 칸·버튼이 생긴다
         저녁 = next(r for r in b['시간표'] if r['시간칸'] == '저녁')  # 제출 파일 시간표도 같은 말
         self.assertEqual(저녁['장소'], '저녁 고르기 · 동성로')
         self.assertIn('저녁 고르기 (치킨 포함 후보 중 선택', 저녁['식사'])
@@ -257,6 +295,28 @@ class 홍보시험(unittest.TestCase):
         self.assertIn('course-A-v1', page)
         self.assertIn('랜딩_이미지', page)
         self.assertNotIn('if(day===1) rows.push', page)
+
+    def test_랜딩_점심칸마다_점심후보를_고르기로_채우고_후보가_없으면_자유시간만(self):
+        # 12/01 사용자 결정: 랜딩에도 점심 후보. 칸마다(1·2일차) 따로, 저녁과 같은 기기 메모 키(칸 id로 구분).
+        from app.단계4_홍보검토.디자인 import 랜딩
+        b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), {'문구목록': [], '번역목록': []}, self.값(코스이름='점심 고르기 코스'))
+        # 시험 코스에는 점심 칸이 없어 첫 낮 칸을 점심 자유시간 칸으로 바꿔 쓴다.
+        b['시간표'][0].update({'시간칸': '점심', '칸ID': '점심-1'}); b['장면'][0].update({'시간칸': '점심', '장면ID': '점심-1'})
+        칸 = [r['칸ID'] for r in b['시간표'] if r['시간칸'] == '점심']
+        self.assertEqual(칸, ['점심-1'])
+        점심 = [{'id': 칸[0], 'day': 1, 'candidates': [
+            {'id': '서영', 'name': '서영', 'chicken': False, 'available': True, 'walk': 5},
+            {'id': '먼 곳', 'name': '먼 곳', 'chicken': False, 'available': False, 'walk': 30}]}]
+        page = 랜딩(b, 'promo-key', '', None, 점심)
+        data = json.loads(page.split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])
+        lunch = [p for p in data['places'] if p.get('pick') == 'lunch']
+        self.assertEqual(len(lunch), 1)
+        self.assertEqual(lunch[0]['mealId'], 칸[0])
+        self.assertTrue(lunch[0]['freeTime'])
+        self.assertEqual([(c['id'], c['tag'], c['ko']) for c in lunch[0]['candidates']], [('서영', 'tagLunch', '앞 일정에서 도보 약 5분')])
+        self.assertIn("lunch: DINNER_KEY", page)
+        없음 = 랜딩(b, 'promo-key', '', None, [{'id': 칸[0], 'day': 1, 'candidates': []}])
+        self.assertNotIn('"pick": "lunch"', 없음)
 
     def test_랜딩_저녁칸에_실제_저녁후보를_고르기로_채우고_같은_메모키를_쓴다(self):
         from app.단계4_홍보검토.디자인 import 랜딩
@@ -280,6 +340,28 @@ class 홍보시험(unittest.TestCase):
         없음 = 랜딩(b, 'promo-key')
         self.assertNotIn('"pick"', 없음.split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])
 
+    def test_랜딩_일본어_식당이름과_캐릭터버튼_글자를_넘긴다(self):
+        # 12/02: 용어집 v0.14 식당 상호(국문 + 가타카나)는 nameJa로, 서버가 끼우는 버튼은 data-t(walkGo·transportGo)로 언어를 따른다.
+        from app.단계4_홍보검토.디자인 import 랜딩
+        from app.단계4_홍보검토.여행자식사 import 일본어상호
+        ja = 일본어상호()
+        self.assertEqual(ja['원주통닭'], '원주통닭（ウォンジュトンダク）')
+        self.assertEqual(ja['삼덕통닭 동성로점'], '삼덕통닭 동성로점（サムドクトンダク 東城路店）')
+        self.assertNotIn('서영', ja)  # 용어집에 없는 식당은 가타카나를 지어내지 않는다
+        b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), {'문구목록': [], '번역목록': []}, self.값(코스이름='일본어 이름 코스'))
+        b['언어']=['한국어','일본어']  # 12/02: 1단계에서 일본어를 고른 코스만 랜딩에 일본어 칸·버튼이 생긴다
+        저녁 = [{'id': '저녁-1', 'day': 1, 'candidates': [
+            {'id': '원주통닭', 'name': '원주통닭', 'nameJa': ja['원주통닭'], 'chicken': True, 'available': True, 'walk': 9},
+            {'id': '서영', 'name': '서영', 'chicken': False, 'available': True, 'walk': 5}]}]
+        page = 랜딩(b, 'promo-key', '', 저녁)
+        data = json.loads(page.split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])
+        dinner = next(p for p in data['places'] if p.get('pick') == 'dinner')
+        self.assertEqual([c.get('nameJa') for c in dinner['candidates']], ['원주통닭（ウォンジュトンダク）', None])
+        self.assertEqual(data['walkGo'], {'ko': '캐릭터와 저녁·밤 고르기', 'ja': 'キャラクターと夕食・夜を選ぶ'})
+        self.assertIn("labels.walkGo=pick(COURSE.walkGo)", page)  # 12/02: 언어별 칸에서 꺼냄
+        self.assertEqual(json.loads(랜딩(b, 'promo-key').split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])['walkGo']['ja'],
+                         'キャラクターとコースを見てまわる')
+
     def test_포스터에도_에이전트문구와_선택언어와_톤을_반영한다(self):
         from app.단계4_홍보검토.디자인 import 만들기
         h = {'코스카드': {'코스이름':'문구 연결'}, '문구목록':[{'장면ID':'낮-1','제목':'실제 장면 제목','본문':'에이전트가 만든 실제 본문'}],
@@ -293,6 +375,123 @@ class 홍보시험(unittest.TestCase):
         self.assertIn('本当の本文', japanese)
         b['확인']['톤앤매너'] = 'B'
         self.assertNotEqual(korean, 만들기(b, 'http://localhost/tour?c=abc')[0]['svg'])
+
+    def test_새시안틀은_같은데이터로_그리고_고른시안을_저장해_ZIP에_넣는다(self):
+        # 12/02 예진 시안 틀(PR #41): AI를 다시 돌리지 않고 같은 문구로 다른 틀을 연다. 한도 넘는 글은 줄이고, QR·주소는 넣지 않는다.
+        import io
+        import zipfile
+        from app.단계4_홍보검토 import 시안틀
+        s = self.서비스(가짜홍보())
+        s.코스확정(self.값(코스이름='새 시안 코스'))
+        hid = s.시작(self.값(코스이름='새 시안 코스', 홍보물=['SNS 카드뉴스', '리플릿']))['홍보id']
+        self.기다리기(s, hid)
+        before = (self.runs / hid / '4단계_구조화.json').read_bytes()
+        result = s.결과(hid)
+        kinds = [k['종류'] for k in result['디자인']['새시안']]
+        self.assertEqual(kinds, ['SNS 카드뉴스', '리플릿'])
+        self.assertEqual(result['디자인']['시안선택'], {})
+        card = result['디자인']['새시안'][0]
+        self.assertEqual([x['id'] for x in card['시안']], ['cardnews-a', 'cardnews-b', 'cardnews-e'])
+        b, _ = s._디자인자료(hid)
+        from app.단계5_산출물.공개자료 import 공개묶음
+        course, _ = 시안틀.코스자료(공개묶음(b))
+        self.assertTrue(1 <= len(course['stops']) <= 6)
+        for stop in course['stops']:
+            self.assertTrue(all(len(line) <= 9 for line in stop['title'].split('\n')), stop['title'])
+            self.assertLessEqual(len(stop['react']), 13)
+            self.assertLessEqual(len(stop['fact']), 64)
+            self.assertLessEqual(len(stop['short']), 8)
+            self.assertIn(stop['time'], ['낮', '저녁', '밤'])
+        self.assertIsNone(course['leaflet']['qr']); self.assertIsNone(course['poster']['qr'])
+        page = s.시안틀문서(hid, 'cardnews-a').decode()
+        self.assertIn('window.COURSE=', page)
+        self.assertNotIn('src="course.js"', page); self.assertNotIn('src="common.js"', page)
+        self.assertNotIn('/tour?', page)
+        self.assertIn('새 시안', page)
+        with self.assertRaises(ValueError):
+            s.시안틀문서(hid, 'poster-a')  # 이번에 만들지 않은 종류
+        with self.assertRaises(ValueError):
+            s.시안선택({'홍보id': hid, '시안id': '없는시안'})
+        with self.assertRaises(ValueError):
+            s.시안선택({'홍보id': hid, '시안id': 'stampbook-a'})
+        self.assertEqual(s.시안선택({'홍보id': hid, '시안id': 'cardnews-e'})['시안선택'], {'SNS 카드뉴스': 'cardnews-e'})
+        self.assertEqual(s.결과(hid)['디자인']['시안선택'], {'SNS 카드뉴스': 'cardnews-e'})
+        with zipfile.ZipFile(io.BytesIO(s.디자인묶음(hid, 'http://127.0.0.1:8790'))) as z:
+            names = z.namelist()
+        self.assertIn('새시안/SNS 카드뉴스_장소 카드.html', names)  # 고른 시안
+        self.assertIn('새시안/리플릿_사진 안내형.html', names)     # 안 고르면 첫 시안
+        self.assertEqual((self.runs / hid / '4단계_구조화.json').read_bytes(), before)
+
+    def test_새시안틀_번역본은_틀의_고정글자와_시간이름도_바꾼다(self):
+        from app.단계4_홍보검토 import 시안틀
+        b = {'장면': [{'장면ID': '낮-1', '시간칸': '낮', '장소': '대구광역시 중구 근대골목',
+                     '문구': {'제목': '근대골목 걷기', '본문': '본문', '말풍선': {'여울이': '사실 문장이야.', '포롱이': '우와!'}},
+                     '번역': [{'언어': '일본어', '번역': '近代通りを歩こう 最初の場所です。', '말풍선': {'여울이': '事実の文です。', '포롱이': 'わあ!'}}]},
+                    {'장면ID': '밤-1', '시간칸': '밤', '장소': '대구광역시 중구 동성로거리', '문구': {'제목': '밤 산책', '본문': '', '말풍선': {}}, '번역': []}],
+             '시간표': [{'일차': 1}, {'일차': 1}], '조건': {'체류기간': '당일'}, '코스카드': {'코스이름': '중구 여행'}, '확인': {}, '홍보물문구': []}
+        course, _ = 시안틀.코스자료(b, '일본어')
+        first, night = course['stops']
+        self.assertEqual((first['title'], first['fact'], first['react']), ('近代通りを歩こう', '事実の文です。', 'わあ!'))
+        self.assertEqual(night['place'], '東城路')  # '동성로거리' → 용어집 '동성로'
+        self.assertEqual(course['closing']['save'], '保存して、歩く日にまた開いてね')
+        page = 시안틀.문서(b, 'stampbook-a', '일본어')
+        self.assertIn('<html lang="ja">', page)
+        for ko in ['도장 장소 후보', '내가 고른 저녁', '사진 자리', '오늘의 순서']:
+            self.assertNotIn(ko, page.split('window.COURSE=')[0] + page.split('</script>', 3)[-1])
+        self.assertIn('夜', page)  # 시간 이름은 보이는 글자만 바꾼다
+        self.assertEqual(시안틀.코스자료(b)[0]['stops'][0]['title'], '근대골목 걷기')  # 한국어판은 그대로
+
+    def test_문구_직접_고치기는_원본을_두고_겹쳐쓰며_검사를_다시하고_되돌릴수있다(self):
+        # 12/02 담당자 직접 수정: 글자만 바꾼다. AI 원본 파일은 그대로, 고친 칸은 직접수정.json. 만든 최종 파일은 보관 폴더로 옮긴다.
+        from app.단계5_산출물.공개자료 import 공개묶음
+        s = self.서비스(가짜홍보())
+        s.코스확정(self.값(코스이름='직접 수정 코스'))
+        hid = s.시작(self.값(코스이름='직접 수정 코스'))['홍보id']
+        self.기다리기(s, hid)
+        원본 = (self.runs / hid / '4단계_구조화.json').read_bytes()
+        s.산출물({'홍보id': hid, '홍보확인': True, '표현처리': {k: '그대로둠' for k in s.결과(hid)['필터키']}})
+        self.assertEqual(s.상태(hid)['상태'], '산출물완료')
+        r = s.문구고치기({'홍보id': hid, '종류': '장면', '장면ID': '낮-1', '언어': '한국어',
+                         '제목': '담당자가 고친 제목', '본문': '담당자가 고친 본문이에요.', '말풍선': {'포롱이': '가 보자!', '여울이': ''}})
+        scene = next(c for c in r['결과']['홍보']['문구목록'] if c['장면ID'] == '낮-1')
+        self.assertEqual((scene['제목'], scene['본문'], scene['말풍선'], scene['담당자수정']),
+                         ('담당자가 고친 제목', '담당자가 고친 본문이에요.', {'포롱이': '가 보자!'}, True))
+        self.assertEqual((self.runs / hid / '4단계_구조화.json').read_bytes(), 원본)  # AI 원본 그대로
+        self.assertEqual(s.상태(hid)['상태'], '홍보완료')  # 최종 파일은 다시 만들어야 함
+        self.assertFalse((self.runs / hid / '산출물').exists())
+        self.assertEqual(len(list((self.runs / hid).glob('산출물_수정전_*'))), 1)
+        b, _ = s._디자인자료(hid)
+        self.assertIn('담당자가 고친 제목', json.dumps(공개묶음(b), ensure_ascii=False))
+        # 번역본은 따로 고친다. 제목\n본문으로 저장하고 상태 칸(AI 초안)은 그대로 둔다.
+        r = s.문구고치기({'홍보id': hid, '종류': '장면', '장면ID': '낮-1', '언어': '일본어', '제목': '新しいタイトル', '본문': '新しい本文です。'})
+        tr = next(t for t in r['결과']['홍보']['번역목록'] if t['장면ID'] == '낮-1')
+        self.assertEqual((tr['번역'], tr['상태']), ('新しいタイトル\n新しい本文です。', 'AI 초안'))
+        self.assertEqual(r['결과']['직접수정']['장면'], {'공통|낮-1': ['일본어', '한국어']})
+        # 약속 표현은 저장하되 다시 돌린 검사에 새로 걸린 점으로 알린다.
+        r = s.문구고치기({'홍보id': hid, '종류': '장면', '장면ID': '낮-1', '언어': '한국어', '제목': '시식권 무료', '본문': 'QR을 찍어요.'})
+        self.assertNotIn('통과', r['결과']['검사']['검사결과'])
+        for bad in [{'종류': '장면', '장면ID': '없음', '제목': 'a', '본문': 'b'},
+                    {'종류': '장면', '장면ID': '낮-1', '언어': '영어', '제목': 'a', '본문': 'b'},
+                    {'종류': '장면', '장면ID': '낮-1', '제목': '', '본문': 'b'},
+                    {'종류': '장면', '장면ID': '낮-1', '제목': 'a', '본문': '가' * 401},
+                    {'종류': '모름'}]:
+            with self.assertRaises(ValueError, msg=bad):
+                s.문구고치기({'홍보id': hid, **bad})
+        # 되돌리면 AI가 쓴 글로 돌아오고, 모두 되돌리면 AI 결과 검사로 돌아간다.
+        s.문구고치기({'홍보id': hid, '종류': '장면', '장면ID': '낮-1', '언어': '한국어', '되돌리기': True})
+        r = s.문구고치기({'홍보id': hid, '종류': '장면', '장면ID': '낮-1', '언어': '일본어', '되돌리기': True})
+        self.assertEqual(r['결과']['홍보'], json.loads(원본.decode('utf-8')) | {'코스카드': r['결과']['홍보']['코스카드']})
+        self.assertEqual(r['결과']['검사'], json.loads((self.runs / hid / '4단계_검사.json').read_text(encoding='utf-8')))
+
+    def test_새시안틀_글자수_맞추기(self):
+        from app.단계4_홍보검토.시안틀 import _제목, _감탄, _사실
+        self.assertEqual(_제목('근대골목에서 대구의 하루를 열어요', '근대골목'), '대구의 하루를\n열어요')
+        self.assertEqual(_제목('시인이 살던 집을 만나요', '이상화고택'), '시인이 살던 집을\n만나요')
+        self.assertEqual(_감탄('우와, 골목마다 뭐가 있을까?'), '골목마다 뭐가 있을까?')
+        self.assertEqual(_감탄('대구에서 시작된 일이래? 궁금해!'), '대구에서 시작된 일이래?')
+        self.assertEqual(_감탄('여기가 시인이 살던 집이야?'), '')  # 못 줄이면 빈 값 → 부르는 쪽이 그 언어의 고정 감탄
+        self.assertEqual(_사실('짧은 사실이야.'), '짧은 사실이야.')
+        self.assertEqual(_사실('가' * 70), '')
 
     def test_디자인다운로드와_짧은QR의_실제HTTP응답(self):
         import http.client
@@ -318,6 +517,12 @@ class 홍보시험(unittest.TestCase):
         code, _, page=read(s.랜딩주소(hid))
         self.assertEqual(code,200);self.assertIn(hid.encode(),page)
         self.assertEqual(read('/tour?c=bad')[0],400)
+        code, headers, body=read('/plan/design/tpl?'+urlencode({'id':hid,'t':'cardnews-a'}))
+        self.assertEqual(code,200);self.assertIn(b'window.COURSE=',body);self.assertIn("img-src data:",headers['Content-Security-Policy'])
+        self.assertEqual(read('/plan/design/tpl?'+urlencode({'id':hid,'t':'nope'}))[0],400)
+        code, headers, body=read('/plan/design/thumb?t=cardnews-a')
+        self.assertEqual(code,200);self.assertEqual(headers['Content-Type'],'image/png');self.assertTrue(body.startswith(b'\x89PNG'))
+        self.assertEqual(read('/plan/design/thumb?t=../../.env')[0],400)
         self.assertEqual(read('/'+quote('랜딩_이미지/얼굴_포롱이.webp'))[0],200)
         self.assertEqual(read('/'+quote('랜딩_이미지/../../.env'))[0],400)
 
@@ -377,6 +582,23 @@ class 홍보시험(unittest.TestCase):
         _, 데이터 = s._요청(코스(), 입력, {'톤앤매너': 'A', '홍보물': ['SNS 카드뉴스'], '코스이름': '시험'})
         for k, v in 원문.items():
             self.assertEqual(데이터['근거목록'][0].get(k), v, k)
+
+    def test_홍보_AI에는_코스에_쓴_근거만_보내고_경고의_근거ID_긴목록은_뺀다(self):
+        # 12/02: 경고 하나가 근거 362개 전부를 가리켜 요청이 약 13만 토큰이 됐다. 칸·장소별근거에 연결된 근거만 보낸다.
+        import copy
+        s = self.서비스(가짜홍보())
+        확정 = 코스()
+        확정['남은경고'] = [{'경고ID': 'W1', '종류': '간접 근거', '적용근거ID': ['R01', 'R02', 'R03'],
+                         '문구': '대구 전체 자료 (적용 근거: R01 · R02 · R03)'}]
+        확정['장소별근거'] = [{'칸ID': '낮-1', '연결근거ID': ['R03']}]
+        입력 = 입력2()
+        입력['근거목록'] = [{'근거ID': r, '항목': r} for r in ['R01', 'R02', 'R03', 'R04']]
+        원본 = copy.deepcopy(확정)
+        요청, 데이터 = s._요청(확정, 입력, {'톤앤매너': 'A', '홍보물': ['SNS 카드뉴스'], '코스이름': '시험'})
+        self.assertEqual([r['근거ID'] for r in 데이터['근거목록']], ['R01', 'R03'])  # 칸 R01 + 장소별근거 R03, 경고만의 R02 · R04는 뺌
+        self.assertEqual(데이터['확정코스']['남은경고'], [{'경고ID': 'W1', '종류': '간접 근거', '문구': '대구 전체 자료'}])
+        self.assertNotIn('적용 근거:', 요청)
+        self.assertEqual(확정, 원본)  # 확정 코스 원본은 그대로
 
     def test_코스가_바뀌면_옛_홍보는_조회만_가능하고_산출물은_재확인한다(self):
         s = self.서비스(가짜홍보())
@@ -618,3 +840,12 @@ class 홍보나눠쓰기시험(unittest.TestCase):
         self.assertEqual(st['상태'], '홍보완료', st)
         self.assertEqual(fn.호출, 4)
         self.assertTrue((self.runs / hid / '4단계_결과_2회_2일차.md').is_file())
+
+
+class 랜딩일본어제목시험(unittest.TestCase):
+    def test_지역계절기간_낱말만_일본어로_바꾸고_그밖은_그대로(self):
+        from app.단계4_홍보검토.디자인 import _일본어코스명, _일본어기간
+        self.assertEqual(_일본어코스명('중구 가을 1박2일 여행'), '中区・秋・1泊2日の旅')
+        self.assertEqual(_일본어기간('당일'), '日帰り')
+        # 담당자가 지은 이름은 지어내 번역하지 않는다.
+        self.assertEqual(_일본어코스명('치킨 수도 하룻밤'), '치킨 수도 하룻밤')

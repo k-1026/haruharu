@@ -179,13 +179,24 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
         def 호스트확인(self):
             return self.headers.get('Host') in [f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}']
 
+        # 12/01 카카오 지도: SDK 스크립트(dapi.kakao.com → t1.kakaocdn.net)와 지도 그림(*.daumcdn.net·*.kakaocdn.net)을 허용한다.
+        # 카카오 SDK는 페이지 주소(http)를 따라 http로도 부르므로 주소 앞 방식(https://)을 적지 않는다(같은 방식·https 둘 다 허용).
+        카카오허용 = {'script': 'dapi.kakao.com *.kakaocdn.net *.daumcdn.net', 'img': '*.daumcdn.net *.kakaocdn.net *.kakao.com',
+                   'connect': 'dapi.kakao.com *.kakao.com *.kakaocdn.net *.daumcdn.net'}
+
         def 응답(self, 상태, 본문, 타입='application/json; charset=utf-8', 보안=None, 다운로드=None):
             데이터 = 본문 if isinstance(본문, bytes) else json.dumps(본문, ensure_ascii=False).encode('utf-8')
             self.send_response(상태)
             self.send_header('Content-Type', 타입)
             self.send_header('Content-Length', str(len(데이터)))
             if 다운로드:
-                self.send_header('Content-Disposition', 'attachment; filename="' + 다운로드 + '"')
+                # 한글 파일 이름은 filename*(UTF-8)로, 옛 브라우저용 filename은 영문 글자만 남긴다.
+                from urllib.parse import quote
+                쉬운이름 = re.sub(r'[^A-Za-z0-9._-]', '', 다운로드.replace(' ', '_')) or 'haruharu'
+                if 쉬운이름.startswith('.'):
+                    쉬운이름 = 'haruharu' + 쉬운이름
+                self.send_header('Content-Disposition', f'attachment; filename="{쉬운이름}"'
+                                 + ('' if 다운로드.isascii() else f"; filename*=UTF-8''{quote(다운로드)}"))
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Content-Security-Policy', 보안 or "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'")
@@ -200,6 +211,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
             try:
                 if 경로.path == '/api/session':
                     return self.응답(200, {'token': 토큰})
+                if 경로.path == '/api/events':
+                    return self.이벤트흐름()
                 if 경로.path in ['/plan/examples/demo.csv','/plan/examples/demo.xlsx']:
                     ext=경로.path.rsplit('.',1)[1]
                     name='시연용_가상설문_일본인커플_중구_가을.'+ext
@@ -210,6 +223,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                 if 경로.path == '/api/places':
                     from app.단계3_코스검토.장소정보 import 장소목록
                     return self.응답(200, {'장소목록':장소목록()})
+                if 경로.path == '/api/course/recent':
+                    return self.응답(200, 실행서비스.최근목록())
                 if 경로.path == '/api/course':
                     return self.응답(200, 실행서비스.정보(인자.get('id', [''])[0]))
                 if 경로.path == '/api/course/status':
@@ -233,6 +248,17 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(200, {'목록': 홍보서비스.목록(인자.get('id', [''])[0])})
                 if 경로.path == '/api/promo/result':
                     return self.응답(200, 홍보서비스.결과(인자.get('id', [''])[0]))
+                if 경로.path == '/plan/design/tpl':
+                    # 12/02 예진 시안 틀(PR #41): 같은 홍보 데이터로 고른 틀을 그린 한 파일짜리 문서.
+                    return self.응답(200, 홍보서비스.시안틀문서(인자.get('id', [''])[0], 인자.get('t', [''])[0], 인자.get('lang', ['한국어'])[0]), 'text/html; charset=utf-8',
+                        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; frame-ancestors 'self'")
+                if 경로.path == '/plan/design/thumb':
+                    from app.단계4_홍보검토.시안틀 import 썸네일
+                    return self.응답(200, 썸네일(인자.get('t', [''])[0]), 'image/png')
+                if 경로.path == '/api/promo/mail/preview':
+                    return self.응답(200, 홍보서비스.메일미리보기(인자.get('id', [''])[0], f'http://127.0.0.1:{self.server.server_port}'))
+                if 경로.path == '/api/promo/instagram/preview':
+                    return self.응답(200, 홍보서비스.인스타미리보기(인자.get('id', [''])[0], f'http://127.0.0.1:{self.server.server_port}'))
                 if 경로.path in ['/plan/design', '/plan/design.zip']:
                     hid = 인자.get('id', [''])[0]
                     origin = f'http://127.0.0.1:{self.server.server_port}'
@@ -242,8 +268,9 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                         "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'")
                 if 경로.path in ['/plan/walk','/tour/walk']:
                     from app.서버.코스산책 import 문서
-                    from app.단계4_홍보검토.여행자식사 import 저녁목록
-                    저녁,메모키,밤,밤메모키,일본어,언어키=[],'',[],'',{},''
+                    from app.단계4_홍보검토.여행자식사 import 저녁목록, 점심목록
+                    저녁,메모키,밤,밤메모키,일본어,언어키,점심=[],'',[],'',{},'',[]
+                    언어들,번역,글자=['ko'],{},{}
                     if 경로.path == '/tour/walk':
                         hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])
                         b,state=홍보서비스._디자인자료(hid)
@@ -254,20 +281,27 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                         visible={r['칸ID'] for r in 공개묶음(b)['시간표']}
                         rows=rec['요약']['일정']
                         rec['요약']['일정']=[{**r,'이전연결없음':i>0 and rows[i-1].get('칸ID') not in visible} for i,r in enumerate(rows) if r.get('칸ID') in visible]
-                        저녁,메모키=저녁목록(course,b['조건']),'haruharu:dinner:'+hid
+                        저녁,메모키=홍보서비스.관광객저녁(hid,course,b['조건']),'haruharu:dinner:'+hid
+                        점심=홍보서비스.관광객점심(hid,course,b['조건'])
                         from app.단계4_홍보검토.디자인 import 밤목록
                         밤,밤메모키=밤목록(b,저녁),'haruharu:night:'+hid
-                        from app.단계4_홍보검토.디자인 import 미리보기일본어
-                        일본어,언어키=(미리보기일본어(b) if '일본어' in b.get('언어',[]) else {}),'haruharu:landing:'+hid+':lang'
+                        # 12/02: 1단계에서 고른 언어만(영어권이면 English만) 캐릭터 화면 언어 단추로 켠다. 랜딩과 같은 규칙.
+                        from app.단계4_홍보검토.디자인 import 미리보기번역, 화면언어들
+                        from app.단계4_홍보검토.낱말 import 표 as 낱말표
+                        언어들=화면언어들(b)
+                        번역={code:미리보기번역(b,code) for code in 언어들 if code!='ko'}
+                        글자={code:{k:v[code] for k,v in 낱말표().get('캐릭터지도',{}).items() if v.get(code)} for code in 언어들 if code not in ('ko','ja')}
+                        일본어,언어키=번역.get('ja',{}),'haruharu:landing:'+hid+':lang'
                     else:
                         rid,aid,ver=인자.get('id',[''])[0],인자.get('안',['A'])[0],인자.get('버전',[None])[0]
                         rec=기획서비스.기록보기(rid,aid,ver)
                         try:
                             course,cond,aid,ver=기획서비스.산책자료(rid,aid,ver)
                             저녁,메모키=저녁목록(course,cond),f'haruharu:dinner:preview:{rid}:{aid}:{ver}'
+                            점심=점심목록(course,cond)
                         except (OSError,ValueError,KeyError,StopIteration,AttributeError):pass
-                    return self.응답(200,문서(rec['요약']['일정'],저녁=저녁,메모키=메모키,밤=밤,밤메모키=밤메모키,일본어=일본어,언어키=언어키),'text/html; charset=utf-8',
-                        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'")
+                    return self.응답(200,문서(rec['요약']['일정'],저녁=저녁,메모키=메모키,밤=밤,밤메모키=밤메모키,일본어=일본어,언어키=언어키,점심=점심,언어들=언어들,번역=번역,글자=글자),'text/html; charset=utf-8',
+                        f"default-src 'self'; script-src 'self' 'unsafe-inline' {self.카카오허용['script']}; style-src 'self' 'unsafe-inline'; img-src 'self' data: {self.카카오허용['img']}; connect-src 'self' {self.카카오허용['connect']}; frame-ancestors 'self'")
                 if 경로.path == '/product':
                     hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])
                     return self.응답(200,홍보서비스.판매시안문서(hid),'text/html; charset=utf-8',
@@ -282,6 +316,11 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     if name not in {p.name for p in (기준.parent / '정리본/랜딩_이미지').glob('*.webp')}:
                         raise ValueError('이미지 이름을 확인하세요.')
                     return self.응답(200, (기준.parent / '정리본/랜딩_이미지' / name).read_bytes(), 'image/webp')
+                if 경로.path == '/plan/doc' and 인자.get('format', [''])[0] == 'docx':
+                    hid, 종류 = 인자.get('id', [''])[0], 인자.get('kind', [''])[0]
+                    return self.응답(200, 홍보서비스.문서워드(hid, 종류),
+                                   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                   다운로드=f"{홍보서비스.파일앞이름(hid)}_{ {'결재': '결재파일', '제안서': '제안서'}[종류]}.docx")
                 if 경로.path == '/plan/doc':
                     # 산출물 HTML은 내려받아도 혼자 열리도록 스타일·그림을 파일 안에 담는다. 스크립트는 허용하지 않는다.
                     return self.응답(200, 홍보서비스.문서(인자.get('id', [''])[0], 인자.get('kind', [''])[0]), 'text/html; charset=utf-8',
@@ -291,7 +330,29 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     키 = 인자.get('id', [''])[0]
                     저장소._경로(키)  # 잘못된 경로는 ValueError → 400
                     return self.응답(200, 요약_불러오기(실행서비스, 키))
+                if 경로.path == '/api/walk-route':
+                    # 지도 선 그리기용 걷는 길(TMAP). 좌표 두 개만 받고, 저장된 길이 있으면 밖에 묻지 않는다.
+                    from app.단계3_코스검토.보행경로 import 보행경로, 저장된길, 좌표읽기
+                    a, b = 좌표읽기(인자.get('a', [''])[0]), 좌표읽기(인자.get('b', [''])[0])
+                    if 인자.get('saved', [''])[0] == '1':
+                        # A·B 비교 지도: 이미 저장된 길만 쓴다(밖에 새로 묻지 않음). 없으면 화면이 점선으로 잇는다.
+                        길 = 저장된길(a, b)
+                        if not 길:
+                            return self.응답(404, {'오류': '저장된 걷는 길이 없어요.'})
+                        return self.응답(200, {'points': 길['points'], 'distance': 길.get('distance'),
+                                              'durationSeconds': 길.get('durationSeconds'), 'source': 길.get('source')})
+                    try:
+                        길 = 보행경로(a, b)
+                    except (OSError, KeyError, TypeError) as 오류:
+                        return self.응답(502, {'오류': 'TMAP 길을 받지 못했어요: ' + type(오류).__name__})
+                    return self.응답(200, {'points': 길['points'], 'distance': 길.get('distance'),
+                                          'durationSeconds': 길.get('durationSeconds'), 'source': 길.get('source')})
+                if 경로.path == '/plan/map-config.json':
+                    # 카카오 JavaScript 키는 원래 브라우저에 보이는 키다(카카오에 등록한 주소에서만 동작). REST 키는 내보내지 않는다.
+                    from app.공통.설정 import 설정_읽기
+                    return self.응답(200, {'kakaoKey': 설정_읽기().get('KAKAO_JS_KEY', '')})
                 지도자산={
+                    '/plan/kakao-map.js':('kakao-map.js','text/javascript; charset=utf-8'),
                     '/plan/editor.js':('편집.js','text/javascript; charset=utf-8'),
                     '/plan/map-model.js':('map-model.js','text/javascript; charset=utf-8'),
                     '/plan/three-map.js':('three-map.js','text/javascript; charset=utf-8'),
@@ -318,7 +379,10 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     이름, 타입 = {'/plan.js': ('plan.js', 'text/javascript; charset=utf-8'),
                                '/plan.css': ('plan.css', 'text/css; charset=utf-8')}.get(
                         경로.path.removeprefix('/plan'), ('index.html', 'text/html; charset=utf-8'))
-                    return self.응답(200, (기준 / '담당자화면' / 이름).read_bytes(), 타입)
+                    # 카카오 지도는 원·선 색과 위치를 화면 안 꾸밈(inline style)으로 넣으므로 직원 화면에 'unsafe-inline'을 허용한다.
+                    보안 = (f"default-src 'self'; script-src 'self' {self.카카오허용['script']}; style-src 'self' 'unsafe-inline'; img-src 'self' data: {self.카카오허용['img']}; "
+                          f"connect-src 'self' {self.카카오허용['connect']}; frame-ancestors 'none'") if 이름 == 'index.html' else None
+                    return self.응답(200, (기준 / '담당자화면' / 이름).read_bytes(), 타입, 보안)
                 if 경로.path == '/api/runs':
                     return self.응답(200, 저장소.목록())
                 if 경로.path == '/api/run':
@@ -389,8 +453,16 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(202, 홍보서비스.시작(값))
                 if self.path == '/api/plan/confirm':
                     return self.응답(201, 홍보서비스.코스확정(값))
+                if self.path == '/api/promo/template':
+                    return self.응답(201, 홍보서비스.시안선택(값))
+                if self.path == '/api/promo/text':
+                    return self.응답(201, 홍보서비스.문구고치기(값))
                 if self.path == '/api/promo/deliver':
                     return self.응답(201, 홍보서비스.산출물(값, f'http://127.0.0.1:{self.server.server_port}'))
+                if self.path == '/api/promo/instagram':
+                    return self.응답(201, 홍보서비스.인스타보내기(값, f'http://127.0.0.1:{self.server.server_port}'))
+                if self.path == '/api/promo/mail':
+                    return self.응답(201, 홍보서비스.메일보내기(값, f'http://127.0.0.1:{self.server.server_port}'))
                 if self.path == '/api/plan/start':
                     return self.응답(202, 기획서비스.시작(값))
                 if self.path == '/api/course/save':
@@ -399,6 +471,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(202, 실행서비스.시작(값.get('시험id')))
                 if self.path == '/api/course/apply':
                     return self.응답(201, 실행서비스.수정반영(값.get('시험id'), 값.get('조건')))
+                if self.path == '/api/course/archive':
+                    return self.응답(201, 실행서비스.보관(값.get('시험id'), 값.get('보관') is True))
                 if self.path == '/api/course/review/save':
                     return self.응답(201, 실행서비스.검토반영(값.get('시험id'),값.get('확인내용')))
                 return self.응답(404, {'오류': '없는 요청입니다.'})
@@ -406,6 +480,35 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                 return self.응답(400, {'오류': str(오류) if not isinstance(오류, (json.JSONDecodeError, UnicodeError)) else '입력 JSON을 확인하세요.'})
             except OSError:
                 return self.응답(400, {'오류': '시험 기록을 읽거나 저장하지 못했습니다.'})
+
+        def 이벤트흐름(self):
+            """화면 알림 통로(SSE). 화면이 한 번 붙으면 저장된 값의 이벤트를 계속 흘려 보낸다."""
+            import queue
+            from app.공통.화면알림 import 버스, sse글
+            try:
+                마지막 = int(self.headers.get('Last-Event-ID') or '')
+            except ValueError:
+                마지막 = None
+            q = 버스.구독(마지막)
+            self.close_connection = True
+            try:
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('X-Content-Type-Options', 'nosniff')
+                self.end_headers()
+                self.wfile.write(b'retry: 2000\n\n')
+                self.wfile.flush()
+                while True:
+                    try:
+                        self.wfile.write(sse글(q.get(timeout=15)).encode('utf-8'))
+                    except queue.Empty:
+                        self.wfile.write(b': ping\n\n')   # 연결이 살아 있는지 확인(끊기면 아래에서 멈춤)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionError, OSError):
+                pass
+            finally:
+                버스.해지(q)
 
         def do_PUT(self):
             self.응답(405, {'오류': '지원하지 않는 요청입니다.'})

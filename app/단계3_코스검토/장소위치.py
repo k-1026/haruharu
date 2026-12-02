@@ -13,6 +13,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 from app.공통.설정 import 설정_읽기, 자료_파일
 from app.단계3_코스검토.장소정보 import 장소_기본파일, 좌표, 대표위치, _이름
@@ -47,10 +48,8 @@ def _json읽기(path, 기본):
 
 
 def _json쓰기(path, 값):
-    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
-    임시 = path.with_name(path.name + '.tmp')
-    임시.write_text(json.dumps(값, ensure_ascii=False, indent=2), encoding='utf-8')
-    바꿔쓰기(임시, path)
+    from app.공통 import 저장창구
+    저장창구.쓰기_json(path, 값)
 
 
 def 지도점(이름):
@@ -97,7 +96,7 @@ def 확인대기(신고파일=신고파일_기본):
         후보 = []
         a = 자동.get(r['장소명'])
         if a and a.get('위도'):
-            후보.append({**a, '출처': '자동 검색(OpenStreetMap)'})
+            후보.append({**a, '출처': '자동 검색(카카오)' if 'kakao.com' in str(a.get('근거URL', '')) else '자동 검색(OpenStreetMap)'})
         t = 검토표.get(r['장소명'])
         if t and t.get('위도'):
             후보.append({'위도': t['위도'], '경도': t['경도'], '정밀도': t.get('정밀도', ''), '찾은이름': t.get('찾은이름', ''),
@@ -147,9 +146,8 @@ def 확인(장소명, 위도, 경도, 근거URL, 근거설명, 신고파일=신�
     buf = io.StringIO()
     csv.writer(buf, lineterminator='').writerow([row.get(k, '') for k in 머리])
     lines[i] = buf.getvalue()
-    임시 = path.with_name(path.name + '.tmp')
-    임시.write_bytes((b'\xef\xbb\xbf' if bom else b'') + nl.join(lines).encode('utf-8'))
-    바꿔쓰기(임시, path)
+    from app.공통 import 저장창구
+    저장창구.쓰기_바이트(path, (b'\xef\xbb\xbf' if bom else b'') + nl.join(lines).encode('utf-8'))
     신고들 = _신고들(신고파일)
     if any(x['장소명'] == 장소명 and x.get('상태') == '열림' for x in 신고들):
         for x in 신고들:
@@ -189,7 +187,7 @@ def 후보찾기(묻기=None, 쉬기=1.0, 신고파일=신고파일_기본):
         if 찾은:
             위도, 경도, 정밀, 이름 = 찾은
             자동[r['장소명']] = {'위도': str(위도), '경도': str(경도), '정밀도': 정밀, '찾은이름': 이름,
-                              '근거URL': 'https://www.openstreetmap.org/?mlat={}&mlon={}#map=18/{}/{}'.format(위도, 경도, 위도, 경도),
+                              '근거URL': 'https://map.kakao.com/link/map/{},{},{}'.format(quote(r['장소명']), 위도, 경도),
                               '찾은시각': 시각}
             새로 += 1
         else:

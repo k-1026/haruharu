@@ -149,9 +149,11 @@ def 승인(기록,후보id,작성자,근거):
     _이력(기록,작성자,'승인','후보',후보id,근거)
 
 
-def 한도_확인(기록,에이전트,행동,대상=''):
+def 한도_확인(기록,에이전트,행동,대상='',시작=0):
+    """시작: 같은 일 실패를 이 위치 뒤 실행부터 센다. 직원의 새 수정 요청은 자기 시도만 세고(12/01 실측: 예전 실패 2회가
+    새 요청을 모두 막음), AI 호출 총량은 처음부터 센다."""
     한도={**기본한도,**기록.get('한도',{})}
-    실패=sum(1 for x in 기록['실행'] if (x['에이전트'],x['행동'],x['대상'])==(에이전트,행동,대상) and x['결과'] in ['실패','반려'])
+    실패=sum(1 for x in 기록['실행'][시작:] if (x['에이전트'],x['행동'],x['대상'])==(에이전트,행동,대상) and x['결과'] in ['실패','반려'])
     if 실패>=한도['같은일_재시도']:return False,f"재시도 한도 {한도['같은일_재시도']}회 도달: {에이전트} · {행동} · {대상}"
     호출=sum(int(x.get('AI호출',0)) for x in 기록['실행'])
     if 호출>=한도['AI호출']:return False,f"AI 호출 한도 {한도['AI호출']}회 도달"
@@ -174,16 +176,10 @@ def _경로(루트,기록id):
 
 
 def 저장(기록,루트):
-    path=_경로(루트,기록['기록id']);path.parent.mkdir(parents=True,exist_ok=True)
-    tmp=path.with_suffix('.tmp')
-    try:
-        with tmp.open('w',encoding='utf-8') as f:json.dump(기록,f,ensure_ascii=False,indent=2)
-        from app.공통.파일쓰기 import 바꿔쓰기
-        바꿔쓰기(tmp,path)
-    finally:
-        if tmp.exists():tmp.unlink()
-    return path
+    from app.공통 import 저장창구
+    return 저장창구.쓰기_json(_경로(루트,기록['기록id']),기록)
 
 
 def 읽기(루트,기록id):
-    return 맞추기(json.loads(_경로(루트,기록id).read_text(encoding='utf-8')))
+    from app.공통 import 저장창구
+    return 맞추기(저장창구.읽기_json(_경로(루트,기록id)))

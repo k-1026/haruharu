@@ -3,7 +3,11 @@
 저장소 루트에서: python -m unittest discover -s app -p 'test_*.py'
 """
 from pathlib import Path
+import os
 import sys
+
+# 코스 저장 때 필요한 걷는 구간을 뒤에서 TMAP에 묻는 기능은 시험 중에는 끈다(.env 키가 있어도 밖에 묻지 않게).
+os.environ['HARUHARU_TMAP_COURSE_FILL'] = 'off'
 
 for 경로 in (Path(__file__).resolve().parents[2], Path(__file__).resolve().parents[1], Path(__file__).resolve().parent):
     if str(경로) not in sys.path:

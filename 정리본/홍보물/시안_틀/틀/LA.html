@@ -1,0 +1,74 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>리플릿 A 사진 안내형 (틀)</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1123px;overflow:hidden;position:relative;font-family:'Noto Sans KR',sans-serif;color:#1F2A55;word-break:keep-all}
+#deck{position:absolute;left:0;top:0;width:1123px}
+.face{display:grid;grid-template-columns:1fr 1fr 1fr;width:1123px;height:794px}
+.panel{position:relative;overflow:hidden;padding:34px 28px;background:#FFF8EC}
+.panel.alt{background:#FFFDF7}
+.panel.navy{background:#1F2A55;color:#FFF8EC}
+.dh{font-family:'Do Hyeon',sans-serif;font-weight:400}
+.tag{display:inline-block;background:#F28A1E;color:#fff;border-radius:99px;padding:6px 18px;font-size:17px;font-weight:900}
+.band{position:absolute;left:0;top:0;width:100%;height:14px;background:#F28A1E}
+h1{font-size:58px;line-height:1.08;margin:18px 0 10px;letter-spacing:-1px}
+.sub{font-size:19px;font-weight:700;color:#A8461A}
+.arch{position:absolute;left:28px;top:352px;width:318px;height:206px;border-radius:159px 159px 16px 16px;overflow:hidden}
+.arch img,.arch .hold{width:100%;height:100%;object-fit:cover;display:block}
+.cr{font-size:10px;color:#6A5E9C;margin-top:4px}
+.abs{position:absolute}
+.duo{position:absolute;width:auto;filter:drop-shadow(0 8px 8px #0004)}
+h2{font-size:34px;line-height:1.1;margin-bottom:22px}
+.tip{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid #F2B84B55;border-radius:18px;padding:14px 16px;margin-bottom:14px;font-size:17px;font-weight:700;line-height:1.4}
+.tip i{flex:none;width:46px;height:46px;border-radius:50%;background:#FDE8CC;color:#E07A10;display:flex;align-items:center;justify-content:center}
+.head{display:inline-block;background:#F28A1E;color:#fff;border-radius:99px;padding:6px 22px;font-size:24px;margin-bottom:16px}
+.stop{margin-bottom:18px}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.tm{background:#1F2A55;color:#fff;border-radius:99px;padding:2px 12px;font-size:13px;font-weight:900}
+.pl{font-size:23px}
+.hl{font-size:14px;font-weight:700;color:#A8461A;margin-bottom:8px}
+.ph img,.ph .hold{width:100%;object-fit:cover;display:block;border-radius:14px}
+.hold{border:3px dashed #1F2A5555;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.5;color:#6A5E9C}
+.say{background:#fff;border:2px solid #F2B84B;border-radius:16px;padding:9px 14px;font-size:14px;line-height:1.5;font-weight:700;margin-top:8px}
+.say b{display:block;color:#A8461A;font-size:12px}
+.flap-title{font-size:38px;line-height:1.15;margin:10px 0 18px}
+.flap-save{font-size:16px;font-weight:700;color:#FFD66B;border:2px solid #FFD66B;border-radius:99px;padding:8px 18px;display:inline-block}
+.qr{position:absolute;left:28px;top:330px;width:130px;height:130px;background:#fff;border-radius:12px;padding:8px}
+.qr.hold{display:flex;color:#1F2A55}
+.route{list-style:none;margin-top:8px}
+.route li{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:18px;font-weight:900}
+.route b{flex:none;width:30px;height:30px;border-radius:50%;background:#F28A1E;color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center}
+.route i{font-style:normal;font-size:13px;color:#A8461A;margin-right:8px}
+.sec{font-size:24px;margin:26px 0 8px}
+</style>
+<div id="deck"></div>
+<script src="course.js"></script><script src="common.js"></script><script src="leaflet-common.js"></script>
+<script>
+var cv = T.C.cover, S = T.C.stops, cl = T.C.closing, lf = T.C.leaflet || {};
+function stop(s, H) {
+  var ph = s.photo ? '<img src="' + T.asset(s.photo) + '" alt="' + T.esc(s.photo_alt) + '" style="' + (s.photo_style === 'frame' ? 'width:206px;height:166px;' : 'height:' + H + 'px;') + 'object-position:' + T.photoPos(s) + '">'
+                   : '<div class="hold" style="height:' + H + 'px">' + T.br(s.photo_note || '사진 자리') + '</div>';
+  return '<div class="stop"><div class="sh"><span class="tm">' + T.esc(s.time) + '</span><span class="pl dh">' + T.esc(s.short || s.place) + '</span></div>' +
+    '<p class="hl">' + T.flat(s.title) + '</p><div class="ph">' + ph + '</div>' + (s.credit ? '<p class="cr">' + T.esc(s.credit) + '</p>' : '') +
+    '<div class="say"><b>여울이</b>' + T.esc(s.fact) + '</div></div>';
+}
+var G = L.groups(S, 3);
+// 겉면: 뒷면 | 접지 날개 | 표지
+var back = '<div class="panel alt"><h2 class="dh">이것만 기억해요</h2>' +
+  (lf.tips || []).map(function (t, i) { return '<div class="tip"><i>' + L.icon(i, 28) + '</i><span>' + T.esc(t) + '</span></div>'; }).join('') +
+  '<h2 class="sec dh">오늘의 순서</h2>' + L.route() +
+  '<p class="cr abs" style="left:28px;bottom:30px;font-size:11px">' + T.esc(cl.credit || '') + '</p></div>';
+var flap = '<div class="panel navy"><h2 class="flap-title dh">' + T.br(cl.title) + '</h2>' + (cl.save ? '<span class="flap-save">' + T.esc(cl.save) + '</span>' : '') + L.qr() +
+  T.one('porong', true, 40, 190, 760) + T.one('yeouri', true, 190, 190, 760) + '</div>';
+var cover = '<div class="panel"><div class="band"></div>' + (lf.tag ? '<span class="tag">' + T.esc(lf.tag) + '</span>' : '') +
+  '<h1 class="dh">' + T.br(cv.title) + '</h1><p class="sub">' + T.esc(cv.subtitle) + '</p>' +
+  (cv.photo ? '<div class="arch"><img src="' + T.asset(cv.photo) + '" alt="' + T.esc(cv.photo_alt) + '" style="object-position:50% 50%"></div><p class="cr abs" style="left:28px;top:564px">' + T.esc(cv.credit || '') + '</p>' : '') +
+  T.one('yeouri', false, 22, 190, 780) + T.one('porong', false, 170, 190, 780) + '</div>';
+// 안쪽면: 장소 3칸
+var inner = G.map(function (g, i) {
+  return '<div class="panel' + (i === 1 ? ' alt' : '') + '"><span class="head dh">' + T.esc(L.heading(g)) + '</span>' +
+    g.map(function (s) { return stop(s, L.photoH(g.length)); }).join('') + '</div>';
+}).join('');
+L.mount(back + flap + cover, inner);
+</script>
+</html>

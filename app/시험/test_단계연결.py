@@ -39,6 +39,13 @@ class 경계시험(unittest.TestCase):
         value['미확인사항'][0]['대상 칸ID'] = '없는칸'
         self.assertTrue(any('없는 안·칸ID' in p for p in 코스_검사(value, 입력2)))
 
+    def test_띄어쓰기_없는_대상칸ID도_읽는다(self):
+        value = 코스()
+        value['미확인사항'] = [{'종류': '이동 주의', '대상칸ID': '낮-1', '내용': '확인 필요'}]
+        self.assertEqual(코스_검사(value, 입력2), [])
+        value['미확인사항'][0]['대상칸ID'] = None
+        self.assertTrue(any('없는 안·칸ID' in p for p in 코스_검사(value, 입력2)))
+
     def test_담당자선택_자유시간은_관광지_수요근거_요구안함(self):
         value = 코스()
         value['2일차오전구성'] = '자유시간'

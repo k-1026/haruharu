@@ -273,3 +273,167 @@ test('이동 멂: 걸어서 20분 넘는 구간을 이동 주의와 나눠 먼�
   const only=render({요약:{코스있음:true,확인할것:[],일정:[],낮구성점검:[],이동주의:[{종류:'이동 멂',칸ID:'낮-3',내용:'가 → 나'}]}});
   assert.doesNotMatch(only,/이동 주의 ·/);
 });
+
+test('먼저 보여 주기: 첫 코스가 저장되고 진행 중일 때만 먼저 볼 수 있다',()=>{
+  assert.equal(ui.먼저보기({상태:'진행중',초안보기:true,시험id:'a/01회차/t'}),true);
+  assert.equal(ui.먼저보기({상태:'진행중',초안보기:false,시험id:'a/01회차/t'}),false);
+  assert.equal(ui.먼저보기({상태:'완료',초안보기:true,시험id:'a/01회차/t'}),false);
+  assert.equal(ui.먼저보기({상태:'진행중',초안보기:true}),false);
+  assert.equal(ui.먼저보기(null),false);
+});
+
+test('먼저 보는 코스는 검사 중 안내를 보이고 코스 수정·B안 미생성 표시를 미룬다',()=>{
+  const elements=new Map();
+  const document={getElementById(id){if(!elements.has(id))elements.set(id,{innerHTML:'',querySelectorAll:()=>[],querySelector:()=>null});return elements.get(id);}};
+  const fixture={안id:'A',버전:1,시간칸:[],요약:{일정:[],코스있음:true,확인할것:[]},원래요청:{희망:[]},검사함:false,분류:{},
+    정리:{안:[{안id:'A',버전:1,버전들:[1]}],대안상태:{이유:'저장 안 됨'}}};
+  const source=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8').split('// ---------- 시작 ----------')[0];
+  const run=진행=>{vm.runInNewContext(source+`\nlast=${JSON.stringify(진행)};draw=()=>{};showRecord("x/01회차/t",{},fixture);\n}`,{document,fixture,console,코스편집:require('../담당자화면/편집.js')});return elements.get('main').innerHTML;};
+  const 검사중=run({상태:'진행중',초안보기:true,시험id:'x/01회차/t'});
+  assert.match(검사중,/AI가 아직 다듬고 검사하고 있어요/);
+  assert.match(검사중,/만드는 중/);
+  assert.doesNotMatch(검사중,/id="editBody"/);assert.match(검사중,/AI 검사가 끝나면 여기서 코스를 고칠 수 있어요/);
+  const 끝=run({상태:'완료',초안보기:true,시험id:'x/01회차/t'});
+  assert.doesNotMatch(끝,/AI가 아직 다듬고 검사하고 있어요/);
+  assert.match(끝,/미생성/);
+  assert.match(끝,/id="editBody"/);
+  const 다른코스=run({상태:'진행중',초안보기:true,시험id:'y/01회차/t'});
+  assert.doesNotMatch(다른코스,/AI가 아직 다듬고 검사하고 있어요/);
+});
+
+test('12/01 화면 나누기: AI 진행 상자는 작업 화면에서만 크고, 그 코스에선 한 줄, 다른 화면에선 머리 줄 알림',()=>{
+  const 새=ui.진행자리;const p={상태:'진행중',시험id:'a/01회차/t',활동:[]};
+  assert.equal(새(p,'run',null),'작업실');
+  assert.equal(새(p,'course','a/01회차/t'),'코스위');
+  assert.equal(새(p,'course','b/01회차/t'),'알림');  // 지난 코스로 다른 여행을 열면 큰 상자 대신 알림만
+  assert.equal(새(p,'landing',null),'알림');
+  const 수정={...p,활동:[{에이전트:'담당자',하는일:'부분 수정 요청 — 유지: 없음'}]};
+  assert.equal(ui.작업종류(수정),'수정');
+  assert.equal(새(수정,'course','a/01회차/t'),'수정칸');  // 수정은 '코스 수정' 칸 안에
+  assert.equal(새({...수정,상태:'완료'},'course','a/01회차/t'),'없음');
+  assert.equal(새({...수정,상태:'멈춤'},'course','a/01회차/t'),'수정칸');  // 멈춘 이유와 다음 행동은 닫을 때까지 남김
+  assert.equal(새({...수정,상태:'멈춤'},'course','a/01회차/t',true),'없음');
+  assert.equal(새({...p,상태:'완료'},'landing',null),'없음');
+  assert.equal(새(null,'run',null),'없음');
+});
+
+test('12/01 작업 줄은 원인과 다음 행동을 함께 보여 주고 HTML을 실행하지 않는다',()=>{
+  const 진행=ui.작업줄({상태:'진행중',일하는중:{에이전트:'<b>총괄</b>',하는일:'검사',시작:'2026-12-01T10:00:00'},활동:[]});
+  assert.match(진행,/AI가 이 코스를 다듬고 검사하고 있어요/);
+  const 칸번호=ui.작업줄({상태:'진행중',일하는중:{에이전트:'코스 검토 에이전트',하는일:'A안 낮-1, 낮-5, 점심-1, 저녁-1 다시 짜는 중'},활동:[]});
+  assert.match(칸번호,/A안 낮·점심·저녁 일정 다시 짜는 중/);assert.doesNotMatch(칸번호,/낮-1/);assert.match(진행,/&lt;b&gt;총괄/);assert.match(진행,/data-run-open/);
+  const 멈춤=ui.작업줄({상태:'멈춤',안내:'부분 수정 실패: 범위가 좁아요',활동:[{에이전트:'담당자',하는일:'부분 수정 요청'}]});
+  assert.match(멈춤,/코스 수정이 멈췄어요/);assert.match(멈춤,/다시 보내 주세요/);assert.match(멈춤,/data-run-close/);
+});
+
+test('12/01 코스 화면은 단계 칸으로 나뉘고 처음엔 코스 비교 칸만 보인다',()=>{
+  const html=render();
+  assert.match(html,/<nav class="guide-bar" aria-label="작업 순서">/);   // 12/02: 모든 화면과 같은 작업 순서 띠
+  assert.doesNotMatch(html,/class="course-steps"/);
+  for(const k of ['비교','수정','홍보','기록'])assert.match(html,new RegExp(`data-panel="${k}"`));
+  assert.match(html,/data-panel="비교" aria-labelledby="tab-비교">/);
+  assert.match(html,/<aside class="course-panel edit-side"[^>]*data-panel="수정"[^>]*hidden>/);
+  assert.match(html,/id="courseWork" data-editing="false"/);
+  assert.match(html,/data-open-edit/);
+  assert.match(html,/data-panel="기록" aria-labelledby="tab-기록" hidden>[\s\S]*class="card technical"/);
+  assert.ok(html.indexOf('코스 제안')<html.indexOf('data-panel="수정"'));
+});
+
+test('12/01 홍보물을 만드는 화면은 다른 화면으로 옮기면 새로 그리기를 멈춘다',()=>{
+  const src=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/promo.js'),'utf8');
+  assert.match(src,/function 멈추기\(\)\{clearInterval\(poll\);clearInterval\(초시계\);화면차례\+\+;\}/);  // 12/02: 작성판 시계도 함께 멈춤
+  assert.match(src,/if\(차례!==화면차례\)return;/);
+  assert.match(src,/window\.홍보화면=\{[^}]*멈추기/);
+  const plan=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8');
+  assert.match(plan,/function setView\(v\)\{\s*globalThis\.홍보화면\?\.멈추기\?\.\(\)/);
+});
+
+test('12/01 코스 수정은 코스 옆 창: 수정 칸을 고르면 코스 비교 내용도 함께 보인다',()=>{
+  const elements=new Map();
+  const document={getElementById(id){if(!elements.has(id))elements.set(id,{innerHTML:'',querySelectorAll:()=>[],querySelector:()=>null});return elements.get(id);}};
+  const fixture={안id:'A',버전:1,시간칸:[],요약:{일정:[],코스있음:true,확인할것:[]},원래요청:{희망:[]},검사함:true,분류:{},
+    정리:{안:[{안id:'A',버전:1,버전들:[1]}]}};
+  const source=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8').split('// ---------- 시작 ----------')[0];
+  vm.runInNewContext(source+'\ncourseTab="수정";tabFor="x";draw=()=>{};showRecord("x",{},fixture);\n}',{document,fixture,console,코스편집:require('../담당자화면/편집.js')});
+  const html=elements.get('main').innerHTML;
+  assert.match(html,/id="courseWork" data-editing="true"/);
+  assert.match(html,/data-panel="비교" aria-labelledby="tab-비교">/);   // 코스는 그대로 보임
+  assert.match(html,/<aside class="course-panel edit-side" role="region" aria-label="코스 수정" id="panel-수정" data-panel="수정">/);
+  assert.doesNotMatch(html,/id="tab-수정"/);   // 수정은 단계 칸이 아니라 지도 버튼 옆 버튼으로 연다
+  assert.match(html,/data-tab="비교" aria-controls="panel-비교" aria-pressed="true"/);   // 12/02: 코스 화면도 모든 화면과 같은 작업 순서 띠(3단계)
+  assert.match(html,/data-panel="홍보" aria-labelledby="tab-홍보" hidden>/);
+  assert.match(html,/data-close-edit/);
+});
+
+test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸을 색칠하며, 표 아래에서 한 번에 정한다',()=>{
+  assert.deepEqual(ui.안차이({장소:['중구 근대골목','중구 계산성당','중구 김광석길'],관광수:3,도보분:51,도보구간:3,확인수:7},
+    {장소:['중구 근대골목'],관광수:1,도보분:15,도보구간:2,확인수:1},'B'),
+    ['B안에 없는 곳 2곳: 계산성당 · 김광석길','확인된 걷기 약 51분(3구간) · B안 약 15분(2구간)','확인할 점 7개 · B안 1개']);
+  const 일정A=[{일차:1,시간칸:'낮',이름:'중구 근대골목',머무는시간:90,도보분:12},{일차:1,시간칸:'점심',이름:'점심 자유시간',장소미정:true},
+    {일차:1,시간칸:'낮',이름:'중구 계산성당',머무는시간:40,추정도보분:9},{일차:1,시간칸:'저녁',이름:'저녁 고르기'},
+    {일차:2,시간칸:'2일차오전',이름:'중구 봉산문화거리',위치없음:true},{일차:2,시간칸:'2일차오전',이름:'중구 김광석길',머무는시간:120}];
+  const 일정B=[{일차:1,시간칸:'낮',이름:'중구 근대골목',머무는시간:60},{일차:1,시간칸:'낮',이름:'중구 향촌문화관',머무는시간:50},
+    {일차:1,시간칸:'점심',이름:'점심 자유시간'},{일차:1,시간칸:'저녁',이름:'저녁 고르기'}];
+  const 비교={A:{버전:2,장소:['중구 근대골목','중구 계산성당'],관광수:2,도보분:12,도보구간:1,확인수:2,일정:일정A},
+    B:{버전:1,장소:['중구 근대골목','중구 향촌문화관'],관광수:2,도보분:0,도보구간:0,확인수:1,일정:일정B}};
+  const 표=ui.비교표([{안id:'A',이름:'A안',이유:'원래 요청',보는중:true,자료:비교.A},{안id:'B',이름:'B안',이유:'<b>조정</b>',자료:비교.B,확정표:'✓ 홍보에 쓸 안',수정:true}],{결정:'<div class="ab-decide">결정</div>'});
+  assert.match(표,/data-day="1"><div class="ab-label" role="rowheader"><b>오전<\/b>/);assert.match(표,/<b>오후<\/b>/);
+  assert.match(표,/<div class="ab-row ab-first" role="row" data-day="1">[^]*?근대골목/);           // 오전 첫 칸은 같은 곳 → 색칠 안 함
+  assert.match(표,/<div class="ab-row ab-diff" role="row" data-day="1">[^]*?ab-none[^]*?향촌문화관/); // 오전 둘째 칸: A 없음 · B 향촌문화관
+  assert.match(표,/<b>근대골목<\/b> · 90분/);                                                          // 한 칸은 한 줄
+  assert.match(표,/data-day="2" hidden>/);assert.match(표,/data-ab-day="2" aria-pressed="false">2일차/);  // 표는 하루씩
+  assert.match(ui.비교표([{안id:'A',이름:'A',자료:비교.A},{안id:'B',이름:'B',자료:비교.B}],{day:2}),/data-day="1" hidden>/);
+  assert.match(표,/class="ab-move">↓ 도보 12분/);assert.doesNotMatch(표,/도보 0분|도보 undefined/);
+  assert.match(표,/class="ab-move est"[^>]*>↓ 지도 추정 약 9분/);                                   // 확인 자료 없는 구간은 흐린 추정으로 따로
+  assert.match(표,/↓ 장소 미정이라 이동 시간 없음/);assert.match(표,/↓ 위치 자료가 없어 이동 시간 없음/);
+  assert.match(표,/확인된 걷기 <b>약 12분<\/b>\(1구간\)/);                                           // 걷기 합계는 확인된 값만
+  assert.match(표,/title="&lt;b&gt;조정/);
+  assert.match(표,/data-pick-plan="A" aria-pressed="true"/);assert.match(표,/data-pick-plan="B" aria-pressed="false"/);  // 카드는 고르기만
+  assert.match(표,/class="ab-badge">✓ 홍보에 쓸 안/);
+  assert.match(표,/<div class="ab-decide">결정<\/div><\/section>/);                                  // 결정 줄은 비교 칸 맨 아래 하나
+  assert.match(표,/data-edit-plan="B" aria-label="B안 수정">수정<\/button>/);assert.doesNotMatch(표,/data-edit-plan="A"/);  // 수정은 카드 귀퉁이(줄 때만)
+  assert.match(표,/다른 안에 없는 곳 1곳/);
+  assert.match(표,/id="abMap"/);assert.match(표,/data-ab-show="all" aria-pressed="true">둘 다/);
+  assert.ok(표.indexOf('data-edit-plan')<표.indexOf('class="ab-table"'));                              // 수정은 표 위 카드에
+  const 안=[{안id:'A',버전:2,버전들:[1,2]},{안id:'B',버전:1,버전들:[1]}];
+  const 전=render({버전:2,안비교:비교,코스확정:null,정리:{안}});
+  assert.match(전,/class="plan-choices is-compare"/);
+  assert.match(전,/id="planReview"><h3>A안 검토 메모<\/h3>/);assert.doesNotMatch(전,/data-plan="A"/);   // 12/02: 위 카드와 같은 일을 하던 A/B 버튼은 없앰
+  assert.match(전,/<div class="plan-review"><div class="rec-side review-grid">/);
+  assert.doesNotMatch(전,/class="rec-split"/);   // 두 안이면 시간표를 비교표 아래에 다시 그리지 않음
+  assert.match(전,/data-confirm-plan="A" data-confirm-version="2">A안으로 정하기<small>최신 2번째 초안/);
+  assert.match(전,/data-confirm-plan="B" data-confirm-version="1">B안으로 정하기/);
+  assert.doesNotMatch(전,/id="openMap"/);assert.match(전,/data-open-big[^>]*>고른 안 크게 보기/);  // 두 안이면 큰 지도 입구는 비교 지도 머리 한 곳   // 결정은 두 안을 늘 함께(고른 카드와 무관)
+  assert.match(전,/data-edit-plan="A"[^>]*>수정</);assert.match(전,/data-edit-plan="B"[^>]*>수정</);assert.doesNotMatch(전,/data-open-edit/);
+  assert.doesNotMatch(전,/A안으로 정하기[^]*A안으로 정하기/);                       // 같은 결정 버튼이 두 번 나오지 않음
+  assert.doesNotMatch(전,/코스 제목|코스이름/);    // 정할 때 제목은 묻지 않음(홍보물 단계에서 추천)
+  assert.match(전,/<li class="locked"><button type="button" class="guide-btn" id="tab-홍보"/);assert.match(전,/<nav class="guide-bar" aria-label="작업 순서">/);
+  const 후=render({버전:2,안비교:비교,코스확정:{안id:'B',버전:1,유효:true},정리:{안}});
+  assert.match(후,/class="ab-badge">✓ 홍보에 쓸 안</);assert.doesNotMatch(후,/data-confirm-plan="B"/);assert.match(후,/✓ B안으로 정함<small>1번째 초안/);assert.match(후,/홍보물은 B안으로 만들어요/);
+  assert.match(후,/B안 1번째 초안으로/);
+  const 풀림=render({버전:2,안비교:비교,코스확정:{안id:'A',버전:1,유효:false},정리:{안}});
+  assert.match(풀림,/고쳐서 다시 골라야 해요/);assert.match(풀림,/<li class="locked"><button type="button" class="guide-btn" id="tab-홍보"/);
+});
+
+test('화면 방식 C: 첫 코스와 최종 코스의 바뀐 점을 한두 줄로 만든다(점심은 뺌)',()=>{
+  const 전={안id:'A',일정:[{칸ID:'낮-1',일차:1,시간칸:'낮오전',장소명:'근대골목'},{칸ID:'점심-1',일차:1,시간칸:'점심',장소명:'근대골목 주변'},{칸ID:'밤-1',일차:1,시간칸:'밤',장소명:'대구 동성로거리'}]};
+  const 후={안id:'A',B새로:true,일정:[{칸ID:'낮-1',일차:1,시간칸:'낮오전',장소명:'근대골목'},{칸ID:'점심-1',일차:1,시간칸:'점심',장소명:'서문시장 주변'},{칸ID:'낮-2',일차:1,시간칸:'낮오후',장소명:'약령시 한의약박물관'},{칸ID:'밤-1',일차:1,시간칸:'밤',장소명:'국채보상운동기념공원'}]};
+  const 줄=ui.바뀐점(전,후);
+  assert.equal(줄.length,2);
+  assert.match(줄[0],/^A안: /);
+  assert.match(줄[0],/1일차 약령시 한의약박물관·국채보상운동기념공원 추가, 대구 동성로거리 빠짐/);
+  assert.doesNotMatch(줄[0],/서문시장/);
+  assert.equal(줄[1],'B안이 새로 나왔어요.');
+  assert.deepEqual(ui.바뀐점(전,{안id:'A',일정:전.일정}),['장소는 그대로예요. AI가 운영·이동 검사를 마쳤어요.']);
+});
+
+test('바뀐 점: 고쳐 쓰며 자리가 밀려도 줄줄이 → 대신 추가·빠짐으로 묶는다(실제 AI 17:22 기록)',()=>{
+  const 칸=(id,d,n,c='낮')=>({칸ID:id,일차:d,시간칸:c,장소명:n});
+  const 전={일정:[칸('낮-1',1,'중구 근대골목'),칸('낮-2',1,'중구 이상화고택'),칸('점심-1',1,'점심 자유시간','점심'),칸('낮-3',1,'중구 계산성당'),칸('낮-5',1,'중구 약령시 한의약박물관'),칸('밤-1',1,'중구 대구 동성로거리','밤'),칸('낮-4',2,'중구 김광석길')]};
+  const 후={안id:'A',일정:[칸('낮-1',1,'중구 근대골목'),칸('낮-2',1,'중구 약령시 한의약박물관'),칸('점심-1',1,'점심 자유시간','점심'),칸('낮-3',1,'중구 대구근대역사관'),칸('낮-5',1,'중구 향촌문화관'),칸('밤-1',1,'중구 대구 동성로거리','밤'),칸('낮-4',2,'중구 김광석길')]};
+  assert.deepEqual(ui.바뀐점(전,후),['A안: 1일차 대구근대역사관·향촌문화관 추가, 이상화고택·계산성당 빠짐']);
+  const 하나={안id:'A',일정:전.일정.map(x=>x.칸ID==='밤-1'?{...x,장소명:'중구 국채보상운동기념공원'}:x)};
+  assert.deepEqual(ui.바뀐점(전,하나),['A안: 1일차 대구 동성로거리 → 국채보상운동기념공원']);
+  const 순서={안id:'A',일정:[전.일정[0],전.일정[3],전.일정[2],전.일정[1],전.일정[4],전.일정[5],전.일정[6]]};
+  assert.deepEqual(ui.바뀐점(전,순서),['A안: 1일차 방문 순서 바뀜']);
+});

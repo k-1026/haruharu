@@ -13,12 +13,16 @@ from test_코스조립 import 시험입력, 후보, 정상주문
 
 
 class 식사후보시험(unittest.TestCase):
-    def test_점심은_후보저장을_거절하고_이전기록은_보존한다(self):
+    def test_점심은_치킨없는_후보묶음만_저장하고_원본은_보존한다(self):
+        # 12/01 사용자 결정: 점심에도 식당 후보를 둔다(관광객이 고름). 치킨은 저녁에만.
         self.c['칸목록'][1]['시간칸']='점심'
         before=copy.deepcopy(self.c)
-        with self.assertRaisesRegex(ValueError,'자유시간'):
-            self.m.묶음반영(self.c,'m',['식당A','식당B'],{'지역':['중구']},미확인동의=True)
+        saved=self.m.묶음반영(self.c,'m',['식당A','식당B'],{'지역':['중구']},미확인동의=True)
+        self.assertEqual(saved['식사목록'][0]['후보묶음']['후보'],['식당A','식당B'])
         self.assertEqual(self.c,before)
+        self.places.append({**self.places[0],'장소명':'치킨점심 (치킨 옵션)','코스칸':'점심·저녁'})
+        with self.assertRaisesRegex(ValueError,'선택한 지역|치킨'):
+            self.m.묶음반영(self.c,'m',['식당A','치킨점심 (치킨 옵션)'],{'지역':['중구']},미확인동의=True)
         self.c['식사목록'][0]['후보묶음']={'후보':['식당A']}
         self.assertEqual(self.m.관광객묶음(self.c,{}),[])
 
@@ -33,7 +37,7 @@ class 식사후보시험(unittest.TestCase):
         draft=self.m.묶음반영(self.c,'m',['치킨C (치킨 옵션)','치킨D (치킨 옵션)'],cond,True)
         self.assertFalse(self.m.관광객묶음(draft,cond)[0]['공개준비'])
         self.c['칸목록'][1]['시간칸']='점심'
-        with self.assertRaisesRegex(ValueError,'자유시간'):self.m.묶음반영(self.c,'m',['식당A'],cond,True)
+        self.assertEqual(self.m.묶음반영(self.c,'m',['식당A'],cond,True)['식사목록'][0]['후보묶음']['후보'],['식당A'])
 
     def test_점심은_직원의_단일식당반영을_막고_확인안된_묶음은_공개준비중(self):
         result=self.m.묶음반영(self.c,'m',['식당A','치킨C (치킨 옵션)'],{},True)
@@ -136,7 +140,63 @@ class 식사후보시험(unittest.TestCase):
         self.assertFalse(any(x['치킨'] or x['장소명']=='동구식당' for x in rows))
         self.c['칸목록'][1]['시각']['값']=''
         self.assertNotIn('영업시간 상세 확인 필요',self.m.비교(self.c,'m','식당B',{'지역':['중구']})['확인필요'])
-        with self.assertRaisesRegex(ValueError,'자유시간'):self.m.묶음반영(self.c,'m',['식당A','식당B'],{'지역':['중구']})
+        with self.assertRaisesRegex(ValueError,'자료 보완'):self.m.묶음반영(self.c,'m',['식당A','식당B'],{'지역':['중구']})
+
+    def test_식사후보_랜덤은_같은코스면_같고_다시뽑기면_추첨번호만_오른다(self):
+        row=self.c['칸목록'][1]
+        a=self.m.추첨씨앗(self.c,row)
+        self.assertEqual(a,self.m.추첨씨앗(copy.deepcopy(self.c),row))
+        again=self.m.다시뽑기(self.c,'m')
+        self.assertEqual(again['식사목록'][0]['추첨번호'],1)
+        self.assertNotIn('후보묶음',again['식사목록'][0])
+        self.assertNotEqual(a,self.m.추첨씨앗(again,again['칸목록'][1]))
+        self.assertEqual([r.get('장소명') for r in again['칸목록']],[r.get('장소명') for r in self.c['칸목록']])
+        self.assertNotIn('추첨번호',self.c['식사목록'][0])
+
+    def test_점심후보는_치킨과_먼곳을_빼고_최대3곳을_씨앗으로_뽑는다(self):
+        def r(name,minutes,chicken=False,error=False):
+            return {'장소명':name,'치킨':chicken,'구역형':False,'오류':['x'] if error else [],'분류':'불가' if error else '확인후',
+                    '반영가능':not error,'권역거리m':100,'후보이동':[{'분':minutes}]}
+        reports=[r('가',5),r('나',8),r('다',12),r('라',15),r('마',30),r('바',3,chicken=True),r('사',4,error=True)]
+        seen=set()
+        for seed in range(30):
+            names=self.m.점심후보(reports,seed)
+            self.assertEqual(names,self.m.점심후보(reports,seed))
+            self.assertEqual(len(names),3)
+            self.assertTrue(set(names)<={'가','나','다','라'})
+            seen.add(tuple(names))
+        self.assertGreater(len(seen),1)
+        self.assertEqual(self.m.점심후보(reports),['가','나','다'])
+        self.assertEqual(self.m.점심후보([r('마',30)],1),[])
+
+    def test_점심후보는_설문_상위음식_식당을_1곳이상_넣는다(self):
+        # 12/01 사용자 결정: 대구관광실태조사 2024 외국인 추천 음식(찜갈비 4위 등)을 파는 식당이 쓸 수 있으면 1곳 이상 넣는다.
+        self.assertEqual(self.m.추천음식('유진찜갈비'),{'음식':'찜갈비','순위':4,'비율':9.3})
+        self.assertIsNone(self.m.추천음식('톤톤 돈카츠'))   # 대표메뉴가 설문 음식이 아니면 붙이지 않는다
+        self.assertIsNone(self.m.추천음식('포안'))   # 쌀국수는 한식 국수가 아니다
+        self.assertIsNone(self.m.추천음식('없는 식당'))      # 대표메뉴 자료가 없으면 추측하지 않는다
+        def r(name,minutes):
+            return {'장소명':name,'치킨':False,'구역형':False,'오류':[],'분류':'확인후','반영가능':True,'권역거리m':100,'후보이동':[{'분':minutes}]}
+        reports=[r('톤톤 돈카츠',2),r('오이쏘이식당',3),r('서영',4),r('없는 식당',5),r('유진찜갈비',18)]
+        for seed in range(30):
+            names=self.m.점심후보(reports,seed)
+            self.assertEqual(names,self.m.점심후보(reports,seed))
+            self.assertEqual(len(names),3)
+            self.assertIn('유진찜갈비',names)
+        # 쓸 수 있는 설문 식당이 없으면 예전처럼 랜덤만
+        self.assertEqual(len(self.m.점심후보(reports[:4],1)),3)
+
+    def test_저녁_랜덤도_치킨을_넣고_이야기치킨이_가까우면_맨앞(self):
+        def r(name,minutes,chicken=False):
+            return {'장소명':name,'치킨':chicken,'구역형':False,'오류':[],'분류':'확인후','권역거리m':100,'후보이동':[{'분':minutes}]}
+        reports=[r('원주통닭 (치킨 옵션)',12,True),r('삼덕통닭 (치킨 옵션)',10,True),r('김해통닭 (치킨 옵션)',15,True),
+                 r('찜갈비',8),r('칼국수',9),r('국밥',11)]
+        for seed in range(20):
+            names=self.m.자동후보(reports,시드=seed)
+            self.assertEqual(names[0],'원주통닭 (치킨 옵션)')
+            self.assertLessEqual(len(names),4)
+            self.assertTrue(any('치킨' in n for n in names) and any('치킨' not in n for n in names))
+        self.assertEqual(self.m.자동후보(reports,시드=3),self.m.자동후보(reports,시드=3))
 
     def test_후보분류와_구역형(self):
         cond={'지역':['중구'],'방문시작일':'2026-11-26'}
@@ -390,6 +450,62 @@ class 범위시험(unittest.TestCase):
             self.assertFalse(처리기.부분수정(r, 'A', Path('.'), [], [], '점심 교체', fn, 수정옵션=self.검사()))
         self.assertEqual(len(r['코스안']), 2)
 
+    def test_예전_수정_실패가_2번_있어도_새_직원_수정은_AI를_부른다(self):
+        r = 기획기록.새_기록({'계절': '봄', '지역': ['중구'], '체류기간': '1박2일'}, '사람:담당자', 기록id='t')
+        기획기록.추가(r, '코스안', {'안id': 'A', '버전': 1, '코스': self.이전}, '에이전트:코스')
+        for _ in range(2):
+            기획기록.실행_기록(r, '에이전트:코스', '코스', 'A안 2버전', '주문서 문제: 예전 요청', '실패')
+        새 = {'안': {'칸': [{'칸ID': '점심-2', '일차': 2, '시간칸': '점심', '장소': 'P5', '머무는분': 60, '근거': [], '운영': []}],
+                      '식사': [{'칸ID': '점심-2', '방식': '자유식', '권역': 'P5', '후보': []}]}}
+        본 = []
+        def fn(p, i):
+            본.append(i)
+            return json.dumps(새, ensure_ascii=False)
+        with patch('app.단계3_코스검토.코스조립.후보표_만들기', return_value=self.표):
+            self.assertTrue(처리기.부분수정(r, 'A', Path('.'), [], [], '점심 교체', fn, 수정옵션=self.검사()), r['실행'][-1])
+        self.assertEqual(len(본), 1)
+        # 자동 재작성(부분수정이 아닌 코스짜기)은 예전처럼 같은 일 실패 2회에서 멈춘다
+        ok, _ = 기획기록.한도_확인(r, '에이전트:코스', '코스', 'A안 2버전')
+        self.assertFalse(ok)
+        self.assertTrue(기획기록.한도_확인(r, '에이전트:코스', '코스', 'A안 2버전', len(r['실행']))[0])
+
+    def test_변경_내역은_점심_권역_이동을_관광지_변경처럼_적지_않는다(self):
+        from app.단계3_코스검토.코스편집 import 변경_비교
+        칸 = lambda *rows: {'칸목록': [dict(zip(['칸ID', '일차', '시간칸', '장소명', '머무는시간'], r)) for r in rows]}
+        옛 = 칸(('낮-3', 2, '낮', '약령시', 90), ('낮-4', 2, '낮', '근대역사관', 60), ('점심-2', 2, '점심', '근대역사관', 60))
+        새 = 칸(('낮-3', 2, '낮', '약령시', 90), ('낮-4', 2, '낮', '근대역사관', 60), ('낮-5', 2, '낮', '향촌문화관', 40),
+               ('점심-2', 2, '점심', '향촌문화관', 60))
+        변경 = 변경_비교(옛, 새)
+        self.assertIn('점심 권역: 2일차 근대역사관 주변 → 향촌문화관 주변', 변경)
+        self.assertIn('추가: 2일차 향촌문화관', 변경)
+        self.assertFalse([x for x in 변경 if x.startswith('변경:')], 변경)
+        # 관광지를 실제로 바꾼 것은 그대로 '변경:'으로 남고, 점심 칸 제외는 점심 자유시간으로 적는다
+        self.assertIn('변경: 2일차 약령시 → 2일차 계산성당', 변경_비교(옛, 칸(('낮-3', 2, '낮', '계산성당', 90), *[(r['칸ID'], 2, r['시간칸'], r['장소명'], r['머무는시간']) for r in 옛['칸목록'][1:]])))
+        self.assertIn('제외: 2일차 점심 자유시간(근대역사관 주변)', 변경_비교(옛, 칸(*[(r['칸ID'], 2, r['시간칸'], r['장소명'], r['머무는시간']) for r in 옛['칸목록'][:2]])))
+
+    def test_순서는_같은_시간대끼리_장소를_맞바꾸고_점심_권역이_따라가도_받는다(self):
+        from app.단계3_코스검토.코스편집 import 범위_합치기
+        옛 = {'칸': [
+            {'칸ID': '낮-3', '일차': 2, '시간칸': '낮', '장소': 'P12', '머무는분': 90},
+            {'칸ID': '낮-4', '일차': 2, '시간칸': '낮', '장소': 'P11', '머무는분': 60},
+            {'칸ID': '점심-2', '일차': 2, '시간칸': '점심', '장소': 'P11', '머무는분': 60}],
+            '식사': [{'칸ID': '점심-2', '방식': '자유식', '권역': 'P11', '후보': []}]}
+        수정 = {'범위': '하루', '일차': 2, '작업': '순서', '바꿀칸ID': ['낮-3', '낮-4', '점심-2'], '허용일차': [2]}
+        def 칸(a, b, 점심, 분a=60, 분b=90):
+            return {'칸': [{'칸ID': '낮-3', '일차': 2, '시간칸': '낮', '장소': a, '머무는분': 분a},
+                          {'칸ID': '낮-4', '일차': 2, '시간칸': '낮', '장소': b, '머무는분': 분b},
+                          {'칸ID': '점심-2', '일차': 2, '시간칸': '점심', '장소': 점심, '머무는분': 60}],
+                    '식사': [{'칸ID': '점심-2', '방식': '자유식', '권역': 점심, '후보': []}]}
+        # 12/01 실제 AI 응답 모양: 장소·머무는 시간을 맞바꾸고 점심 권역을 새 마지막 관광지로
+        합, 문제 = 범위_합치기(칸('P11', 'P12', 'P12'), 옛, 수정)
+        self.assertEqual(문제, [])
+        self.assertEqual([(r['칸ID'], r['장소']) for r in 합['칸']], [('낮-3', 'P11'), ('낮-4', 'P12'), ('점심-2', 'P12')])
+        for 나쁜 in [칸('P11', 'P5', 'P5'),            # 새 장소가 끼어듦
+                     칸('P11', 'P12', 'P12', 90, 60),  # 머무는 시간이 장소를 따라가지 않음
+                     칸('P11', 'P12', 'P2')]:          # 점심 권역을 그날 방문지가 아닌 곳으로
+            with self.subTest(나쁜=나쁜['칸']):
+                self.assertTrue(범위_합치기(나쁜, 옛, 수정)[1])
+
 
 class 서비스시험(unittest.TestCase):
     def setUp(self):
@@ -434,6 +550,19 @@ class 서비스시험(unittest.TestCase):
         새=처리기.최신안(기록,'A')['코스']
         self.assertNotIn('점심-2',[r['칸ID'] for r in 새['칸목록']])
         self.assertIn('점심-1',[r['칸ID'] for r in 새['칸목록']])
+
+    def test_수정_실패_안내는_이번_요청의_이유만_보여_준다(self):
+        for _ in range(2):
+            기획기록.실행_기록(self.기록, '에이전트:코스', '코스', 'A안 2버전', '주문서 문제: 예전 요청 이유', '실패')
+        기획기록.저장(self.기록, self.root)
+        self.서비스.단계함수 = lambda path, text: '{"안":{"수정불가이유":"이번 요청 이유"}}'
+        with patch('app.단계3_코스검토.코스조립.후보표_만들기', return_value=self.표):
+            self.서비스.수정시작(self.payload())
+            self.서비스.작업.join(10)
+        상태 = self.서비스.상태('20261126_000001/01회차')
+        self.assertEqual(상태['상태'], '멈춤')
+        self.assertIn('이번 요청 이유', 상태['안내'])
+        self.assertNotIn('예전 요청 이유', 상태['안내'])
 
 
 if __name__ == '__main__':

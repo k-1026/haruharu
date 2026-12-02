@@ -62,12 +62,10 @@ def 저장(folder,error,**context):
     result=진단(error,**context)
     try:
         path=Path(folder)/'AI_오류.json'
-        data=json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'오류':[]}
+        from app.공통 import 저장창구
+        data=저장창구.읽기_json(path,기본={'오류':[]})
         data['오류'].append(result)
-        temporary=path.with_suffix('.json.tmp')
-        temporary.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
-        from app.공통.파일쓰기 import 바꿔쓰기
-        바꿔쓰기(temporary, path)
+        저장창구.쓰기_json(path,data)
     except (OSError,ValueError,TypeError,KeyError):
         result['기록주의']='진단 파일 저장 실패'
     return result

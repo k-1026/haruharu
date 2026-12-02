@@ -10,6 +10,102 @@ def _동선(코스):
     return [(x.get('일차'),x.get('시간칸'),x.get('장소명'),x.get('시각')) for x in 코스.get('칸목록',[]) if isinstance(x,dict)]
 
 
+def 장소차이(a,b):
+    """B안에만 있는 장소 수(일차별, 숙박 제외). 0이면 A안과 장소가 하나도 다르지 않다(머무는 시간만 다름)."""
+    from collections import Counter
+    def 셈(c):
+        return Counter((x.get('일차'),x.get('장소명')) for x in (c or {}).get('칸목록',[]) if isinstance(x,dict) and x.get('시간칸')!='숙박')
+    return sum((셈(b)-셈(a)).values())
+
+
+def _장소이름들(코스,뺄칸=('숙박','점심')):
+    from app.단계3_코스검토.장소정보 import _이름
+    return {_이름(x.get('장소명') or '') for x in (코스 or {}).get('칸목록',[])
+            if isinstance(x,dict) and x.get('시간칸') not in 뺄칸 and x.get('장소명')}
+
+
+def B에서_뺀곳(a,b):
+    """A안에는 있고 B안에서 뺀 장소 이름(괄호 앞 이름). 12/02 실측: B안이 '서상돈고택을 뺀다'고 했는데
+    빈 오후 채우기 코드가 그 곳을 다시 넣어 설명과 코스가 어긋났다(통합시험_022720_515900). 채우기·다듬기 후보에서 뺀다."""
+    return _장소이름들(a)-_장소이름들(b)
+
+
+def A대비차이(a,b):
+    """검증 AI에 주는 코드 계산 비교. 대안설명('○○를 뺀다')은 A안 기준이라 B안만 보면 '없는 곳을 뺐다'로 오해한다
+    (12/02 실측 통합시험_032615_879229). 일차별 장소와 머무는 시간 차이를 사실값으로만 적는다."""
+    from app.단계3_코스검토.장소정보 import _이름
+    def 표(c):
+        out={}
+        for x in (c or {}).get('칸목록',[]):
+            if isinstance(x,dict) and x.get('시간칸') not in ('숙박','점심') and x.get('장소명'):
+                out.setdefault((x.get('일차'),_이름(x['장소명'])),x.get('머무는시간'))
+        return out
+    ta,tb=표(a),표(b)
+    글=lambda k:f"{k[0]}일차 {k[1]}"
+    return {'A안에만':[글(k) for k in ta if k not in tb],
+            'B안에만':[글(k) for k in tb if k not in ta],
+            '머무는시간바뀜':[f"{글(k)} {ta[k]}분→{tb[k]}분" for k in ta if k in tb and ta[k]!=tb[k]]}
+
+
+def _순서이름(코스,뺄칸=('숙박','점심')):
+    from app.단계3_코스검토.장소정보 import _이름
+    out=[]
+    for x in (코스 or {}).get('칸목록',[]):
+        if isinstance(x,dict) and x.get('시간칸') not in 뺄칸 and x.get('장소명'):
+            n=_이름(x['장소명'])
+            if n not in out:out.append(n)
+    return out
+
+
+def 채운곳_설명넣기(코스,b처음):
+    """12/02 사용자 결정: 코드(빈 시간 채우기·저녁 동선 다듬기)가 B안에 넣은 장소를 B안 설명 '무엇을'에도 적는다.
+    AI가 쓴 설명은 AI가 고른 장소만 말해, 코드가 넣은 곳(예: 대구근대역사관)이 직원이 보는 설명에서 빠졌다(통합시험_043247_863380).
+    A안에도 같은 곳이 들어갔으면 A안과의 차이가 아니므로 적지 않는다. 코스는 바꾸지 않는다."""
+    제안=(코스 or {}).get('대안제안')
+    if not isinstance(제안,dict) or not isinstance(제안.get('코스'),dict):return 코스
+    b=제안['코스'];a={k:v for k,v in 코스.items() if k!='대안제안'}
+    처음,a곳=_장소이름들(b처음),_장소이름들(a)
+    새=[n for n in _순서이름(b) if n not in 처음 and n not in a곳]
+    if not 새:return 코스
+    설명=b.get('대안설명') if isinstance(b.get('대안설명'),dict) else {}
+    무엇=str(제안.get('무엇을') or 설명.get('무엇을') or '').strip()
+    끝=새[-1][-1:]
+    조사='을' if '가'<=끝<='힣' and (ord(끝)-0xAC00)%28 else '를'
+    끝말='넣었습니다.' if 무엇.rstrip('.').endswith('니다') else '넣었다.'   # AI 설명 말투에 맞춘다
+    문장=f"그 밖에 빈 시간·저녁 동선을 맞추려고 코드가 {', '.join(새)}{조사} {끝말}"
+    if 문장 in 무엇:return 코스
+    무엇=(무엇+' ' if 무엇 else '')+문장
+    새b={**b}
+    if 설명:새b['대안설명']={**설명,'무엇을':무엇}
+    return {**코스,'대안제안':{**제안,'무엇을':무엇,'코스':새b,'코드추가장소':새}}
+
+
+# ②(12/01 사용자 결정): 07:31 실측에서 보완을 두 번 거치며 B안의 차이(근대골목 짧게·산호찜갈비 점심)가 깎여 A안과 밤 장소만 달라졌다.
+def B차이규칙(이전제안):
+    무엇=str((이전제안 or {}).get('무엇을') or '').strip()
+    return ('B안은 A안과 다른 대안이다. 보완해도 B안의 핵심 차이'+(f'("{무엇[:200]}")' if 무엇 else '')+
+            '를 유지한다. A안이 바뀌어 그 차이가 사라지면 같은 취지의 차이를 새 A안 위에 다시 적용하고, B의 "이유"·"무엇을"도 실제 바꾼 칸에 맞게 쓴다.')
+
+
+def B보완_차이확인(이전A,이전B,새A,새B):
+    """보완 뒤 B안이 A안과 장소가 하나도 다르지 않게 되면(전에는 달랐는데) 그 B 보완은 받지 않는다. (받을 B, 안내 또는 None)"""
+    if isinstance(새B,dict) and 장소차이(새A,새B)==0 and 장소차이(이전A,이전B)>0:
+        return None,'보완 뒤 B안이 A안과 장소가 모두 같아져 B안 보완을 받지 않고 이전 B안을 유지합니다.'
+    return 새B,None
+
+
+def B제안_합치기(이전제안,새제안,b_course,b_record,차이안내=None):
+    """①(12/01 사용자 결정): B 보완을 받았으면 설명(이유·무엇을·바꾼희망)도 새 응답 것으로 바꾼다.
+    전에는 코스만 새것으로 바꾸고 설명은 처음 초안 것을 그대로 두어, 직원이 실제 B안과 다른 설명을 봤다(07:31 실측)."""
+    if 차이안내:b_record={**b_record,'안내':차이안내,'차이사라짐':True}
+    합=dict(이전제안 or {})
+    if b_record.get('반영'):
+        for k in ['이유','무엇을','바꾼희망']:
+            if (새제안 or {}).get(k):합[k]=새제안[k]
+    합['코스']=b_course
+    return 합,b_record
+
+
 def 등록(기록, 제안, 출처시험id):
     if 기록모듈.버전목록(기록,'B'):
         return False  # 이미 만든 안과 생성 상태를 보존한다
@@ -77,8 +173,8 @@ def 보완(기록, runs루트, 실행함수=None):
         기록['대안상태']={'상태':'미생성','이유':'B안 보완 요청 실패 또는 한도 도달: '+이유}
         return False
     폴더=Path(runs루트)/'기획'/기록['기록id']
-    폴더.mkdir(parents=True,exist_ok=True)
-    (폴더/'B안_보완응답.json').write_text(json.dumps(값,ensure_ascii=False,indent=2),encoding='utf-8')
+    from app.공통 import 저장창구
+    저장창구.쓰기_json(폴더/'B안_보완응답.json',값,안전=False)
     제안=None
     if 값.get('안') is not None:
         코스,문제=조립({'안':값['안']},표,입력)

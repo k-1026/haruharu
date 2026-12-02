@@ -55,6 +55,29 @@ class 재개시험(unittest.TestCase):
         self.assertIn('시작시각 형식 오류', self.service.재검사(job['시험id'])['문제'])
         self.assertEqual(self.calls, [])
 
+    def test_최근목록은_한번에_조건과_시험을_주고_깨진실행은_건너뜀(self):
+        job = self.service.저장(self.key, 코스조건())
+        broken = Path(self.tmp.name) / '20261122_223325/01회차'
+        broken.mkdir(parents=True)
+        (broken / '3단계_전달_준비.json').write_text('{"검사결과": ["실패"]}', encoding='utf-8')
+        목록 = self.service.최근목록()
+        self.assertEqual([r['id'] for r in 목록], [self.key])
+        self.assertEqual(목록[0]['조건']['계절'], '봄')
+        self.assertEqual(목록[0]['시험목록'], [{'시험id': job['시험id'], '기록시각': job['기록시각'], '코스이름': '', '확정': '',
+                                           '장소': [], '보관': False, '홍보물': False, '제출파일': False}])
+        with self.assertRaises(FileNotFoundError):
+            self.service.정보('20261122_223399/01회차')
+
+    def test_보관함은_지우지않고_표시만_바꾼다(self):
+        job = self.service.저장(self.key, 코스조건())
+        self.service.보관(job['시험id'], True)
+        self.assertTrue(self.service.최근목록()[0]['시험목록'][0]['보관'])
+        self.assertTrue((Path(self.tmp.name) / job['시험id']).is_dir())  # 기록은 그대로 남는다
+        self.service.보관(job['시험id'], False)
+        self.assertFalse(self.service.최근목록()[0]['시험목록'][0]['보관'])
+        with self.assertRaises(ValueError):
+            self.service.보관('../밖', True)
+
     def test_저장결과_재검사는_AI호출없이_원문보존(self):
         job = self.service.저장(self.key, 코스조건())
         folder = Path(self.tmp.name) / job['시험id']
@@ -113,7 +136,7 @@ class 재개시험(unittest.TestCase):
     def test_3단계만_호출하고_불완전결과_확인필요(self):
         job = self.service.저장(self.key, 코스조건())
         self.service.시작(job['시험id'])
-        self.service.작업들[job['시험id']].join(3)
+        self.service.작업들[job['시험id']].join(30)
         status = self.service.상태(job['시험id'])
         self.assertEqual(len(self.calls), 1)
         self.assertIn('코스주문.md', self.calls[0][0])
@@ -133,7 +156,7 @@ class 재개시험(unittest.TestCase):
         async def 주문함수(agent, prompt):
             self.calls.append((agent, prompt)); return 원문
         service = 코스시험(self.store, 실행함수=주문함수)
-        job = service.저장(self.key, 코스조건()); service.시작(job['시험id']); service.작업들[job['시험id']].join(3)
+        job = service.저장(self.key, 코스조건()); service.시작(job['시험id']); service.작업들[job['시험id']].join(30)
         self.assertTrue(self.calls[0][0].endswith('코스주문.md'))
         self.assertIn('P1|근대골목', self.calls[0][1])
         folder = Path(self.tmp.name) / job['시험id']
@@ -147,7 +170,7 @@ class 재개시험(unittest.TestCase):
         async def 틀림(agent, prompt):
             return '{"A":{"칸":[{"칸ID":"낮-1","일차":1,"시간칸":"낮","장소":"P99","머무는분":60}],"식사":[]}}'
         service = 코스시험(self.store, 실행함수=틀림)
-        job = service.저장(self.key, 코스조건()); service.시작(job['시험id']); service.작업들[job['시험id']].join(3)
+        job = service.저장(self.key, 코스조건()); service.시작(job['시험id']); service.작업들[job['시험id']].join(30)
         status = service.상태(job['시험id'])
         self.assertEqual(status['상태'], '검사확인필요')
         self.assertTrue([p for p in status['문제'] if 'P99' in p])
@@ -163,7 +186,7 @@ class 재개시험(unittest.TestCase):
         service.시작(job['시험id'])
         self.assertTrue(entered.wait(2))
         self.assertEqual(service.시작(job['시험id'])['상태'], '실행중')
-        release.set(); service.작업들[job['시험id']].join(3)
+        release.set(); service.작업들[job['시험id']].join(30)
         self.assertEqual(len(self.calls), 1)
 
     def test_실행실패는_민감정보없이_보존(self):
@@ -175,7 +198,7 @@ class 재개시험(unittest.TestCase):
         # 무표시 임의 문자열 전체가 비밀인지 알아맞히도록 요구하지 않는다.
         with patch('app.공통.오류기록.설정_읽기', return_value={'GEMINI_API_KEY': 'SECRET_DO_NOT_EXPOSE'}):
             job = service.저장(self.key, 코스조건()); service.시작(job['시험id'])
-            service.작업들[job['시험id']].join(3)
+            service.작업들[job['시험id']].join(30)
         status = service.상태(job['시험id'])
         self.assertEqual(status['상태'], '실행실패')
         self.assertNotIn('SECRET', json.dumps(status))

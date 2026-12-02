@@ -52,11 +52,11 @@ test('지도 로딩 중 고른 최신 일정을 이전 선택으로 되돌리지
   querySelectorAll(){return [];}querySelector(){return null;}
   setAttribute(k,v){this[k]=v;}
  }
- const ids=new Map(),doc={getElementById(id){if(!ids.has(id))ids.set(id,new Element());return ids.get(id);},createElement:tag=>new Element(tag),querySelectorAll:()=>[],querySelector:()=>null};
+ const ids=new Map(),doc={getElementById(id){if(!ids.has(id))ids.set(id,new Element());return ids.get(id);},createElement:tag=>new Element(tag),querySelectorAll:()=>[],querySelector:()=>null,documentElement:new Element('html')};
  doc.getElementById('tourData').textContent=JSON.stringify(rows());
  let resolve;const ready=new Promise(r=>resolve=r),selected=[];
  const source=fs.readFileSync(path.join(__dirname,'../담당자화면/tour-map.js'),'utf8').replace(/^import .*?;\s*/,'');
- const ctx={document:doc,location:{href:'http://localhost/tour/walk?c=test',origin:'http://localhost'},URL,코스지도모델:m,mount:()=>ready,localStorage:{getItem:()=>null,setItem(){}},navigator:{}};ctx.globalThis=ctx;
+ const ctx={document:doc,location:{href:'http://localhost/tour/walk?c=test',origin:'http://localhost'},URL,코스지도모델:m,mount:()=>ready,localStorage:{getItem:()=>null,setItem(){}},navigator:{},matchMedia:()=>({matches:true})};ctx.globalThis=ctx;
  vm.runInNewContext(source,ctx);
  ctx.__하루미리보기.selectStep(3);
  assert.equal(doc.getElementById('tourTitle').textContent,'점심 자유시간');
@@ -83,6 +83,21 @@ test('저녁 장면은 직원 순서 후보와 고를 수 없는 후보를 구�
  assert.equal(m.tourScene(dayRows,3,dinnerData,{d:'원주통닭 (치킨 옵션)'}).nightText,'원주통닭에서 걸어서 8분이에요.');
  assert.equal(m.tourScene(dayRows,3,dinnerData,{d:'free'}).nightText,'저녁 구역에서 출발한다고 보고 보여 드려요.');
  assert.equal(m.tourScene(dayRows,3,dinnerData,{}).nightText,'저녁 구역에서 출발한다고 보고 보여 드려요.');
+});
+test('점심 후보가 있으면 점심도 고르기 카드가 나오고 치킨 표시는 없으며, 후보가 없으면 자유시간 안내만',()=>{
+ const rows=[{순번:1,일차:1,시간칸:'오전',장소명:'근대골목'},{순번:2,일차:1,시간칸:'점심',칸ID:'l',장소명:'점심'},{순번:3,일차:1,시간칸:'저녁',칸ID:'d',장소명:'저녁 권역'}];
+ const lunch={id:'l',day:1,candidates:[{id:'서영',name:'서영',chicken:true,available:true,walk:5},{id:'원조국수',name:'원조국수',available:false,walk:4}]};
+ const sc=m.tourScene(rows,1,[...dinnerData,lunch],{});
+ assert.deepEqual(sc.dinner.map(c=>[c.name,c.chicken,c.available,c.walk]),[['서영',false,true,5],['원조국수',false,false,4]]);
+ assert.equal(sc.image,'day');
+ assert.equal(m.tourScene(rows,1,[...dinnerData,{...lunch,candidates:[]}],{}).dinner,null);
+ assert.equal(m.tourScene(rows,1,dinnerData,{}).dinner,null);
+ assert.equal(m.tourScene(rows,2,[...dinnerData,lunch],{}).dinner[0].name,'원주통닭');
+});
+test('일본어 식당 이름(nameJa, 용어집 v0.14)은 카드까지 그대로 넘기고 없으면 빈 값',()=>{
+ const rows=[{순번:1,일차:1,시간칸:'오전',장소명:'근대골목'},{순번:2,일차:1,시간칸:'점심',칸ID:'l',장소명:'점심'},{순번:3,일차:1,시간칸:'저녁',칸ID:'d',장소명:'저녁 권역'}];
+ const data=[{id:'d',day:1,candidates:[{...dinnerData[0].candidates[0],nameJa:'원주통닭（ウォンジュトンダク）'},dinnerData[0].candidates[1]]}];
+ assert.deepEqual(m.tourScene(rows,2,data,{}).dinner.map(c=>c.nameJa),['원주통닭（ウォンジュトンダク）','']);
 });
 test('공유 글은 고른 저녁과 밤 이동만 담는다',()=>{
  const t=m.shareText(dayRows,dinnerData,{d:'원주통닭 (치킨 옵션)'},'https://x/tour?c=1');

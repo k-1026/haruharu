@@ -1,14 +1,75 @@
 """저장소의 장소·이동 자료 읽기 전용 조회. 웹 조회 및 AI 호출 없음."""
+import contextlib
+import contextvars
+import copy
 import csv
+import functools
 import re
 import json
 import math
+from functools import lru_cache
 from app.공통.설정 import 설정_읽기, 자료_파일
+
+# 12/02: 코스 한 개를 열 때 저녁 후보 비교 때문에 같은 장소·구간을 수백 번 다시 찾았다(약 0.4초).
+# 화면 응답 하나를 만드는 동안만 같은 질문의 답을 다시 쓰고, 응답이 끝나면 버린다.
+# 그래서 다음 요청은 늘 파일을 새로 확인한다. 받는 쪽이 고쳐도 되게 복사본을 준다.
+_요청기억=contextvars.ContextVar('장소정보_요청기억',default=None)
+
+
+@contextlib.contextmanager
+def 한번계산():
+    if _요청기억.get() is not None:
+        yield
+        return
+    token=_요청기억.set({})
+    try:yield
+    finally:_요청기억.reset(token)
+
+
+def 요청기억(fn):
+    @functools.wraps(fn)
+    def 감싼(*args,**kwargs):
+        memo=_요청기억.get()
+        if memo is None:return fn(*args,**kwargs)
+        key=(fn.__module__,fn.__qualname__,args,tuple(sorted(kwargs.items())))
+        try:hash(key)
+        except TypeError:return fn(*args,**kwargs)
+        if key not in memo:memo[key]=fn(*args,**kwargs)
+        return copy.deepcopy(memo[key])
+    return 감싼
 
 장소_기본파일='장소운영정보_중구동구_데모코스_2026.csv'
 이동_기본파일='이동시간_중구동구_데모코스_2026.csv'
 
+# 같은 파일을 한 화면 계산 중에 수백 번 다시 읽지 않도록, 파일 시각·크기가 같으면 읽어 둔 내용을 다시 쓴다.
+# 파일이 바뀌면 시각·크기가 달라져 저절로 새로 읽는다.
+_읽은파일={}
 
+
+def _파일표식(path):
+    if len(_읽은파일)>64:_읽은파일.clear()  # 파일이 자주 바뀌어도 옛 내용이 쌓이지 않게
+    st=path.stat()
+    return (str(path),st.st_mtime_ns,st.st_size)
+
+
+def _CSV행(path):
+    """CSV 행 목록(읽기 전용으로 쓴다). 파일이 없으면 OSError."""
+    key=('csv',)+_파일표식(path)
+    if key not in _읽은파일:
+        with path.open(encoding='utf-8-sig',newline='') as f:
+            _읽은파일[key]=tuple(csv.DictReader(f))
+    return _읽은파일[key]
+
+
+def _JSON(path):
+    """JSON 내용의 새 복사본. 파일이 없거나 형식이 틀리면 OSError/ValueError."""
+    key=('json',)+_파일표식(path)
+    if key not in _읽은파일:
+        _읽은파일[key]=path.read_text(encoding='utf-8')
+    return json.loads(_읽은파일[key])
+
+
+@lru_cache(maxsize=4096)
 def _이름(name):
     name=re.sub(r'^자유식\s*·\s*', '', name)
     name=re.sub(r'\s*\([^)]*\)', '', name)
@@ -21,30 +82,34 @@ def 장소목록():
     config=설정_읽기()
     placefile=자료_파일(config,'HARUHARU_PLACES_FILE',장소_기본파일)
     travelfile=자료_파일(config,'HARUHARU_TRAVEL_FILE',이동_기본파일)
-    with placefile.open(encoding='utf-8-sig',newline='') as f:
-        rows=[dict(r,자료파일=placefile.name) for r in csv.DictReader(f)]
-    names={_이름(r['장소명']) for r in rows}
-    with travelfile.open(encoding='utf-8-sig',newline='') as f:
-        for r in csv.DictReader(f):
-            for key in ['출발장소','도착장소']:
-                name=r[key]
+    key=('장소목록',)+_파일표식(placefile)+_파일표식(travelfile)
+    if key not in _읽은파일:
+        rows=[dict(r,자료파일=placefile.name) for r in _CSV행(placefile)]
+        names={_이름(r['장소명']) for r in rows}
+        for r in _CSV행(travelfile):
+            for k in ['출발장소','도착장소']:
+                name=r[k]
                 if _이름(name) not in names:
                     rows.append({'장소명':name,'장소유형':'이동 기준점','운영시간':'','상태':'운영정보 없음',
                                  '자료파일':travelfile.name})
                     names.add(_이름(name))
-    return rows
+        _읽은파일[key]=tuple(rows)
+    return [dict(r) for r in _읽은파일[key]]  # 받는 쪽이 고쳐도 기억해 둔 값은 그대로
 
 
+@요청기억
 def 장소찾기(name):
     matches=[r for r in 장소목록() if _이름(r['장소명'])==_이름(name)]
     return matches[0] if len(matches)==1 else None
 
 
+@lru_cache(maxsize=4096)
 def _구간이름(value):
     text=re.sub(r'^식사 방식 미선택\s*·\s*권역 후보:\s*','',str(value or ''))
     return _이름(re.split(r'\s+[—–]\s+',text,maxsplit=1)[0])
 
 
+@요청기억
 def 이동안내(출발, 도착):
     from app.단계3_코스검토.도보판정 import 도보판정
     """기존 이동표의 같은 방향·정확한 장소 쌍만 반환한다. 역방향/유사 권역을 추정하지 않는다."""
@@ -54,9 +119,8 @@ def 이동안내(출발, 도착):
     if not 이름(출발) or not 이름(도착):return None
     path=자료_파일(설정_읽기(),'HARUHARU_TRAVEL_FILE',이동_기본파일)
     try:
-        with path.open(encoding='utf-8-sig',newline='') as f:
-            rows=[r for r in csv.DictReader(f) if 이름(r.get('출발장소'))==이름(출발)
-                  and 이름(r.get('도착장소'))==이름(도착) and r.get('상태')=='확인']
+        rows=[r for r in _CSV행(path) if 이름(r.get('출발장소'))==이름(출발)
+              and 이름(r.get('도착장소'))==이름(도착) and r.get('상태')=='확인']
     except OSError:rows=[]
     if len(rows)!=1:return _API이동안내(이름(출발),이름(도착)) if not rows else None
     row=rows[0]
@@ -75,13 +139,12 @@ def _API이동안내(출발, 도착):
     """수기 이동표에 없을 때만 ODsay 수집 기록을 본다. 사람 확인 전 값이라 상태를 'API수집'으로 돌려준다."""
     path=자료_파일(설정_읽기(),'HARUHARU_TRANSIT_API_FILE','이동시간_API수집_중구동구_2026.csv')
     try:
-        with path.open(encoding='utf-8-sig',newline='') as f:
-            rows=[r for r in csv.DictReader(f) if _구간이름(r.get('출발장소'))==출발
-                  and _구간이름(r.get('도착장소'))==도착 and r.get('상태') in ('API수집','도보추정')]
-    except OSError:return None
+        rows=[r for r in _CSV행(path) if _구간이름(r.get('출발장소'))==출발
+              and _구간이름(r.get('도착장소'))==도착 and r.get('상태') in ('API수집','도보추정')]
+    except OSError:rows=[]
     # 같은 쌍을 여러 번 모았으면 가장 최근 확인일 하나만 쓴다.
     rows=[r for r in rows if _분(r.get('대중교통_분')) or _분(r.get('도보_분'))]
-    if not rows:return None
+    if not rows:return _TMAP이동안내(출발,도착)
     row=max(rows,key=lambda r:r.get('확인일',''))
     return {'도보분':_분(row.get('도보_분')),'대중교통분':_분(row.get('대중교통_분')),'도보권장':row.get('도보권장')=='O',
             '도보추정':True,'노선':row.get('이용노선',''),'출처':row.get('도구',''),
@@ -89,24 +152,41 @@ def _API이동안내(출발, 도착):
             '자료파일':path.name,'도보기준분':20,'상태':row.get('상태'),'좌표기준':row.get('좌표기준','')}
 
 
+def _TMAP이동안내(출발, 도착):
+    """수기·ODsay 기록이 모두 없을 때 TMAP 보행 자동 조회값(12/01 사용자 결정). 경로 거리 기준이라 직선 추정이 아니다."""
+    from app.단계3_코스검토.보행시간수집 import 기본파일
+    path=자료_파일(설정_읽기(),'HARUHARU_TMAP_WALK_FILE',기본파일)
+    try:
+        rows=[r for r in _CSV행(path) if _구간이름(r.get('출발장소'))==출발
+              and _구간이름(r.get('도착장소'))==도착 and r.get('상태')=='API수집' and _분(r.get('도보_분'))]
+    except OSError:return None
+    if not rows:return None
+    row=max(rows,key=lambda r:r.get('확인일',''))
+    return {'도보분':_분(row.get('도보_분')),'대중교통분':None,'도보권장':row.get('도보권장')=='O',
+            '도보추정':False,'노선':'','출처':row.get('도구',''),'확인일':row.get('확인일',''),'기준요일':'',
+            '기준출발시각':'','비고':row.get('비고',''),'자료파일':path.name,'도보기준분':20,'상태':'API수집',
+            '좌표기준':row.get('좌표기준','')}
+
+
 def 진입안내(name):
     """선택한 시연 진입 방향만 안내한다. 미확인 입구 좌표를 만들지 않는다."""
     path=자료_파일(설정_읽기(),'HARUHARU_PLACES_FILE',장소_기본파일).with_name('시연_진입기준.json')
-    try:rows=json.loads(path.read_text(encoding='utf-8')).get('장소',{})
+    try:rows=_JSON(path).get('장소',{})
     except (OSError,ValueError):return ''
     return rows.get(_이름(name),'')
 
 
 def 권역위치(name):
     path=자료_파일(설정_읽기(),'HARUHARU_PLACES_FILE',장소_기본파일).with_name('식사권역_표시.json')
-    try:return json.loads(path.read_text(encoding='utf-8')).get(_이름(name))
+    try:return _JSON(path).get(_이름(name))
     except (OSError,ValueError):return None
 
 
+@요청기억
 def 대표위치(name, 시간칸=''):
     """입구와 별도로 자료 대조한 지도 대표점. 등록 별칭·명시 권역만 허용한다."""
     path=자료_파일(설정_읽기(),'HARUHARU_PLACES_FILE',장소_기본파일).with_name('지도_대표위치.json')
-    try:rows=json.loads(path.read_text(encoding='utf-8'))
+    try:rows=_JSON(path)
     except (OSError,ValueError):return None
     raw=str(name or '')
     clean=re.sub(r'^식사 방식 미선택\s*·\s*권역 후보:\s*','',raw)
@@ -130,7 +210,7 @@ def _숙박권역_명시(시간칸,이름):
 
 def 장소안내(name,시간칸=''):
     path=자료_파일(설정_읽기(),'HARUHARU_PLACES_FILE',장소_기본파일).with_name('지도_장소소개.json')
-    try:items=json.loads(path.read_text(encoding='utf-8'))
+    try:items=_JSON(path)
     except (OSError,ValueError):items={}
     basic=장소찾기(name) or {}
     representative=대표위치(name,시간칸=시간칸) or {}
@@ -141,6 +221,7 @@ def 장소안내(name,시간칸=''):
             '이용시간':basic.get('운영시간',''),'휴무':basic.get('정기휴무',''),'확인일':basic.get('확인일','')}
 
 
+@요청기억
 def 좌표(name):
     """장소 CSV의 위도·경도. 빈칸·숫자 아님·없는 장소는 None(추정하지 않음)."""
     matches=[r for r in 장소목록() if _이름(r['장소명'])==_이름(name)]

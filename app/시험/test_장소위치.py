@@ -73,7 +73,7 @@ class 장소위치시험(unittest.TestCase):
     def test_후보찾기는_후보없는_장소만_묻고_저장한다(self):
         물음 = []
         def 묻기(url):
-            물음.append(url); return [{'lat': '35.87', 'lon': '128.59', 'display_name': '봉산문화거리, 중구, 대구', 'addresstype': 'building'}]
+            물음.append(url); return {'documents': [{'y': '35.87', 'x': '128.59', 'address_name': '대구 중구 봉산동 1', 'address_type': 'ROAD_ADDR', 'place_name': '봉산문화거리'}]}
         n = 장소위치.후보찾기(묻기=묻기, 쉬기=0, 신고파일=self.reports)
         self.assertGreaterEqual(n, 1)
         저장 = json.loads((self.data / '좌표후보_자동.json').read_text(encoding='utf-8'))

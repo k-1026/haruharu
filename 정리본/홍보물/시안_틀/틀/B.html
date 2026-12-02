@@ -1,0 +1,80 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>B 탐험 수첩 (틀)</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{position:relative;height:1350px;overflow:hidden;color:#17324D;font-family:'Gowun Dodum',sans-serif;word-break:keep-all}
+div,img,p,h1,h2,section{position:absolute}
+#deck{left:0;top:0}
+.pg{top:0;width:1080px;height:1350px;overflow:hidden;background:#BFE0F5}
+.pg::before{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff80 2px,transparent 2px) 0 0/54px 54px,linear-gradient(90deg,#ffffff80 2px,transparent 2px) 0 0/54px 54px}
+.pg.n{background:#26385F;color:#FFF6E0}
+.pg.n::before{opacity:.25}
+h1,h2,.tag{font-family:Jua,sans-serif;font-weight:400;white-space:nowrap}
+h1{left:76px;top:90px;font-size:172px;line-height:1.1;-webkit-text-stroke:18px #fff;paint-order:stroke fill;filter:drop-shadow(0 8px 0 #17324D22)}
+h1 em{font-style:normal;color:#E8503A}
+h2{left:80px;top:196px;font-size:100px;line-height:1.22}
+.tag{left:80px;top:80px;background:#17324D;color:#fff;border-radius:99px;padding:12px 38px;font-size:40px}
+.n .tag{background:#FFD65A;color:#17324D}
+.pic{background:#fff;color:#17324D;padding:18px 18px 74px;box-shadow:0 14px 30px #0b152838}
+.pic img{position:static;display:block;width:100%;height:340px;object-fit:cover}
+.pic .ph{position:static;height:340px;border:4px dashed #17324D55;display:flex;align-items:center;justify-content:center;text-align:center;font-size:30px;line-height:1.5;opacity:.75}
+.pic p{left:22px;bottom:18px;font-size:28px;white-space:nowrap}
+.tape{width:210px;height:58px;background:#FFD65Ad9}
+.note{background:#FFF6B8;color:#17324D;padding:28px 36px;font-size:40px;line-height:1.6;box-shadow:0 10px 22px #0b15282b}
+.note b{display:block;font:400 40px Jua;color:#B93420}
+.say{background:#fff;color:#17324D;border-radius:40px;padding:18px 28px;font-size:36px;white-space:nowrap}
+.say b{font:400 36px Jua;color:#B93420}
+.duo{width:auto;filter:drop-shadow(5px 0 #fff) drop-shadow(-5px 0 #fff) drop-shadow(0 5px #fff) drop-shadow(0 -5px #fff) drop-shadow(0 16px 14px #0b152845)}
+.grid{left:40px;top:420px;width:1000px;display:flex;flex-wrap:wrap;justify-content:center;gap:26px 22px}
+.grid .pic{position:relative}
+.grid .pic p{font-size:26px}
+</style>
+<div id="deck"></div>
+<script src="course.js"></script><script src="common.js"></script>
+<script>
+var CFG = {   // 두 캐릭터(흰 테두리 스티커). 주연 큰 쪽
+  yeouri: { p:[700,205], y:[855,280] },
+  porong: { p:[700,280], y:[912,210] }, bottom: 1338
+};
+function pic(s, w, rot, tapeLeft) {
+  var inner = s.photo ? '<img src="' + T.asset(s.photo) + '" alt="' + T.esc(s.photo_alt) + '" style="object-position:' + T.photoPos(s) + '">'
+                      : '<div class="ph">' + T.br(s.photo_note || '사진 자리') + '</div>';
+  return inner;
+}
+T.mount({
+  maxStops: 6,
+  cover: function () {
+    var cv = T.C.cover;
+    var h = '<h1>' + T.hl(cv.title, cv.highlight || ['낮', '밤']) + '</h1>';
+    if (cv.photo) h += '<div class="pic" style="left:70px;top:680px;width:880px;transform:rotate(-3deg)"><img src="' + T.asset(cv.photo) + '" alt="' + T.esc(cv.photo_alt) + '"><p>' + T.esc(cv.credit) + '</p></div><div class="tape" style="left:120px;top:668px;transform:rotate(-18deg)"></div>';
+    return h + T.one('yeouri', false, 652, 246, 1338) + T.one('porong', false, 850, 246, 1338) +
+      '<p style="left:90px;top:1200px;width:540px;font:400 46px Jua;line-height:1.35">' + T.esc(cv.subtitle) + '</p>';
+  },
+  stop: function (s, x) {
+    var odd = x.i % 2, lead = T.lead(s), small = s.fact.length > 44;
+    return '<div class="tag">' + T.esc(s.time) + ' · ' + T.esc(s.place) + '</div><h2>' + T.br(s.title) + '</h2>' +
+      '<div class="pic" style="left:90px;top:495px;width:900px;transform:rotate(' + (odd ? 2 : -2) + 'deg)">' + pic(s) + '<p>' + T.esc(s.credit || '') + '</p></div>' +
+      '<div class="tape" style="left:430px;top:470px;transform:rotate(' + (odd ? 3 : -4) + 'deg)"></div>' +
+      '<div class="note" style="left:80px;top:996px;width:630px;transform:rotate(' + (odd ? -1.5 : 1.5) + 'deg);' + (small ? 'font-size:36px;' : '') + '"><b>여울이의 메모</b>' + T.esc(s.fact) + '</div>' +
+      '<div class="say" style="left:' + (lead === 'porong' ? 510 : 600) + 'px;top:945px"><b>포롱이</b> ' + T.esc(s.react) + '</div>' +
+      T.pair(CFG, lead, x.night);
+  },
+  closing: function () {
+    var cl = T.C.closing, S = T.C.stops, n = S.length;
+    var cols = n <= 2 ? n : n <= 4 ? 2 : 3, w = cols === 1 ? 520 : cols === 2 ? (n <= 2 ? 470 : 380) : 296;
+    var ph = n <= 2 ? Math.round(w * 0.6) : cols === 2 ? 210 : 170;
+    var h = '<h2 style="left:0;width:1080px;text-align:center;top:90px">' + T.br(cl.title) + '</h2><div class="grid">' +
+      S.map(function (s, j) {
+        var rot = [-4, 3, -2, 4, -3, 2][j % 6];
+        return '<div class="pic" style="width:' + w + 'px;transform:rotate(' + rot + 'deg);padding:14px 14px 56px"><div class="tape" style="left:' + (w / 2 - 70) + 'px;top:-24px;width:140px;height:44px"></div>' +
+          (s.photo ? '<img src="' + T.asset(s.photo) + '" alt="' + T.esc(s.photo_alt) + '" style="height:' + ph + 'px;object-position:' + T.photoPos(s) + '">' : '<div class="ph" style="height:' + ph + 'px;font-size:22px">사진 자리</div>') +
+          '<p style="font-size:' + (cols === 3 ? 26 : 32) + 'px;left:16px">' + T.esc(s.time) + ' · ' + T.esc(s.short || s.place) + '</p></div>';
+      }).join('') + '</div>';
+    if (cl.credit) h += '<p style="left:0;width:1080px;text-align:center;top:1022px;font-size:26px">' + T.esc(cl.credit) + '</p>';
+    return h + '<div class="note" style="left:50px;top:1090px;width:300px;padding:20px 28px;font-size:36px;transform:rotate(-2deg)"><b>포롱이</b>' + T.br(cl.porong) + '</div>' +
+      T.one('porong', true, 362, 255, 1335) + T.one('yeouri', true, 566, 255, 1335) +
+      '<div class="note" style="left:755px;top:1100px;width:280px;padding:20px 28px;font-size:36px;background:#fff;transform:rotate(2deg)"><b>여울이</b>' + T.br(cl.yeouri) + '</div>';
+  }
+});
+</script>
+</html>

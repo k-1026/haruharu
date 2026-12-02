@@ -31,7 +31,7 @@ def 식사권역(meal):
 def 홍보물문구공개(rows, excluded):
     """11/30 홍보물 종류별 짧은 글의 공개 사본. 근거·검토 칸은 빼고, 공개 기준이나 자리(줄 수)에 맞지 않는 글은 빼서
     디자인이 기본 문장을 쓰게 한다. 빠진 글은 담당자 검토용 공개 제외 내역에 남긴다(AI를 다시 부르지 않는다)."""
-    from app.단계4_홍보검토.홍보검사 import 홍보물칸, 해시태그금지, 약속금지
+    from app.단계4_홍보검토.홍보검사 import 홍보물칸, 해시태그금지, 약속금지, 칸줄수
     from app.단계4_홍보검토.디자인 import _줄, 태그줄
     out = []
     for row in rows if isinstance(rows, list) else []:
@@ -58,7 +58,7 @@ def 홍보물문구공개(rows, excluded):
                     text = ''
                 if value and not text:
                     excluded.append(f'{kind} {slot} {language}: 공개 기준에 맞지 않아 기본 문장 사용 ({value})')
-            if text and len(_줄(태그줄(text.split(' '), width, size) if slot == '해시태그' else text, width, size)) > most:
+            if text and 칸줄수(kind, slot, text) > most:
                 excluded.append(f'{kind} {slot} {language}: 자리에 맞지 않아 기본 문장 사용 ({text})')
                 continue
             if text:
@@ -88,7 +88,8 @@ def 공개묶음(bundle):
                 hour = re.match(r'(\d{1,2}):', old)
                 row[key] = (('오후' if int(hour[1]) >= 12 else '오전') if hour and row.get('시간칸') == '낮' else row.get('시간칸', '')) if key == '시각' else ''
                 excluded.append(f"{row.get('칸ID', '')} {key}: {old}")
-        if '미선택' in str(row.get('식사', '')):
+        # 12/1: 예전 저장본은 '식사 방식 미선택'이 식사 칸이 아니라 장소 글에만 있다. 그래도 저녁 칸을 지우지 않고 '저녁 고르기'로 남긴다.
+        if '미선택' in str(row.get('식사', '')) or (row.get('시간칸') == '저녁' and '미선택' in 원래장소):
             area = 공개문장(row.get('식사권역', ''))
             if row.get('시간칸') == '저녁':
                 # 11/30: 저녁은 치킨 포함 선택형 후보라 AI가 방식을 '미선택'으로 남겨도 '저녁 고르기'로 적는다(점심 자유식과 구분).
@@ -107,7 +108,7 @@ def 공개묶음(bundle):
         if isinstance(row.get('머무는시간'), str):
             row['머무는시간'] = 공개문장(row['머무는시간'])
         if row.get('시간칸')=='점심':
-            row.update({'장소':'점심 자유시간','식사':'각자 원하는 곳에서 자유롭게 식사 · 개별 결제'})
+            row.update({'장소':'점심 자유시간','식사':'주변 식당 후보 중 고르거나 원하는 곳에서 식사 · 개별 결제'})
             row['점심권역']=공개문장(row.get('식사권역',''))
         if isinstance(row.get('머무는시간'), str):
             row['머무는시간'] = 공개문장(row['머무는시간'])
@@ -116,8 +117,8 @@ def 공개묶음(bundle):
         if scene.get('시간칸')=='점심':
             lunch=next((r for r in b.get('시간표',[]) if (r.get('안','공통'),r.get('칸ID'))==(scene.get('안','공통'),scene.get('장면ID'))),{})
             zone=lunch.get('점심권역','')
-            scene.update({'문구':{'제목':'점심 자유시간','본문':(zone+'의 점심 자유 권역 제안입니다. ' if zone else '')+'식당을 지정하지 않습니다. 각자 원하는 곳에서 자유롭게 식사하고 개별 결제하세요.','말풍선':{}},
-                          '번역':[{'언어':'일본어','번역':'【見出し】昼食・自由時間【本文】お好きなお店で各自お食事・お支払いください。'}]})
+            scene.update({'문구':{'제목':'점심 자유시간','본문':(zone+'에서 점심을 먹어요. ' if zone else '')+'주변 식당 후보 중에서 고르거나 원하는 곳에서 자유롭게 식사하고 개별 결제하세요.','말풍선':{}},
+                          '번역':[{'언어':'일본어','번역':'【見出し】昼食・自由時間【本文】周辺のお店の候補から選ぶか、お好きなお店でお食事ください。お支払いは各自です。'}]})
             continue
         # 위치·운영·이동의 미확인은 문구 전반에 영향을 줄 수 있으므로
         # 해당 장면의 설명과 번역을 함께 제외한다. 제목/일정 자체는 보존한다.
@@ -135,12 +136,12 @@ def 공개묶음(bundle):
         c.pop('사실근거', None); c.pop('경고', None)
         if (issues or text_changed) and scene.get('번역'):
             excluded.append(f"{scene.get('장면ID', '')} 번역: 원문에서 제외한 안내와 함께 제외")
-        # 12/1: 말풍선 번역(SNS 카드뉴스 외국어판)도 원문 말풍선과 같은 거름망을 거친다. 원문 말풍선이 빠졌으면 번역도 뺀다.
-        scene['번역'] = [] if issues or text_changed else [
-            dict(언어=t.get('언어',''), 번역=공개문장(t.get('번역','')),
-                 말풍선={k: 공개문장(v) for k, v in (t.get('말풍선') or {}).items() if k in c['말풍선'] and isinstance(v, str) and 공개문장(v)}
-                 if isinstance(t.get('말풍선'), dict) else {})
-            for t in scene.get('번역', [])]
+        # 12/02: 말풍선 번역도 원문 말풍선이 공개될 때만 같이 공개한다.
+        # 12/02: 번역의 줄바꿈('제목 줄\n본문')은 살린다. 줄마다 공개 기준을 보고 붙이면 제목과 본문이 띄어쓰기 없이 붙었다.
+        scene['번역'] = [] if issues or text_changed else [dict(언어=t.get('언어',''),
+            번역='\n'.join(x for x in map(공개문장, str(t.get('번역', '') or '').split('\n')) if x),
+            **({'말풍선': {k: 공개문장(v) for k, v in t['말풍선'].items() if k in c['말풍선'] and 공개문장(v)}}
+               if isinstance(t.get('말풍선'), dict) and c['말풍선'] else {})) for t in scene.get('번역', [])]
         scene['문구'] = c
     rows = {(r.get('안', '공통'), r.get('칸ID')):r for r in b.get('시간표', [])}
     scenes = []

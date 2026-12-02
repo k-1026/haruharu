@@ -124,8 +124,8 @@ def 코스조건_입력(체류기간: str) -> dict:
 
 
 def 저장(실행: Path, 이름: str, 내용: str) -> None:
-    실행.mkdir(parents=True, exist_ok=True)
-    (실행 / 이름).write_text(내용, encoding="utf-8")
+    from app.공통 import 저장창구
+    저장창구.쓰기_글(실행 / 이름, 내용, 안전=False)
 
 
 def 저장_json(실행: Path, 이름: str, 값: dict) -> None:
