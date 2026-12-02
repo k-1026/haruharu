@@ -37,12 +37,12 @@ for (x, y), (_, tm, name, sub, ic, kind) in zip(pos, day1):
 yd = r2 + 172
 s += [f'<line x1="{M + 32}" y1="{yd - 46}" x2="{W - M - 32}" y2="{yd - 46}" stroke="{LINE}" stroke-width="2"/>',
       t(M + 32, yd + 7, "DAY 2", 20, ORANGE, 700)]
-x = M + 120
+x = M + 100
 for _, tm, name, sub, ic, kind in [c for c in 코스 if c[5] == "숙박"] + [c for c in 코스 if c[0] == 2]:
-    s += [icon(ic, x, yd - 24, 48), t(x + 58, yd - 2, name, 18, INK, 700), t(x + 58, yd + 20, sub, 13, GRAY)]
-    x += 270
+    s += [icon(ic, x, yd - 24, 48), t(x + 52, yd - 2, name, 18, INK, 700), t(x + 52, yd + 20, sub, 13, GRAY)]
+    x += 262
     if x < W - M - 100:
-        s.append(t(x - 26, yd + 6, "›", 26, ORANGE, 700, "middle"))
+        s.append(t(x - 16, yd + 6, "›", 26, ORANGE, 700, "middle"))
 
 # ③ 저녁 고르기 (후보 3곳은 같은 크기) + 치킨 이야기(치킨집이 후보에 있을 때만)
 y1 = y0 + ch + 26
