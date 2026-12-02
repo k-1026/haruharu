@@ -10,7 +10,7 @@
 - 저장: runs/<실행>/<회차>/홍보_<시각>/ 아래. 한 번에 하나만 실행한다.
 """
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import copy
 import inspect
 import json
@@ -55,6 +55,85 @@ def _쓰기(폴더, 이름, 값):
     임시.write_text(값 if isinstance(값, str) else json.dumps(값, ensure_ascii=False, indent=2), encoding='utf-8')
     from app.공통.파일쓰기 import 바꿔쓰기
     바꿔쓰기(임시, 폴더 / 이름)
+
+
+# ---------- 실시간 홍보 작성판(12/02) ----------
+# 원리는 코스 작성판(app/공통/화면알림.py)과 같다: 값을 먼저 홍보_진행.json의 '화면'에 저장하고,
+# 그다음 ui.patch(대상 칸·단계·값)를 알림 통로에 올린다. 화면은 도착 순서대로 한 글자씩 보여 줄 뿐이라
+# 새로고침해도 같은 값이 나온다. 알림이 실패해도 홍보물 만들기는 멈추지 않는다.
+_캐릭터키 = {'포롱이': '포롱이', '너구리': '포롱이', 'raccoon': '포롱이', '여울이': '여울이', '족제비': '여울이', 'weasel': '여울이'}
+
+
+def _알림(종류, 값):
+    try:
+        from app.공통.화면알림 import 버스
+        버스.보내기(종류, 값)
+    except Exception:
+        pass
+
+
+def _한줄(v):
+    """AI가 글 대신 목록·객체로 낸 값도 화면에 쓸 한 줄 글로 바꾼다(promo.js text()와 같은 규칙)."""
+    if isinstance(v, list):
+        return ' / '.join(x for x in (_한줄(i) for i in v) if x)
+    if isinstance(v, dict):
+        return _한줄(v['안내']) if '안내' in v else ' / '.join(f'{k}: {_한줄(x)}' for k, x in v.items())
+    return '' if v is None else str(v).strip()
+
+
+def _번역제목(글):
+    """'【제목】 … 【본문】 …' 꼴이면 제목만, 아니면 앞부분만 쓴다(작성판에는 짧게)."""
+    m = re.match(r'^\s*[【\[][^】\]]+[】\]]\s*([\s\S]*?)\s*[【\[][^】\]]+[】\]]', 글 or '')
+    글 = (m.group(1) if m else 글 or '').strip()
+    return 글 if len(글) <= 70 else 글[:69] + '…'
+
+
+def 장면자리(확정):
+    """확정 코스 칸목록 → 작성판 장면 칸(코드가 바로 아는 값: 장소·시간칸). [(대상, 값, 칸정보)]"""
+    from app.공통.기획실행 import _짧은이름
+    out = []
+    for 순서, r in enumerate(확정.get('칸목록') or []):
+        if not isinstance(r, dict) or not r.get('칸ID'):
+            continue
+        장소 = re.sub(r'\s*\(.*?\)', '', str(r.get('장소명') or '')).strip()
+        out.append((f"장면.{r['칸ID']}.장소", _짧은이름(장소) if 장소 else (r.get('시간칸') or '장소 미정'),
+                    {'일차': r.get('일차') or 1, '시간칸': r.get('시간칸') or '', '순서': 순서}))
+    return out
+
+
+def 장면값(홍보, 담당=None, 언어=None, 표지=True):
+    """AI가 낸 홍보 결과(일부여도 됨) → 작성판 칸 값. 담당 장면만, 표지는 표지=True일 때만.
+    공개 문구·말풍선·번역 제목만 쓴다(사실근거·경고는 결과 화면의 담당자 검토 칸에 그대로 남는다)."""
+    if not isinstance(홍보, dict):
+        return []
+    out = []
+    if 표지:
+        카드 = 홍보.get('코스카드') if isinstance(홍보.get('코스카드'), dict) else {}
+        out += [('표지.대상', _한줄(카드.get('대상문장')), None), ('표지.한눈에', _한줄(카드.get('한눈에')), None)]
+        한줄 = 태그 = ''
+        for 행 in 홍보.get('홍보물문구') or []:
+            if not isinstance(행, dict):
+                continue
+            칸 = str(행.get('칸', '')).replace(' ', '')
+            if 칸 == '해시태그' and not 태그:
+                태그 = ' '.join(행.get('문구')) if isinstance(행.get('문구'), list) else _한줄(행.get('문구'))
+            elif 칸 in ['표지한줄', '큰문장'] and not 한줄:
+                한줄 = _한줄(행.get('문구'))
+        out += [('표지.한줄', 한줄, None), ('표지.해시태그', 태그, None)]
+    for 행 in 홍보.get('문구목록') or []:
+        if not isinstance(행, dict) or (담당 is not None and 행.get('장면ID') not in 담당):
+            continue
+        k = f"장면.{행.get('장면ID')}"
+        out += [(k + '.제목', _한줄(행.get('제목')), None), (k + '.본문', _한줄(행.get('본문')), None)]
+        말 = 행.get('말풍선') if isinstance(행.get('말풍선'), dict) else {}
+        for 이름, 값 in 말.items():
+            if _캐릭터키.get(str(이름).strip()):
+                out.append((f"{k}.{_캐릭터키[str(이름).strip()]}", _한줄(값), None))
+    if 언어:
+        for 행 in 홍보.get('번역목록') or []:
+            if isinstance(행, dict) and 행.get('언어') == 언어 and (담당 is None or 행.get('장면ID') in 담당):
+                out.append((f"장면.{행.get('장면ID')}.번역", _번역제목(_한줄(행.get('번역'))), {'언어': 언어}))
+    return [x for x in out if x[1]]
 
 
 def _시각(값, 이름):
@@ -491,11 +570,13 @@ class 홍보실행:
             홍보id = f'{기획id}/{이름}'
             진행 = {'홍보id': 홍보id, '상태': '진행중', '시작시각': _지금(), '시험id': 시험id, '안id': 안id, '버전': 버전,
                   '코스이름': 확인['코스이름'], '단계': [{**d, '상태': '완료' if i == 0 else '대기'} for i, d in enumerate(단계안내)],
-                  '일하는중': None, '안내': '홍보 검토 에이전트가 장면별 문구와 번역 초안을 쓰고 있습니다.', '시도': 0}
+                  '일하는중': None, '안내': '홍보 검토 에이전트가 장면별 문구와 번역 초안을 쓰고 있습니다.', '시도': 0,
+                  '언어': list((입력2.get('조건') or {}).get('언어권') or [])}  # 작성판 번역 칸 이름(12/02)
             _쓰기(폴더, '확인.json', 확인)
             _쓰기(폴더, '3단계_확정.json', 확정)
             self._저녁고정(폴더, 확정, 입력2.get('조건', {}))
             _쓰기(폴더, 진행파일, 진행)
+            _알림('ui.navigate', {'홍보id': 홍보id, '화면': '홍보작업'})   # 저장한 뒤에 화면을 옮긴다
             self.현재id = 홍보id
             self.작업 = threading.Thread(target=self._실행, args=(폴더, 진행, 확정, 입력2, 확인), daemon=True)
             self.작업.start()
@@ -560,6 +641,53 @@ class 홍보실행:
         if 안내:
             진행['안내'] = 안내
         _쓰기(폴더, 진행파일, 진행)
+        self._상태알림(진행)
+        if 상태 == '진행중':
+            _알림('agent.item', {'홍보id': 진행['홍보id'], '에이전트': d['에이전트'], '하는일': 안내 or d['하는일'], 'AI': bool(d.get('AI'))})
+
+    @staticmethod
+    def _상태알림(진행):
+        _알림('agent.status', {k: 진행.get(k) for k in ['홍보id', '상태', '단계', '일하는중', '안내', '시도']})
+
+    def _화면(self, 폴더, 진행, 바뀜, 단계, AI, 최대=4.0):
+        """작성판 칸 값을 먼저 홍보_진행.json에 저장하고, 그다음 ui.patch를 보낸다. 같은 값은 다시 보내지 않는다."""
+        from app.공통.화면알림 import 맞춰기다리기
+        화면 = 진행.setdefault('화면', {})
+        새 = []
+        for 대상, 값, 칸 in 바뀜:
+            이전 = 화면.get(대상) or {}
+            if 이전.get('값') == 값 and (칸 is None or 이전.get('칸') == 칸):
+                continue
+            화면[대상] = {'값': 값, '단계': 단계, 'AI': AI, '칸': 칸 if 칸 is not None else 이전.get('칸'), '시각': _지금()}
+            새.append(대상)
+        if not 새:
+            return
+        _쓰기(폴더, 진행파일, 진행)    # 1) 저장 먼저
+        for 대상 in 새:                # 2) 그다음 화면에 알림
+            v = 화면[대상]
+            _알림('ui.patch', {'홍보id': 진행['홍보id'], '대상': 대상, '값': v['값'], '단계': v['단계'], 'AI': v['AI'], '칸': v['칸']})
+        try:                           # 3) 화면이 글자를 다 채울 만큼 잠깐 기다림(연결된 화면이 있을 때만)
+            맞춰기다리기([화면[k]['값'] for k in 새], 최대)
+        except Exception:
+            pass
+
+    def _부분화면(self, 폴더, 진행, 원문, 입력2, 담당, 표지, 일차=None):
+        """AI 결과 하나(일차 하나 또는 전체)가 오면 읽을 수 있는 칸만 작성판에 채운다. 못 읽으면 조용히 넘어간다(검사가 따로 잡음)."""
+        try:
+            값 = JSON_찾기(원문)
+        except Exception:
+            return
+        언어 = next(iter((입력2.get('조건') or {}).get('언어권') or []), None)
+        try:
+            # 12/02 작성판 정리: 화면에는 표지 한 줄·해시태그와 장면 제목·본문·말풍선만 쓴다(번역은 결과 화면에서 봄).
+            # 글자 수가 줄어 서버가 화면 재생을 기다리는 시간도 줄어든다.
+            바뀜 = [x for x in 장면값(값, 담당, 언어, 표지) if x[0] in ('표지.한줄', '표지.해시태그') or x[0].endswith(('.제목', '.본문', '.포롱이', '.여울이'))]
+        except Exception:
+            return
+        if 일차 is not None:
+            _알림('agent.item', {'홍보id': 진행['홍보id'], '에이전트': '홍보 검토 에이전트', 'AI': True,
+                               '하는일': f'{일차}일차 장면 문구·말풍선·번역 초안을 저장했어요'})
+        self._화면(폴더, 진행, 바뀜, '홍보 문구', True, 최대=4.0)
 
     @staticmethod
     def _일차묶음(확정):
@@ -634,6 +762,8 @@ class 홍보실행:
         문제 = None
         홍보 = None
         try:
+            # 코드가 바로 아는 값(확정 코스의 장소·시간칸, 코스 이름)부터 작성판에 깐다
+            self._화면(폴더, 진행, [('표지.이름', 확인.get('코스이름') or '', None), *장면자리(확정)], '확정 코스 연결', False, 최대=2.0)
             for 시도 in [1, 2]:
                 진행['시도'] = 시도
                 self._단계(폴더, 진행, 1, '진행중', '홍보 검토 에이전트가 장면별 문구·번역 초안·시안을 쓰고 있습니다.' if 시도 == 1
@@ -645,12 +775,18 @@ class 홍보실행:
                 if not 묶음:
                     원문 = self._부르기(STAGES[4]['에이전트'], 요청)
                     _쓰기(폴더, f'4단계_결과_{시도}회.md', 원문)
+                    self._부분화면(폴더, 진행, 원문, 입력2, None, True)
                 else:
                     요청들 = [self._요청(확정, 입력2, 확인, 문제, 담당=b)[0] for b in 묶음]
+                    원문들 = [None] * len(요청들)
                     with ThreadPoolExecutor(max_workers=len(요청들)) as 일꾼:
-                        원문들 = list(일꾼.map(lambda q: self._부르기(STAGES[4]['에이전트'], q), 요청들))
-                    for (일차, _), 원문i in zip(묶음, 원문들):  # 저장은 여기서 차례로
-                        _쓰기(폴더, f'4단계_결과_{시도}회_{일차}일차.md', 원문i)
+                        일들 = {일꾼.submit(self._부르기, STAGES[4]['에이전트'], q): i for i, q in enumerate(요청들)}
+                        for 끝난일 in as_completed(일들):  # 먼저 끝난 일차부터: 저장은 이 스레드에서 차례로, 저장 뒤 작성판에 알림
+                            i = 일들[끝난일]
+                            원문들[i] = 끝난일.result()
+                            일차, 장면 = 묶음[i]
+                            _쓰기(폴더, f'4단계_결과_{시도}회_{일차}일차.md', 원문들[i])
+                            self._부분화면(폴더, 진행, 원문들[i], 입력2, set(장면), i == 0, 일차)
                 self._단계(폴더, 진행, 1, '완료')
                 self._단계(폴더, 진행, 2, '진행중')
                 try:
@@ -672,6 +808,9 @@ class 홍보실행:
                     후보, 문제 = None, [f'JSON 읽기 실패: {오류}']
                 if 후보 is not None and not _필드(후보, ['코스카드', '시안'], ['대응표', '문구목록', '번역목록', '표현필터', '코스변경']):
                     홍보 = 후보
+                self._화면(폴더, 진행, [('검사.결과', '통과' if not 문제 else
+                                      (f'{len(문제)}건 걸림 · 고쳐 쓰기 요청' if 시도 == 1 else f'{len(문제)}건 남음 · 담당자 확인'), None)],
+                          '표현·형식 검사', False, 최대=1.0)
                 self._단계(폴더, 진행, 2, '완료')
                 if not 문제:
                     break
@@ -679,6 +818,8 @@ class 홍보실행:
                 진행.update({'상태': '실패', '안내': 'AI 결과를 홍보물 형식으로 읽지 못했습니다. 다시 만들어 주세요. 원문은 운영 로그에 남았습니다.',
                            '완료시각': _지금()})
                 _쓰기(폴더, '4단계_검사.json', {'검사결과': 문제, '검사범위': '형식·참조·표기 검사. 번역·현장 검토 아님'})
+                self._상태알림(진행)
+                _알림('ui.navigate', {'홍보id': 진행['홍보id'], '화면': '홍보결과'})
                 return
             for t in 홍보.get('번역목록', []):
                 if str(t.get('상태', '')).replace(' ', '') in ['AI초안', '']:
@@ -689,6 +830,8 @@ class 홍보실행:
                        '안내': '홍보 문구·번역 초안·시안이 나왔습니다. 확인한 뒤 최종 산출물을 만드세요.' if not 문제
                        else f'홍보 초안이 나왔지만 검사에서 {len(문제)}건이 남았습니다. 확인하고 산출물에 경고로 남길지 정하세요.'})
             _쓰기(폴더, 진행파일, 진행)
+            self._상태알림(진행)
+            _알림('ui.navigate', {'홍보id': 진행['홍보id'], '화면': '홍보결과'})   # 저장한 뒤 결과 화면으로
         except Exception as 오류:
             from app.공통.오류기록 import 저장 as 오류저장
             try:
@@ -699,6 +842,8 @@ class 홍보실행:
             진행.update({'상태': '실패', '일하는중': None, '완료시각': _지금(),
                        '안내': f'홍보 검토 AI 실행이 멈췄습니다 ({type(오류).__name__}). 다시 만들어 주세요.'})
             _쓰기(폴더, 진행파일, 진행)
+            self._상태알림(진행)
+            _알림('ui.navigate', {'홍보id': 진행['홍보id'], '화면': '홍보결과'})
 
     # ---------- 5단계 ----------
     def 산출물(self, 값, 기본주소='http://127.0.0.1:8790'):

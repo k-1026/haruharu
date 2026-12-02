@@ -328,7 +328,8 @@ test('12/01 작업 줄은 원인과 다음 행동을 함께 보여 주고 HTML�
 
 test('12/01 코스 화면은 단계 칸으로 나뉘고 처음엔 코스 비교 칸만 보인다',()=>{
   const html=render();
-  assert.match(html,/role="tablist"/);
+  assert.match(html,/<nav class="guide-bar" aria-label="작업 순서">/);   // 12/02: 모든 화면과 같은 작업 순서 띠
+  assert.doesNotMatch(html,/class="course-steps"/);
   for(const k of ['비교','수정','홍보','기록'])assert.match(html,new RegExp(`data-panel="${k}"`));
   assert.match(html,/data-panel="비교" aria-labelledby="tab-비교">/);
   assert.match(html,/<aside class="course-panel edit-side"[^>]*data-panel="수정"[^>]*hidden>/);
@@ -340,7 +341,7 @@ test('12/01 코스 화면은 단계 칸으로 나뉘고 처음엔 코스 비교 
 
 test('12/01 홍보물을 만드는 화면은 다른 화면으로 옮기면 새로 그리기를 멈춘다',()=>{
   const src=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/promo.js'),'utf8');
-  assert.match(src,/function 멈추기\(\)\{clearInterval\(poll\);화면차례\+\+;\}/);
+  assert.match(src,/function 멈추기\(\)\{clearInterval\(poll\);clearInterval\(초시계\);화면차례\+\+;\}/);  // 12/02: 작성판 시계도 함께 멈춤
   assert.match(src,/if\(차례!==화면차례\)return;/);
   assert.match(src,/window\.홍보화면=\{[^}]*멈추기/);
   const plan=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8');
@@ -359,7 +360,7 @@ test('12/01 코스 수정은 코스 옆 창: 수정 칸을 고르면 코스 비�
   assert.match(html,/data-panel="비교" aria-labelledby="tab-비교">/);   // 코스는 그대로 보임
   assert.match(html,/<aside class="course-panel edit-side" role="region" aria-label="코스 수정" id="panel-수정" data-panel="수정">/);
   assert.doesNotMatch(html,/id="tab-수정"/);   // 수정은 단계 칸이 아니라 지도 버튼 옆 버튼으로 연다
-  assert.match(html,/data-tab="비교" aria-selected="true"/);
+  assert.match(html,/data-tab="비교" aria-controls="panel-비교" aria-pressed="true"/);   // 12/02: 코스 화면도 모든 화면과 같은 작업 순서 띠(3단계)
   assert.match(html,/data-panel="홍보" aria-labelledby="tab-홍보" hidden>/);
   assert.match(html,/data-close-edit/);
 });
@@ -397,7 +398,7 @@ test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸�
   const 안=[{안id:'A',버전:2,버전들:[1,2]},{안id:'B',버전:1,버전들:[1]}];
   const 전=render({버전:2,안비교:비교,코스확정:null,정리:{안}});
   assert.match(전,/class="plan-choices is-compare"/);
-  assert.match(전,/id="planReview"><h3>검토 메모<\/h3>/);assert.match(전,/class="seg-btn" aria-pressed="true" data-plan="A"/);
+  assert.match(전,/id="planReview"><h3>A안 검토 메모<\/h3>/);assert.doesNotMatch(전,/data-plan="A"/);   // 12/02: 위 카드와 같은 일을 하던 A/B 버튼은 없앰
   assert.match(전,/<div class="plan-review"><div class="rec-side review-grid">/);
   assert.doesNotMatch(전,/class="rec-split"/);   // 두 안이면 시간표를 비교표 아래에 다시 그리지 않음
   assert.match(전,/data-confirm-plan="A" data-confirm-version="2">A안으로 정하기<small>최신 2번째 초안/);
@@ -406,12 +407,12 @@ test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸�
   assert.match(전,/data-edit-plan="A"[^>]*>수정</);assert.match(전,/data-edit-plan="B"[^>]*>수정</);assert.doesNotMatch(전,/data-open-edit/);
   assert.doesNotMatch(전,/A안으로 정하기[^]*A안으로 정하기/);                       // 같은 결정 버튼이 두 번 나오지 않음
   assert.doesNotMatch(전,/코스 제목|코스이름/);    // 정할 때 제목은 묻지 않음(홍보물 단계에서 추천)
-  assert.match(전,/id="tab-홍보" class="step-tab locked"/);
+  assert.match(전,/<li class="locked"><button type="button" class="guide-btn" id="tab-홍보"/);assert.match(전,/<nav class="guide-bar" aria-label="작업 순서">/);
   const 후=render({버전:2,안비교:비교,코스확정:{안id:'B',버전:1,유효:true},정리:{안}});
   assert.match(후,/class="ab-badge">✓ 홍보에 쓸 안</);assert.doesNotMatch(후,/data-confirm-plan="B"/);assert.match(후,/✓ B안으로 정함<small>1번째 초안/);assert.match(후,/홍보물은 B안으로 만들어요/);
   assert.match(후,/B안 1번째 초안으로/);
   const 풀림=render({버전:2,안비교:비교,코스확정:{안id:'A',버전:1,유효:false},정리:{안}});
-  assert.match(풀림,/고쳐서 다시 골라야 해요/);assert.match(풀림,/id="tab-홍보" class="step-tab locked"/);
+  assert.match(풀림,/고쳐서 다시 골라야 해요/);assert.match(풀림,/<li class="locked"><button type="button" class="guide-btn" id="tab-홍보"/);
 });
 
 test('화면 방식 C: 첫 코스와 최종 코스의 바뀐 점을 한두 줄로 만든다(점심은 뺌)',()=>{

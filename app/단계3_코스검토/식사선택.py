@@ -9,7 +9,7 @@ import math
 import random
 import re
 
-from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, 영업구간, _이름
+from app.단계3_코스검토.장소정보 import 장소목록, 장소찾기, 좌표, 대표위치, 이동안내, 영업구간, _이름, 요청기억
 from app.단계3_코스검토.도로경로 import 키, 거리
 from app.단계3_코스검토.운영검토 import 휴무요일
 from app.단계3_코스검토.도보판정 import 도보판정, 묶음판정
@@ -29,6 +29,7 @@ def 위치(name):
     return 좌표(name) or (대표위치(name) or {}).get('중심')
 
 
+@요청기억
 def 구간(a,b):
     pa,pb=위치(a),위치(b)
     if not pa or not pb:return None

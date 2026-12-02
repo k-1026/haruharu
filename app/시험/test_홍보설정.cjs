@@ -18,3 +18,9 @@ test('코스 버전이 바뀌면 새 일정 기본값을 쓰고 디자인 선택
 });
 
 test("홍보 코스 요약은 읽기 전용이며 일정 선택 폼이 없다",()=>{const html=확정요약({안id:"B",버전:2,기본값:{코스이름:"테스트"},코스요약:[{일차:1,시간칸:"낮",장소명:"<script>bad</script>"}]});assert.match(html,/B안 · 2버전/);assert.doesNotMatch(html,/<input|<select|<script>/);assert.match(html,/&lt;script&gt;/);});
+
+test('홍보 작성판 장면 카드는 실제 홍보물 톤대로 낮·저녁·밤 색을 고른다',()=>{
+  const {칸묶음,어두움}=require('../담당자화면/promo.js');
+  assert.equal(칸묶음('낮'),'day');assert.equal(칸묶음('점심'),'day');assert.equal(칸묶음('저녁'),'eve');assert.equal(칸묶음('숙박'),'night');
+  assert.equal(어두움('A+B','밤'),true);assert.equal(어두움('A+B','낮'),false);assert.equal(어두움('B','낮'),true);assert.equal(어두움('A','밤'),false);
+});

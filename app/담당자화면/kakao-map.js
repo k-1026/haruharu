@@ -80,7 +80,7 @@ export async function mount(host,stops,options={}){
   }));
   if(host.routeMount!==ticket)return {select(){},selectStop(){},destroy(){}};
   host.__지도점검={model,routed,legs,pairs};  // 화면 점검용(어떤 구간에 어떤 길 선이 있는지)
-  host.innerHTML=`<div class="map3d-tools"><button type="button" data-home>전체 지도</button></div>
+  host.innerHTML=`<div class="map3d-tools"><button type="button" data-home hidden>전체 동선 다시 보기</button></div>
     <div class="map3d-stage kmap-stage" data-camera="overview"><div class="kmap-canvas" aria-label="장소 순서와 이동 선을 표시한 카카오 지도"></div><div class="map3d-clock" data-course-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></div></div>
     <p class="note" data-map-status role="status"></p>${options.planner?'<p class="note free-route-legend">황토색 영역: 점심 권역(이 주변 식당 후보를 골라요) · 황토색 점선: 앞뒤 관광 연결 관계(실제 경로·소요시간 아님)</p>':''}<div class="map3d-detail" data-map-detail></div>${CREDIT}`;
   const canvas=host.querySelector('.kmap-canvas'),status=host.querySelector('[data-map-status]'),detail=host.querySelector('[data-map-detail]'),clock=host.querySelector('[data-course-clock]');
@@ -94,7 +94,10 @@ export async function mount(host,stops,options={}){
   const bounds=points=>{const b=new kakao.maps.LatLngBounds();for(const p of points)b.extend(L(p));return b;};
   // 직원 지도는 왼쪽 '방문 순서'·오른쪽 위 버튼·장소 설명 칸이 지도를 덮으므로 그만큼 비켜서 맞춘다(좁은 화면은 고르게).
   const pads=()=>options.tourist?[50,50,50,50]:canvas.clientWidth>760?[80,350,60,290]:[70,40,180,40];
-  function overview(){if(all.length>1)map.setBounds(bounds(all),...pads());else if(all.length)map.setCenter(L(all[0]));}
+  // 12/02: '전체 동선 다시 보기'는 장소를 눌러 확대했거나 지도를 끌어 옮겼을 때만 보인다(이미 전체면 필요 없음).
+  const homeBtn=()=>host.querySelector('[data-home]');
+  const moved=on=>{const b=homeBtn();if(b)b.hidden=!on;};
+  function overview(){if(all.length>1)map.setBounds(bounds(all),...pads());else if(all.length)map.setCenter(L(all[0]));moved(false);}
   function fit(points,maxLevel=null){
     if(!points.length)return;if(points.length===1){map.setCenter(L(points[0]));if(maxLevel)map.setLevel(Math.min(map.getLevel(),maxLevel));return;}
     map.setBounds(bounds(points),...pads());if(maxLevel&&map.getLevel()<2)map.setLevel(2);
@@ -150,6 +153,7 @@ export async function mount(host,stops,options={}){
     }
   }
   kakao.maps.event.addListener(map,'idle',tidy);
+  kakao.maps.event.addListener(map,'dragend',()=>moved(true));
 
   // 식사 권역 후보(미리보기만, 확정 아님)
   let candidateRows=[];
@@ -158,7 +162,7 @@ export async function mount(host,stops,options={}){
     const c=M().preview(model,area.순번,index);if(!c)return;
     detail.innerHTML=`<b>${esc(c.이름)} · 후보 미리보기</b><p>아직 고른 식당이 아닙니다. 코스·선택·확정 상태는 바뀌지 않습니다.</p><button type="button" data-back>권역 후보로 돌아가기</button>`;
     detail.querySelector('[data-back]').onclick=()=>select(area.순번);
-    if(c.좌표){map.setCenter(L(c.좌표));if(map.getLevel()>3)map.setLevel(3);}
+    if(c.좌표){map.setCenter(L(c.좌표));if(map.getLevel()>3)map.setLevel(3);moved(true);}
     options.onCandidate?.(area.순번,index);
   }
   function select(number){
@@ -173,7 +177,7 @@ export async function mount(host,stops,options={}){
       const kind=c.구역형?' zone':c.치킨?' chicken':'';
       candidateRows.push(label((c.치킨&&!c.구역형?'치킨 · ':'')+c.이름+(area.저장후보?.includes(c.장소명)?' · 저장됨':'')+(c.분류==='불가'?' · 검토 필요':''),c.좌표,'candidate'+kind,()=>candidatePreview(area,i)));
     }
-    if(area.point)fit([area.point,...area.candidates.filter(c=>c.좌표).map(c=>c.좌표)],3);
+    if(area.point){fit([area.point,...area.candidates.filter(c=>c.좌표).map(c=>c.좌표)],3);moved(true);}
   }
   function highlight(number){focused=number;for(const row of pins){row.el.classList.toggle('is-focused',row.number===number);row.overlay.setZIndex(row.number===number?5:3);}tidy();}
   function showTime(minutes){
@@ -182,7 +186,7 @@ export async function mount(host,stops,options={}){
   function selectStop(number,{notify=true}={}){
     const item=model.entries.find(s=>s.순번===number);if(!item)return;
     if(item.kind==='area')select(number);else{select(null);detail.textContent=M().label(item);}
-    if(item.point){
+    if(item.point){moved(true);
       if(!options.tourist){if(item.kind!=='area'){map.setCenter(L(item.point));map.setLevel(3);}}
       else{
         // 11/30 사용자 승인 '가까우면 확대': 이 정류장 가까이(하루 지도 폭의 18% 안)에 다른 정류장이 있으면 그 동네로 확대하고, 없으면 하루 전체를 보여 준다.

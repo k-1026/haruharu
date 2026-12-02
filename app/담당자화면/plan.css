@@ -563,10 +563,10 @@ body>header .logo-bg,.logo-bg{fill:#FFEBC9}
 body:not([data-view=landing])::before{content:"";position:absolute;left:0;right:0;top:0;height:260px;z-index:-1;pointer-events:none;background:var(--band,transparent);-webkit-mask-image:linear-gradient(#000 25%,transparent);mask-image:linear-gradient(#000 25%,transparent)}
 body[data-view=form]{--band:linear-gradient(90deg,#FFF0CC,#FFE6C0 55%,#FFF3DE)}
 body[data-view=course]{--band:linear-gradient(90deg,#FFE2B8,#F8BE93 50%,#D99C9C 80%,#B48FA8)}
-body:has(#progress:not([hidden]) .guide li:nth-child(2).on){--band:linear-gradient(90deg,#FFE7B8,#FCCF95 55%,#F8C091)}
-body:has(#progress:not([hidden]) .guide li:nth-child(3).on){--band:linear-gradient(90deg,#FFE2B8,#F8BE93 50%,#D99C9C 80%,#B48FA8)}
+body:has(#progressSteps:not([hidden]) .guide li:nth-child(2).on){--band:linear-gradient(90deg,#FFE7B8,#FCCF95 55%,#F8C091)}
+body:has(#progressSteps:not([hidden]) .guide li:nth-child(3).on){--band:linear-gradient(90deg,#FFE2B8,#F8BE93 50%,#D99C9C 80%,#B48FA8)}
 body:has(#main .guide li:nth-child(4).on){--band:linear-gradient(90deg,#F2B99A,#C996A6 50%,#8E82AB)}
-body:has(#main .guide li:nth-child(5).on){--band:radial-gradient(circle at 82% 30%,#FFF1D2 0 10px,transparent 11px),radial-gradient(1.5px 1.5px at 20% 40%,#FFEBB5 99%,transparent),radial-gradient(1.5px 1.5px at 46% 22%,#FFEBB5 99%,transparent),radial-gradient(2px 2px at 64% 48%,#FFEBB5 99%,transparent),radial-gradient(1.5px 1.5px at 90% 60%,#FFEBB5 99%,transparent),linear-gradient(90deg,#7C7AA8,#4E5484 60%,#343B66)}
+body:has(#main .guide.final){--band:radial-gradient(circle at 82% 30%,#FFF1D2 0 10px,transparent 11px),radial-gradient(1.5px 1.5px at 20% 40%,#FFEBB5 99%,transparent),radial-gradient(1.5px 1.5px at 46% 22%,#FFEBB5 99%,transparent),radial-gradient(2px 2px at 64% 48%,#FFEBB5 99%,transparent),radial-gradient(1.5px 1.5px at 90% 60%,#FFEBB5 99%,transparent),linear-gradient(90deg,#7C7AA8,#4E5484 60%,#343B66)}
 .entry-backdrop .bk-drumstars{right:3%;bottom:58px;width:170px;height:118px}
 .entry-backdrop .bk-tower{right:24%}
 @media(max-width:700px){.entry-backdrop .bk-drumstars{right:2%;bottom:70px;width:110px;height:76px}.entry-backdrop .bk-tower{right:36%}}
@@ -1033,3 +1033,139 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .live-board.done .lb-plan:not(.has) .lb-skel{display:none}
 .live-board.done .lb-plan:not(.has) .lb-wait::before{content:'이 안은 저장되지 않았어요. 위 진행 안내에서 이유를 볼 수 있어요.';font-size:13px;color:var(--sub);padding:9px 12px;border:1.5px dashed var(--line);border-radius:12px}
 @media(max-width:360px){.explorer-list{bottom:104px}.place-panel,.place-open .place-panel{bottom:217px}.map-reference-note{bottom:68px}.explorer-map #mapbox>p.note:not([role=status]):not([data-flat-status]){bottom:34px}}
+
+/* 12/02 작업 순서 띠 하나로 통일: 모든 화면에서 카드 위 같은 자리, 같은 4단계.
+   막대 색은 아침(노랑) → 오후(주황) → 저녁(노을) → 밤(남색)으로 하루가 흐른다. */
+.guide-bar{display:flex;align-items:flex-start;gap:20px;margin:0 0 20px}
+.guide-bar .guide{flex:1;min-width:0;grid-template-columns:repeat(4,1fr);gap:6px;margin:0}
+.guide-bar .guide li:nth-child(1)::after{--t:#F2B14C}.guide-bar .guide li:nth-child(2)::after{--t:#E69628}
+.guide-bar .guide li:nth-child(3)::after{--t:#C2551F}.guide-bar .guide li:nth-child(4)::after{--t:#252D4A}
+.guide-bar .guide.final li::after{background:var(--t)}
+.guide-bar .guide li span{display:flex;flex-direction:column;gap:2px}
+.guide-bar .guide li small{font-size:12px;font-weight:500;color:var(--sub);line-height:1.35}
+.guide-btn{display:flex;gap:6px;align-items:baseline;width:100%;padding:0 0 4px;margin:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:6px}
+.guide-btn:hover span{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#d9c6a8}
+.guide-btn:focus-visible,.guide-aside:focus-visible{outline:3px solid #D9771888;outline-offset:3px}
+.guide-bar .guide li.locked{color:#9a8f80}
+.guide-aside{flex:none;margin-top:10px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#ffffffcc;font:inherit;font-size:13px;color:var(--sub);cursor:pointer}
+.guide-aside:hover{color:var(--ink);border-color:#d9c6a8}
+.guide-aside[aria-pressed=true]{background:var(--night);border-color:var(--night);color:#fff}
+.progress .guide-bar{margin-bottom:18px}
+body[data-view=course] #progress .guide-bar{display:none}
+@media(max-width:640px){.guide-bar{flex-direction:column;gap:8px}.guide-bar .guide li small{display:none}.guide-bar .guide li.on small{display:block}.guide-aside{margin-top:0;align-self:flex-end}}
+.map3d-tools [hidden]{display:none!important}
+/* 12/02 검토 메모: 카드·비교표와 겹치는 설명은 접어 둔다 */
+.memo-more{margin-top:14px;border-top:1px solid #f0e6d6;padding-top:10px}
+.memo-more>summary{cursor:pointer;font-weight:700;color:var(--night);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.memo-more>summary small{font-weight:500;font-size:12.5px;color:var(--sub)}
+.memo-more[open]>summary{margin-bottom:10px}
+.memo-more>summary{list-style:none}.memo-more>summary::-webkit-details-marker{display:none}
+.memo-more>summary::before{content:"▸";color:var(--sub);transition:transform .15s}
+.memo-more[open]>summary::before{transform:rotate(90deg)}
+@media(prefers-reduced-motion:reduce){.memo-more>summary::before{transition:none}}
+/* 휴대폰: 지금 단계만 이름을 보이고, 나머지는 번호만(막대는 그대로라 어디쯤인지 보임) */
+@media(max-width:640px){
+  .guide-bar .guide{display:flex;gap:6px}
+  .guide-bar .guide li{flex:0 0 40px;font-size:13px;gap:6px}
+  .guide-bar .guide li.on{flex:1 1 auto}
+  .guide-bar .guide li:not(.on)>span,.guide-bar .guide li:not(.on) .guide-btn>span{display:none}
+  .guide-bar .guide li b{font-size:12.5px}
+}
+/* 12/02 다시: 배경 위에 얇은 선만 떠 있어 허술해 보였다 → 예전 코스 화면의 흰 판 띠 모양을 모든 화면 공통으로.
+   번호 동그라미 · 지난 단계는 금색 번호 · 지금 단계는 남색으로 채움 · 다음 단계는 흐리게. */
+.guide-bar{align-items:stretch;gap:4px;margin:4px 0 20px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--lift)}
+.guide-bar .guide{display:flex;flex:1;min-width:0;gap:4px;margin:0}
+.guide-bar .guide li{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:13px;font-size:15px;font-weight:700;line-height:1.3;color:#8a7f70}
+.guide-bar .guide li::after{display:none}
+.guide-bar .guide li b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#efe5d6;color:var(--ink);font-size:13px;font-weight:700}
+.guide-bar .guide li:has(~li.on){color:var(--ink)}
+.guide-bar .guide li:has(~li.on) b{background:#FBE3B4;color:#8e4b12}
+.guide-bar .guide li.on{background:var(--night);color:#fff;font-weight:800}
+.guide-bar .guide li.on b{background:var(--gold);color:#fff}
+.guide-bar .guide li.on small{color:#d9dcea}
+.guide-bar .guide li small{font-size:12px;font-weight:500;color:var(--sub)}
+.guide-bar .guide li:has(.guide-btn){padding:0}
+.guide-btn{align-items:center;gap:10px;height:100%;padding:10px 14px;border-radius:13px}
+.guide-bar .guide li:not(.on) .guide-btn:hover{background:#fbf4e8}
+.guide-btn:hover span{text-decoration:none}
+.guide-bar .guide li.locked:not(.on) b{background:#e7e2d9;color:#9a8f80}
+.guide-aside{flex:0 0 auto;margin:0;padding:10px 16px;border:0;border-left:1px dashed var(--line);border-radius:0 13px 13px 0;background:transparent;font-size:14px;font-weight:600;color:var(--sub)}
+.guide-aside:hover{background:#fbf4e8;color:var(--ink)}
+.guide-aside[aria-pressed=true]{border-radius:13px;background:var(--night);color:#fff}
+@media(max-width:640px){
+  .guide-bar{flex-direction:row;flex-wrap:wrap;gap:4px}
+  .guide-bar .guide li{flex:0 0 auto;padding:8px 10px;font-size:14px}
+  .guide-bar .guide li.on{flex:1 1 auto}
+  .guide-bar .guide li:has(.guide-btn){padding:0}
+  .guide-btn{padding:8px 10px}
+  .guide-aside{flex-basis:100%;border-left:0;border-top:1px dashed var(--line);border-radius:0 0 13px 13px;text-align:center}
+}
+.guide-bar .guide li span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.guide-bar .guide li small{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1000px){.guide-bar .guide li small{display:none}}
+.guide-bar .guide li{flex:1 1 auto}
+
+#progressSteps[hidden],body[data-view=course] #progressSteps{display:none}
+/* 12/02 진행 카드 안 안내: 색 상자 대신 왼쪽 선 한 줄로(카드 안에 상자를 또 두지 않음) */
+.progress .working{background:none;border:0;border-left:3px solid var(--gold);border-radius:0;padding:2px 0 2px 14px;color:var(--ink)}
+.progress .working.ok{border-left-color:var(--ok);color:var(--ok)}.progress .working.stop{border-left-color:var(--err);color:var(--err)}
+/* 12/02 작성판 다시 그리기: 줄마다 상자를 없애고 '하루 시간표' 한 줄기로.
+   왼쪽 때 이름 → 세로 선 위 점(낮 노랑 · 저녁 주황 · 밤 남색) → 장소 이름. 누가 썼는지는 오른쪽 작은 글씨. */
+.live-board .lb-head{margin-bottom:18px}
+.live-board .lb-head h3{font-size:20px}
+/* 자료 세 칸: 상자 대신 위아래 선과 세로 구분선 */
+.live-board .lb-sources{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 26px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.live-board .lb-field{display:flex;flex-direction:column;gap:6px;padding:0 18px;border:0;border-radius:0;background:none}
+.live-board .lb-field:first-child{padding-left:0}
+.live-board .lb-field+.lb-field{border-left:1px solid var(--line)}
+.live-board .lb-field .lb-label{font-size:12.5px;color:var(--sub)}
+.live-board .lb-field .lb-val{font-size:14px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.live-board .lb-field .lb-who{align-self:flex-start;margin-top:auto}
+/* A·B 두 줄기 */
+.live-board .lb-plans{gap:36px}
+.live-board .lb-plan h4{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:16px;color:var(--night)}
+.live-board .lb-slots{gap:0}
+.live-board .lb-slot{position:relative;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:8px 10px 8px 0;border:0;border-radius:10px;background:none;transition:background .6s}
+.live-board .lb-slot::before{content:"";position:absolute;left:93px;top:0;bottom:0;width:2px;background:#eadfcd}
+.live-board .lb-slot:first-child::before{top:50%}.live-board .lb-slot:last-child::before{bottom:50%}
+.live-board .lb-slot:only-child::before{display:none}
+.live-board .lb-slot::after{content:"";position:absolute;left:88px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:#F2B14C;box-shadow:0 0 0 3px #fff}
+.live-board .lb-slot.slot-eve::after{background:var(--sauce)}
+.live-board .lb-slot.slot-night::after{background:var(--night)}
+.live-board .lb-slot .lb-when{font-size:12.5px;font-weight:600;color:var(--sub);line-height:1.3}
+.live-board .lb-slot.same-when .lb-when{visibility:hidden}
+.live-board .lb-slot.new-day{margin-top:14px}
+.live-board .lb-slot.new-day::before{top:50%}
+.live-board .lb-slot:has(+.new-day)::before{bottom:50%}
+.live-board .lb-slot .lb-val{padding-left:20px;font-size:15px;font-weight:600;color:var(--ink)}
+.live-board .lb-slot.gone::after{background:#fff;box-shadow:0 0 0 2px #d8cbb6 inset,0 0 0 3px #fff}
+.live-board .lb-slot.gone .lb-val{font-weight:500}
+.live-board .lb-slot.fresh{background:#FFF4E0}
+.live-board .lb-slot.writing::after{animation:lb-pulse 1.6s ease-out infinite}
+/* 누가 썼는지: 줄마다 큰 알약 대신 작은 글씨 */
+.live-board .lb-slot .lb-who{padding:0;background:none;font-size:11.5px;font-weight:500;color:#b5a693}
+.live-board .lb-slot .lb-who.ai{color:var(--night)}
+.live-board .lb-slot .lb-who.ai::before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:var(--night);vertical-align:1px}
+.live-board .lb-wait{padding-left:104px}
+.live-board .lb-feed-wrap{margin-top:26px;padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:760px){
+  .live-board .lb-sources{grid-template-columns:1fr;gap:14px;padding:14px 0}
+  .live-board .lb-field,.live-board .lb-field:first-child{padding:0}
+  .live-board .lb-field+.lb-field{border-left:0;border-top:1px solid var(--line);padding-top:14px}
+  .live-board .lb-slot{grid-template-columns:64px minmax(0,1fr)}
+  .live-board .lb-slot::before{left:73px}.live-board .lb-slot::after{left:68px}
+  .live-board .lb-slot .lb-who{grid-column:2;justify-self:start;padding-left:20px}
+  .live-board .lb-wait{padding-left:84px}
+}
+@media(prefers-reduced-motion:reduce){.live-board .lb-slot{transition:none}.live-board .lb-slot.writing::after{animation:none}}
+/* 카드용 .ai 테두리가 작은 표시에도 붙던 것 막기 */
+.live-board .lb-who.ai,.live-board .lb-who.code{border:0}
+.live-board .lb-field .lb-who{background:none;padding:0;font-size:11.5px;font-weight:600;color:#b5a693}
+.live-board .lb-field .lb-who.ai{color:var(--night)}
+/* 시간표 줄: 코드가 쓴 칸은 표시를 빼고(범례로 설명), AI가 쓴 칸만 작은 'AI' */
+.live-board .lb-slot .lb-who.code{display:none}
+.live-board .lb-slot .lb-who.ai{font-size:0;padding:2px 7px;border-radius:999px;background:var(--night-soft,#e9ebf3)}
+.live-board .lb-slot .lb-who.ai::before{display:none}
+.live-board .lb-slot .lb-who.ai::after{content:"AI";font-size:11px;font-weight:700;color:var(--night)}
+.live-board .lb-legend{margin:-4px 0 12px;font-size:12.5px;color:var(--sub)}
+.live-board .lb-legend b{display:inline-block;padding:1px 7px;margin-right:4px;border-radius:999px;background:var(--night-soft,#e9ebf3);color:var(--night);font-size:11px}

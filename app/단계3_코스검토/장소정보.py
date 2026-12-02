@@ -1,10 +1,42 @@
 """저장소의 장소·이동 자료 읽기 전용 조회. 웹 조회 및 AI 호출 없음."""
+import contextlib
+import contextvars
+import copy
 import csv
+import functools
 import re
 import json
 import math
 from functools import lru_cache
 from app.공통.설정 import 설정_읽기, 자료_파일
+
+# 12/02: 코스 한 개를 열 때 저녁 후보 비교 때문에 같은 장소·구간을 수백 번 다시 찾았다(약 0.4초).
+# 화면 응답 하나를 만드는 동안만 같은 질문의 답을 다시 쓰고, 응답이 끝나면 버린다.
+# 그래서 다음 요청은 늘 파일을 새로 확인한다. 받는 쪽이 고쳐도 되게 복사본을 준다.
+_요청기억=contextvars.ContextVar('장소정보_요청기억',default=None)
+
+
+@contextlib.contextmanager
+def 한번계산():
+    if _요청기억.get() is not None:
+        yield
+        return
+    token=_요청기억.set({})
+    try:yield
+    finally:_요청기억.reset(token)
+
+
+def 요청기억(fn):
+    @functools.wraps(fn)
+    def 감싼(*args,**kwargs):
+        memo=_요청기억.get()
+        if memo is None:return fn(*args,**kwargs)
+        key=(fn.__module__,fn.__qualname__,args,tuple(sorted(kwargs.items())))
+        try:hash(key)
+        except TypeError:return fn(*args,**kwargs)
+        if key not in memo:memo[key]=fn(*args,**kwargs)
+        return copy.deepcopy(memo[key])
+    return 감싼
 
 장소_기본파일='장소운영정보_중구동구_데모코스_2026.csv'
 이동_기본파일='이동시간_중구동구_데모코스_2026.csv'
@@ -65,6 +97,7 @@ def 장소목록():
     return [dict(r) for r in _읽은파일[key]]  # 받는 쪽이 고쳐도 기억해 둔 값은 그대로
 
 
+@요청기억
 def 장소찾기(name):
     matches=[r for r in 장소목록() if _이름(r['장소명'])==_이름(name)]
     return matches[0] if len(matches)==1 else None
@@ -76,6 +109,7 @@ def _구간이름(value):
     return _이름(re.split(r'\s+[—–]\s+',text,maxsplit=1)[0])
 
 
+@요청기억
 def 이동안내(출발, 도착):
     from app.단계3_코스검토.도보판정 import 도보판정
     """기존 이동표의 같은 방향·정확한 장소 쌍만 반환한다. 역방향/유사 권역을 추정하지 않는다."""
@@ -148,6 +182,7 @@ def 권역위치(name):
     except (OSError,ValueError):return None
 
 
+@요청기억
 def 대표위치(name, 시간칸=''):
     """입구와 별도로 자료 대조한 지도 대표점. 등록 별칭·명시 권역만 허용한다."""
     path=자료_파일(설정_읽기(),'HARUHARU_PLACES_FILE',장소_기본파일).with_name('지도_대표위치.json')
@@ -186,6 +221,7 @@ def 장소안내(name,시간칸=''):
             '이용시간':basic.get('운영시간',''),'휴무':basic.get('정기휴무',''),'확인일':basic.get('확인일','')}
 
 
+@요청기억
 def 좌표(name):
     """장소 CSV의 위도·경도. 빈칸·숫자 아님·없는 장소는 None(추정하지 않음)."""
     matches=[r for r in 장소목록() if _이름(r['장소명'])==_이름(name)]
