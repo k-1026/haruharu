@@ -63,6 +63,9 @@ def _자료동봉(본문):
 기본_제한초 = 120  # 전체 기획 시간이 아니라 AI 응답 한 번의 상한
 역할_제한초 = {'기획조건.md': 20, '수요근거.md': 30, '수요요약.md': 30, '코스검토.md': 60, '코스주문.md': 60, '총괄.md': 10, '검증.md': 30, '자료수집.md': 30, '홍보검토.md': 420}
 호출_기한 = ContextVar('AI호출_기한', default=None)
+# 12/02: 홍보 작성판이 AI가 쓰는 글을 다 끝나기 전에 받아 장면을 먼저 보여 주려고 쓴다.
+# 함수(글조각 문자열 하나를 받음)를 넣으면 Claude 호출이 쓰는 대로 글조각을 넘긴다. 결과 문자열은 예전과 같다.
+글조각_받기 = ContextVar('AI글조각_받기', default=None)
 
 
 class AI응답시간초과(TimeoutError):
@@ -147,9 +150,20 @@ async def _클로드_실행(본문,입력,model,도구):
             cwd=str(저장소),
             max_turns=40,
             setting_sources=[],  # 프로젝트 설정 대신 동봉한 지침을 사용한다
+            include_partial_messages=글조각_받기.get() is not None,
         )
         조각: list[str] = []
+        받기 = 글조각_받기.get()
         async for 메시지 in query(prompt=입력, options=옵션):
+            if 받기 is not None and type(메시지).__name__ == 'StreamEvent':
+                사건 = getattr(메시지, 'event', None) or {}
+                글 = (사건.get('delta') or {}).get('text') if 사건.get('type') == 'content_block_delta' else None
+                if 글:
+                    try:
+                        받기(글)
+                    except Exception:
+                        pass  # 화면 미리보기 실패가 AI 결과를 막지 않게
+                continue
             if isinstance(메시지, AssistantMessage):
                 for 블록 in 메시지.content:
                     if isinstance(블록, TextBlock):

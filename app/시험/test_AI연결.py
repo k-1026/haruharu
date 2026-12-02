@@ -31,7 +31,7 @@ class AI연결시험(unittest.TestCase):
     def test_실제_SDK_요청_형식은_지침과_읽기_도구를_포함한다(self):
         from google import genai
         with mock.patch.object(genai,'Client') as client:
-            client.return_value.aio.models.generate_content=mock.AsyncMock(return_value=SimpleNamespace(text='코스 초안'))
+            client.return_value.aio.models.generate_content=mock.AsyncMock(return_value=SimpleNamespace(text='코스 초안',function_calls=None))
             client.return_value.aio.aclose=mock.AsyncMock()
             result=asyncio.run(run_stage._제미나이_실행('지침','입력','sample-model','test-only-key',['Read','Grep','Glob']))
         self.assertEqual(result,'코스 초안')
@@ -72,10 +72,45 @@ class AI연결시험(unittest.TestCase):
     def test_제미나이_통신에도_제한시간을_건다(self):
         from google import genai
         with mock.patch.object(genai,'Client') as client:
-            client.return_value.aio.models.generate_content=mock.AsyncMock(return_value=SimpleNamespace(text='결과'))
+            client.return_value.aio.models.generate_content=mock.AsyncMock(return_value=SimpleNamespace(text='결과',function_calls=None))
             client.return_value.aio.aclose=mock.AsyncMock()
             asyncio.run(run_stage._제미나이_실행('지침','입력','sample-model','test-only-key',[],30))
         self.assertEqual(client.call_args.kwargs['http_options'].timeout,30000)
+
+    def test_제미나이_도구_반복은_코드가_직접_돈다(self):
+        from google import genai
+        from google.genai import types
+        요청=SimpleNamespace(name='read_repository_file',args={'relative_path':'지침/README.md'})
+        첫답=SimpleNamespace(text=None,function_calls=[요청],
+                           candidates=[SimpleNamespace(content=types.Content(role='model',parts=[types.Part.from_text(text='읽을게요')]))])
+        끝답=SimpleNamespace(text='{"결과":"끝"}',function_calls=None)
+        with mock.patch.object(genai,'Client') as client:
+            client.return_value.aio.models.generate_content=mock.AsyncMock(side_effect=[첫답,끝답])
+            client.return_value.aio.aclose=mock.AsyncMock()
+            result=asyncio.run(run_stage._제미나이_실행('지침','입력','sample-model','test-only-key',['Read']))
+        self.assertEqual(result,'{"결과":"끝"}')
+        calls=client.return_value.aio.models.generate_content.call_args_list
+        self.assertEqual(len(calls),2)
+        self.assertTrue(calls[0].kwargs['config'].automatic_function_calling.disable)
+        대화=calls[1].kwargs['contents']
+        self.assertEqual(len(대화),3)
+        도구답=대화[-1].parts[0].function_response
+        self.assertEqual(도구답.name,'read_repository_file')
+        self.assertNotIn('도구 오류',도구답.response['result'])
+
+    def test_제미나이_도구를_끝없이_요청하면_멈춘다(self):
+        from google import genai
+        from google.genai import types
+        계속=SimpleNamespace(text=None,function_calls=[SimpleNamespace(name='list_repository_files',args={'pattern':'지침/*.md'})],
+                           candidates=[SimpleNamespace(content=types.Content(role='model',parts=[]))])
+        with mock.patch.object(genai,'Client') as client:
+            client.return_value.aio.models.generate_content=mock.AsyncMock(return_value=계속)
+            client.return_value.aio.aclose=mock.AsyncMock()
+            with self.assertRaisesRegex(ValueError,'멈췄습니다'):
+                asyncio.run(run_stage._제미나이_실행('지침','입력','m','k',['Glob']))
+
+    def test_허락_안된_도구는_실행하지_않는다(self):
+        self.assertIn('허락되지 않은',run_stage._도구_실행({},'read_repository_file',{}))
 
 
 if __name__=='__main__':unittest.main()

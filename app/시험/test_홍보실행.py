@@ -84,7 +84,8 @@ class 홍보시험(unittest.TestCase):
         snapshot=json.loads((self.runs/hid/'3단계_확정.json').read_text(encoding='utf8'))
         agent_input=json.loads((self.runs/hid/'4단계_입력.json').read_text(encoding='utf8'))
         self.assertEqual(snapshot,original)
-        self.assertEqual(agent_input['확정코스'],original)
+        # 12/02: AI에 보내는 확정코스는 남은경고의 적용근거ID(긴 근거 목록)만 빠지고 나머지는 원본 그대로다.
+        self.assertEqual(agent_input['확정코스'],{**original,'남은경고':[{k:v for k,v in w.items() if k!='적용근거ID'} for w in original['남은경고']]})
         self.assertEqual(기록모듈.읽기(self.runs,시험id.split('/')[-1]),before)
         self.assertFalse(snapshot['확정조건']['시작종료확정'])
 
@@ -581,6 +582,23 @@ class 홍보시험(unittest.TestCase):
         _, 데이터 = s._요청(코스(), 입력, {'톤앤매너': 'A', '홍보물': ['SNS 카드뉴스'], '코스이름': '시험'})
         for k, v in 원문.items():
             self.assertEqual(데이터['근거목록'][0].get(k), v, k)
+
+    def test_홍보_AI에는_코스에_쓴_근거만_보내고_경고의_근거ID_긴목록은_뺀다(self):
+        # 12/02: 경고 하나가 근거 362개 전부를 가리켜 요청이 약 13만 토큰이 됐다. 칸·장소별근거에 연결된 근거만 보낸다.
+        import copy
+        s = self.서비스(가짜홍보())
+        확정 = 코스()
+        확정['남은경고'] = [{'경고ID': 'W1', '종류': '간접 근거', '적용근거ID': ['R01', 'R02', 'R03'],
+                         '문구': '대구 전체 자료 (적용 근거: R01 · R02 · R03)'}]
+        확정['장소별근거'] = [{'칸ID': '낮-1', '연결근거ID': ['R03']}]
+        입력 = 입력2()
+        입력['근거목록'] = [{'근거ID': r, '항목': r} for r in ['R01', 'R02', 'R03', 'R04']]
+        원본 = copy.deepcopy(확정)
+        요청, 데이터 = s._요청(확정, 입력, {'톤앤매너': 'A', '홍보물': ['SNS 카드뉴스'], '코스이름': '시험'})
+        self.assertEqual([r['근거ID'] for r in 데이터['근거목록']], ['R01', 'R03'])  # 칸 R01 + 장소별근거 R03, 경고만의 R02 · R04는 뺌
+        self.assertEqual(데이터['확정코스']['남은경고'], [{'경고ID': 'W1', '종류': '간접 근거', '문구': '대구 전체 자료'}])
+        self.assertNotIn('적용 근거:', 요청)
+        self.assertEqual(확정, 원본)  # 확정 코스 원본은 그대로
 
     def test_코스가_바뀌면_옛_홍보는_조회만_가능하고_산출물은_재확인한다(self):
         s = self.서비스(가짜홍보())

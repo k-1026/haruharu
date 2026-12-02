@@ -78,6 +78,44 @@ class 작성판흐름시험(unittest.TestCase):
         self.assertEqual({k: v['값'] for k, v in 화면.items()}, 마지막)
         self.assertEqual(len(대상), len(set(대상)))   # 같은 값은 다시 보내지 않는다
 
+    def test_AI가_쓰는_대로_장면을_답이_끝나기_전에_채운다(self):
+        # 12/02: 일차 답 전체(약 1분)를 기다리지 않고 장면 행 하나가 끝나면 바로 작성판에 보낸다.
+        from app.공통.run_stage import 글조각_받기
+        가짜 = 원본.나눠쓰는가짜()
+        끝나기전 = {}
+
+        def 흘려쓰기(agent, req):
+            답 = 가짜(agent, req)
+            받기 = 글조각_받기.get()
+            self.assertIsNotNone(받기)
+            from app.단계4_홍보검토.홍보실행 import _완성행
+            첫장면끝 = next(i for i in range(답.index('"문구목록"'), len(답)) if _완성행(답[:i], '문구목록'))
+            for k in range(0, 첫장면끝, 7):          # 글조각을 조금씩 넘긴다
+                받기(답[k:min(k + 7, 첫장면끝)])
+            # 파일을 직접 읽으면 다른 일차 스레드의 저장과 부딪힌다(Windows). 이미 보낸 화면 알림으로 본다.
+            끝나기전.update({v['대상']: v['값'] for k, v in list(알림) if k == 'ui.patch' and v['대상'].endswith('.제목')})
+            받기(답[첫장면끝:])
+            return 답
+
+        s = self.서비스(흘려쓰기)
+        알림 = []
+        with mock.patch.object(모듈, '_알림', lambda 종류, 값: 알림.append((종류, 값))), \
+                mock.patch('app.공통.화면알림.맞춰기다리기'):
+            hid = s.시작(self.값())['홍보id']
+            st = self.기다리기(s, hid)
+        self.assertEqual(st['상태'], '홍보완료', st)
+        self.assertTrue(끝나기전, '답이 끝나기 전에 장면 제목이 작성판에 있어야 한다')
+        self.assertIsNone(글조각_받기.get())            # 호출이 끝나면 꺼진다
+
+
+class 완성행시험(unittest.TestCase):
+    def test_쓰는_중인_JSON에서_다_쓴_행만_꺼낸다(self):
+        from app.단계4_홍보검토.홍보실행 import _완성행
+        글 = '{"코스카드": {}, "문구목록": [{"장면ID": "낮-1", "제목": "괄호 } 와 \\" 따옴표"}, {"장면ID": "낮-2", "제목": "쓰는 중'
+        self.assertEqual([r['장면ID'] for r in _완성행(글, '문구목록')], ['낮-1'])
+        self.assertEqual(_완성행(글, '문구목록')[0]['제목'], '괄호 } 와 " 따옴표')
+        self.assertEqual(_완성행('{"코스카드": {', '문구목록'), [])
+
 
 if __name__ == '__main__':
     unittest.main()
