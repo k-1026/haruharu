@@ -116,6 +116,7 @@ class 홍보시험(unittest.TestCase):
         from app.단계4_홍보검토.디자인 import 랜딩
         c=코스();c['칸목록'][0].update({'장소명':'대구광역시 중구 김광석길','머무는시간':60,'시각':{'값':'13:01','종류':'가정'}})
         b=산출물.묶기(입력2()['조건'],입력2(),c,{'문구목록':[],'번역목록':[]},self.값())
+        b['언어']=['한국어','일본어']  # 12/02: 1단계에서 일본어를 고른 코스만 랜딩에 일본어 칸·버튼이 생긴다
         page=랜딩(b,'layout-test')
         data=json.loads(page.split('const COURSE = ',1)[1].split(';\nconst PLACES',1)[0])
         first=data['places'][0]
@@ -270,6 +271,7 @@ class 홍보시험(unittest.TestCase):
     def test_랜딩은_실제일정과_번역을_사용하고_예시코스를_남기지않는다(self):
         from app.단계4_홍보검토.디자인 import 랜딩
         b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), {'문구목록': [], '번역목록': []}, self.값(코스이름='현재 코스 </script><script>bad()</script>'))
+        b['언어']=['한국어','일본어']  # 12/02: 1단계에서 일본어를 고른 코스만 랜딩에 일본어 칸·버튼이 생긴다
         저녁 = next(r for r in b['시간표'] if r['시간칸'] == '저녁')  # 제출 파일 시간표도 같은 말
         self.assertEqual(저녁['장소'], '저녁 고르기 · 동성로')
         self.assertIn('저녁 고르기 (치킨 포함 후보 중 선택', 저녁['식사'])
@@ -341,6 +343,7 @@ class 홍보시험(unittest.TestCase):
         self.assertEqual(ja['삼덕통닭 동성로점'], '삼덕통닭 동성로점（サムドクトンダク 東城路店）')
         self.assertNotIn('서영', ja)  # 용어집에 없는 식당은 가타카나를 지어내지 않는다
         b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), {'문구목록': [], '번역목록': []}, self.값(코스이름='일본어 이름 코스'))
+        b['언어']=['한국어','일본어']  # 12/02: 1단계에서 일본어를 고른 코스만 랜딩에 일본어 칸·버튼이 생긴다
         저녁 = [{'id': '저녁-1', 'day': 1, 'candidates': [
             {'id': '원주통닭', 'name': '원주통닭', 'nameJa': ja['원주통닭'], 'chicken': True, 'available': True, 'walk': 9},
             {'id': '서영', 'name': '서영', 'chicken': False, 'available': True, 'walk': 5}]}]
@@ -349,7 +352,7 @@ class 홍보시험(unittest.TestCase):
         dinner = next(p for p in data['places'] if p.get('pick') == 'dinner')
         self.assertEqual([c.get('nameJa') for c in dinner['candidates']], ['원주통닭（ウォンジュトンダク）', None])
         self.assertEqual(data['walkGo'], {'ko': '캐릭터와 저녁·밤 고르기', 'ja': 'キャラクターと夕食・夜を選ぶ'})
-        self.assertIn("labels.walkGo=COURSE.walkGo", page)
+        self.assertIn("labels.walkGo=pick(COURSE.walkGo)", page)  # 12/02: 언어별 칸에서 꺼냄
         self.assertEqual(json.loads(랜딩(b, 'promo-key').split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])['walkGo']['ja'],
                          'キャラクターとコースを見てまわる')
 
@@ -691,3 +694,12 @@ class 홍보나눠쓰기시험(unittest.TestCase):
         self.assertEqual(st['상태'], '홍보완료', st)
         self.assertEqual(fn.호출, 4)
         self.assertTrue((self.runs / hid / '4단계_결과_2회_2일차.md').is_file())
+
+
+class 랜딩일본어제목시험(unittest.TestCase):
+    def test_지역계절기간_낱말만_일본어로_바꾸고_그밖은_그대로(self):
+        from app.단계4_홍보검토.디자인 import _일본어코스명, _일본어기간
+        self.assertEqual(_일본어코스명('중구 가을 1박2일 여행'), '中区・秋・1泊2日の旅')
+        self.assertEqual(_일본어기간('당일'), '日帰り')
+        # 담당자가 지은 이름은 지어내 번역하지 않는다.
+        self.assertEqual(_일본어코스명('치킨 수도 하룻밤'), '치킨 수도 하룻밤')

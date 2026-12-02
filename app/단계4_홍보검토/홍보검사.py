@@ -42,7 +42,8 @@ def _참조(fact):
 # 11/30 홍보물 종류별 짧은 글(초안: inventory/반영사항/홍보물종류별_문구규칙_초안_1130.md, 이예진 1차 의견 반영).
 # 칸 이름 → (자리 폭 px, 글자 크기 px, 최대 줄 수). 디자인.py가 같은 값으로 배치하고 공개 사본이 줄 수를 다시 본다.
 홍보물칸={
-    'SNS 카드뉴스':{'표지한줄':(364,16,1),'마지막한줄':(364,26,2),'해시태그':(364,15,3)},
+    # 12/02 소개 = SNS 02 '이런 여행이에요' 장 아래 분위기 글(코스 장소·계절에 맞춰 AI가 씀, 약속 문구 없음)
+    'SNS 카드뉴스':{'표지한줄':(364,16,1),'소개':(364,15,2),'마지막한줄':(364,26,2),'해시태그':(364,15,3)},
     '포스터':{'큰문장':(285,17,1),'작은문장':(285,13,2)},
     '스탬프 투어 북':{'표지한줄':(274,16,2)},
 }
@@ -112,6 +113,13 @@ def 내용검사(promo,course,evidence=None):
         source=next((r for r in promo.get('문구목록',[]) if (r.get('안','공통'),r.get('장면ID'))==(row.get('안','공통'),row.get('장면ID'))),{})
         original=_문장([source.get('제목',''),source.get('본문','')])
         translated=str(row.get('번역',''))
+        # 12/02 말풍선 번역(외국어판 캐릭터 말풍선): 객체·글·한글 섞임만 본다.
+        bub=row.get('말풍선')
+        if bub is not None:
+            if not isinstance(bub,dict) or not all(isinstance(v,str) for v in bub.values()):
+                problems.append(f'번역목록: {row.get("장면ID")} {row.get("언어")} 말풍선은 {{"포롱이": 글, "여울이": 글}} 객체여야 함')
+            elif any(re.search(r'[가-힣]',v) for v in bub.values()):
+                problems.append(f'번역목록: {row.get("장면ID")} {row.get("언어")} 말풍선 번역에 한글이 섞임')
         for header,term in glossary:
             if language not in header:continue
             name=term[0].split('(')[0].strip()

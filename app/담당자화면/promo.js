@@ -137,7 +137,7 @@ const 잠깐=ms=>new Promise(r=>setTimeout(r,ms));
 const 덜움직임=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const 때이름={낮:'낮',오전:'오전',오후:'오후',점심:'점심',저녁:'저녁',밤:'밤',숙박:'숙박','2일차오전':'둘째 날 오전'};
 const 판보드=id=>{const b=$('promoBoard');return b&&b.dataset.id===id?b:null;};
-const 언어코드=l=>l==='일본어'?'ja':/영어/.test(l||'')?'en':/중국|중화/.test(l||'')?'zh':'';
+const 언어코드=l=>l==='일본어'?'ja':/영어/.test(l||'')?'en':/번체/.test(l||'')?'zh-Hant':/중국|중화|간체/.test(l||'')?'zh-Hans':'';
 function 진행화면(r,ctx){
   const p=r.진행;
   if(판보드(p.홍보id)){판머리(p);판맞추기(p);return;}
@@ -320,7 +320,7 @@ function 장면카드(c,시안,칸,번역,lang,톤){
   const bubble=c.말풍선&&typeof c.말풍선==='object'?Object.entries(c.말풍선).filter(([,v])=>v).map(([k,v])=>`<div class="bubble b-${캐릭터(k)==='너구리'?'r':'w'}"><b>${esc(k)}</b>${esc(v)}</div>`).join(''):'';
   return `<article class="scene ${cls}"><div class="chars">${chars}</div><div class="scene-body">
     <div class="tags"><span>${esc(c.장면ID)}</span><span>${esc(칸?.시간칸||'')}${칸?.시각?' · 약 '+esc(칸.시각):''}</span><span>${esc((칸?.장소명||'').replace(/\s*\(.*?\)/g,''))}</span></div>
-    ${tr?(()=>{const m=String(tr.번역||'').match(/^\s*[【\[][^】\]]+[】\]]\s*([\s\S]*?)\s*[【\[][^】\]]+[】\]]\s*([\s\S]*)$/);const l=lang==='일본어'?'ja':lang==='영어권'||lang==='영어'?'en':'zh';return m?`<h4 lang="${l}">${esc(m[1])}</h4><p lang="${l}">${esc(m[2])}</p>`:`<h4 lang="${l}">${esc(tr.번역)}</h4>`;})()+`<p class="note">역번역(참고): ${esc(tr.역번역||'')} · <b>${esc(tr.상태||'AI 초안')}</b></p>`
+    ${tr?(()=>{const raw=String(tr.번역||'');const m=raw.match(/^\s*[【\[][^】\]]+[】\]]\s*([\s\S]*?)\s*[【\[][^】\]]+[】\]]\s*([\s\S]*)$/)||raw.match(/^\s*(?:タイトル|見出し|제목|Title|标题|標題)\s*[：:]\s*([\s\S]*?)\s*\/?\s*(?:本文|본문|Body|正文|內文|内文)\s*[：:]\s*([\s\S]*)$/i);const l=언어코드(lang)||'zh';return m?`<h4 lang="${l}">${esc(m[1])}</h4><p lang="${l}">${esc(m[2])}</p>`:`<h4 lang="${l}">${esc(tr.번역)}</h4>`;})()+`<p class="note">역번역(참고): ${esc(tr.역번역||'')} · <b>${esc(tr.상태||'AI 초안')}</b></p>`
       :tr===undefined&&lang!=='한국어'?`<p class="warn">이 장면의 ${esc(lang)} 번역이 없어요.</p>`:`<h4>${esc(c.제목)}</h4><p>${esc(c.본문)}</p>${bubble}`}
     <p class="meta">사실 근거 ${esc(factText(c.사실근거))||'—'} · 경고 <span class="${c.경고&&c.경고!=='없음'?'warn':''}">${esc(text(c.경고)||'없음')}</span> · 주연 ${esc(주연)} · ${esc(시안?.배치세트||'')} · ${esc(시안?.포즈||'')}</p></div></article>`;
 }
@@ -339,7 +339,7 @@ function 홍보화면(홍보id,r,ctx){
     <div class="course-card t-${esc(톤.replace('+',''))}"><p class="who">${esc(text(card.대상문장))}</p><p class="flow">${esc(text(card.한눈에))}</p><p><b>식사</b> 식사는 개별 선택·개별 결제입니다.</p>${(()=>{const w=Array.isArray(card.남은경고)?card.남은경고:card.남은경고&&card.남은경고!=='없음'?[card.남은경고]:[];
       return w.length?`<details class="card-warn"><summary><b>남은 경고 ${w.length}건</b> · 담당자 검토용 (펼쳐 보기)</summary><ul>${w.map(x=>`<li>${esc(text(x))}</li>`).join('')}</ul></details>`:'<p><b>남은 경고</b> 없음</p>';})()}</div>
     ${검사.length?`<details class="check-box" open><summary>검사에서 남은 문제 ${검사.length}건 · 담당자 검토용</summary><ul>${검사.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:'<p class="ok-line">앱 검사 통과 · 장면 ID·후보 식당·용어집 표기·출처 ID 기준 (번역의 자연스러움은 사람이 검토해요)</p>'}
-    ${r.디자인?`<section class="design-preview"><h3>이 코스로 만든 홍보물 디자인</h3><p class="note">홍보물에는 구매자용 모바일 웹 QR을 넣지 않습니다. 여행사 판매 시안과 구매 후 여행 안내는 별도 화면입니다.</p><div class="design-actions"><a class="btn" href="${esc(r.디자인.미리보기)}" target="_blank" rel="noopener">디자인 크게 보기 · 인쇄</a><a class="btn primary" href="${esc(r.디자인.다운로드)}" download>홍보물 내려받기 (ZIP)</a>${r.디자인.판매시안?`<a class="btn" href="${esc(r.디자인.판매시안)}" target="_blank" rel="noopener">여행사 판매 페이지 시안</a>`:''}<a class="btn" href="${esc(r.디자인.랜딩)}" target="_blank" rel="noopener">구매자 모바일 웹 미리보기</a></div><iframe title="실제 코스 홍보물 디자인" src="${esc(r.디자인.미리보기)}" loading="lazy"></iframe></section>`:''}
+    ${r.디자인?`<section class="design-preview"><h3>이 코스로 만든 홍보물 디자인</h3><p class="note">홍보물에는 구매자용 모바일 웹 QR을 넣지 않습니다. 여행사 판매 시안과 구매 후 여행 안내는 별도 화면입니다.</p>${langs.length>1?`<div class="lang-tabs design-lang" role="group" aria-label="홍보물 언어"><span class="note">홍보물 언어</span>${langs.map((l,i)=>`<button type="button" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l==='한국어'?'한국어':l+' 번역본')}</button>`).join('')}</div>`:''}<div class="design-actions"><a class="btn" id="designBig" href="${esc(r.디자인.미리보기)}" target="_blank" rel="noopener">디자인 크게 보기 · 인쇄</a><a class="btn primary" href="${esc(r.디자인.다운로드)}" download>홍보물 내려받기 (ZIP${langs.length>1?' · 한국어와 번역본 모두':''})</a>${r.디자인.판매시안?`<a class="btn" href="${esc(r.디자인.판매시안)}" target="_blank" rel="noopener">여행사 판매 페이지 시안</a>`:''}<a class="btn" href="${esc(r.디자인.랜딩)}" target="_blank" rel="noopener">구매자 모바일 웹 미리보기</a></div><iframe title="실제 코스 홍보물 디자인" src="${esc(r.디자인.미리보기)}" loading="lazy"></iframe></section>`:''}
     <details class="check-box" id="reviewNotes"><summary>담당자 검토 사항 · 공개에서 제외되는 안내</summary><p class="note">아래 내용은 공개 화면과 제출 파일에 넣지 않습니다. 제외가 적절한지 확인하고 필요한 내용은 코스 또는 문구를 수정해 주세요. 제외는 확인 완료를 뜻하지 않습니다.</p><ul>${(r.검토사항||[]).map(w=>`<li>${esc(w.경고)} · ${esc(w.대상)}</li>`).join('')}</ul><h4>공개에서 제외한 안내</h4><ul>${(r.공개제외||[]).map(w=>`<li>${esc(w)}</li>`).join('')||'<li>없음</li>'}</ul></details>
     <div class="lang-tabs" role="tablist">${langs.map((l,i)=>`<button role="tab" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l)}</button>`).join('')}</div>
     <details class="check-box"><summary>담당자용 문구·번역 원문과 근거 검토</summary><div class="scenes" id="scenes">${render('한국어')}</div></details>
@@ -357,7 +357,8 @@ function 홍보화면(홍보id,r,ctx){
     </form></section>`;
   $('backCourse').onclick=()=>ctx.돌아가기();$('remake').onclick=()=>확인화면({...ctx,id:r.진행.시험id,
     rec:{...ctx.rec,안id:r.진행.안id,버전:r.현재코스버전},이전확인:r.확인,이전버전:r.진행.버전});
-  document.querySelectorAll('.lang-tabs .pill').forEach(b=>b.onclick=()=>{document.querySelectorAll('.lang-tabs .pill').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('scenes').innerHTML=render(b.dataset.lang);const frame=document.querySelector('.design-preview iframe');if(frame&&r.디자인)frame.src=r.디자인.미리보기+'&lang='+encodeURIComponent(b.dataset.lang);});
+  // 12/02: 홍보물 바로 위에도 언어 버튼을 두고(번역본 확인), 아래 원문 탭과 같이 움직인다. '크게 보기'도 고른 언어로 연다.
+  document.querySelectorAll('.lang-tabs .pill').forEach(b=>b.onclick=()=>{const L=b.dataset.lang;document.querySelectorAll('.lang-tabs .pill').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===L)));$('scenes').innerHTML=render(L);const frame=document.querySelector('.design-preview iframe');if(r.디자인){const u=r.디자인.미리보기+(L==='한국어'?'':'&lang='+encodeURIComponent(L));if(frame)frame.src=u;const big=$('designBig');if(big)big.href=u;}});
   const f=$('deliverForm');
   for(const sel of f.querySelectorAll('select[data-key]'))sel.value=r.산출물선택?.표현처리?.[sel.dataset.key]||'미처리';
   f.받는쪽.value=r.산출물선택?.받는쪽||'';

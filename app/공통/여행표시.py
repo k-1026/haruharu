@@ -75,19 +75,23 @@ def 이동목록(course):
 
 
 def 이동영역(course):
+    """관광객 안내의 구간별 이동 카드. 12/02: 고정 글자에 data-tr(한국어 원문 열쇠), 장소 이름에 data-pl을 달아
+    랜딩 화면이 언어를 바꿀 때 함께 바꾼다(번역은 화면낱말표 '랜딩' 묶음). 노선·출처·날짜 같은 자료 값은 그대로 둔다."""
     esc=lambda s:html.escape(str(s or ''),quote=True)
+    tr=lambda key,text=None:'<span data-tr="'+esc(key)+'">'+esc(text if text is not None else key)+'</span>'
+    pl=lambda name:'<span data-pl="'+esc(name)+'">'+esc(name)+'</span>'
     cards=[]
     for leg in 이동목록(course):
-        route=esc(leg['노선']) if leg['노선'] and leg['출처'] and leg['확인일'] else '노선 상세는 지도에서 확인하세요.'
-        date=('<small>보유 이동표 · '+esc(leg['출처'])+' · 확인 '+esc(leg['확인일'])+'</small>') if leg['확인일'] else ''
-        area='<small>권역 대표 위치 기준 · 실제 입구와 다를 수 있습니다.</small>' if leg['대표위치'] else ''
-        cards.append('<article><h3>'+esc(leg['출발'])+' → '+esc(leg['도착'])+'</h3><p>'+route+'</p>'+date+area+
-                     '<p>네이버지도: <a rel="noopener" href="'+esc(leg['네이버대중교통'])+'">대중교통 길찾기 ↗</a> · '+
-                     '<a rel="noopener" href="'+esc(leg['네이버도보'])+'">도보 길찾기 ↗</a></p>'+
-                     '<p><small>앱이 없으면 웹 지도: <a target="_blank" rel="noopener" href="'+esc(leg['대중교통길찾기'])+'">대중교통</a> · '+
-                     '<a target="_blank" rel="noopener" href="'+esc(leg['도보길찾기'])+'">도보</a></small></p></article>')
-    return ('<section id="transport"><h2>구간별 이동 안내</h2><p>보유 자료의 노선 참고 정보입니다. 탑승 정류장·방향·버스 번호·배차는 출발할 때 지도에서 다시 확인하세요. 자유 식사와 숙소 이동은 실제 목적지를 정한 뒤 확인하세요.</p>'+
+        route=esc(leg['노선']) if leg['노선'] and leg['출처'] and leg['확인일'] else tr('노선 상세는 지도에서 확인하세요.')
+        date=('<small>'+tr('보유 이동표')+' · '+esc(leg['출처'])+' · '+tr('확인#이동표','확인')+' '+esc(leg['확인일'])+'</small>') if leg['확인일'] else ''
+        area='<small>'+tr('권역 대표 위치 기준 · 실제 입구와 다를 수 있습니다.')+'</small>' if leg['대표위치'] else ''
+        cards.append('<article><h3>'+pl(leg['출발'])+' → '+pl(leg['도착'])+'</h3><p>'+route+'</p>'+date+area+
+                     '<p>'+tr('네이버지도:')+' <a rel="noopener" href="'+esc(leg['네이버대중교통'])+'">'+tr('대중교통 길찾기 ↗')+'</a> · '+
+                     '<a rel="noopener" href="'+esc(leg['네이버도보'])+'">'+tr('도보 길찾기 ↗')+'</a></p>'+
+                     '<p><small>'+tr('앱이 없으면 웹 지도:')+' <a target="_blank" rel="noopener" href="'+esc(leg['대중교통길찾기'])+'">'+tr('대중교통')+'</a> · '+
+                     '<a target="_blank" rel="noopener" href="'+esc(leg['도보길찾기'])+'">'+tr('도보')+'</a></small></p></article>')
+    return ('<section id="transport"><h2>'+tr('구간별 이동 안내')+'</h2><p>'+tr('보유 자료의 노선 참고 정보입니다. 탑승 정류장·방향·버스 번호·배차는 출발할 때 지도에서 다시 확인하세요. 자유 식사와 숙소 이동은 실제 목적지를 정한 뒤 확인하세요.')+'</p>'+
             # 11/30 랜딩 길이 줄이기: 구간 카드는 접어 두고 누르면 펼친다.
-            ('<details><summary>구간 '+str(len(cards))+'개 펼쳐 보기</summary>'+''.join(cards)+'</details>' if cards
-             else '<p>연결 가능한 장소 구간이 없습니다. 장소 카드의 지도에서 목적지를 확인하세요.</p>')+
+            ('<details><summary><span data-tr="구간 {n}개 펼쳐 보기" data-n="'+str(len(cards))+'">구간 '+str(len(cards))+'개 펼쳐 보기</span></summary>'+''.join(cards)+'</details>' if cards
+             else '<p>'+tr('연결 가능한 장소 구간이 없습니다. 장소 카드의 지도에서 목적지를 확인하세요.')+'</p>')+
             '<style>#transport{scroll-margin-top:70px;overflow-wrap:anywhere}#transport article{border:1px solid #e8dfd0;padding:14px;border-radius:12px;margin:12px 0}#transport h3{font-size:16px}#transport a{display:inline-block;padding:10px 0}#transport small{display:block}#transport summary{cursor:pointer;font-weight:700;padding:10px 0}</style></section>')

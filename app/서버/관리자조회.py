@@ -253,6 +253,7 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     from app.서버.코스산책 import 문서
                     from app.단계4_홍보검토.여행자식사 import 저녁목록, 점심목록
                     저녁,메모키,밤,밤메모키,일본어,언어키,점심=[],'',[],'',{},'',[]
+                    언어들,번역,글자=['ko'],{},{}
                     if 경로.path == '/tour/walk':
                         hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])
                         b,state=홍보서비스._디자인자료(hid)
@@ -267,8 +268,13 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                         점심=홍보서비스.관광객점심(hid,course,b['조건'])
                         from app.단계4_홍보검토.디자인 import 밤목록
                         밤,밤메모키=밤목록(b,저녁),'haruharu:night:'+hid
-                        from app.단계4_홍보검토.디자인 import 미리보기일본어
-                        일본어,언어키=(미리보기일본어(b) if '일본어' in b.get('언어',[]) else {}),'haruharu:landing:'+hid+':lang'
+                        # 12/02: 1단계에서 고른 언어만(영어권이면 English만) 캐릭터 화면 언어 단추로 켠다. 랜딩과 같은 규칙.
+                        from app.단계4_홍보검토.디자인 import 미리보기번역, 화면언어들
+                        from app.단계4_홍보검토.낱말 import 표 as 낱말표
+                        언어들=화면언어들(b)
+                        번역={code:미리보기번역(b,code) for code in 언어들 if code!='ko'}
+                        글자={code:{k:v[code] for k,v in 낱말표().get('캐릭터지도',{}).items() if v.get(code)} for code in 언어들 if code not in ('ko','ja')}
+                        일본어,언어키=번역.get('ja',{}),'haruharu:landing:'+hid+':lang'
                     else:
                         rid,aid,ver=인자.get('id',[''])[0],인자.get('안',['A'])[0],인자.get('버전',[None])[0]
                         rec=기획서비스.기록보기(rid,aid,ver)
@@ -277,7 +283,7 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                             저녁,메모키=저녁목록(course,cond),f'haruharu:dinner:preview:{rid}:{aid}:{ver}'
                             점심=점심목록(course,cond)
                         except (OSError,ValueError,KeyError,StopIteration,AttributeError):pass
-                    return self.응답(200,문서(rec['요약']['일정'],저녁=저녁,메모키=메모키,밤=밤,밤메모키=밤메모키,일본어=일본어,언어키=언어키,점심=점심),'text/html; charset=utf-8',
+                    return self.응답(200,문서(rec['요약']['일정'],저녁=저녁,메모키=메모키,밤=밤,밤메모키=밤메모키,일본어=일본어,언어키=언어키,점심=점심,언어들=언어들,번역=번역,글자=글자),'text/html; charset=utf-8',
                         f"default-src 'self'; script-src 'self' 'unsafe-inline' {self.카카오허용['script']}; style-src 'self' 'unsafe-inline'; img-src 'self' data: {self.카카오허용['img']}; connect-src 'self' {self.카카오허용['connect']}; frame-ancestors 'self'")
                 if 경로.path == '/product':
                     hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])

@@ -148,3 +148,6 @@
 
 @media(max-width:760px){.pl-stage{grid-template-columns:1fr;padding:14px}.st-chars{justify-content:flex-start}.st-pair{width:130px;height:98px}.pl-stop .tl-place{font-size:10.5px}.pl-day{grid-template-columns:1fr}.pl-stop .tl-when{font-size:10.5px}.pl-cover>.pl-tag{position:static}}
 @media(prefers-reduced-motion:reduce){.pl-f.writing .pl-v::after,.pl-cover.stamped .pl-stamp,.pl-stage.typing .st-pair,.sp-walker.hop{animation:none}}
+/* 12/02 홍보물 바로 위 언어 버튼(번역본 확인) */
+.design-lang{align-items:center}.design-lang .note{margin:0 4px 0 0}
+
