@@ -91,18 +91,16 @@ class 고르기시험(unittest.TestCase):
         self.assertEqual(pages[12]['이름'], 'sns_13.svg')  # 원본(ZIP용)은 바꾸지 않는다
         self.assertEqual(len(인스타.카드뉴스(pages[:10])), 10)
 
-    def test_캡션은_예진_본문틀_계절_사진출처_AI해시태그(self):
+    def test_캡션은_예진_본문틀_계절_AI해시태그이고_사진출처는_넣지않는다(self):
         b = 묶음(짧은글())
         b['조건']['계절'] = '가을'
         cards = [_카드('사진: 대구광역시 남구 · 공공누리 제1유형(출처표시)'), _카드('그냥 글'),
                  _카드('사진: hyolee2 · Wikimedia Commons · CC BY-SA 4.0 · 잘라 씀', '원본: commons.wikimedia.org/x')]
         text = 인스타.캡션(b, cards)
         self.assertTrue(text.startswith('가을 대구에서, 낮부터 밤까지 🌙\n'))
-        self.assertIn('점심 · 저녁은 각자 골라 결제해요.', text)
-        self.assertIn('사진 출처\n01 표지: 대구광역시 남구', text)
-        self.assertIn('03 카드: hyolee2 · Wikimedia Commons · CC BY-SA 4.0', text)
-        self.assertIn(' · commons.wikimedia.org/x', text)
-        self.assertIn('creativecommons.org/licenses/by-sa/4.0', text)
+        self.assertIn('점심 · 저녁은 각자 골라 결제해요. 운영시간 · 휴무는 방문 전 확인해 주세요.\n\n#대구여행', text)
+        for credit in ['사진 출처', '사진:', 'hyolee2', 'CC BY-SA', 'commons.wikimedia.org', 'creativecommons']:
+            self.assertNotIn(credit, text)
         self.assertTrue(text.endswith('\n\n#대구여행 #근대골목 #대구야경'))
         self.assertNotIn('{계절}', text)
         no_season = 묶음([])
@@ -112,12 +110,14 @@ class 고르기시험(unittest.TestCase):
         self.assertNotIn('사진 출처', plain)
         self.assertNotIn('#', plain)
 
-    def test_캡션이_길면_해시태그부터_줄이고_출처는_남긴다(self):
+    def test_캡션이_길면_해시태그부터_줄인다(self):
         b = 묶음(짧은글())
-        long_credit = _카드('사진: ' + '가' * 1700)
-        text = 인스타.캡션(b, [long_credit])
+        with mock.patch.object(인스타, '본문틀', '가' * 2190):
+            text = 인스타.캡션(b, [])
         self.assertLessEqual(len(text), 2200)
-        self.assertIn('가' * 1700, text)
+        self.assertTrue(text.startswith('가' * 2190))
+        self.assertIn('#대구여행', text)
+        self.assertNotIn('#대구야경', text)
 
     def test_폴더이름은_예시모양이고_금지문자를_뺀다(self):
         self.assertEqual(인스타.폴더이름('20261201', '근대골목과 치킨 밤산책'), '20261201_근대골목과-치킨-밤산책')

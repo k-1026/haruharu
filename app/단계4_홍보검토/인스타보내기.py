@@ -121,12 +121,11 @@ def 사진출처(cards):
 
 
 def 캡션(b, cards):
-    """예진 A + C 본문 + 사진 출처 블록 + AI 해시태그. 2,200자를 넘으면 해시태그부터 줄인다(출처는 빼지 않는다)."""
+    """예진 A + C 본문 + AI 해시태그. 2,200자를 넘으면 해시태그부터 줄인다.
+    12/02 사용자 결정: 인스타 본문에는 사진 출처를 넣지 않는다(출처는 카드 그림 안 각 사진 아래에 이미 적혀 있음).
+    cards는 예전 호출 모양을 지키려고 받기만 한다."""
     season = str((b.get('조건') or {}).get('계절') or '').strip()
     parts = [본문틀.replace('{계절}', season + ' ' if season else '')]
-    credit = 사진출처(cards)
-    if credit:
-        parts.append(credit)
     tags = 해시태그(b)
     while tags and len('\n\n'.join(parts + [' '.join(tags)])) > 캡션최대:
         tags.pop()
@@ -134,7 +133,7 @@ def 캡션(b, cards):
         parts.append(' '.join(tags))
     text = '\n\n'.join(parts)
     if len(text) > 캡션최대:
-        raise 인스타오류('캡션이 2,200자를 넘어요. 사진 출처가 너무 길어 보낼 수 없어요.')
+        raise 인스타오류('캡션이 2,200자를 넘어요. 본문을 줄인 뒤 다시 보내 주세요.')
     return text
 
 
