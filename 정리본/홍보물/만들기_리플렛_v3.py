@@ -1,5 +1,5 @@
-# 리플릿 A4 3단 접지 v4 — 11/30 확정 코스 · 겉면(날개 · 뒷면 · 앞면) / 안쪽(DAY 1 · DAY 2 · 저녁) · QR · 제작 메모 없음
-# 실행: python 만들기_리플렛_v3.py → 리플렛_A4_3단접지_시안_v4.svg (위 = 겉면, 아래 = 안쪽 펼침면)
+# 리플릿 A4 3단 접지 v5 — 11/30 확정 코스 · 겉면(날개 · 뒷면 · 앞면) / 안쪽(DAY 1 · DAY 2 · 알아 두기) · 점심 · 저녁 이야기 없음(12/2 팀 합의) · QR 없음
+# 실행: python 만들기_리플렛_v3.py → 리플렛_A4_3단접지_시안_v5.svg (위 = 겉면, 아래 = 안쪽 펼침면)
 from 코스_1130 import *
 
 K = 4                       # 1mm = 4px. 한 면 99×210mm = 396×840px
@@ -43,23 +43,23 @@ for i, (who, name, tag, c) in enumerate([("y", "여울이", "길 · 이야기 �
           t(x + S + 116, yy + 42, name, 22, INK, 700),
           f'<rect x="{x + S + 116}" y="{yy + 56}" width="160" height="30" rx="15" fill="#fff" stroke="{c}" stroke-width="2"/>',
           t(x + S + 196, yy + 76, tag, 13, INK, 700, "middle")]
-s.append(t(x + S, y + 450, "여행 팁", 22, INK, 700))
-for i, tip in enumerate(["편한 신발을 신어요.", "점심은 후보 중 골라요.", "식사는 각자 고르고 각자 결제해요.",
-                         "운영시간 · 휴무는 방문 전에 확인해요.", "저녁은 후보 말고 다른 곳도 좋아요."]):
-    s += [f'<circle cx="{x + S + 6}" cy="{y + 490 + i * 38}" r="4" fill="{ORANGE}"/>', t(x + S + 20, y + 496 + i * 38, tip, 16)]
+s.append(t(x + S, y + 450, "걷는 순서", 22, INK, 700))
+for i, (dd, nm) in enumerate([("D1", "근대골목"), ("D1", "계산성당"), ("D1", "국채보상운동기념관"), ("D1", "동성로 밤 산책"), ("D2", "약령시 한의약박물관")]):
+    yy = y + 490 + i * 46
+    s += [f'<rect x="{x + S}" y="{yy - 20}" width="40" height="28" rx="14" fill="{NAVY if dd == "D2" else ORANGE}"/>',
+          t(x + S + 20, yy, dd, 14, "#fff", 700, "middle"), t(x + S + 54, yy, nm, 17 if len(nm) < 9 else 16)]
 
 # ── 겉면 2 · 뒷면: 밤 산책 (큰 캐릭터 없이 별 · 아이콘)
 x, y, p = panel(1, 0, NAVY, "겉면 2 · 뒷면")
 s += p + [f'<circle cx="{x + cx}" cy="{y + cy}" r="{r}" fill="{YEL}" opacity=".8"/>' for cx, cy, r in
           [(300, 70, 4), (340, 130, 2), (60, 300, 3), (330, 420, 3), (90, 470, 2), (250, 260, 2)]]
-s += [t(x + S, y + 100, "저녁 다음,", 30, "#fff", 700), t(x + S, y + 142, "동성로 밤 산책", 30, "#fff", 700),
+s += [t(x + S, y + 100, "해가 지면,", 30, "#fff", 700), t(x + S, y + 142, "동성로 밤 산책", 30, "#fff", 700),
       t(x + S, y + 182, "불빛 거리를 천천히 걸으며", 17, "#e4e7f1"), t(x + S, y + 208, "하루를 마무리해요", 17, "#e4e7f1"),
       icon("night", x + PW / 2 - 80, y + 250, 160),
       say(x + S, y + 450, "p", ["불빛이 반짝반짝!", "어디부터 걸어 볼까?"], 16, dark=False),
       t(x + S, y + 580, "숙소는 중구 도심에서 직접 골라요", 16, YEL),
       f'<line x1="{x + S}" y1="{y + 720}" x2="{x + PW - S}" y2="{y + 720}" stroke="#4a5577"/>',
-      t(x + S, y + 750, 안내.split(" · ")[0], 12, "#cfd3e2"), t(x + S, y + 770, 안내.split(" · ")[1], 12, "#cfd3e2"),
-      t(x + S, y + 790, 치킨출처, 12, "#cfd3e2")]
+      t(x + S, y + 750, 안내, 12, "#cfd3e2")]
 
 # ── 겉면 3 · 앞면: 제목 + 큰 캐릭터(리플릿에서 한 번만)
 x, y, p = panel(2, 0, CREAM, "겉면 3 · 앞면")
@@ -68,7 +68,7 @@ s += p + [f'<rect x="{x}" y="{y}" width="{PW}" height="14" fill="{ORANGE}"/>',
           t(x + S + 90, y + 86, "대구 중구 · 1박 2일", 17, "#fff", 700, "middle"),
           t(x + S, y + 170, "포롱이와", 44, INK, 700), t(x + S, y + 226, "여울이의", 44, INK, 700),
           t(x + S, y + 282, "대구 탐험", 44, INK, 700),
-          t(x + S, y + 330, "골목과 성당, 기념관을 걷고", 17), t(x + S, y + 356, "저녁은 골라 먹고, 밤엔 동성로 산책", 17),
+          t(x + S, y + 330, "골목과 성당, 기념관을 걷고", 17), t(x + S, y + 356, "밤엔 동성로를 산책해요", 17),
           f'<image href="{img("캐릭터_낮_크로스백.webp")}" x="{x + 20}" y="{y + 420}" width="{PW - 40}" height="380" preserveAspectRatio="xMidYMid meet"/>']
 
 # ── 안쪽 1 · DAY 1
@@ -84,23 +84,17 @@ s += stops(x + S, y + 150, [c for c in 코스 if c[5] == "숙박"] + [c for c in
 s += [f'<line x1="{x + S}" y1="{y + 450}" x2="{x + PW - S}" y2="{y + 450}" stroke="{LINE}" stroke-width="2"/>',
       t(x + S, y + 494, "걷다가 한마디", 20, INK, 700),
       say(x + S, y + 520, "p", ["와, 이 건물 멋있다!", "안에는 뭐가 있을까?"], 15, dark=False),
-      say(x + S, y + 610, "y", ["계산성당은 중구", "근대골목 안에 있어."], 15),
-      say(x + S, y + 700, "y", ["점심도 식당 후보 중에서", "고르는 일정이야."], 15)]
+      say(x + S, y + 610, "y", ["계산성당은 중구", "근대골목 안에 있어."], 15)]
 
-# ── 안쪽 3 · 저녁 고르기 + 치킨 이야기(치킨집이 후보에 있을 때만)
-x, y, p = panel(2, 1, "#fff", "안쪽 3 · 저녁 고르기")
-s += p + [t(x + S, y + 70, "저녁은 골라요", 26, INK, 700), t(x + S, y + 98, "후보 중 하나, 다른 곳도 좋아요", 15, GRAY),
-          say(x + S, y + 122, "p", ["배고파! 오늘 저녁은 뭘 먹지?"], 15, w=250, dark=False)]
-for i, (name, food, ic, walk) in enumerate(저녁):
-    cy = y + 200 + i * 112
-    s += [f'<rect x="{x + S}" y="{cy}" width="{CW}" height="96" rx="18" fill="{CREAM}" stroke="{ORANGE if ic == "chicken" else LINE}" stroke-width="2"/>',
-          icon(ic, x + S + 14, cy + 18, 60),
-          t(x + S + 88, cy + (34 if roman(name) else 42), name, 19, INK, 700), t(x + S + 88, cy + 56, roman(name), 13, GRAY),
-          t(x + S + 88, cy + (78 if roman(name) else 68), f"동성로까지 걸어서 약 {walk}분", 14, GRAY)]
-s += [say(x + S, y + 550, "y", list(치킨이야기), 15, w=250),
-      t(x + S, y + 712, "다른 식당에서 먹어도 괜찮아요.", 15), t(x + S, y + 738, "영업시간 · 휴무는 방문 전에 확인해요.", 15),
-      t(x + S, y + PH - 30, "걸어서 걸리는 시간은 지도 앱 조회값이에요", 12, GRAY)]
+# ── 안쪽 3 · 알아 두기 (점심 · 저녁 이야기는 랜딩 페이지에서)
+x, y, p = panel(2, 1, "#fff", "안쪽 3 · 알아 두기")
+s += p + [t(x + S, y + 70, "알아 두세요", 26, INK, 700),
+          say(x + S, y + 110, "p", ["발걸음이 가벼워!", "어서 걸어 보자!"], 15, dark=False)]
+for i, tip in enumerate(["편한 신발을 신어요.", "운영시간 · 휴무는 방문 전에 확인해요.", "실제 길은 지도 앱에서 확인해요."]):
+    s += [f'<circle cx="{x + S + 6}" cy="{y + 230 + i * 52}" r="5" fill="{ORANGE}"/>', t(x + S + 22, y + 236 + i * 52, tip, 16)]
+s += [t(x + S, y + 450, "숙소는 중구 도심에서 직접 골라요", 16, NAVY, 700),
+      t(x + S, y + PH - 30, "시간대는 예시예요 · 그날 상황에 맞춰 걸어요", 12, GRAY)]
 
-out = HERE / f"리플렛_A4_3단접지_시안_v4{SUF}.svg"
+out = HERE / f"리플렛_A4_3단접지_시안_v5{SUF}.svg"
 out.write_text(svg(W, H, s, "#ece8df"), encoding="utf-8")
 print(out, W, H)
