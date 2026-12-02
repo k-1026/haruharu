@@ -113,8 +113,8 @@ class 디자인시험(unittest.TestCase):
                        '후보': [{'이름': '원주통닭', '치킨': True, '도보': 8, '멀다': False},
                               {'이름': '산호찜갈비', '치킨': False, '도보': None, '멀다': False}]}]
         sns = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')
-        글 = [re.sub(r'href="data:[^"]*"', '', x) for x in sns]
-        self.assertIn('낮부터 밤', 글[0])
+        글 = [re.sub(r'href="data:[^"]*"|url\(data:[^)]*\)', '', x) for x in sns]  # 사진 · 글꼴 데이터는 빼고 글만 본다
+        self.assertIn('대구를 걷다', 글[0])  # 12/02 시안 3번 일러스트 표지
         self.assertIn('이런 여행이에요', 글[1])
         for 있음 in ['고르기', '저녁 · 밤 산책', '후보 중에 골라요', '근대골목', '각자 골라 결제']:
             self.assertIn(있음, 글[1])
@@ -131,8 +131,10 @@ class 디자인시험(unittest.TestCase):
         self.assertTrue(all('viewBox="0 0 1080 1350"' in x for x in sns))
 
     def test_SNS_표지는_가을만_단풍사진을_쓰고_사진마다_출처를_적는다(self):
+        # 일러스트가 없을 때(톤 B · 파일 없음)의 예전 표지. 톤 B로 일러스트를 끈다.
         import re
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        b['확인'] = {**b['확인'], '톤앤매너': 'B'}
         b['조건'] = {**b['조건'], '계절': '여름'}
         cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
         self.assertIn('여름 대구,', cover)
@@ -143,6 +145,23 @@ class 디자인시험(unittest.TestCase):
         사진 = len(re.findall(r'href="data:image/jpeg', cover))
         self.assertEqual(사진, 1)
         self.assertEqual(사진, len(re.findall(r'>사진: ', cover)))
+
+    def test_SNS_표지_일러스트가_있으면_새_제목_톤B는_예전_표지(self):
+        # 12/02 예진 시안 3번: 일러스트 파일이 있을 때만 '오늘, 대구를 걷다'. 일러스트엔 출처 띠 · 포롱이 스티커가 없다.
+        from unittest import mock
+        from app.단계4_홍보검토 import 디자인
+        원래 = 디자인._원본사진
+        가짜 = lambda name: 'data:image/png;base64,ILLUSTxx' if name == '표지_일러스트.png' else 원래(name)  # noqa: E731
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        with mock.patch.object(디자인, '_원본사진', 가짜):
+            cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
+            for 글 in ['오늘,', '대구를 걷다', '골목의 시간부터 시장의 온기까지', 'data:image/png;base64,ILLUSTxx', 'AI로 만든 이미지']:
+                self.assertIn(글, cover)
+            self.assertNotIn('사진:', cover)
+            b['확인'] = {**b['확인'], '톤앤매너': 'B'}
+            cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
+            self.assertNotIn('대구를 걷다', cover)
+            self.assertNotIn('ILLUSTxx', cover)
 
     def test_SNS_사진없는_장소는_빈칸이_아니라_캐릭터_그림(self):
         from app.단계4_홍보검토.디자인 import _SNS장소

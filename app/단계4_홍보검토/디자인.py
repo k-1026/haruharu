@@ -317,7 +317,8 @@ _V3사진 = [
 @lru_cache(maxsize=8)
 def _원본사진(name):
     path = ROOT / '홍보물/사진_원본' / name
-    return 'data:image/jpeg;base64,' + base64.b64encode(path.read_bytes()).decode() if path.exists() else None
+    mime = 'image/png' if path.suffix.lower() == '.png' else 'image/jpeg'
+    return f'data:{mime};base64,' + base64.b64encode(path.read_bytes()).decode() if path.exists() else None
 
 
 def _폭(text, size):
@@ -471,7 +472,7 @@ def _d맞춤(text, size, width, least=28):
 
 def _d출처(credit, ja):
     if ja:
-        for k, v in [('사진:', '写真:'), ('잘라 씀', 'トリミング'), ('국가유산청', '国家遺産庁'), ('대구광역시 남구', '大邱広域市南区'),
+        for k, v in [('AI로 만든 이미지', 'AI生成イメージ'), ('사진:', '写真:'), ('잘라 씀', 'トリミング'), ('국가유산청', '国家遺産庁'), ('대구광역시 남구', '大邱広域市南区'),
                      ('대구광역시', '大邱広域市'), ('공공누리 제1유형(출처표시)', '公共ヌリ第1類型(出典表示)'), ('공공누리 제1유형', '公共ヌリ第1類型'),
                      ('공공누리', '公共ヌリ')]:
             credit = credit.replace(k, v)
@@ -555,11 +556,24 @@ def _h띠(root, cx, y, text, size=32):
     return y + h + 22
 
 
+@lru_cache(maxsize=1)
+def _도현():
+    """제목 글꼴 도현(Do Hyeon, OFL, 홍보물/글꼴). 받는 쪽에 글꼴이 없어도 보이게 SVG 안에 통째로 넣는다(12/02 예진 결정)."""
+    path = ROOT / '홍보물/글꼴/DoHyeon-Regular.ttf'
+    return base64.b64encode(path.read_bytes()).decode() if path.exists() else ''
+
+
 def _h제목(root, x, y, text, size, 노랑=False, anchor='middle'):
-    """아주 큰 글씨: 흰색(핵심은 노랑) + 진한 테두리."""
+    """아주 큰 글씨: 흰색(핵심은 노랑) + 진한 테두리. 한국어 큰 제목(56px 이상)은 도현, 일본어는 글자가 없어 기본 글꼴."""
+    font, weight, stroke = root.get('data-font'), 900, .14
+    if size >= 56 and 'Noto Sans JP' not in font and _도현():
+        defs = root.find(_tag('defs'))
+        if defs.find(_tag('style')) is None:
+            _추가(defs, 'style').text = f"@font-face{{font-family:'Do Hyeon';src:url(data:font/ttf;base64,{_도현()})}}"
+        font, weight, stroke = "font-family:'Do Hyeon','Noto Sans KR',sans-serif", 400, .09  # 굵은 글꼴이라 테두리를 얇게
     t = _추가(root, 'text', x=x, y=y, fill=_V3['YELLOW'] if 노랑 else '#fff',
-              style=(f"{root.get('data-font')};font-size:{size}px;font-weight:900;letter-spacing:{-size*.035:.1f}px;"
-                     f"paint-order:stroke;stroke:{_H글};stroke-width:{size*.14:.0f}px;stroke-linejoin:round"))
+              style=(f"{font};font-size:{size}px;font-weight:{weight};letter-spacing:{-size*.035:.1f}px;"
+                     f"paint-order:stroke;stroke:{_H글};stroke-width:{size*stroke:.0f}px;stroke-linejoin:round"))
     if anchor != 'start':
         t.set('text-anchor', anchor)
     t.text = text
@@ -711,17 +725,24 @@ def _SNS표지v3(b, language, cover, scenes=(), rows=()):
     ja, L = c['ja'], c['L']
     W, H = _V3['W'], _V3['H']
     root = _h판(c, _h하늘(c, '하루'))
-    photos = []
-    if c['계절'] == '가을' and _표지배경():
+    # 12/02 예진 시안 3번: 수채 일러스트(글씨 없는 판)가 있으면 표지 창에 넣는다. 톤 B(모두 밤)는 낮 그림이라 예전 표지.
+    그림 = None if c['밤만'] else _원본사진('표지_일러스트.png')
+    photos = [(그림, 'AI로 만든 이미지')] if 그림 else []  # 사용자 12/02: AI 생성 표기를 창 안에 넣는다
+    if not 그림 and c['계절'] == '가을' and _표지배경():
         photos.append((_표지배경(), '사진: 대구광역시 남구 · 공공누리 제1유형'))
     photos += _코스사진들(b, scenes, 1 - len(photos))  # 창은 한 장(사진마다 출처)
     l1 = (f"{c['계절ja']}の大邱、" if c['계절ja'] else '大邱、') if ja else (f"{c['계절']} 대구," if c['계절'] else '대구,')
     l2 = L('낮부터 밤까지', '昼から夜まで')
+    if 그림 and not ja:  # 일본어 제목 · 부제는 번역 전이라 예전 문구
+        l1, l2 = '오늘,', '대구를 걷다'
     y = _h띠(root, W/2, 116, cover)
     size = min(_d맞춤(l1, 124, W - 140), _d맞춤(l2, 124, W - 140))
     _h제목(root, W/2, y + size * .92, l1, size)
     _h제목(root, W/2, y + size * 2.02, l2, size, True)
     top = y + size * 2.02 + 56
+    if 그림 and not ja:
+        _h제목(root, W/2, top + 16, '골목의 시간부터 시장의 온기까지', 44)
+        top += 76
     plan = _d일정(b, c, scenes, rows)
     routes = [(L(f'{d}일차', f'{d}日目'), ' → '.join(n for k, n, _ in items if k in ('sun', 'moon')) or '·')
               for d, items in plan][:2]
@@ -730,7 +751,7 @@ def _SNS표지v3(b, language, cover, scenes=(), rows=()):
     _h창(root, c, href, credit, 90, top, W - 180, bottom - top, 빈칸='캐릭터_낮_크로스백.webp', 출처왼쪽=True)  # 오른쪽 아래는 포롱이 자리
     for i, item in enumerate(routes):
         _h칩(root, 90, bottom + 20 + i*70, [item], 660)
-    if href:
+    if href and not 그림:  # 일러스트에는 둘이 이미 그려져 있다
         _h캐릭터(root, 'chC', W - 300, bottom - 250, 250, 330)
     return root
 
