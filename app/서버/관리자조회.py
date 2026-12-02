@@ -249,6 +249,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                 if 경로.path == '/plan/design/thumb':
                     from app.단계4_홍보검토.시안틀 import 썸네일
                     return self.응답(200, 썸네일(인자.get('t', [''])[0]), 'image/png')
+                if 경로.path == '/api/promo/instagram/preview':
+                    return self.응답(200, 홍보서비스.인스타미리보기(인자.get('id', [''])[0], f'http://127.0.0.1:{self.server.server_port}'))
                 if 경로.path in ['/plan/design', '/plan/design.zip']:
                     hid = 인자.get('id', [''])[0]
                     origin = f'http://127.0.0.1:{self.server.server_port}'
@@ -444,6 +446,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(201, 홍보서비스.문구고치기(값))
                 if self.path == '/api/promo/deliver':
                     return self.응답(201, 홍보서비스.산출물(값, f'http://127.0.0.1:{self.server.server_port}'))
+                if self.path == '/api/promo/instagram':
+                    return self.응답(201, 홍보서비스.인스타보내기(값, f'http://127.0.0.1:{self.server.server_port}'))
                 if self.path == '/api/plan/start':
                     return self.응답(202, 기획서비스.시작(값))
                 if self.path == '/api/course/save':
