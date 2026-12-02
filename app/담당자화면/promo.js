@@ -116,7 +116,7 @@ async function 인스타확인(홍보id){
   const box=$('instaBox');box.hidden=false;box.innerHTML='<p class="note">보낼 카드뉴스를 준비하는 중…</p>';
   let p;try{p=await get('/api/promo/instagram/preview?id='+encodeURIComponent(홍보id));}
   catch(e){box.innerHTML=`<p class="err" role="alert">${esc(e.message)}</p>`;return;}
-  box.innerHTML=`<h4>인스타에 바로 올릴까요?</h4><p>SNS 카드뉴스 <b>${esc(p.장수)}장</b> · 한국어판만 보내요. 폴더 이름: <b>올릴것/${esc(p.폴더)}</b></p>
+  box.innerHTML=`<h4>인스타에 바로 올릴까요?</h4><p>SNS 카드뉴스 <b>${esc(p.장수)}장</b> · 한국어판만 보내요.${p.전체장수>p.장수?` 인스타는 한 번에 10장까지라 ${esc(p.전체장수)}장 중 표지·소개·하루 흐름·저녁·마지막 장은 모두 넣고 장소 카드 일부만 골랐어요. 내려받기(ZIP)에는 ${esc(p.전체장수)}장이 모두 들어 있어요.`:''} 폴더 이름: <b>올릴것/${esc(p.폴더)}</b></p>
     <p class="note">캡션 (인스타 본문)</p><pre class="insta-caption">${esc(p.캡션||'(캡션 없음)')}</pre>
     ${p.연결됨?'':'<p class="err" role="alert">인스타 연결 설정이 없어요. 저장소 주인이 연결(토큰)을 넣은 뒤 보낼 수 있어요.</p>'}
     <p class="warn-line">보내면 3~5분 뒤 인스타에 <b>공개로</b> 올라가요. 같은 폴더는 다시 보내지 않아요.</p>

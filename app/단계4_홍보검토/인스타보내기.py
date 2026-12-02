@@ -56,8 +56,25 @@ def 카드뉴스(pages):
     out = [p for p in pages if p.get('종류') == 종류 and p.get('언어', '한국어') == '한국어']
     if not out:
         raise 인스타오류('이 홍보에는 SNS 카드뉴스가 없어요. 홍보물 종류에 SNS 카드뉴스를 넣어 다시 만들어 주세요.')
-    if len(out) > 최대장수:
-        raise 인스타오류(f'카드뉴스가 {len(out)}장이에요. 인스타에는 한 번에 {최대장수}장까지만 올릴 수 있어요.')
+    return _열장(out)
+
+
+def _열장(cards):
+    """12/02: 1박2일은 카드가 10장을 넘는다(인스타 한도). ZIP은 그대로 두고 인스타에 보낼 때만 고른다.
+    표지·소개·하루 흐름(앞 3장)·저녁 고르기·마지막 장은 꼭 넣고, 남는 자리에 장소 카드를 코스 전체에서 고르게 넣는다.
+    파일 이름은 인스타 순서대로 sns_01… 로 다시 붙인다."""
+    if len(cards) <= 최대장수:
+        return cards
+    꼭 = {0, 1, 2, len(cards) - 1} | {i for i, p in enumerate(cards) if '저녁은 골라요' in p.get('svg', '')}
+    꼭 = set(sorted(꼭)[:최대장수])
+    장소 = [i for i in range(len(cards)) if i not in 꼭]
+    자리 = 최대장수 - len(꼭)
+    if 자리 > 0 and 장소:
+        k = min(자리, len(장소))
+        꼭 |= {장소[round(j * (len(장소) - 1) / (k - 1))] if k > 1 else 장소[len(장소) // 2] for j in range(k)}
+    out = [dict(cards[i]) for i in sorted(꼭)]
+    for n, p in enumerate(out, 1):
+        p['이름'] = f'sns_{n:02d}.svg'
     return out
 
 
@@ -208,7 +225,8 @@ def 준비(b, pages, 날짜):
     text = 캡션(b, cards)
     files = {p['이름']: p['svg'].encode('utf-8') for p in cards}
     files['캡션.txt'] = text.encode('utf-8')
-    return {'폴더': 폴더이름(날짜, _코스명(b)), '장수': len(cards), '캡션': text, '파일': files}
+    전체 = len([p for p in pages if p.get('종류') == 종류 and p.get('언어', '한국어') == '한국어'])
+    return {'폴더': 폴더이름(날짜, _코스명(b)), '장수': len(cards), '전체장수': 전체, '캡션': text, '파일': files}
 
 
 def 보내기(저장소, out):

@@ -683,7 +683,7 @@ class 홍보실행:
         from app.단계4_홍보검토.인스타보내기 import 설정
         out = self._인스타준비(홍보id, 기본주소)
         token, repo = 설정()
-        return {'폴더': out['폴더'], '장수': out['장수'], '캡션': out['캡션'], '저장소': repo, '연결됨': bool(token)}
+        return {'폴더': out['폴더'], '장수': out['장수'], '전체장수': out.get('전체장수', out['장수']), '캡션': out['캡션'], '저장소': repo, '연결됨': bool(token)}
 
     def 인스타보내기(self, 값, 기본주소='http://127.0.0.1:8790', 저장소=None):
         from app.단계4_홍보검토.인스타보내기 import GitHub저장소, 설정, 보내기

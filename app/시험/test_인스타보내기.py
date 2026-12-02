@@ -77,8 +77,19 @@ class 고르기시험(unittest.TestCase):
         self.assertEqual([p['이름'] for p in 인스타.카드뉴스(pages)], ['sns_01.svg', 'sns_02.svg'])
         with self.assertRaisesRegex(ValueError, 'SNS 카드뉴스가 없'):
             인스타.카드뉴스(pages[1:2])
-        with self.assertRaisesRegex(ValueError, '10장'):
-            인스타.카드뉴스([pages[0]] * 11)
+
+    def test_10장이_넘으면_꼭_필요한_장을_남기고_장소카드를_고르게_고른다(self):
+        # 12/02: 1박2일 카드뉴스 12장 → 인스타 한도 10장. 표지·소개·흐름·저녁·마지막 장은 꼭, 장소는 고르게.
+        svg = lambda i: '<svg>저녁은 골라요</svg>' if i in (6, 10) else f'<svg>{i}</svg>'
+        pages = [{'종류': 'SNS 카드뉴스', '언어': '한국어', '이름': f'sns_{i+1:02d}.svg', 'svg': svg(i)} for i in range(13)]
+        out = 인스타.카드뉴스(pages)
+        self.assertEqual(len(out), 10)
+        글 = [p['svg'] for p in out]
+        for i in (0, 1, 2, 6, 10, 12):
+            self.assertIn(svg(i), 글)
+        self.assertEqual([p['이름'] for p in out], [f'sns_{n:02d}.svg' for n in range(1, 11)])
+        self.assertEqual(pages[12]['이름'], 'sns_13.svg')  # 원본(ZIP용)은 바꾸지 않는다
+        self.assertEqual(len(인스타.카드뉴스(pages[:10])), 10)
 
     def test_캡션은_예진_본문틀_계절_사진출처_AI해시태그(self):
         b = 묶음(짧은글())
