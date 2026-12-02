@@ -1,0 +1,83 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>E 장소 카드 (틀)</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{position:relative;height:1350px;overflow:hidden;font-family:'Noto Sans KR',sans-serif;word-break:keep-all;color:#2D2A6E}
+div,img,p,h1,h2,span,section{position:absolute}
+#deck{left:0;top:0}
+.pg{top:0;width:1080px;height:1350px;overflow:hidden;background:#2D2A6E}
+.pg.n{background:#17153F}
+h1,h2,.dh{font-family:'Do Hyeon',sans-serif;font-weight:400;white-space:nowrap}
+.card{background:#FFF8EC;border-radius:36px;border:10px solid #F2B84B;box-shadow:0 24px 40px #0006;overflow:hidden}
+.card img{object-fit:cover;border-radius:18px}
+.card .t{left:30px;top:24px}
+.card .hold{border-radius:18px;border:4px dashed #6A5E9C66;display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px;line-height:1.5;color:#6A5E9C}
+.big{left:100px;top:70px;width:880px;height:1210px}
+.big .t{font-size:80px;top:28px}
+.big .s{right:34px;top:62px;font-size:36px;font-weight:700;color:#6A5E9C}
+.big .ph{left:24px;top:150px;width:812px;height:370px}
+.big .c{left:30px;top:534px;font-size:26px;color:#6A5E9C;white-space:nowrap}
+.big h2{left:30px;top:598px;font-size:76px}
+.bub{background:#fff;border-radius:28px;padding:24px 30px;font-size:36px;line-height:1.6;font-weight:700;box-shadow:0 8px 20px #2D2A6E22}
+.bub b{display:block;color:#A8461A;font-size:30px}
+.duo{width:auto;filter:drop-shadow(0 16px 16px #0007)}
+.list{left:60px;top:410px;width:960px;display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.mini{position:relative;height:var(--th);display:flex;align-items:center;gap:20px;padding:0 20px}
+.mini img{position:static;width:var(--ph);height:var(--ph);flex:none}
+.mini .hold{position:static;width:var(--ph);height:var(--ph);flex:none;font-size:18px}
+.mini div{position:static}
+.mini span{position:static;display:block}
+</style>
+<div id="deck"></div>
+<script src="course.js"></script><script src="common.js"></script>
+<script>
+var CFG = {   // 큰 카드 안(카드 안쪽 좌표). 주연 큰 쪽
+  yeouri: { p:[470,185], y:[630,250] },
+  porong: { p:[480,250], y:[692,190] }, bottom: 1185
+};
+function photo(s, style) {
+  return s.photo ? '<img src="' + T.asset(s.photo) + '" alt="' + T.esc(s.photo_alt) + '" style="' + style + 'object-position:' + T.photoPos(s) + '">'
+                 : '<div class="hold" style="' + style + '">' + T.br(s.photo_note || '사진 자리') + '</div>';
+}
+T.mount({
+  maxStops: 6,
+  cover: function () {
+    var cv = T.C.cover, S = T.C.stops, a = S[0], z = S[S.length - 1];
+    function mini(s, left, top, w, rot) {
+      var nm = (s.short || s.place), fs = nm.length > 5 ? 46 : 52;
+      return '<div class="card" style="left:' + left + 'px;top:' + top + 'px;width:' + w + 'px;height:600px;transform:rotate(' + rot + 'deg)"><span class="t dh" style="font-size:' + fs + 'px">' + T.esc(nm) + '</span>' +
+        photo(s, 'position:absolute;left:24px;top:110px;width:' + (w - 68) + 'px;height:350px;') + '<span class="dh" style="left:30px;top:486px;font-size:40px;color:#6A5E9C">' + T.esc(s.time) + '</span></div>';
+    }
+    var h = '<h1 style="left:80px;top:70px;font-size:118px;line-height:1.1;color:#FFF8EC">' + T.br(cv.title) + '</h1>' +
+      '<p class="dh" style="left:86px;top:490px;font-size:52px;color:#F2B84B">' + T.esc(cv.subtitle) + '</p>';
+    h += S.length > 1 ? mini(a, 100, 640, 460, -8) + mini(z, 500, 610, 480, 7) : mini(a, 300, 630, 480, -3);
+    return h + T.one('yeouri', false, 625, 280, 1328) + T.one('porong', false, 845, 280, 1328) +
+      (cv.credit ? '<p style="left:60px;top:1300px;font-size:26px;color:#C9C4F0;white-space:nowrap">' + T.esc(cv.credit) + '</p>' : '');
+  },
+  stop: function (s, x) {
+    var lead = T.lead(s), tl = s.title.replace(/\n/g, ' ');
+    return '<div class="card big"><span class="t dh">' + T.esc(s.short || s.place) + '</span><span class="s">' + T.esc(s.time) + '</span>' +
+      photo(s, 'position:absolute;left:24px;top:150px;width:812px;height:370px;') +
+      '<span class="c">' + T.esc(s.credit || '') + '</span><h2 style="font-size:' + (tl.length > 12 ? 62 : 76) + 'px">' + T.esc(tl) + '</h2>' +
+      '<div class="bub" style="left:30px;top:716px;width:800px"><b>여울이</b>' + T.esc(s.fact) + '</div>' +
+      '<div class="bub" style="left:30px;top:980px;white-space:nowrap"><b>포롱이</b>' + T.esc(s.react) + '</div>' +
+      T.pair(CFG, lead, x.night) + '</div>';
+  },
+  closing: function () {
+    var cl = T.C.closing, S = T.C.stops, n = S.length, rows = Math.ceil(n / 2);
+    var tH = n <= 2 ? 300 : rows === 2 ? 220 : 170, gap = 24, ph = tH - 70;
+    var h = '<h2 style="left:0;width:1080px;text-align:center;top:90px;font-size:104px;line-height:1.2;color:#FFF8EC">' + T.br(cl.title) + '</h2>' +
+      '<div class="list" style="--th:' + tH + 'px;--gap:' + gap + 'px;--ph:' + ph + 'px;' + (n === 1 ? 'grid-template-columns:1fr;' : '') + '">' +
+      S.map(function (s, j) {
+        return '<div class="card mini" style="transform:rotate(' + [-2, 2, 2, -2, -2, 2][j % 6] + 'deg)">' +
+          (s.photo ? '<img src="' + T.asset(s.photo) + '" alt="' + T.esc(s.photo_alt) + '" style="object-position:' + T.photoPos(s) + '">' : '<div class="hold">사진 자리</div>') +
+          '<div><span class="dh" style="font-size:32px;color:#6A5E9C">' + T.esc(s.time) + '</span><span class="dh" style="font-size:' + ((s.short || s.place).length > 6 ? 40 : 46) + 'px">' + T.esc(s.short || s.place) + '</span></div></div>';
+      }).join('') + '</div>';
+    if (cl.credit) h += '<p style="left:0;width:1080px;text-align:center;top:1012px;font-size:26px;color:#C9C4F0">' + T.esc(cl.credit) + '</p>';
+    return h + '<div class="bub" style="left:50px;top:1090px;width:310px"><b>포롱이</b>' + T.br(cl.porong) + '</div>' +
+      T.one('porong', true, 362, 255, 1333) + T.one('yeouri', true, 550, 255, 1333) +
+      '<div class="bub" style="left:750px;top:1090px;width:290px"><b>여울이</b>' + T.br(cl.yeouri) + '</div>';
+  }
+});
+</script>
+</html>

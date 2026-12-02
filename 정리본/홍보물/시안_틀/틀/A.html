@@ -1,0 +1,108 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>A 하루의 길 (틀)</title>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{position:relative;height:1350px;overflow:hidden;font-family:'Noto Sans KR',sans-serif;color:var(--ink);word-break:keep-all}
+div,img,p,h1,h2,span,svg,section{position:absolute}
+#deck{left:0;top:0}
+.pg{top:0;width:1080px;height:1350px;overflow:hidden}
+h1,h2{font-family:'Gowun Batang',serif;font-weight:700;letter-spacing:-3px;white-space:nowrap}
+h1{left:80px;top:76px;font-size:124px;line-height:1.2}
+h2{top:200px;font-size:96px;line-height:1.28}
+.lead{left:86px;top:545px;font-size:42px;font-weight:700;white-space:nowrap}
+.chip{top:96px;padding:10px 32px;border-radius:99px;background:var(--ink);color:#fff;font-size:32px;font-weight:700;white-space:nowrap}
+.n{color:var(--cream)}
+.n .chip{background:var(--cream);color:var(--ink)}
+.photo{object-fit:cover}
+.p1{left:0;top:640px;width:1080px;height:400px;-webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.arch{left:90px;top:470px;width:910px;height:340px;border-radius:455px 455px 24px 24px}
+.credit{left:90px;top:822px;font-size:26px;font-weight:500;white-space:nowrap}
+.stop{top:1230px;width:200px;margin-left:-100px;text-align:center;font-size:36px;font-weight:900}
+.dot{width:40px;height:40px;border-radius:50%;background:#fff;border:7px solid var(--ink)}
+.dot.pin{width:44px;height:44px;background:var(--pin)}
+.n .dot.pin{background:var(--star);border-color:var(--cream)}
+.duo{filter:drop-shadow(0 18px 14px #1a104080);width:auto}
+.bub{background:#fff;color:var(--ink);border-radius:36px;padding:26px 36px;font-size:36px;line-height:1.55;font-weight:700;box-shadow:0 12px 30px #1a104033}
+.bub b{display:block;font-size:30px;color:var(--name)}
+.fact{left:90px;top:870px;width:910px;padding:20px 36px}
+.react{left:220px;top:1172px;padding:14px 28px;white-space:nowrap}
+.hold{left:90px;top:470px;width:910px;height:340px;border-radius:455px 455px 24px 24px;border:5px dashed #00000044;display:flex;align-items:center;justify-content:center;text-align:center;font-size:30px;font-weight:700;opacity:.7;line-height:1.5}
+.frame{background:#fff;padding:14px;border-radius:20px;box-shadow:0 12px 30px #1a104033;transform:rotate(-2deg)}
+.frame img{position:static;display:block;width:402px;height:324px;border-radius:8px;object-fit:cover}
+.tiles{left:100px;top:440px;width:880px;display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.tile{position:relative;height:var(--th);border-radius:28px;background:#ffffff22;border:3px solid #ffffff66;color:var(--cream);padding:20px 32px;font-size:34px;font-weight:700;line-height:1.4;overflow:hidden}
+.tile i{display:block;font-style:normal;font-size:28px;color:var(--star)}
+.save{left:0;width:1080px;text-align:center;font-size:40px;font-weight:900}
+.save span{position:static;display:inline-block;padding:18px 44px;border-radius:99px;border:4px solid var(--star)}
+</style>
+<div id="deck"></div>
+<script src="course.js"></script><script src="common.js"></script>
+<script>
+// 색 3종(모두 팀 확정 전 제안). course.json 의 theme 으로 고른다.
+var TH = {
+  p1: { ink:'#17245C', name:'#D9432F', pin:'#FF6B4A', star:'#FFD84D', cream:'#FFFFFF', mid:'#6F7FD0',
+        sky:{ cover:'#EAF6FF', 낮:'#D6ECFF', 점심:'#C4E2FF', 저녁:'#F7D5C6', 밤:'#222C7A', closing:'#161D55' } },
+  p2: { ink:'#3B1B52', name:'#C2255C', pin:'#E8457C', star:'#FFE27A', cream:'#FFF6FA', mid:'#8A52B0',
+        sky:{ cover:'#FFF1F3', 낮:'#FFDCE8', 점심:'#FFCFE0', 저녁:'#EFA6D2', 밤:'#3C2172', closing:'#241352' } },
+  p3: { ink:'#143D33', name:'#C2255C', pin:'#E8457C', star:'#FFD966', cream:'#F7FFF9', mid:'#5FAF9C',
+        sky:{ cover:'#F3FAEF', 낮:'#E6F5E4', 점심:'#D5EFDC', 저녁:'#F4EBD3', 밤:'#11494A', closing:'#0A3033' } }
+};
+var th = TH[T.C.theme] || TH.p2, B = document.body;
+['ink','name','pin','star','cream'].forEach(function (k) { B.style.setProperty('--' + k, th[k]); });
+var CFG = {   // 두 캐릭터 자리: 주연에 따라 크기·위치가 달라진다 (주연 큰 쪽)
+  yeouri: { p:[715,185], y:[880,245] },
+  porong: { p:[690,265], y:[910,200] }, bottom: 1340
+};
+T.mount({
+  maxStops: 6,
+  pre: function (x) {
+    var W = x.n * 1080, st = [], first = x.kinds.findIndex(T.night), ns = first * 1080;
+    x.kinds.forEach(function (k, i) {
+      if (i > 0 && T.night(k) && !T.night(x.kinds[i - 1])) st.push(th.mid + ' ' + i * 1080 + 'px');
+      st.push(th.sky[k] + ' ' + (i * 1080 + 540) + 'px');
+    });
+    var d = 'M60 ' + T.wy(60).toFixed(1);
+    for (var X = 80; X <= W - 60; X += 20) d += ' L' + X + ' ' + T.wy(X).toFixed(1);
+    return '<div style="left:0;top:0;width:' + W + 'px;height:1350px;background:linear-gradient(90deg,' + st.join(',') + ')"></div>' +
+      '<svg width="' + W + '" height="1350" style="left:0;top:0" aria-hidden="true"><defs><linearGradient id="r" gradientUnits="userSpaceOnUse" x1="0" x2="' + W + '" y1="0" y2="0"><stop offset="' + ((ns - 60) / W) + '" stop-color="' + th.ink + '"/><stop offset="' + ((ns + 20) / W) + '" stop-color="' + th.cream + '"/></linearGradient></defs>' +
+      '<path d="' + d + '" fill="none" stroke="url(#r)" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 22"/></svg>';
+  },
+  cover: function () {
+    var cv = T.C.cover, S = T.C.stops, sp = Math.min(130, 390 / Math.max(S.length - 1, 1));
+    var h = (cv.photo ? '<img class="photo p1" src="' + T.asset(cv.photo) + '" alt="' + T.esc(cv.photo_alt) + '">' : '') +
+      '<h1>' + T.br(cv.title) + '</h1><p class="lead">' + T.esc(cv.subtitle) + '</p>' +
+      (cv.credit ? '<p style="left:80px;top:1034px;font-size:24px;white-space:nowrap">' + T.esc(cv.credit) + '</p>' : '');
+    S.forEach(function (s, j) {   // 표지에는 지나갈 정류장을 미리 보여 준다 (장소 수와 같다)
+      var X = 140 + j * sp;
+      h += '<span class="dot" style="left:' + (X - 20) + 'px;top:' + (T.wy(X) - 20) + 'px"></span><span class="stop" style="left:' + X + 'px">' + T.esc(s.time) + '</span>';
+    });
+    return h + T.one('yeouri', false, 585, 300) + T.one('porong', false, 800, 300);
+  },
+  stop: function (s, x) {
+    var h = '<span class="chip" style="left:90px">' + T.esc(s.time) + ' · ' + T.esc(s.place) + '</span><h2 style="left:90px">' + T.br(s.title) + '</h2>';
+    if (s.photo && s.photo_style === 'frame')
+      h += '<div class="frame" style="left:30px;top:470px"><img src="' + T.asset(s.photo) + '" alt="' + T.esc(s.photo_alt) + '" style="object-position:' + T.photoPos(s) + '"></div>' +
+        '<p class="credit" style="left:500px;top:700px;white-space:normal;width:330px;line-height:1.4">' + T.esc(s.credit) + '</p>';
+    else if (s.photo)
+      h += '<img class="photo arch" src="' + T.asset(s.photo) + '" alt="' + T.esc(s.photo_alt) + '" style="object-position:' + T.photoPos(s) + '"><p class="credit">' + T.esc(s.credit) + '</p>';
+    else h += '<div class="hold">' + T.br(s.photo_note || '사진 자리') + '</div>';
+    var X = x.x0 + 160;
+    return h + '<div class="bub fact"><b>여울이</b>' + T.esc(s.fact) + '</div>' +
+      '<span class="dot pin" style="left:138px;top:' + (T.wy(X) - 22) + 'px"></span><span class="stop" style="left:160px">' + T.esc(s.time) + '</span>' +
+      '<div class="bub react"><b>포롱이</b>' + T.esc(s.react) + '</div>' + T.pair(CFG, T.lead(s), x.night);
+  },
+  closing: function () {
+    var cl = T.C.closing, S = T.C.stops, big = S.length <= 4, rows = Math.ceil(S.length / 2), tH = big ? 140 : 126, gap = big ? 30 : 24;
+    var h = '<h2 style="left:0;width:1080px;text-align:center;top:140px">' + T.br(cl.title) + '</h2>' +
+      '<div class="tiles" style="--th:' + tH + 'px;--gap:' + gap + 'px">' +
+      S.map(function (s) { return '<div class="tile"><i>' + T.esc(s.time) + '</i>' + T.esc(s.place) + '</div>'; }).join('') + '</div>';
+    var pill = 440 + rows * (tH + gap) + 24;
+    if (cl.save) h += '<p class="save" style="top:' + pill + 'px"><span>' + T.esc(cl.save) + '</span></p>';
+    if (cl.credit) h += '<p style="left:0;width:1080px;text-align:center;top:' + Math.max(1000, pill + 100) + 'px;font-size:24px">' + T.esc(cl.credit) + '</p>';
+    return h + '<div class="bub" style="left:50px;top:1040px;padding:18px 30px"><b>포롱이</b>' + T.br(cl.porong) + '</div>' +
+      '<div class="bub" style="left:800px;top:1040px;padding:18px 30px"><b>여울이</b>' + T.br(cl.yeouri) + '</div>' +
+      T.one('porong', true, 315, 265) + T.one('yeouri', true, 555, 265);
+  }
+});
+</script>
+</html>
