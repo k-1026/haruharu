@@ -647,6 +647,7 @@ const 아이콘=[ // 돋보기 · 막대그래프 · 지도핀 · 체크 (직접
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 8.5v4M12 12.5 6.5 16M12 12.5l5.5 3.5"/></svg>'];
 const 걸린=(a,b)=>{const s=Math.max(0,Math.round(((b?new Date(b):new Date())-new Date(a))/1000));return s<60?`${s}초`:`${Math.floor(s/60)}분 ${s%60}초`;};
 // 큰 진행 상자는 'AI 작업' 화면(run)에서만 그린다. 다른 화면에서는 syncRun이 작은 줄·알림으로 바꿔 보여 준다.
+let 걸음시작=null;
 function renderProgress(p){
   const box=$('progress');const c=p.조건||{};const 진행=p.상태==='진행중';const 먼저=기획표시.먼저보기(p);
   const head=먼저?'첫 코스가 나왔어요 · AI가 다듬고 검사하는 중이에요':({진행중:'AI 에이전트들이 코스를 만들고 있어요',완료:'코스 초안이 나왔어요',멈춤:'진행이 멈췄어요',중단됨:'실행이 끊겼어요'}[p.상태]||p.상태);
@@ -667,6 +668,8 @@ function renderProgress(p){
     ${로그}
     ${남은.length?'<p class="note">담당자가 정할 항목은 만든 코스에서 간단히 확인할 수 있어요.</p>':''}
     ${p.희망&&p.희망.length?`<p class="note">바라는 점: ${p.희망.map(esc).join(' / ')}</p>`:''}`;
+  // 12/03 3초마다 다시 그려 걸음이 처음부터 다시 시작돼 칸 앞쪽에서만 맴돌았음 → 처음 걷기 시작한 때부터 이어지게 지연 값을 맞춘다(16초 한 바퀴)
+  if(진행){걸음시작??=Date.now();const 지난=(Date.now()-걸음시작)%16000;box.querySelectorAll('.progress-walk .walker').forEach(x=>x.style.animationDelay=`${-(지난+(x.classList.contains('weasel')?1100:0))}ms`);}else 걸음시작=null;
   if($('seeNew'))$('seeNew').onclick=()=>{earlySnap=null;loadList(p.시험id);};
   if($('seeEarly'))$('seeEarly').onclick=()=>{earlyShown=p.기획id;loadList(p.시험id);};
   if($('closeP'))$('closeP').onclick=()=>showLanding();
@@ -770,7 +773,7 @@ const 작성판={기획id:null,값:{}};
 const 재생줄=[];let 재생중=false,알림=null,알림살아있음=false,쓰는중대상=null,맞추기대기=null;
 const 잠깐=ms=>new Promise(r=>setTimeout(r,ms));
 const 움직임줄이기=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const 자료칸=[['자료.근거','수요 근거','조건에 맞는 자료를 고르는 중'],['자료.요약','수요 요약','근거를 읽고 요약을 쓰는 중'],['자료.후보','후보 장소','코스에 넣을 후보를 고르는 중']];
+const 자료칸=[['자료.근거','근거 자료','조건에 맞는 자료를 고르는 중'],['자료.요약','수요 해석','근거를 읽고 요약을 쓰는 중'],['자료.후보','후보 장소','코스에 넣을 후보를 고르는 중']];
 const 칸표시=c=>c?`${c.일차?c.일차+'일차 ':''}${칸이름[c.시간칸]||c.시간칸||''}`:'';
 function 작성판그리기(p){
   if(!p)return '';
@@ -778,7 +781,7 @@ function 작성판그리기(p){
   const 안=(id,이름,설명)=>`<div class="lb-plan" data-plan="${id}"><h4>${이름} <small>${설명}</small></h4><ol class="lb-slots"></ol><p class="lb-wait"><span class="lb-skel"></span><span class="lb-skel short"></span><span class="lb-skel"></span></p></div>`;
   return `<section class="card live-board" id="liveBoard" data-plan-id="${esc(p.기획id)}" aria-label="AI가 쓰는 코스 작성판">
     <div class="lb-head"><span class="lb-dot" aria-hidden="true"></span><h3 id="lbTitle"></h3><span class="note">이미 저장된 값만 이곳에 써져요. 새로고침해도 같은 값이 나와요.</span></div>
-    <div class="lb-sources">${자료칸.map(([k,이름,대기])=>`<div class="lb-field" data-target="${k}"><span class="lb-label">${이름}</span><span class="lb-val" data-wait="${esc(대기)}"></span><span class="lb-who"></span></div>`).join('')}</div>
+    <div class="lb-sources">${자료칸.map(([k,이름,대기])=>`<div class="lb-field ${k==='자료.요약'?'lb-summary':'lb-stat'}" data-target="${k}"><span class="lb-label">${이름}</span><span class="lb-val" data-wait="${esc(대기)}"></span><div class="lb-shape"></div><span class="lb-who"></span></div>`).join('')}</div>
     <p class="lb-legend"><b>AI</b>표시가 있는 칸은 AI 에이전트가 정했고, 나머지는 코드 도구가 자료에서 채웠어요.</p>
     <div class="lb-plans">${안('A','A안','기본 코스')}${안('B','B안','대안 코스')}</div>
     <div class="lb-feed-wrap"><b>작업 기록</b><ol class="lb-feed" id="lbFeed" aria-live="polite"></ol></div>
@@ -836,6 +839,46 @@ function 시간표묶기(list){
     앞때=때;if(날)앞날=날;
   }
 }
+// 12/03 [R113] 같은 출처 번호는 화면에서 뺀다(저장된 기록에는 그대로 남음)
+const 출처빼기=t=>String(t||'').replace(/\s*\[(?:R|S)\d+\]/g,'').replace(/\s+([.,)])/g,'$1');
+// 12/03 후보 이름은 칸 너비에 들어가는 만큼만 한 줄로 쓰고, 나머지는 '외 N곳'(N은 전체 곳수 기준)으로. 칸 너비가 바뀌면 다시 맞춘다
+const 후보줄감시=typeof ResizeObserver==='function'?new ResizeObserver(es=>es.forEach(e=>e.target._맞추기?.())):null;
+function 후보줄맞추기(줄,이름들,전체){
+  if(!줄)return;
+  const 쓰기=k=>{const 남=Math.max(0,전체-k);줄.innerHTML=`<span>${esc(이름들.slice(0,k).join(' · '))}</span>${남?`<span class="lb-more">${k?' ':''}외 ${남}곳</span>`:''}`;};
+  줄._맞추기=()=>{줄.style.whiteSpace='nowrap';for(let k=이름들.length;k>=1;k--){쓰기(k);if(줄.scrollWidth<=줄.clientWidth+1)return;}쓰기(1);};
+  줄._맞추기();후보줄감시?.observe(줄);
+}
+// 12/03 자료 칸(근거·후보·요약)은 서버가 준 긴 글을 화면용으로 다듬어 보여 준다: 숫자는 크게, 요약은 앞 문장만, 전체 글(출처 번호 포함)은 '전체 보기' 안에 그대로
+function 자료모양(el,값){
+  const box=el.querySelector('.lb-shape');if(!box)return;
+  const 대상=el.dataset.target;const 글=String(값||'');
+  if(!글){box.innerHTML='';el.classList.remove('shaped');return;}
+  const 숫자=(re)=>{const m=글.match(re);return m?m[1]:'';};
+  if(대상==='자료.근거'){
+    const 건=숫자(/근거\s*([\d,]+)\s*건/),경고=숫자(/경고\s*([\d,]+)\s*건/);
+    const 종류=글.split(' · ').find(x=>!/근거\s*[\d,]+|경고\s*[\d,]+/.test(x))||'';
+    const 종류들=종류.split('·').map(x=>x.trim()).filter(Boolean);
+    if(!건){box.innerHTML='';el.classList.remove('shaped');return;}
+    // 숫자 세 개 중 앞의 둘(근거 건수 · 살펴본 자료 종류)은 이 칸에서 함께 그린다
+    box.innerHTML=`<div class="lb-stat-in"><span class="lb-label">근거 자료</span><p class="lb-num">${esc(건)}<small>건</small></p><p class="lb-sub">${경고?`<span class="lb-warn">경고 ${esc(경고)}건</span>`:'경고 없음'}</p></div>${종류들.length?`<div class="lb-stat-in"><span class="lb-label">살펴본 자료</span><p class="lb-num">${종류들.length}<small>종</small></p><p class="lb-sub">${esc(종류들.join(' · '))}</p></div>`:''}`;
+  }else if(대상==='자료.후보'){
+    const 곳=숫자(/^\s*([\d,]+)\s*곳/);
+    const 이름들=글.replace(/^\s*[\d,]+\s*곳\s*·\s*/,'').replace(/\s*…\s*$/,'').split(/\s*,\s*/).map(x=>x.replace(/\s*\(.*?\)\s*/g,'').trim()).filter(Boolean);
+    if(!곳){box.innerHTML='';el.classList.remove('shaped');return;}
+    box.innerHTML=`<p class="lb-num">${esc(곳)}<small>곳</small></p><p class="lb-sub lb-fit"></p>`;
+    후보줄맞추기(box.querySelector('.lb-fit'),이름들,Number(String(곳).replace(/,/g,'')));
+  }else if(대상==='자료.요약'){
+    // 요약은 '방문객: … / 좋았던 점: … / … / 해석: …' 줄로 온다. 한 줄은 '해석'(AI가 한 문장으로 씀), 전체 보기는 항목별 전체 글
+    const 줄들=출처빼기(글).split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    const 항목=줄들.map(x=>{const m=x.match(/^([^:：]{1,8})[:：]\s*(.*)$/);return m?{이름:m[1].trim(),글:m[2]}:{이름:'',글:x};});
+    const 해석=항목.find(x=>x.이름==='해석')||(()=>{const m=출처빼기(글).match(/해석[:：]\s*([^\n]+)/);return m?{이름:'해석',글:m[1]}:null;})();
+    const 첫=항목[0]?.글||'';const 한줄=(해석?.글||(첫.match(/^.+?(?:다|요)\.(?=\s|$)/)||[첫])[0]).trim();
+    const 전체=항목.length>1?`<ul class="lb-full-list">${항목.map(x=>`<li>${x.이름?`<b>${esc(x.이름)}</b>`:''}<span>${esc(x.글)}</span></li>`).join('')}</ul>`:`<p>${esc(줄들.join(' '))}</p>`;
+    box.innerHTML=`<p class="lb-lead">${esc(한줄)}</p><details class="lb-full"><summary><span class="lb-open">전체 보기</span><span class="lb-close">접기</span></summary>${전체}</details>`;
+  }
+  el.classList.add('shaped');
+}
 async function 칸쓰기(v,애니){
   if(!v||!v.대상)return;
   if(v.기획id&&v.기획id!==작성판.기획id){if($('liveBoard')&&작성판.기획id)return;작성판.기획id=v.기획id;작성판.값={};}
@@ -846,15 +889,17 @@ async function 칸쓰기(v,애니){
   const 빠짐=!v.값;el.classList.toggle('gone',빠짐);
   const 이름=`${v.AI?'AI 에이전트':'코드 도구'} · ${v.단계||''}`;
   who.className='lb-who '+(v.AI?'ai':'code');
-  if(빠짐){val.textContent='이 칸은 다듬으며 빠졌어요';who.textContent=이름;el.dataset.v='';return;}
+  if(빠짐){if(String(v.대상).startsWith('자료.'))자료모양(el,'');val.textContent='이 칸은 다듬으며 빠졌어요';who.textContent=이름;el.dataset.v='';return;}
   if(el.dataset.v===v.값){who.textContent=이름;return;}
   el.dataset.v=v.값;
-  if(!애니||움직임줄이기()||document.hidden){val.textContent=v.값;who.textContent=이름;return;}
+  if(String(v.대상).startsWith('자료.')){val.textContent=v.값;자료모양(el,v.값);who.textContent=이름;return;}
+  const 보일글=출처빼기(v.값);
+  if(!애니||움직임줄이기()||document.hidden){val.textContent=보일글;who.textContent=이름;return;}
   쓰는중대상=v.대상;el.classList.add('writing');who.textContent=(v.AI?'AI 에이전트':'코드 도구')+' 쓰는 중';
   el.scrollIntoView?.({block:'nearest',behavior:'smooth'});
   const 빨리=재생줄.length>12;const ms=빨리?8:35;   // 서버 화면알림.py의 글자초(0.035)와 같은 속도
   val.textContent='';
-  for(let i=1;i<=v.값.length;i++){val.textContent=v.값.slice(0,i);await 잠깐(ms);}
+  for(let i=1;i<=보일글.length;i++){val.textContent=보일글.slice(0,i);await 잠깐(ms);}
   쓰는중대상=null;el.classList.remove('writing');el.classList.add('fresh');setTimeout(()=>el.classList.remove('fresh'),1600);
   who.textContent=이름;
   await 잠깐(빨리?60:250);

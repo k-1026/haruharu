@@ -1381,3 +1381,64 @@ body[data-view=course] #progress .guide-bar{display:none}
 /* 여러 개 고른 칸은 '영어권 외 3'(첫 번째 + 개수)로 2칸×2줄 유지 */
 .order-summary .sum-conds li span{white-space:nowrap;overflow:visible;text-overflow:clip}
 .order-summary .sum-conds li span small{font-size:13px;font-weight:500;color:#7A6C5D;margin-left:2px}
+/* 12/03 에이전트 카드: 설명 줄 수가 달라도 상태 표시('차례 기다리는 중')는 모두 카드 맨 아래 같은 높이에 */
+.agents{align-items:stretch}
+.agent{display:flex;flex-direction:column}
+.agent .st{margin-top:auto;align-self:stretch}
+.agent p{margin-bottom:10px}
+/* 12/03 자료 칸 정리(1안): 위 줄 숫자 세 개(근거 건수 · 살펴본 자료 종류 · 후보 곳수), 아래 줄 AI 해석 한 줄 + '전체 보기'(펼치면 원문·출처 번호 그대로) */
+.live-board .lb-sources{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;row-gap:0}
+.live-board .lb-stat[data-target="자료.근거"]{order:1;grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;padding-left:0}
+.live-board .lb-stat[data-target="자료.후보"]{order:2}
+.live-board .lb-summary{order:3}
+.live-board .lb-field{gap:4px}
+.live-board .lb-field .lb-label{font-size:13px;font-weight:600;color:#7A6C5D}
+.live-board .lb-field.shaped>.lb-val{display:none}
+.live-board .lb-stat[data-target="자료.근거"].shaped>.lb-label{display:none}
+.live-board .lb-stat[data-target="자료.근거"]>.lb-label,.live-board .lb-stat[data-target="자료.근거"]>.lb-val{grid-column:1/-1}
+.live-board .lb-stat[data-target="자료.근거"] .lb-shape{display:contents}
+.live-board .lb-stat-in{display:flex;flex-direction:column;gap:4px;padding:0 18px}
+.live-board .lb-stat-in:first-child{padding-left:0}
+.live-board .lb-stat-in+.lb-stat-in{border-left:1px solid var(--line)}
+.live-board .lb-shape:empty{display:none}
+.live-board .lb-shape p{margin:0}
+.live-board .lb-num{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:#252D4A;font-variant-numeric:tabular-nums}
+.live-board .lb-num small{margin-left:2px;font-size:15px;font-weight:700;color:#6E5F4E;letter-spacing:0}
+.live-board .lb-sub{margin-top:2px!important;font-size:13.5px;line-height:1.45;color:#6E5F4E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-board .lb-warn{color:#A2441A;font-weight:600}
+.live-board .lb-stat .lb-who{display:none}
+/* 아래 줄: AI 해석 한 줄 */
+.live-board .lb-field.lb-summary{grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:16px;padding:14px 0 0;border-left:0!important;border-top:1px solid var(--line)}
+.live-board .lb-summary>.lb-label{flex:none}
+.live-board .lb-summary>.lb-who{order:-1;flex:none;margin:0;font-size:0;padding:1px 7px;border-radius:999px;background:var(--night-soft,#e9ebf3)}
+.live-board .lb-summary>.lb-who:empty{display:none}
+.live-board .lb-summary>.lb-who::after{content:"AI";font-size:11px;font-weight:700;color:var(--night)}
+.live-board .lb-summary>.lb-val{flex:1 1 0;min-width:0}
+.live-board .lb-summary>.lb-shape{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.live-board .lb-lead{flex:1 1 0;min-width:0;font-size:15px;line-height:1.5;color:#252D4A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-board .lb-full{flex:none}
+.live-board .lb-full[open]{flex:1 0 100%}
+.live-board .lb-full summary{flex:none;cursor:pointer;font-size:13px;font-weight:600;color:#B5651D;list-style:none;white-space:nowrap}
+.live-board .lb-full summary::-webkit-details-marker{display:none}
+.live-board .lb-full summary:focus-visible{outline:2px solid #D9771866;outline-offset:2px;border-radius:4px}
+.live-board .lb-full .lb-close,.live-board .lb-full[open] .lb-open{display:none}
+.live-board .lb-full[open] .lb-close{display:inline}
+.live-board .lb-full>p{flex:1 0 100%;margin:4px 0 0;font-size:14px;line-height:1.65;color:#3D3833;max-width:80ch}
+.live-board .lb-summary:has(.lb-full[open]) .lb-lead{display:none}
+@media(max-width:760px){.live-board .lb-stat[data-target="자료.근거"]{grid-column:1/-1}.live-board .lb-sources{grid-template-columns:1fr}.live-board .lb-stat[data-target="자료.후보"]{border-left:0;padding:14px 0 0;margin-top:14px;border-top:1px solid var(--line)}}
+.live-board .lb-sources>*{min-width:0}
+@media(max-width:760px){.live-board .lb-stat[data-target="자료.근거"]{display:grid;grid-template-columns:1fr 1fr}.live-board .lb-stat-in{padding:0 0 0 14px}.live-board .lb-stat-in:first-child{padding-left:0}}
+/* 후보 이름 줄: 남은 개수는 이름과 구분되게 조금 진하게 */
+.live-board .lb-fit .lb-more{color:#3D3833;font-weight:600}
+.live-board .lb-stat .lb-shape{width:100%;max-width:100%;min-width:0}
+/* 전체 보기: 항목 이름(방문객·음식…)을 왼쪽에 두고 글을 한 줄씩 */
+.live-board .lb-full-list{flex:1 0 100%;list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;max-width:86ch}
+.live-board .lb-full-list li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;font-size:14px;line-height:1.6;color:#3D3833}
+.live-board .lb-full-list b{font-weight:600;color:#7A6C5D}
+@media(max-width:760px){.live-board .lb-full-list li{grid-template-columns:1fr;gap:0}}
+/* 펼쳤을 때: 'AI 수요 해석 … 접기' 줄은 위에 그대로, 항목 목록은 그 아래 전체 너비로 */
+.live-board .lb-summary:has(.lb-full[open]){align-items:flex-start}
+.live-board .lb-summary:has(.lb-full[open])>.lb-shape{flex-basis:100%;order:2}
+.live-board .lb-summary:has(.lb-full[open])>.lb-label::after{content:" · 항목별 전체";font-weight:500;color:#9A8B78}
+.live-board .lb-full[open]{display:flex;flex-direction:column;align-items:flex-start}
+.live-board .lb-full[open] summary{order:2;margin-top:6px}
