@@ -441,7 +441,7 @@ _H하늘 = {
     'P밤': ('#3b3080', '#2a2668', '#1c1c4c'),       # ① 밤 남보라(그라데이션, 단색 아님)
     'P하루': ('#f7d6e2', '#cdb0e3', '#3b3080'),     # ① 표지: 파스텔 낮 → 밤
     'A종이': ('#fde3d3', '#fbefe6', '#d9eaf7'),     # A 손그림 일기: 연한 살구 → 하늘(크림 단색 금지)
-    'C초록': ('#ffe07a', '#b6dd6a', '#7cc24f'),     # C 초록 정보형: 위 노란 햇살 → 아래 초록(노랑 단색 바탕은 폐기, 12/02 예진)
+    'C초록': ('#7cc24f', '#6cbf3c', '#5aa83c'),     # C 초록 정보형 바깥 초록 틀. 안쪽 노란 면 · 구름 · 언덕은 _c면(예진 시안, 단색 바탕 아님)
 }
 _H글 = '#1d2145'   # 큰 글씨 테두리
 _D별 = [(92, 196, 12), (1010, 210, 10), (980, 1250, 16), (54, 1290, 9), (1030, 640, 11), (40, 610, 12), (540, 1320, 7)]
@@ -798,6 +798,24 @@ def _SNS장소칸(scenes):
     return out[:SNS장소최대]
 
 
+def _c면(root, top, cloud=None):
+    """C 틀 = 예진 초록 정보형 시안 구조: 초록 틀 안에 물결 위 끝 노란 면 + 오른쪽 위 햇살 + 아래 흰 구름 칸 + 초록 언덕.
+    노랑은 초록 틀 · 구름 사이 한 면이라 팀장 규칙의 '노랑 단색 바탕'(04_노랑바탕_폐기)과 다르다(12/02 예진 확인)."""
+    W, H, b = _V3['W'], _V3['H'], 22
+    wave = ''.join(f' Q{x + 45} {top - 26 if i % 2 else top + 18} {x + 90} {top}' for i, x in enumerate(range(b, W - b - 89, 90)))
+    _추가(root, 'path', d=f'M{b} {top}{wave} L{W - b} {top} L{W - b} {H - b - 40} Q{W - b} {H - b} {W - b - 40} {H - b} '
+          f'L{b + 40} {H - b} Q{b} {H - b} {b} {H - b - 40} Z', fill='#ffe14d')
+    for x1, y1, x2, y2 in [(930, 92, 948, 40), (980, 118, 1022, 80), (1000, 168, 1052, 160)]:
+        _추가(root, 'line', x1=x1, y1=y1, x2=x2, y2=y2, stroke='#ffe14d', stroke_width=12, stroke_linecap='round')
+    if cloud is not None:
+        for ex, ey, rx, ry in [(200, cloud + 90, 260, 100), (540, cloud + 60, 330, 100), (880, cloud + 90, 260, 100)]:
+            _추가(root, 'ellipse', cx=ex, cy=ey, rx=rx, ry=ry, fill='#fffdf2')
+        _추가(root, 'rect', x=b, y=cloud + 80, width=W - 2*b, height=H - cloud - 80 - b, fill='#fffdf2')
+    for ex, ey, rx, ry in [(150, H - 40, 320, 100), (620, H - 20, 440, 110), (1000, H - 50, 260, 90)]:
+        _추가(root, 'ellipse', cx=ex, cy=ey, rx=rx, ry=ry, fill='#5aa83c')
+    _추가(root, 'rect', x=0, y=H - b, width=W, height=b, fill='#5aa83c')
+
+
 def _틀판(c, 쪽):
     """표지 · 소개 · 마지막 장 바탕을 톤별 디자인 틀로(12/02 사용자 결정). 쪽 = '표지' | '소개' | '끝'.
     A+B ① 파스텔(소개 낮 · 끝 밤) · A 손그림 일기(살구→하늘 종이 + 손그림 테두리 · 발자국) ·
@@ -813,8 +831,7 @@ def _틀판(c, 쪽):
         _추가(root, 'rect', x=70, y=104, width=W - 140, height=H - 140, rx=36, fill=_V3['CREAM'], stroke=_V3['YELLOW'], stroke_width=8,
               filter='url(#sh)')
     elif 틀 == '초록':
-        for ex, ey, rx, ry in [(150, H - 10, 320, 90), (620, H + 10, 440, 100), (1000, H - 20, 260, 80)]:
-            _추가(root, 'ellipse', cx=ex, cy=ey, rx=rx, ry=ry, fill='#3f8f2f', opacity='.55')
+        _c면(root, 150 if 쪽 == '표지' else 250)  # 구름 칸은 장소 카드만: 여기 아래 안내 글이 흰 글씨라 언덕 위에 둔다
     ink, 강조 = {'파스텔': ('#26305a', '#d9406e'), '일기': ('#3b3a3a', '#d4622a'), '액자': (_V3['NAVY'], '#c96f00')}.get(틀, ('#fff', _V3['YELLOW']))
     s = dict(틀=틀, 밝음=밝음, ink=ink if 밝음 else '#fff', 강조=강조 if 밝음 else _V3['YELLOW'],
              sub='#5d6380' if 밝음 else '#eef0fb', m=110 if 틀 == '액자' else 90)
@@ -844,7 +861,7 @@ def _틀글(root, s, x, y, text, size, 강조=False, anchor='start', weight='800
     """한 줄 글: 밝은 바탕은 틀 글씨색, 어두운 바탕은 흰 · 노랑 + 진한 테두리."""
     if s['밝음']:
         return _d글(root, x, y, text, size, s['강조'] if 강조 else s['ink'], weight, anchor)
-    return _d글(root, x, y, text, size, _V3['YELLOW'] if 강조 else '#fff', weight, anchor,
+    return _d글(root, x, y, text, size, _V3['YELLOW'] if 강조 and s['틀'] != '초록' else '#fff', weight, anchor,  # 초록 틀은 노란 면 위라 강조도 흰색
                f';paint-order:stroke;stroke:{_H글};stroke-width:8px;stroke-linejoin:round')
 
 
@@ -1232,9 +1249,10 @@ def _틀액자(d):
 
 
 def _틀초록(d):
-    """C 틀 — 예진 초록 정보형 시안: 초록 그라데이션(노랑 바탕 폐기 → 노랑은 강조만) + 해/달 아이콘 흰 띠 +
+    """C 틀 — 예진 초록 정보형 시안: 초록 틀 + 안쪽 노란 면 · 햇살(_c면) + 해/달 아이콘 흰 띠 +
     흰 테두리 둥근 사진 + 노란 핀 라벨 + 흰 구름 칸(제목 · 큰 칩 · 본문) + 초록 언덕. 장소 카드에 캐릭터 없음(톤 C)."""
     c = d['c']
+    L = c['L']
     W, H, NAVY = _V3['W'], _V3['H'], _V3['NAVY']
     root = _h판(c, 'C초록')
     _추가(root, 'rect', x=90, y=116, width=W - 180, height=96, rx=48, fill='#fff', filter='url(#sh)')
@@ -1244,17 +1262,27 @@ def _틀초록(d):
     ts = 42
     tl = _단어줄(d['title'], W - 260, ts, True)[:2]
     tlh = round(ts * 1.25)
-    body_bottom = H - 150
+    # 정보형: 캐릭터가 없는 대신 여울이 사실 한 줄(4단계 AI 말풍선 원문)을 '알아 두면 좋아요' 상자로 맨 아래에 둔다.
+    fact = d['text'] if d['who'] == '여울이' else ''
+    fs = 28
+    fl = _단어줄(fact, W - 320, fs, True)[:3] if fact else []
+    fh = 46 + len(fl) * round(fs * 1.5) if fl else 0
+    fact_top = H - 140 - fh
+    body_bottom = fact_top - 24 if fl else H - 150
     probe = ET.Element('g')
     body_top = _p본문(probe, 130, body_bottom, W - 260, d['body'], size=30, 상자=False)
     chip_y = body_top - 6 - 70
     title_last = (chip_y if d['chips'] else body_top) - 26
     cloud_top = title_last - (len(tl) - 1) * tlh - ts - 50
-    for ex, ey, rx, ry in [(200, cloud_top + 90, 260, 100), (540, cloud_top + 60, 330, 100), (880, cloud_top + 90, 260, 100)]:
-        _추가(root, 'ellipse', cx=ex, cy=ey, rx=rx, ry=ry, fill='#fff')
-    _추가(root, 'rect', x=0, y=cloud_top + 80, width=W, height=H - cloud_top - 80, fill='#fff')
-    for ex, ey, rx, ry in [(150, H - 10, 320, 90), (620, H + 10, 440, 100), (1000, H - 20, 260, 80)]:
-        _추가(root, 'ellipse', cx=ex, cy=ey, rx=rx, ry=ry, fill='#5aa83c')
+    _c면(root, 420, cloud_top)
+    if fl:
+        _추가(root, 'rect', x=130, y=fact_top, width=W - 260, height=fh, rx=26, fill='#fff6c9', stroke='#7cc24f', stroke_width=4)
+        lab = L('알아 두면 좋아요', 'ちょっと豆知識')
+        lw = _폭(lab, 24) + 40
+        _추가(root, 'rect', x=W/2 - lw/2, y=fact_top - 20, width=lw, height=40, rx=20, fill='#5aa83c')
+        _d글(root, W/2, fact_top + 9, lab, 24, '#fff', '800', 'middle')
+        for i, t in enumerate(fl):
+            _d글(root, W/2, fact_top + 34 + fs + i * round(fs * 1.5), t, fs, NAVY, '700', 'middle')
     _p본문(root, 130, body_bottom, W - 260, d['body'], size=30, ink=NAVY, 상자=False, 가운데=True)
     if d['chips']:
         total = sum((_폭(a, 26) + _폭(v, 34)) * .93 + 64 for a, v in d['chips']) + 14 * (len(d['chips']) - 1)
