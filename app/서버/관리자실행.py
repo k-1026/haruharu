@@ -403,6 +403,9 @@ class 코스시험:
                     _저장(폴더,'3단계_낮구성보완.json',{'방식':'코드','문제':보완문제,'A':코스['낮구성보완기록'],
                             'B':(코스.get('대안제안') or {}).get('코스',{}).get('낮구성보완기록')})
                 코스=self._저녁동선보완(코스, 표, 입력, 한안, 주문지침, 폴더, 상태)
+                if b_original:
+                    from app.단계3_코스검토.대안비교 import 채운곳_설명넣기
+                    코스=채운곳_설명넣기(코스, b_original)
                 (폴더 / '3단계_결과.md').write_text(json.dumps(코스, ensure_ascii=False), encoding='utf-8')
                 self._결과검사(키, 입력, json.dumps(코스, ensure_ascii=False), 상태)
         except Exception as 오류:

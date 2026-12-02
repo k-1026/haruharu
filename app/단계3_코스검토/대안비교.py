@@ -47,6 +47,39 @@ def A대비차이(a,b):
             '머무는시간바뀜':[f"{글(k)} {ta[k]}분→{tb[k]}분" for k in ta if k in tb and ta[k]!=tb[k]]}
 
 
+def _순서이름(코스,뺄칸=('숙박','점심')):
+    from app.단계3_코스검토.장소정보 import _이름
+    out=[]
+    for x in (코스 or {}).get('칸목록',[]):
+        if isinstance(x,dict) and x.get('시간칸') not in 뺄칸 and x.get('장소명'):
+            n=_이름(x['장소명'])
+            if n not in out:out.append(n)
+    return out
+
+
+def 채운곳_설명넣기(코스,b처음):
+    """12/02 사용자 결정: 코드(빈 시간 채우기·저녁 동선 다듬기)가 B안에 넣은 장소를 B안 설명 '무엇을'에도 적는다.
+    AI가 쓴 설명은 AI가 고른 장소만 말해, 코드가 넣은 곳(예: 대구근대역사관)이 직원이 보는 설명에서 빠졌다(통합시험_043247_863380).
+    A안에도 같은 곳이 들어갔으면 A안과의 차이가 아니므로 적지 않는다. 코스는 바꾸지 않는다."""
+    제안=(코스 or {}).get('대안제안')
+    if not isinstance(제안,dict) or not isinstance(제안.get('코스'),dict):return 코스
+    b=제안['코스'];a={k:v for k,v in 코스.items() if k!='대안제안'}
+    처음,a곳=_장소이름들(b처음),_장소이름들(a)
+    새=[n for n in _순서이름(b) if n not in 처음 and n not in a곳]
+    if not 새:return 코스
+    설명=b.get('대안설명') if isinstance(b.get('대안설명'),dict) else {}
+    무엇=str(제안.get('무엇을') or 설명.get('무엇을') or '').strip()
+    끝=새[-1][-1:]
+    조사='을' if '가'<=끝<='힣' and (ord(끝)-0xAC00)%28 else '를'
+    끝말='넣었습니다.' if 무엇.rstrip('.').endswith('니다') else '넣었다.'   # AI 설명 말투에 맞춘다
+    문장=f"그 밖에 빈 시간·저녁 동선을 맞추려고 코드가 {', '.join(새)}{조사} {끝말}"
+    if 문장 in 무엇:return 코스
+    무엇=(무엇+' ' if 무엇 else '')+문장
+    새b={**b}
+    if 설명:새b['대안설명']={**설명,'무엇을':무엇}
+    return {**코스,'대안제안':{**제안,'무엇을':무엇,'코스':새b,'코드추가장소':새}}
+
+
 # ②(12/01 사용자 결정): 07:31 실측에서 보완을 두 번 거치며 B안의 차이(근대골목 짧게·산호찜갈비 점심)가 깎여 A안과 밤 장소만 달라졌다.
 def B차이규칙(이전제안):
     무엇=str((이전제안 or {}).get('무엇을') or '').strip()
