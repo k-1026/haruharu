@@ -174,10 +174,13 @@ async def _기본단계함수(에이전트, 입력):
 def _일본어상호붙이기(meals):
     """12/02: 코스 확정 때 저장한 식사 후보(용어집 v0.14 전 기록)에 일본어 화면 이름(nameJa)만 붙여 돌려준다.
     저장 파일은 바꾸지 않고(조회 전용), 후보 · 순서 · 판정도 그대로 둔다."""
-    from app.단계4_홍보검토.여행자식사 import 일본어상호
+    from app.단계4_홍보검토.여행자식사 import 일본어상호, _외국어상호
     ja = 일본어상호()
-    return [{**m, 'candidates': [({**c, 'nameJa': ja[c.get('name')]} if not c.get('nameJa') and c.get('name') in ja else c)
-                                 for c in m.get('candidates') or []]} if isinstance(m, dict) else m for m in meals]
+    # 12/02: 영어·중국어 화면 이름(nameI18n, 국문 상호 + 로마자 읽기)도 예전 기록에 없으면 붙인다.
+    붙이기 = lambda c: {**c, **({'nameJa': ja[c.get('name')]} if not c.get('nameJa') and c.get('name') in ja else {}),
+                     **({} if c.get('nameI18n') else _외국어상호(c.get('name')))}
+    return [{**m, 'candidates': [붙이기(c) if isinstance(c, dict) else c for c in m.get('candidates') or []]}
+            if isinstance(m, dict) else m for m in meals]
 
 
 class 홍보실행:

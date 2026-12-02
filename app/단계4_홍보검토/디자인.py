@@ -1023,7 +1023,10 @@ def 미리보기(pages, landing_url, b=None):
 
 def _일본어이름(c):
     """12/01 용어집 v0.14: 일본어 화면 식당 이름(nameJa, 국문 상호 + 가타카나). 여행자식사가 붙인 값만 넘긴다."""
-    return {'nameJa': c['nameJa']} if c.get('nameJa') else {}
+    # 12/02: 영어·중국어 화면은 nameI18n(국문 상호 + 로마자 읽기, 규칙으로 만든 AI 초안)을 함께 넘긴다.
+    from app.단계4_홍보검토.낱말 import 식당이름들
+    i18n = c.get('nameI18n') or 식당이름들(c.get('name'))
+    return {**({'nameJa': c['nameJa']} if c.get('nameJa') else {}), **({'nameI18n': i18n} if i18n else {})}
 
 
 # ── 12/02 관광객 화면(랜딩)·캐릭터 지도 다국어 ──────────────────────────────────────────────

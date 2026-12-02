@@ -1808,6 +1808,16 @@
       "en": "Stay",
       "zh-Hans": "住宿",
       "zh-Hant": "住宿"
+    },
+    "식사": {
+      "en": "Meal",
+      "zh-Hans": "用餐",
+      "zh-Hant": "用餐"
+    },
+    "지도 수정 제보": {
+      "en": "Report a map error",
+      "zh-Hans": "报告地图错误",
+      "zh-Hant": "回報地圖錯誤"
     }
   }
 }

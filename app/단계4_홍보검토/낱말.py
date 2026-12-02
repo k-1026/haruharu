@@ -203,3 +203,78 @@ def 빈칸저장(language, 답):
         path.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         표.cache_clear()
     return 저장, 문제
+
+
+# ── 12/02 식당 상호의 영어·중국어 화면 표기 ─────────────────────────────
+# 용어집 2장: 상호는 뜻을 번역하지 않는다. 일본어는 '국문 상호（가타카나 읽기）'(사람 합의). 영어·중국어는 아직
+# 정한 표기가 없어, 사용자 결정(12/02)으로 '국문 상호 (로마자 읽기)'를 쓴다. 로마자는 식당마다 손으로 적지 않고
+# 국어 로마자 표기법 규칙으로 만든다(AI 초안 · 팀 확인 전). 용어집에 `원주통닭 (Wonju Tongdak)` 꼴 표기가 생기면 그걸 먼저 쓴다.
+_초성 = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h']
+_중성 = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i']
+# 받침: (뒤에 자음·끝일 때 소리, 뒤 'ㅇ'으로 넘어갈 때 [남는 받침 소리, 넘어가는 소리])
+_종성 = [('', ['', '']), ('k', ['', 'g']), ('k', ['', 'kk']), ('k', ['k', 's']), ('n', ['', 'n']), ('n', ['n', 'j']),
+        ('n', ['', 'n']), ('t', ['', 'd']), ('l', ['', 'r']), ('k', ['l', 'g']), ('m', ['l', 'm']), ('l', ['l', 'b']),
+        ('l', ['l', 's']), ('l', ['l', 't']), ('p', ['l', 'p']), ('l', ['', 'r']), ('m', ['', 'm']), ('p', ['', 'b']),
+        ('p', ['p', 's']), ('t', ['', 's']), ('t', ['', 'ss']), ('ng', ['ng', '']), ('t', ['', 'j']), ('t', ['', 'ch']),
+        ('k', ['', 'k']), ('t', ['', 't']), ('p', ['', 'p']), ('t', ['', ''])]
+_비음화 = {'k': 'ng', 't': 'n', 'p': 'm'}
+
+
+def 로마자(text):
+    """한글을 국어 로마자 표기법(기본 규칙 + 연음·비음화·유음화 일부)으로. 띄어쓴 덩어리마다 첫 글자를 대문자로."""
+    def 덩어리(word):
+        글자 = [c for c in word]
+        out = []
+        for i, c in enumerate(글자):
+            n = ord(c) - 0xAC00
+            if not 0 <= n < 11172:
+                if out and isinstance(out[-1], tuple):   # 한글 뒤 괄호·영문: 받침을 끝소리로 마무리
+                    out[-1] = out[-1][0]
+                out.append(c)
+                continue
+            cho, jung, jong = n // 588, (n % 588) // 28, n % 28
+            앞 = out.pop() if out and isinstance(out[-1], tuple) else None
+            first = _초성[cho]
+            if 앞 is not None:
+                앞소리, 앞받침 = 앞
+                if cho == 11 and 앞받침 not in (0, 21):            # 뒤가 'ㅇ': 받침이 넘어간다(국일 → gugil)
+                    남음, 넘김 = _종성[앞받침][1]
+                    out.append(남음); first = 넘김
+                elif cho == 5:                                       # 뒤가 'ㄹ'
+                    if 앞소리 == 'l' or 앞받침 == 4:                 # ㄹㄹ·ㄴㄹ → ll (신라 → silla)
+                        out.append('l'); first = 'l'
+                    elif 앞소리:                                     # 그 밖 받침 뒤 ㄹ → n (동성로 → dongseongno)
+                        out.append(_비음화.get(앞소리, 앞소리)); first = 'n'
+                    else:
+                        out.append(''); first = 'r'
+                elif cho in (2, 6) and 앞소리 in _비음화:            # ㄱㄷㅂ 받침 + ㄴㅁ → ng·n·m (국물 → gungmul)
+                    out.append(_비음화[앞소리])
+                elif cho == 2 and 앞소리 == 'l':                     # ㄹ받침 + ㄴ → ll (설날 → seollal)
+                    out.append('l'); first = 'l'
+                else:
+                    out.append(앞소리)
+            elif cho == 5:
+                first = 'r'
+            out.append(first + _중성[jung])
+            out.append((_종성[jong][0], jong))
+        if out and isinstance(out[-1], tuple):
+            out[-1] = out[-1][0]
+        s = ''.join(out)
+        return s[:1].upper() + s[1:]
+    return ' '.join(덩어리(w) for w in str(text).split(' '))
+
+
+@lru_cache(maxsize=1)
+def _용어집상호():
+    """용어집에 사람이 적은 영어 상호 표기 {국문: 로마자}(`원주통닭 (Wonju Tongdak)` 꼴). 지금은 없음."""
+    text = (ROOT / '지침/4_홍보검토/12_번역_용어집.md').read_text(encoding='utf-8')
+    return dict(re.findall(r'`([가-힣][가-힣 ]*?) \(([A-Za-z][A-Za-z \'-]+)\)`', text))
+
+
+def 식당이름들(name):
+    """식당 상호의 영어·중국어 화면 이름 {언어: '국문 상호 (로마자)'}. 한글이 없으면 빈 값(그대로 쓰면 됨)."""
+    name = str(name or '').strip()
+    if not re.search(r'[가-힣]', name):
+        return {}
+    roman = _용어집상호().get(name) or 로마자(name)
+    return {'en': f'{name} ({roman})', 'zh-Hans': f'{name}（{roman}）', 'zh-Hant': f'{name}（{roman}）'}

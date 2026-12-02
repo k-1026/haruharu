@@ -15,6 +15,13 @@ def 일본어상호():
     return out
 
 
+def _외국어상호(name):
+    """12/02 사용자 결정: 영어·중국어 화면 식당 이름 = 국문 상호 + (로마자 읽기). 규칙으로 만든 AI 초안(낱말.식당이름들)."""
+    from app.단계4_홍보검토.낱말 import 식당이름들
+    names=식당이름들(name)
+    return {'nameI18n':names} if names else {}
+
+
 def 저녁목록(course, conditions):
     return _식사후보(course, conditions, '저녁')
 
@@ -43,7 +50,7 @@ def _식사후보(course, conditions, 시간칸):
             story=[r for r in reports if 이야기치킨 in r['장소명'] and r.get('치킨') and not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가']
             if story:chosen.append(story[0]);far.add(story[0]['장소명'])
         result.append({'id':row['칸ID'],'day':row.get('일차',1),'candidates':[
-            {'id':r['장소명'],'name':r['이름'],**({'nameJa':ja[r['이름']]} if r['이름'] in ja else {}),'chicken':bool(r.get('치킨')),'point':r.get('좌표'),
+            {'id':r['장소명'],'name':r['이름'],**({'nameJa':ja[r['이름']]} if r['이름'] in ja else {}),**_외국어상호(r['이름']),'chicken':bool(r.get('치킨')),'point':r.get('좌표'),
              'available':not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가' and r.get('반영가능',True),
              'walk':next((l.get('분') for l in r.get('후보이동',[]) if l.get('도착')==r['장소명']),None),
              'night':next((l.get('분') for l in r.get('후보이동',[]) if l.get('출발')==r['장소명']),None),'far':r['장소명'] in far or (시간칸=='저녁' and (next((l.get('분') for l in r.get('후보이동',[]) if l.get('도착')==r['장소명']),None) or 0)>20)}

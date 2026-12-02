@@ -221,8 +221,11 @@ class 홍보시험(unittest.TestCase):
             # 12/02: 후보·순서·판정은 저장한 그대로이고, 일본어 화면 이름(용어집 v0.14)만 읽을 때 덧붙인다. 저장 파일은 그대로.
             보기 = s.관광객저녁(hid, {}, {})
             self.assertEqual(보기[0]['candidates'][0].pop('nameJa'), '원주통닭（ウォンジュトンダク）')
+            # 12/02: 영어·중국어 화면 이름(국문 상호 + 로마자 읽기)도 읽을 때만 덧붙인다.
+            self.assertEqual(보기[0]['candidates'][0].pop('nameI18n')['en'], '원주통닭 (Wonjutongdak)')
             self.assertEqual(보기, 고정)
             self.assertNotIn('nameJa', path.read_text(encoding='utf8'))
+            self.assertNotIn('nameI18n', path.read_text(encoding='utf8'))
             b, _ = s._디자인자료(hid)
             self.assertEqual(b['저녁후보'][0]['이름'], ['원주통닭'])
             live.assert_not_called()
@@ -230,7 +233,9 @@ class 홍보시험(unittest.TestCase):
             점심고정 = [{'id': '점심-1', 'day': 1, 'candidates': [{'id': '서영', 'name': '서영', 'available': True}]}]
             path.write_text(json.dumps({**saved, '저녁': 고정, '점심': 점심고정}, ensure_ascii=False), encoding='utf8')
             with mock.patch('app.단계4_홍보검토.여행자식사.점심목록', return_value=[]) as live점심:
-                self.assertEqual(s.관광객점심(hid, {}, {}), 점심고정)
+                점심보기 = s.관광객점심(hid, {}, {})
+                self.assertEqual(점심보기[0]['candidates'][0].pop('nameI18n')['en'], '서영 (Seoyeong)')  # 12/02 로마자 읽기만 덧붙임
+                self.assertEqual(점심보기, 점심고정)
                 live점심.assert_not_called()
             path.unlink()  # 이 기능 전에 만든 홍보 기록은 예전처럼 그때 계산
             self.assertEqual(s.관광객저녁(hid, {}, {}), 다른컴퓨터)

@@ -30,7 +30,8 @@ const J=()=>lang==='ja';
 const fill=(t,v)=>v?String(t).replace(/\{(\w+)\}/g,(m,k)=>v[k]??m):t;
 const L=(ko,ja,v)=>fill(lang==='ko'?ko:J()?ja:(((data.글자||{})[lang]||{})[ko]||ko),v);
 // 12/01 용어집 v0.14: 일본어 화면 식당 이름 = 국문 상호 + （가타카나 읽기）. 서버가 준 nameJa만 쓰고 없으면 한글 상호.
-const CN=c=>(J()&&c.nameJa)||c.name;
+// 12/02: 영어·중국어 화면은 nameI18n(국문 상호 + 로마자 읽기, 서버가 규칙으로 만든 AI 초안).
+const CN=c=>(J()&&c.nameJa)||(c.nameI18n||{})[lang]||c.name;
 const trOf=s=>((data.번역||{})[lang]||(J()?data.일본어:null)||{})[s.칸ID]||{};
 const WHO=w=>L(w,{포롱이:'ポロン',여울이:'ヨウリ'}[w]||w);
 const SLOT_JA={오전:'午前',낮:'日中',오후:'午後',점심:'お昼',저녁:'夕方',밤:'夜',숙박:'宿泊'};
@@ -167,8 +168,10 @@ async function selectStep(number){
     for(const b of $('tourDays').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.day===String(day)));
     drawTrack();drawScene(false);
     try{
-      const created=await mount($('mapbox'),dayRows().map(r=>lang!=='ko'&&trOf(r).이름&&!['점심','저녁','숙박'].includes(r.시간칸)?{...r,표시명:trOf(r).이름}:r),{tourist:true,onSelect(n,event){if(!event?.playback&&n!==current?.순번)selectStep(n);}});
+      const created=await mount($('mapbox'),dayRows().map(r=>lang==='ko'?r:['점심','저녁','숙박'].includes(r.시간칸)?{...r,표시명:name(r)}:trOf(r).이름?{...r,표시명:trOf(r).이름}:r),{tourist:true,mealTag:L('식사','食事'),onSelect(n,event){if(!event?.playback&&n!==current?.순번)selectStep(n);}});
       if(token!==mountToken){created?.destroy();return;}controller=created;
+      // 지도 출처 줄의 '지도 수정 제보' 링크 글자도 화면 언어로(출처·라이선스 이름은 그대로).
+      $('mapbox').querySelectorAll('a[href*="fixthemap"]').forEach(a=>{a.textContent=L('지도 수정 제보','地図の修正を報告');});
     }catch{if(token!==mountToken)return;$('mapbox').textContent=L('지도를 불러오지 못했어요. 아래 정류장과 지도 앱 링크로 확인할 수 있어요.','地図を読み込めませんでした。下の停留所と地図アプリのリンクで確認できます。');}
   }
   controller?.selectStop(current.순번,{notify:false});drawTrack();drawScene(moved);

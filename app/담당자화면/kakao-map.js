@@ -138,7 +138,7 @@ export async function mount(host,stops,options={}){
     const row=label('',item.point,'stop-marker '+item.kind+' slot-'+(item.시간칸==='저녁'?'eve':['밤','숙박'].includes(item.시간칸)?'night':'day'),()=>selectStop(item.순번));
     row.el.dataset.mapStop=String(item.순번);
     row.el.setAttribute('aria-label',`${item.순번}. ${name}${item.kind==='area'?' · 식당 후보 보기':''}`);
-    row.el.innerHTML=`<span class="map-stop-badge" aria-hidden="true">${item.순번}</span><span class="map-stop-name">${item.kind==='area'?'<span class="map-meal-tag">식사</span> ':''}${esc(name)}</span>`;
+    row.el.innerHTML=`<span class="map-stop-badge" aria-hidden="true">${item.순번}</span><span class="map-stop-name">${item.kind==='area'?'<span class="map-meal-tag">'+esc(options.mealTag||'식사')+'</span> ':''}${esc(name)}</span>`;
     const same=pins.filter(p=>metres(p.point,item.point)<30).length;if(same)row.el.style.marginLeft=(same*26)+'px';
     row.number=item.순번;pins.push(row);
   }

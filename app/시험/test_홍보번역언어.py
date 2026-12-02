@@ -123,6 +123,23 @@ class 말풍선과_소개시험(unittest.TestCase):
         self.assertIn('단풍 든 근대골목을 걸어요', 글(_SNS소개(b, '한국어')))
 
 
+class 식당상호로마자시험(unittest.TestCase):
+    """12/02 사용자 결정: 영어·중국어 화면 식당 이름 = 국문 상호 + (로마자 읽기). 손으로 적지 않고 국어 로마자 표기법 규칙으로."""
+
+    def test_표준_표기와_같게_읽는다(self):
+        for ko, roman in [('원주통닭', 'Wonjutongdak'), ('국일따로국밥', 'Gugilttarogukbap'), ('신라', 'Silla'),
+                          ('종로', 'Jongno'), ('독립문', 'Dongnimmun'), ('한라산', 'Hallasan'), ('설날', 'Seollal'),
+                          ('삼덕통닭 동성로점', 'Samdeoktongdak Dongseongnojeom')]:
+            self.assertEqual(N.로마자(ko), roman, ko)
+
+    def test_국문_상호를_앞에_두고_읽기를_붙인다(self):
+        self.assertEqual(N.식당이름들('원주통닭'), {'en': '원주통닭 (Wonjutongdak)', 'zh-Hans': '원주통닭（Wonjutongdak）',
+                                               'zh-Hant': '원주통닭（Wonjutongdak）'})
+        self.assertEqual(N.식당이름들('Cafe A'), {})  # 한글이 없으면 그대로 쓴다
+        self.assertEqual(N.로마자('원주통닭(본점)'), 'Wonjutongdak(bonjeom)')  # 한글 뒤 괄호에서 멈추지 않음
+        self.assertEqual(N.로마자('카페B'), 'KapeB')
+
+
 class 화면언어단추시험(unittest.TestCase):
     """12/02 사용자 결정: 1단계에서 영어권을 골랐으면 관광객 화면·캐릭터 지도 단추는 한국어·English만(일본어를 늘 켜지 않음)."""
 

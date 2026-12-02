@@ -541,7 +541,8 @@ const chickenNow = () => HAS_CHICKEN ? (lang==='ko' ? CHICKEN : lang==='ja' ? CH
    캐릭터 화면이 없는 내려받은 파일에서는 카드를 펼쳐 둔다. */
 const WALK_URL = location.protocol.startsWith('http') && location.pathname==='/tour' ? '/tour/walk'+location.search : '';
 // 일본어 화면 이름(nameJa, 용어집 2장): 구역 = 용어집 표기, 식당 = 국문 상호 + （가타카나 읽기）(12/1 사람1 · 사람2 합의, 뜻 번역 안 함)
-const pickName = o => (lang==='ja' && o.nameJa) || o.name;
+// 12/02: 영어·중국어 화면은 nameI18n(국문 상호 + 로마자 읽기, 앱이 규칙으로 만든 AI 초안). 없으면 국문 상호.
+const pickName = o => (lang==='ja' && o.nameJa) || (o.nameI18n && o.nameI18n[lang]) || o.name;
 
 /* 12/01: 점심 고르기(1·2일차 두 칸)를 위해 칸(P)마다 후보·기기 메모를 따로 읽는다. P를 안 주면 예전처럼 그 종류의 첫 칸. */
 function pickHtml(kind, P){

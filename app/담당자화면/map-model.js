@@ -308,8 +308,8 @@
     else if(typeof s.소개==='string'&&s.소개.trim())bubble={who:'여울이',text:s.소개.trim()};
     const out={image:night?'night':'day',slot,bubble,dinner:null,nightText:null};
     // 12/01: 점심도 후보가 있으면 저녁처럼 고르게 한다(후보가 없으면 자유시간 안내만).
-    if(slot==='점심'&&meal&&(meal.candidates||[]).length)out.dinner=meal.candidates.map(c=>({id:c.id,name:c.name,nameJa:c.nameJa||'',chicken:false,available:!!c.available,walk:Number.isFinite(c.walk)?c.walk:null}));
-    if(slot==='저녁'&&meal)out.dinner=meal.candidates.map(c=>({id:c.id,name:c.name,nameJa:c.nameJa||'',chicken:!!c.chicken,available:!!c.available,walk:Number.isFinite(c.walk)?c.walk:null,far:!!c.far}));
+    if(slot==='점심'&&meal&&(meal.candidates||[]).length)out.dinner=meal.candidates.map(c=>({id:c.id,name:c.name,nameJa:c.nameJa||'',nameI18n:c.nameI18n||null,chicken:false,available:!!c.available,walk:Number.isFinite(c.walk)?c.walk:null}));
+    if(slot==='저녁'&&meal)out.dinner=meal.candidates.map(c=>({id:c.id,name:c.name,nameJa:c.nameJa||'',nameI18n:c.nameI18n||null,chicken:!!c.chicken,available:!!c.available,walk:Number.isFinite(c.walk)?c.walk:null,far:!!c.far}));
     if(slot==='밤')out.nightText=chosen&&Number.isFinite(chosen.night)?`${chosen.name}에서 걸어서 ${chosen.night}분이에요.${chosen.night>20?' 버스·지하철도 지도 앱에서 확인해 보세요.':''}`:'저녁 구역에서 출발한다고 보고 보여 드려요.';
     return out;
   }
