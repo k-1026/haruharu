@@ -37,12 +37,12 @@ for (x, y), (_, tm, name, sub, ic, kind) in zip(pos, day1):
 yd = r2 + 172
 s += [f'<line x1="{M + 32}" y1="{yd - 46}" x2="{W - M - 32}" y2="{yd - 46}" stroke="{LINE}" stroke-width="2"/>',
       t(M + 32, yd + 7, "DAY 2", 20, ORANGE, 700)]
-x = M + 120
+x = M + 100
 for _, tm, name, sub, ic, kind in [c for c in 코스 if c[5] == "숙박"] + [c for c in 코스 if c[0] == 2]:
-    s += [icon(ic, x, yd - 24, 48), t(x + 58, yd - 2, name, 18, INK, 700), t(x + 58, yd + 20, sub, 13, GRAY)]
-    x += 270
+    s += [icon(ic, x, yd - 24, 48), t(x + 52, yd - 2, name, 18, INK, 700), t(x + 52, yd + 20, sub, 13, GRAY)]
+    x += 262
     if x < W - M - 100:
-        s.append(t(x - 26, yd + 6, "›", 26, ORANGE, 700, "middle"))
+        s.append(t(x - 16, yd + 6, "›", 26, ORANGE, 700, "middle"))
 
 # ③ 저녁 고르기 (후보 3곳은 같은 크기) + 치킨 이야기(치킨집이 후보에 있을 때만)
 y1 = y0 + ch + 26
@@ -55,7 +55,7 @@ for i, (name, food, ic, walk) in enumerate(저녁):
     s += [f'<rect x="{cx}" y="{cy}" width="{cw}" height="94" rx="20" fill="#fff" stroke="{ORANGE if ic == "chicken" else LINE}" stroke-width="2"/>',
           icon(ic, cx + 16, cy + 15, 64),
           t(cx + 92, cy + (34 if roman(name) else 42), name, 19 if len(name) < 8 else 17, INK, 700),
-          t(cx + 92, cy + 56, roman(name), 12, GRAY),   # 일본어판만: 상호 로마자
+          t(cx + 92, cy + 56, roman(name), 13, GRAY),   # 일본어판만: 상호 로마자
           t(cx + 92, cy + (78 if roman(name) else 68), f"동성로까지 걸어서 약 {walk}분", 14, GRAY)]
 s.append(say(M, y1 + 194, "y", [L(x).replace("\n", "") for x in 치킨이야기], 17))  # 포스터는 폭이 넓어 두 줄
 
