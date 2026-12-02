@@ -82,8 +82,9 @@ def main():
     course=max(plans,key=lambda r:r.get('버전',1))['코스']
     stops=코스요약(course,{})['일정'];target=root/'담당자화면/road-routes.json'
     cache=json.loads(target.read_text(encoding='utf-8')) if target.exists() else {}
-    result=경로수집(stops,cache,시간보완=args.시간보완);temp=target.with_suffix('.json.tmp')
-    temp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');temp.replace(target)
+    result=경로수집(stops,cache,시간보완=args.시간보완)
+    from app.공통 import 저장창구
+    저장창구.쓰기_json(target,result)
     print(json.dumps({'저장경로':str(target),'경로수':len(result['routes']),'실패':result['failures']},ensure_ascii=False))
 
 

@@ -46,7 +46,7 @@ def 쓰기(출발,도착,도보분,거리m,파일=기본파일,계산일=None):
     rows[_키(출발,도착)]={'출발':출발,'도착':도착,'도보분':int(도보분),'거리m':int(거리m) if ok(거리m) else None,
                        '계산방식':계산방식,'계산일':계산일 or datetime.now().astimezone().isoformat(timespec='seconds')}
     try:
-        path.parent.mkdir(parents=True,exist_ok=True)
-        tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps({'구간':rows},ensure_ascii=False,indent=1),encoding='utf-8');tmp.replace(path)
+        from app.공통 import 저장창구
+        저장창구.쓰기_글(path,json.dumps({'구간':rows},ensure_ascii=False,indent=1))
         return True
     except OSError:return False

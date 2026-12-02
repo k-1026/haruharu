@@ -154,8 +154,9 @@ def 재검사(원본폴더, 저장루트):
     새폴더.mkdir()
     for 이름 in ['1단계_결과.md', '1단계_선택.json', '2단계_선택.json']:
         shutil.copyfile(원본폴더 / 이름, 새폴더 / 이름)
-    (새폴더 / '2단계_결과.md').write_text(정리, encoding='utf-8')
-    (새폴더 / '3단계_전달_준비.json').write_text(json.dumps(전달, ensure_ascii=False, indent=2), encoding='utf-8')
+    from app.공통 import 저장창구
+    저장창구.쓰기_글(새폴더 / '2단계_결과.md', 정리, 안전=False)
+    저장창구.쓰기_json(새폴더 / '3단계_전달_준비.json', 전달, 안전=False)
     return 새폴더, 전달
 
 

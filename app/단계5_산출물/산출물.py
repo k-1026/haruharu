@@ -417,9 +417,9 @@ def 대조html(b):
 
 def 저장(b, 폴더):
     폴더 = Path(폴더)
-    폴더.mkdir(parents=True, exist_ok=True)
+    from app.공통 import 저장창구
     파일 = {'결재': ('결재파일.html', 결재파일(b)), '제안서': ('제안서.html', 제안서(b)), '홍보물': ('홍보물묶음.html', 홍보물묶음(b))}
     for _, (name, text) in 파일.items():
-        (폴더 / name).write_text(text, encoding='utf-8')
-    (폴더 / '5단계_묶음.json').write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding='utf-8')
+        저장창구.쓰기_글(폴더 / name, text, 안전=False)
+    저장창구.쓰기_json(폴더 / '5단계_묶음.json', b, 안전=False)
     return {k: v[0] for k, v in 파일.items()}

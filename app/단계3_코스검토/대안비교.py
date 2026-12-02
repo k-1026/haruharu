@@ -173,8 +173,8 @@ def 보완(기록, runs루트, 실행함수=None):
         기록['대안상태']={'상태':'미생성','이유':'B안 보완 요청 실패 또는 한도 도달: '+이유}
         return False
     폴더=Path(runs루트)/'기획'/기록['기록id']
-    폴더.mkdir(parents=True,exist_ok=True)
-    (폴더/'B안_보완응답.json').write_text(json.dumps(값,ensure_ascii=False,indent=2),encoding='utf-8')
+    from app.공통 import 저장창구
+    저장창구.쓰기_json(폴더/'B안_보완응답.json',값,안전=False)
     제안=None
     if 값.get('안') is not None:
         코스,문제=조립({'안':값['안']},표,입력)

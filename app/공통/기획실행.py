@@ -45,11 +45,8 @@ def _지금():
 
 
 def _쓰기(폴더, 이름, 값):
-    폴더.mkdir(parents=True, exist_ok=True)
-    임시 = 폴더 / (이름 + '.tmp')
-    임시.write_text(json.dumps(값, ensure_ascii=False, indent=2) if not isinstance(값, str) else 값, encoding='utf-8')
-    from app.공통.파일쓰기 import 바꿔쓰기
-    바꿔쓰기(임시, 폴더 / 이름)
+    from app.공통 import 저장창구
+    저장창구.쓰기_글(폴더 / 이름, 값 if isinstance(값, str) else json.dumps(값, ensure_ascii=False, indent=2))
     if 이름 == 진행파일 and isinstance(값, dict) and 값.get('기획id'):
         # 저장이 끝난 진행 상황을 화면 알림 통로로도 보낸다(화면은 3초마다 묻지 않아도 바로 바뀜)
         from app.공통.화면알림 import 버스

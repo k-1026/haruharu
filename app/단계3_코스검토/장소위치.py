@@ -48,10 +48,8 @@ def _json읽기(path, 기본):
 
 
 def _json쓰기(path, 값):
-    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
-    임시 = path.with_name(path.name + '.tmp')
-    임시.write_text(json.dumps(값, ensure_ascii=False, indent=2), encoding='utf-8')
-    바꿔쓰기(임시, path)
+    from app.공통 import 저장창구
+    저장창구.쓰기_json(path, 값)
 
 
 def 지도점(이름):
@@ -148,9 +146,8 @@ def 확인(장소명, 위도, 경도, 근거URL, 근거설명, 신고파일=신�
     buf = io.StringIO()
     csv.writer(buf, lineterminator='').writerow([row.get(k, '') for k in 머리])
     lines[i] = buf.getvalue()
-    임시 = path.with_name(path.name + '.tmp')
-    임시.write_bytes((b'\xef\xbb\xbf' if bom else b'') + nl.join(lines).encode('utf-8'))
-    바꿔쓰기(임시, path)
+    from app.공통 import 저장창구
+    저장창구.쓰기_바이트(path, (b'\xef\xbb\xbf' if bom else b'') + nl.join(lines).encode('utf-8'))
     신고들 = _신고들(신고파일)
     if any(x['장소명'] == 장소명 and x.get('상태') == '열림' for x in 신고들):
         for x in 신고들:

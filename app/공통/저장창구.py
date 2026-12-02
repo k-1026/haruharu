@@ -17,15 +17,15 @@ def _준비(path):
     return path
 
 
-def 쓰기_글(path, 글, 안전=True):
-    """글을 저장한다. 안전=True면 임시 파일에 다 쓴 뒤 바꿔 넣어, 읽는 쪽이 반쯤 쓴 파일을 보지 않게 한다."""
+def 쓰기_바이트(path, 값, 안전=True):
+    """파일 내용을 그대로 저장한다(업로드 원본 등). 나중에 Supabase Storage로 간다."""
     path = _준비(path)
     if not 안전:
-        path.write_text(글, encoding='utf-8')
+        path.write_bytes(값)
         return path
     tmp = path.with_name(path.name + f'.{os.getpid()}.tmp')
     try:
-        tmp.write_text(글, encoding='utf-8')
+        tmp.write_bytes(값)
         from app.공통.파일쓰기 import 바꿔쓰기
         바꿔쓰기(tmp, path)
     finally:
@@ -34,8 +34,17 @@ def 쓰기_글(path, 글, 안전=True):
     return path
 
 
+def 쓰기_글(path, 글, 안전=True):
+    """글을 저장한다. 안전=True면 임시 파일에 다 쓴 뒤 바꿔 넣어, 읽는 쪽이 반쯤 쓴 파일을 보지 않게 한다."""
+    return 쓰기_바이트(path, 글.encode('utf-8'), 안전)
+
+
 def 쓰기_json(path, 값, 안전=True):
     return 쓰기_글(path, json.dumps(값, ensure_ascii=False, indent=2), 안전)
+
+
+def 읽기_바이트(path):
+    return Path(path).read_bytes()
 
 
 def 읽기_글(path, 기본=None):

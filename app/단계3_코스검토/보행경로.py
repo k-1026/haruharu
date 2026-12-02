@@ -48,11 +48,8 @@ def _읽기(path):
 
 
 def _쓰기(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    임시 = path.with_suffix('.tmp')
-    임시.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
-    바꿔쓰기(임시, path)
+    from app.공통 import 저장창구
+    저장창구.쓰기_글(path, json.dumps(data, ensure_ascii=False))
 
 
 def TMAP묻기(a, b):
