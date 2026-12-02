@@ -72,6 +72,47 @@ def 칸글자안내():
     return ' / '.join(out)
 
 
+# ── 12/02 식당 상호 번역 ──
+# 실제 AI(영어)가 '삼덕통닭 동성로점'을 'Samdeok Chicken Dongseong-ro Branch'로 뜻 번역했다(용어집 2장: 상호는 뜻을 옮기지 않음).
+# 화면과 같은 규칙으로 만든 읽기(영어·중국어 = 로마자 읽기, 일본어 = 용어집 가타카나)를 AI에게 알리고, 번역에 그 읽기가 없으면 다시 쓰게 한다.
+def _알려진식당():
+    return {re.sub(r'\s*\(.*?\)','',r['장소명']) for r in 장소목록() if r.get('장소유형')=='식당'}
+
+
+def 식당표기(name,language):
+    """번역에 그 식당을 쓸 때의 표기와 꼭 들어갈 읽기 (표기, 읽기). 정한 표기가 없으면 ('', '')(일본어 용어집에 없는 식당 등)."""
+    from app.단계4_홍보검토.낱말 import 언어코드,식당이름들
+    from app.단계4_홍보검토.여행자식사 import 일본어상호
+    code=언어코드(language)
+    shown=일본어상호().get(name,'') if code=='ja' else 식당이름들(name).get(code,'')
+    m=re.search(r'[（(]([^（()）]+)[）)]$',shown)
+    return (shown,m[1]) if m else ('','')
+
+
+def 코스식당(course):
+    """확정 코스 식사 후보·지정 식당 안의 알려진 식당 상호. 후보 글의 주소('대구광역시 중구 …')·권역 이름은 뺀다."""
+    known=sorted((k for k in _알려진식당() if k),key=len,reverse=True);out=[]
+    for meal in course.get('식사목록',[]) if isinstance(course,dict) else []:
+        for x in [*(meal.get('추천후보') or []),meal.get('식당')]:
+            name=next((k for k in known if isinstance(x,str) and k in x),None)
+            if name and name not in out:out.append(name)
+    return out
+
+
+def 상호표기안내(course,languages):
+    """AI 요청에 넣을 식당 상호 표기. 식당마다 손으로 적지 않고 화면과 같은 규칙에서 꺼낸다."""
+    rows=[]
+    for name in 코스식당(course):
+        shown=[f'{language} {식당표기(name,language)[0]}' for language in languages if 식당표기(name,language)[0]]
+        if shown:rows.append(f'{name} → '+' · '.join(shown))
+    return '; '.join(rows)
+
+
+def _읽기있음(reading,text):
+    key=lambda s:re.sub(r'[\s\-·・\'’.]','',str(s)).lower()
+    return key(reading) in key(text)
+
+
 def _홍보물문구검사(promo):
     rows=promo.get('홍보물문구')
     if rows is None:return []
@@ -115,7 +156,7 @@ def 내용검사(promo,course,evidence=None):
     for meal in course.get('식사목록',[]):
         allowed.update(x for x in meal.get('추천후보',[]) if isinstance(x,str))
         if meal.get('식당'):allowed.add(meal['식당'])
-    known={re.sub(r'\s*\(.*?\)','',r['장소명']) for r in 장소목록() if r.get('장소유형')=='식당'}
+    known=_알려진식당()
     excluded={r['대상명'] for r in course.get('운영검토기록',{}).get('운영확인',[]) if r.get('처리')=='제외'}
     for field in ['대응표','문구목록','번역목록','코스카드','홍보물문구']:
         text=_문장(promo.get(field))
@@ -142,6 +183,15 @@ def 내용검사(promo,course,evidence=None):
                 problems.append(f'번역목록: {row.get("장면ID")} {row.get("언어")} 말풍선은 {{"포롱이": 글, "여울이": 글}} 객체여야 함')
             elif any(re.search(r'[가-힣]',v) for v in bub.values()):
                 problems.append(f'번역목록: {row.get("장면ID")} {row.get("언어")} 말풍선 번역에 한글이 섞임')
+        # 12/02: 식당 상호는 읽기 표기가 있어야 하고, 상호 안의 장소 낱말(동성로점의 '동성로')은 용어집 거리 이름으로 보지 않는다.
+        for name in sorted((n for n in known|set(코스식당(course)) if n and n in original),key=len,reverse=True):
+            if name not in original:continue
+            original=original.replace(name,' ')
+            shown,reading=식당표기(name,language)
+            # 로마자 읽기는 어느 언어에서든 뜻 번역이 아니므로 받는다(11/26 일본어 실제 답 'Gugil Ttarogukbap').
+            from app.단계4_홍보검토.낱말 import 로마자
+            if reading and not any(_읽기있음(x,translated) for x in (reading,로마자(name),name)):
+                problems.append(f'번역목록: {row.get("장면ID")} {row.get("언어")} 식당 상호 {name}의 뜻을 옮기지 말고 {shown}로 적기')
         for header,term in glossary:
             if language not in header:continue
             name=term[0].split('(')[0].strip()

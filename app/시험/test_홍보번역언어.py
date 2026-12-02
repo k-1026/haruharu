@@ -160,6 +160,34 @@ class 짧은글자리시험(unittest.TestCase):
         self.assertIn(f'소개 {most}줄(줄마다 한국어 {int(w // size)}자', 칸글자안내())
 
 
+class 식당상호번역시험(unittest.TestCase):
+    """12/02 실제 AI(영어): '삼덕통닭 동성로점'을 'Samdeok Chicken Dongseong-ro Branch'로 뜻 번역 → 검사가 '동성로 거리 이름'으로 잘못 잡았다."""
+    course = {'식사목록': [{'추천후보': ['대구광역시 중구 삼덕통닭 동성로점', '서문시장 주변']}]}
+
+    def 문제(self, 번역, 언어='영어'):
+        from app.단계4_홍보검토.홍보검사 import 내용검사
+        promo = {'문구목록': [{'장면ID': '저녁-1', '제목': '저녁', '본문': '삼덕통닭 동성로점에서 저녁을 골라요.'}],
+                 '번역목록': [{'장면ID': '저녁-1', '언어': 언어, '번역': 번역}]}
+        return [p for p in 내용검사(promo, self.course) if '상호' in p or '용어집' in p]
+
+    def test_상호를_뜻으로_옮기면_읽기_표기로_다시_쓰게_한다(self):
+        문제 = self.문제('Dinner\nPick Samdeok Chicken Dongseong-ro Branch.')
+        self.assertEqual(len(문제), 1, 문제)
+        self.assertIn('Samdeoktongdak Dongseongnojeom', 문제[0])
+        self.assertNotIn('Dongseong-ro Street', 문제[0])   # 상호 안 '동성로'는 거리 이름이 아니다
+
+    def test_읽기_표기를_쓰면_통과한다(self):
+        self.assertEqual(self.문제('Dinner\nPick 삼덕통닭 동성로점 (Samdeoktongdak Dongseongnojeom).'), [])
+        self.assertEqual(self.문제('晚餐\n选择 Samdeok-tongdak Dongseongno-jeom。', '중국어 간체'), [])
+        self.assertEqual(self.문제('夕食\nサムドクトンダク 東城路店で選びます。', '일본어'), [])
+
+    def test_요청_안내는_주소를_빼고_화면과_같은_표기(self):
+        from app.단계4_홍보검토.홍보검사 import 상호표기안내
+        from app.단계4_홍보검토.낱말 import 식당이름들
+        안내 = 상호표기안내(self.course, ['영어권'])
+        self.assertEqual(안내, '삼덕통닭 동성로점 → 영어권 ' + 식당이름들('삼덕통닭 동성로점')['en'])
+
+
 class 식당상호로마자시험(unittest.TestCase):
     """12/02 사용자 결정: 영어·중국어 화면 식당 이름 = 국문 상호 + (로마자 읽기). 손으로 적지 않고 국어 로마자 표기법 규칙으로."""
 
