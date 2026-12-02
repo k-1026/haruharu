@@ -196,7 +196,7 @@ td.k{font-weight:700;white-space:nowrap}
   </div>
   <div class="src-line">출처: 정리본/홍보물 (이예진 · 포스터 시안 v4 한/일) · 일본어는 상호를 한글 + 가타카나로 표기, 원어민 검수 전 · 랜딩은 앱이 확정 코스로 생성</div>
 </section>
-<section class="slide alt" data-notes="우리 위치는 구현한 범위로만 표시했고, 경쟁 대안의 위치는 가정입니다. 시장 몫은 발주처 수, 건수, 도구 요금, 채택률을 곱하는 식만 둡니다. 요금과 채택률은 확인되지 않았습니다. 11월 19일에 말씀드린 금액은 사업 예산을 도구 요금으로 넣은 계산이라 철회했습니다.">
+<section class="slide alt" data-notes="우리 위치는 구현한 범위로만 표시했고, 경쟁 대안의 위치는 가정입니다. 시장 몫은 발주처 수, 건수, 도구 요금, 채택률을 곱하는 식만 둡니다. 요금과 채택률은 확인되지 않았습니다. 11월 19일에 말씀드린 금액은 사업 예산을 도구 요금으로 넣은 계산이라 철회했습니다. 확인 순서는 채택, 요금, 건수, 비용 순입니다. 한 건의 비용은 아직 측정하지 못했습니다. 대행사가 실제 경쟁자라는 근거로, 대구전통시장진흥재단의 SNS 용역 두 건에 여섯 곳과 일곱 곳이 응찰했습니다.">
   <div class="band"><i style="left:30.8%"></i></div>
   <div class="kick">시장 · 포지셔닝과 SOM</div>
   <h2>위치는 <em>구현한 범위</em>로만 말하고, 몫은 <em>식과 확인 순서</em>로 둡니다</h2>
@@ -217,16 +217,17 @@ td.k{font-weight:700;white-space:nowrap}
         <div class="dot me" style="left:74%;top:24%">우리 (구현한 범위)</div>
         
       </div>
-      <div class="card" style="margin-top:14px;padding:14px 20px"><div class="xs" style="color:var(--ink)"><b style="color:var(--acc)">우리 위치의 근거</b> 가로: 근거표에 출처·기간·표본·한계를 붙임(수치 대조 2건 일치, 11/19) · 세로: 1~5단계가 앱에서 이어짐(11/27 기록)</div><div class="xs"><span class="tag t-asm">가정</span>경쟁 대안의 위치는 시장검증 2장 판정을 옮긴 정성 배치 · 고객 평가가 아님</div></div>
+      <div class="card" style="margin-top:14px;padding:14px 20px"><div class="xs" style="color:var(--ink)"><b style="color:var(--acc)">우리 위치의 근거</b> 가로: 근거표에 출처·기간·표본·한계를 붙임(수치 대조 2건 일치, 11/19) · 세로: 1~5단계가 앱에서 이어짐(11/27 기록)</div><div class="xs"><span class="tag t-asm">가정</span>경쟁 대안의 위치는 시장검증 2장 판정을 옮긴 정성 배치 · 고객 평가가 아님</div><div class="xs"><b style="color:var(--acc)">C 대행사는 실제로 있음</b> 대구전통시장진흥재단 SNS 용역 2건에 6곳 · 7곳이 응찰(나라장터 개찰, 2026-05-12 · 11-04)</div></div>
     </div>
     <div class="col">
       <div class="card" style="margin-bottom:20px">
         <div class="sm" style="font-weight:700;color:var(--acc)">SOM — 검증 전 식 <span class="tag t-asm">가정</span></div>
         <p style="font-size:30px;margin:8px 0">연 SOM = N × n × p × r</p>
         <table>
-          <tr><td class="k">r 채택률</td><td>근거 <b>0건</b> → <b>우선 확인 후보</b> · 확인 방법 미정</td></tr>
-          <tr><td class="k">p 도구 요금</td><td>미확인 · 사업 예산(1,500여만~5,000만 원)은 p가 아님 </td></tr>
-          <tr><td class="k">n 건수</td><td>체류 기획 발주 0~3건(하한 0) </td></tr>
+          <tr><td class="k">① r 채택률</td><td>근거 <b>0건</b> → 시범 사용 1건으로 먼저 확인</td></tr>
+          <tr><td class="k">② p 도구 요금</td><td>미확인 · 사업 예산(1,500여만~5,000만 원)은 p가 아님 </td></tr>
+          <tr><td class="k">③ n 건수</td><td>체류 기획 발주 0~3건(하한 0) </td></tr>
+          <tr><td class="k">④ c 한 건 비용</td><td>기획 1건 전체 <b>비용 미측정</b> · 4단계 1회 부분값만 있음 </td></tr>
           <tr><td class="k">N 발주처</td><td>중구 1 (확장 상한: 대구 11곳 <span class="tag t-asm">가정</span>)</td></tr>
         </table>
       </div>
@@ -235,7 +236,7 @@ td.k{font-weight:700;white-space:nowrap}
       </div>
     </div>
   </div>
-  <div class="src-line">출처: 시장검증 v1.4 3-4·5-2 · BM 레드팀 I-1·I-2·I-3 (2026-11-24, 24건 전부 수용) · 철회 계산은 git 커밋 e884191에 남음</div>
+  <div class="src-line">출처: 시장검증 v1.4 3-4·5-2·8장(개찰 결과) · 확인 순서 1장 · BM 레드팀 I-1·I-2·I-3 (2026-11-24, 24건 전부 수용) · 철회 계산은 git 커밋 e884191에 남음</div>
 </section>
 <section class="slide" data-notes="BM은 투자자, 고객, 경쟁자 세 관점의 레드팀으로 점검했습니다. 24건을 받아 모두 수용했습니다. 가장 큰 수정은 사업 예산을 도구 요금처럼 계산했던 것을 되돌린 것입니다. 사용자와 결재 팀도 나눠 봤습니다. 지불 의향과 구매 주체는 아직 확인하지 못했습니다.">
   <div class="band"><i style="left:35.6%"></i></div>
@@ -285,7 +286,7 @@ td.k{font-weight:700;white-space:nowrap}
   <table>
     <tr><th style="width:420px">확인하지 못한 것</th><th>지금 상태</th></tr>
     <tr><td class="k">담당자에게 실제로 필요한가</td><td>담당자 인터뷰·사용 기록 0건</td></tr>
-    <tr><td class="k">실제로 채택할까 (먼저 확인할 가정 후보 · 팀 결정 전)</td><td>근거 0건 · 도구 요금·발주 건수·지불 의향도 미확인</td></tr>
+    <tr><td class="k">실제로 채택할까 (먼저 확인할 가정 후보 · 팀 결정 전)</td><td>근거 0건 · 도구 요금·발주 건수·지불 의향·한 건 비용 미확인 (확인 순서: 채택→요금→건수→비용)</td></tr>
     <tr><td class="k">결과물을 실제로 쓸 수 있나</td><td>원어민 검수 전 · 방문일 운영·이동 미확인 · 공개 주소 없음</td></tr>
   </table>
   <div class="card" style="margin-top:24px;background:#fff4e6;border-color:var(--accF)"><p class="sm"><span class="tag t-dra">초안</span><b style="color:var(--acc)">요청</b> 대구 관광 담당자 한두 분의 의견을 들을 자리를 연결해 주세요. 시범 사용이 가능한지도 함께 알려 주시면 가장 먼저 확인할 가정(필요성 · 채택)을 검증하겠습니다.</p></div>
