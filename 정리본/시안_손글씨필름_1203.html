@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>⑦ 손글씨 필름 — SNS 8장 + 포스터 + 리플릿 (12/03)</title>
+<style>
+/* 시안. 내용 = 실제 확정 코스 + 검증 문장만.
+   장치: 필름 색감 사진 위 흰 손글씨 + 동그라미 번호. 음식 사진이 없는 저녁 장은 필름 띠 위 손글씨 쪽지. */
+@font-face{font-family:NPen;src:url(../홍보물/글꼴/NanumPenScript-Regular.ttf)}
+:root{--film:#f3ead7;--olive:#5d7a4e;--blk:#171513;--z:.36}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e6e8e2;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;padding:40px 0 70px;color:#2a2a2a;word-break:keep-all}
+.intro{font-size:15px;line-height:1.7;max-width:1200px;margin:0 40px 22px}
+.lab{font-size:13px;font-weight:700;margin:26px 40px 8px}
+.strip{display:flex;gap:12px;padding:0 40px;overflow-x:auto;align-items:flex-start}
+.pg{position:relative;overflow:hidden;flex:none;background:var(--blk);color:#fff}
+.pg::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.2;mix-blend-mode:overlay;z-index:20;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")}
+.card{zoom:var(--z);width:1080px;height:1350px}
+.poster{zoom:.42;width:1080px;height:1528px}
+.ab{position:absolute}
+/* 필름 색감: 대비 낮추고 검정을 띄우고 살짝 따뜻하게 */
+.ph{position:absolute;inset:0;background-size:cover;background-position:50% 50%;filter:contrast(.9) saturate(.88) sepia(.14) brightness(1.04)}
+.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#2a221a33,#00000000 35%,#00000000 60%,#1a140f66);mix-blend-mode:normal}
+.lift{position:absolute;inset:0;background:linear-gradient(180deg,#00000073 0%,#00000026 34%,#0000 50%),#3a2e2222}
+.pen{font-family:NPen;font-weight:400;line-height:1.02;color:#fff;text-shadow:0 2px 10px #0007}
+.sm{font-family:NPen;font-size:46px;color:#fff;text-shadow:0 2px 8px #0008}
+.foot{position:absolute;left:44px;right:44px;bottom:30px;display:flex;justify-content:space-between;font-size:20px;color:#fffc;z-index:6;text-shadow:0 1px 4px #0009}
+.num{display:inline-flex;align-items:center;justify-content:center;width:84px;height:84px;border:4px solid #fff;border-radius:50%;font-family:NPen;font-size:62px;vertical-align:middle;margin-right:18px;line-height:1}
+.badge{position:absolute;width:190px;height:190px;border-radius:50%;background:var(--olive);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-family:NPen;font-size:62px;line-height:.95;border:4px solid #fff;z-index:6}
+.hand{position:absolute;overflow:visible;z-index:5}
+.hand path{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #0008)}
+/* 필름 띠 */
+.sprock{position:absolute;top:0;bottom:0;width:70px;background:radial-gradient(circle,transparent 0,transparent 0) ,repeating-linear-gradient(180deg,var(--blk) 0 26px,#e9e1cf 26px 62px,var(--blk) 62px 80px);z-index:2}
+.sprock::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,#171513 0 18px,transparent 18px 80px);}
+.fnote{position:absolute;left:120px;right:120px;background:var(--film);color:#2b2620;padding:46px 56px;transform:rotate(-1.2deg);box-shadow:0 18px 30px #0008;z-index:4}
+.fnote .pn{font-family:NPen;font-size:60px;line-height:1.1;color:#2b2620}
+.fnote .sm2{font-family:NPen;font-size:40px;color:#6a5f52}
+.leaf{zoom:.42;display:flex;flex:none;box-shadow:0 10px 30px #0004}
+.pan{width:1000px;height:2120px}
+.pan + .pan{border-left:3px solid #ffffff44}
+.frame{position:absolute;left:110px;right:110px;border:14px solid #e9e1cf;box-shadow:0 14px 26px #0009;overflow:hidden;z-index:3}
+</style>
+</head>
+<body>
+<p class="intro"><b>⑦ 손글씨 필름</b> — 필름 카메라로 찍은 듯한 색감 사진 위에 <b>흰 손글씨</b>와 <b>동그라미 번호</b>로 하루를 적어요. 음식 사진이 없는 저녁 장은 <b>필름 띠 위 손글씨 쪽지</b>.<br>색 4개(흰색 · 필름 크림 · 올리브 · 필름 검정) · 글꼴 2개(나눔펜 손글씨 + 작은 출처 글자).</p>
+
+<div class="lab">SNS 카드뉴스 8장 (1080×1350) — 코스 순서대로</div>
+<div class="strip">
+
+<!-- 1 표지 -->
+<div class="pg card">
+  <div class="ph" style="background-image:url(../홍보물/사진_원본/근대골목_선교사주택.jpg);background-position:42% 60%"></div><div class="lift"></div>
+  <div class="pen ab" style="left:70px;top:90px;font-size:150px;z-index:5">가을 대구</div>
+  <div class="pen ab" style="left:250px;top:250px;font-size:150px;z-index:5">하룻밤 걷자!</div>
+  <svg class="hand" style="left:250px;top:400px;width:600px;height:40px" viewBox="0 0 600 40"><path d="M6 24 C 150 8, 330 34, 594 14"/></svg>
+  <div class="badge" style="left:80px;top:470px;transform:rotate(-8deg)">1박<br>2일</div>
+  <div class="foot"><span>사진: 위키미디어 커먼즈</span><span>01 / 08</span></div>
+</div>
+
+<!-- 2 하루 코스: 손으로 그린 네 칸 -->
+<div class="pg card">
+  <div class="ph" style="background-image:url(../홍보물/사진_원본/계산성당_정면_위키.jpg);background-position:50% 30%"></div><div class="lift"></div>
+  <div class="ab" style="inset:0;background:#00000040"></div>
+  <div class="pen ab" style="left:70px;top:80px;font-size:104px;z-index:5">대구 하룻밤 코스</div>
+  <svg class="hand" style="left:70px;top:196px;width:560px;height:30px" viewBox="0 0 560 30"><path d="M4 18 C 140 6, 320 26, 556 10"/></svg>
+  <svg class="hand" style="left:80px;top:330px;width:920px;height:700px" viewBox="0 0 920 700"><path d="M10 12 L 908 6 L 912 690 L 8 694 Z"/><path d="M460 20 L 456 680"/><path d="M20 352 L 900 346"/></svg>
+  <div class="ab" style="left:120px;top:380px;z-index:5"><div class="sm">낮</div><div class="pen" style="font-size:80px">근대골목</div><div class="sm" style="font-size:38px">청라언덕 → 계산성당</div></div>
+  <div class="ab" style="left:580px;top:380px;z-index:5"><div class="sm">점심</div><div class="pen" style="font-size:80px">서문시장 주변</div><div class="sm" style="font-size:38px">먹고 싶은 곳에서</div></div>
+  <div class="ab" style="left:120px;top:730px;z-index:5"><div class="sm">저녁</div><div class="pen" style="font-size:80px">동성로 근처</div><div class="sm" style="font-size:38px">치킨도, 국밥도 골라요</div></div>
+  <div class="ab" style="left:580px;top:730px;z-index:5"><div class="sm">밤</div><div class="pen" style="font-size:80px">공원 산책</div><div class="sm" style="font-size:38px">국채보상운동기념공원</div></div>
+  <div class="sm ab" style="left:70px;top:1120px;z-index:5">이상화고택도 낮에 들러요 · 시간은 정하지 않고 순서만</div>
+  <div class="foot"><span>사진: 위키미디어 커먼즈</span><span>02 / 08</span></div>
+</div>
+
+<!-- 3 ① 근대골목 -->
+<div class="pg card">
+  <div class="ph" style="background-image:url(../홍보물/사진_원본/계산성당_노을_실루엣_위키.jpg);background-position:58% 60%"></div><div class="lift"></div>
+  <div class="sm ab" style="left:70px;top:1150px;z-index:5;font-size:44px">청라언덕에서 계산성당까지 걸어서 약 15분</div>
+  <div class="pen ab" style="left:70px;top:170px;font-size:110px;z-index:5"><span class="num">1</span>근대골목 걷기</div>
+  <svg class="hand" style="left:170px;top:300px;width:520px;height:30px" viewBox="0 0 520 30"><path d="M4 16 C 120 4, 300 26, 516 10"/></svg>
+  <div class="sm ab" style="left:180px;top:340px;z-index:5;font-size:42px;line-height:1.3">담쟁이(청라)에서 온 이름 청라언덕,<br>1902년 다시 지은 붉은 벽돌 성당</div>
+  <div class="foot"><span>사진: 최옥석 / CC BY-SA 4.0 · 이야기: 한국관광공사</span><span>03 / 08</span></div>
+</div>
+
+<!-- 4 ② 점심 자유 -->
+<div class="pg card">
+  <div class="ph" style="background-image:url(랜딩_이미지/장소_서문시장.webp);background-position:40% 50%"></div><div class="lift"></div>
+  <div class="ab" style="inset:0;background:linear-gradient(180deg,#0000 40%,#000a)"></div>
+  <div class="pen ab" style="left:70px;top:900px;font-size:110px;z-index:5"><span class="num">2</span>점심은 자유</div>
+  <svg class="hand" style="left:170px;top:1030px;width:520px;height:30px" viewBox="0 0 520 30"><path d="M4 16 C 120 4, 300 26, 516 10"/></svg>
+  <div class="sm ab" style="left:180px;top:1070px;z-index:5;font-size:44px">서문시장 주변, 먹고 싶은 곳에서 · 식당은 정하지 않았어요</div>
+  <div class="foot"><span>서문시장 사진: 출처 확인 필요(시안용)</span><span>04 / 08</span></div>
+</div>
+
+<!-- 5 ③ 이상화고택 (사진 없음 → 필름 띠 위 쪽지) -->
+<div class="pg card">
+  <div class="sprock" style="left:0"></div><div class="sprock" style="right:0"></div>
+  <div class="pen ab" style="left:130px;top:90px;font-size:110px;z-index:5"><span class="num">3</span>시인의 집</div>
+  <div class="sm ab" style="left:230px;top:230px;z-index:5;font-size:44px">점심 먹고 이상화고택으로</div>
+  <div class="fnote" style="top:380px;transform:rotate(1.4deg)">
+    <div class="pn" style="font-size:150px;line-height:1;color:#9b3b2a">1939 – 1943</div>
+    <div class="sm2" style="margin:6px 0 34px">시인 이상화가 이 집에 살던 해</div>
+    <div class="pn">이상화고택</div>
+    <div class="sm2" style="margin:-2px 0 26px">시민들이 1999년부터 보존운동으로 지켜 낸 집</div>
+    <div class="pn">약령시 한의약박물관</div>
+    <div class="sm2" style="margin-top:-2px">이어서 걸어서 약 8분</div>
+  </div>
+  <div class="sm ab" style="left:130px;top:1130px;z-index:5;font-size:44px">그다음 저녁은 동성로 근처에서</div>
+  <div class="foot" style="left:110px;right:110px"><span>이야기: 한국관광공사</span><span>05 / 08</span></div>
+</div>
+
+<!-- 6 ④ 저녁 고르기: 필름 띠 위 쪽지 -->
+<div class="pg card">
+  <div class="sprock" style="left:0"></div><div class="sprock" style="right:0"></div>
+  <div class="pen ab" style="left:130px;top:90px;font-size:110px;z-index:5"><span class="num">4</span>저녁 고르기</div>
+  <div class="sm ab" style="left:230px;top:230px;z-index:5;font-size:44px">동성로 근처에서 골라 먹어요</div>
+  <div class="fnote" style="top:380px">
+    <div class="pn">원주통닭 <span class="sm2">· 치킨</span></div>
+    <div class="sm2" style="margin:-2px 0 26px">관광공사가 1978년 동성로에서 문을 연 닭요리 전문점으로 소개</div>
+    <div class="pn">삼덕통닭 동성로점 <span class="sm2">· 치킨</span></div>
+    <div class="sm2" style="margin:-2px 0 26px">밤 공원까지 걸어서 약 7분</div>
+    <div class="pn">국일따로국밥 <span class="sm2">· 국밥</span></div>
+    <div class="sm2" style="margin-top:-2px">밤 공원까지 걸어서 약 15분</div>
+  </div>
+  <div class="sm ab" style="left:130px;top:1130px;z-index:5;font-size:44px">다른 곳도 좋아요 · 식사는 각자 결제</div>
+  <div class="foot" style="left:110px;right:110px"><span>메뉴와 영업은 방문 전에 확인</span><span>06 / 08</span></div>
+</div>
+
+<!-- 7 ⑤ 밤 산책 -->
+<div class="pg card">
+  <div class="ph" style="background-image:url(../홍보물/사진_원본/국채보상공원_달구벌대종_야경_대구시.jpg);background-position:50% 35%"></div><div class="lift"></div>
+  <div class="ab" style="inset:0;background:linear-gradient(180deg,#0000 50%,#000b)"></div>
+  <div class="pen ab" style="left:70px;top:880px;font-size:110px;z-index:5"><span class="num">5</span>밤 공원 산책</div>
+  <svg class="hand" style="left:170px;top:1010px;width:560px;height:30px" viewBox="0 0 560 30"><path d="M4 16 C 120 4, 300 26, 556 10"/></svg>
+  <div class="sm ab" style="left:180px;top:1050px;z-index:5;font-size:42px;line-height:1.3">국채보상운동기념공원 · 1907년 국채보상운동을 기리는 곳<br>산책 뒤엔 중구 도심에서 하룻밤 · 숙소는 정해지면 안내</div>
+  <div class="foot"><span>사진: 대구광역시</span><span>07 / 08</span></div>
+</div>
+
+<!-- 8 ⑥ 다음 날: 필름 칸 사진 -->
+<div class="pg card" style="background:#1f1b17">
+  <div class="sprock" style="left:0"></div><div class="sprock" style="right:0"></div>
+  <div class="pen ab" style="left:130px;top:80px;font-size:110px;z-index:5"><span class="num">6</span>다음 날은 천천히</div>
+  <div class="frame" style="top:250px;height:520px"><div class="ph" style="background-image:url(../홍보물/사진_원본/대구근대역사관_외관_위키.jpg);background-position:50% 40%"></div></div>
+  <div class="frame" style="top:800px;height:300px;left:110px;right:520px;transform:rotate(-2deg)"><div class="ph" style="background-image:url(../홍보물/사진_원본/향촌문화관_외관_위키.jpg);background-position:50% 45%"></div></div>
+  <div class="sm ab" style="left:600px;top:820px;z-index:5;font-size:42px;line-height:1.3">향촌문화관<br><span style="font-size:34px">1912년 선남상업은행이<br>있던 자리</span></div>
+  <div class="sm ab" style="left:130px;top:1130px;z-index:5;font-size:42px;line-height:1.3">→ 걸어서 약 7분, 대구근대역사관 (1932년 지은 옛 은행 건물)<br><span style="font-size:36px">점심은 역사관 주변에서 자유롭게</span></div>
+  <div class="foot" style="left:110px;right:110px"><span>사진: 위키미디어 커먼즈</span><span>08 / 08</span></div>
+</div>
+</div>
+
+<div class="lab">포스터 (A3 세로)</div>
+<div style="padding:0 40px">
+<div class="pg poster">
+  <div class="ph" style="background-image:url(../홍보물/사진_원본/근대골목_선교사주택.jpg);background-position:42% 60%"></div><div class="lift"></div>
+  <div class="ab" style="inset:0;background:linear-gradient(180deg,#0000 55%,#000b)"></div>
+  <div class="pen ab" style="left:70px;top:100px;font-size:170px;z-index:5">가을 대구</div>
+  <div class="pen ab" style="left:250px;top:280px;font-size:170px;z-index:5">하룻밤 걷자!</div>
+  <svg class="hand" style="left:250px;top:450px;width:680px;height:40px" viewBox="0 0 680 40"><path d="M6 24 C 170 8, 380 34, 674 14"/></svg>
+  <div class="badge" style="left:80px;top:520px;transform:rotate(-8deg)">1박<br>2일</div>
+  <div class="ab" style="left:70px;top:1080px;z-index:5">
+    <div class="pen" style="font-size:66px;margin-bottom:6px"><span class="num" style="width:68px;height:68px;font-size:50px">1</span>근대골목 · 계산성당</div>
+    <div class="pen" style="font-size:66px;margin-bottom:6px"><span class="num" style="width:68px;height:68px;font-size:50px">2</span>점심은 서문시장 주변 자유</div>
+    <div class="pen" style="font-size:66px;margin-bottom:6px"><span class="num" style="width:68px;height:68px;font-size:50px">3</span>저녁은 치킨도, 국밥도 골라요</div>
+    <div class="pen" style="font-size:66px"><span class="num" style="width:68px;height:68px;font-size:50px">4</span>국채보상운동기념공원 밤 산책</div>
+  </div>
+  <div class="foot"><span>판매처 · 문의처는 확정 후 표시</span><span>사진: 위키미디어 커먼즈</span></div>
+</div>
+</div>
+
+<div class="lab">리플릿 안쪽 3면 (A4 가로 3단) — 낮 · 저녁과 밤 · 다음 날</div>
+<div style="padding:0 40px">
+<div class="leaf">
+  <!-- 낮 -->
+  <div class="pg pan">
+    <div class="ph" style="background-image:url(../홍보물/사진_원본/계산성당_노을_실루엣_위키.jpg);background-position:58% 60%"></div><div class="lift"></div>
+    <div class="ab" style="inset:0;background:linear-gradient(180deg,#0000 45%,#000c 80%)"></div>
+    <div class="pen ab" style="left:60px;top:100px;font-size:120px;z-index:5">대구에서 걷는 낮</div>
+    <svg class="hand" style="left:60px;top:240px;width:640px;height:34px" viewBox="0 0 640 34"><path d="M6 20 C 170 6, 380 30, 634 12"/></svg>
+    <div class="ab" style="left:60px;top:1300px;z-index:5">
+      <div class="pen" style="font-size:76px"><span class="num">1</span>근대골목 걷기</div>
+      <div class="sm" style="font-size:42px;margin:4px 0 40px 102px;line-height:1.3">청라언덕 → 계산성당, 걸어서 약 15분<br>담쟁이(청라)에서 온 언덕 이름</div>
+      <div class="pen" style="font-size:76px"><span class="num">2</span>점심은 자유</div>
+      <div class="sm" style="font-size:42px;margin:4px 0 40px 102px;line-height:1.3">서문시장 주변, 먹고 싶은 곳에서</div>
+      <div class="sm" style="font-size:42px;margin-left:102px;line-height:1.3">이어서 이상화고택 → 약령시 한의약박물관</div>
+    </div>
+    <div class="foot"><span>사진: 최옥석 / CC BY-SA 4.0 · 이야기: 한국관광공사</span><span>낮</span></div>
+  </div>
+  <!-- 저녁과 밤 -->
+  <div class="pg pan">
+    <div class="sprock" style="left:0"></div><div class="sprock" style="right:0"></div>
+    <div class="pen ab" style="left:120px;top:90px;font-size:100px;z-index:5"><span class="num">3</span>저녁 고르기</div>
+    <div class="fnote" style="top:260px">
+      <div class="pn">원주통닭 <span class="sm2">· 치킨</span></div>
+      <div class="sm2" style="margin:-2px 0 22px">관광공사가 1978년 동성로에서 문을 연 닭요리 전문점으로 소개</div>
+      <div class="pn">삼덕통닭 동성로점 <span class="sm2">· 치킨</span></div>
+      <div class="sm2" style="margin:-2px 0 22px">밤 공원까지 걸어서 약 7분</div>
+      <div class="pn">국일따로국밥 <span class="sm2">· 국밥</span></div>
+      <div class="sm2" style="margin-top:-2px">밤 공원까지 걸어서 약 15분</div>
+    </div>
+    <div class="sm ab" style="left:120px;top:880px;z-index:5;font-size:42px">다른 곳도 좋아요 · 식사는 각자 결제</div>
+    <div class="frame" style="top:990px;height:740px"><div class="ph" style="background-image:url(../홍보물/사진_원본/국채보상공원_달구벌대종_야경_대구시.jpg);background-position:50% 35%"></div></div>
+    <div class="pen ab" style="left:120px;top:1790px;font-size:90px;z-index:5"><span class="num">4</span>밤 공원 산책</div>
+    <div class="sm ab" style="left:220px;top:1920px;z-index:5;font-size:40px">국채보상운동기념공원 · 1907년 국채보상운동을 기리는 곳</div>
+    <div class="foot" style="left:100px;right:100px"><span>사진: 대구광역시</span><span>저녁 · 밤</span></div>
+  </div>
+  <!-- 다음 날 -->
+  <div class="pg pan">
+    <div class="sprock" style="left:0"></div><div class="sprock" style="right:0"></div>
+    <div class="pen ab" style="left:120px;top:90px;font-size:110px;z-index:5">다음 날은 천천히</div>
+    <svg class="hand" style="left:120px;top:220px;width:620px;height:34px" viewBox="0 0 620 34"><path d="M6 20 C 170 6, 380 30, 614 12"/></svg>
+    <div class="frame" style="top:300px;height:560px"><div class="ph" style="background-image:url(../홍보물/사진_원본/향촌문화관_외관_위키.jpg);background-position:50% 35%"></div></div>
+    <div class="sm ab" style="left:120px;top:880px;z-index:5;font-size:46px">향촌문화관 · 1912년 선남상업은행이 있던 자리</div>
+    <div class="frame" style="top:980px;height:560px"><div class="ph" style="background-image:url(../홍보물/사진_원본/대구근대역사관_외관_위키.jpg);background-position:50% 50%"></div></div>
+    <div class="sm ab" style="left:120px;top:1560px;z-index:5;font-size:46px">대구근대역사관 · 1932년 지은 옛 은행 건물 (걸어서 약 7분)</div>
+    <div class="fnote" style="top:1690px;padding:30px 44px">
+      <div class="pn" style="font-size:52px">떠나기 전에</div>
+      <div class="sm2" style="font-size:38px;line-height:1.3">운영시간과 휴무일은 방문 전에 확인해요.<br>저녁과 밤은 휴대폰에서 미리 골라 둘 수 있어요.</div>
+    </div>
+    <div class="foot" style="left:100px;right:100px"><span>판매처 · 문의처는 확정 후 표시 · 사진: 위키미디어 커먼즈</span><span>다음 날</span></div>
+  </div>
+</div>
+</div>
+</body>
+</html>

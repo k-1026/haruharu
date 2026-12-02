@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>② 그림 안내서 v3 — SNS · 포스터 · 리플릿 (12/03)</title>
+<style>
+/* 시안. 내용 = 실제 확정 코스(중구 가을 1박 2일) + 11_스토리_검증 3절 검증 문장만.
+   기억에 남는 장치: 실제 사진을 남색·크림 두 잉크 판화(리소 인쇄)처럼 찍고, 천연색 포롱이·여울이가 말풍선으로 안내. */
+@font-face{font-family:DH;src:url(../홍보물/글꼴/DoHyeon-Regular.ttf)}
+:root{--paper:#f3e9d2;--navy:#253857;--mus:#e0ad3a;--ver:#c4512c;--hi:#f0d9a4;--z:.36}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#d9d3c6;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;padding:40px 0 70px;color:#2a2a2a}
+.intro{font-size:15px;line-height:1.7;max-width:1200px;margin:0 40px 22px}
+.lab{font-size:13px;font-weight:700;margin:30px 40px 8px}
+.strip{display:flex;gap:12px;padding:0 40px;overflow-x:auto}
+.H{font-family:DH;font-weight:400;letter-spacing:-1px;line-height:1.12}
+
+/* 공통 판(카드·포스터·리플릿 면) */
+.pg{position:relative;overflow:hidden;flex:none;background:var(--paper);color:var(--navy)}
+.card{zoom:var(--z);width:1080px;height:1350px}
+.top{position:absolute;left:64px;right:64px;top:56px;display:flex;justify-content:space-between;font-size:28px;font-weight:700;padding-bottom:22px;border-bottom:4px solid currentColor;z-index:5}
+.bot{position:absolute;left:64px;right:64px;bottom:50px;display:flex;justify-content:space-between;align-items:center;font-size:24px;padding-top:20px;border-top:3px solid currentColor;z-index:5}
+.bot b{font-size:28px}
+.yr{position:absolute;font-size:250px;line-height:1;text-shadow:12px 10px 0 #c4512cbb}
+.k{font-size:32px;font-weight:800;color:var(--ver)}
+.t{font-size:36px;line-height:1.55;font-weight:500}
+
+/* 두 잉크 판화 사진: 검정→남색, 흰색→연한 겨자, 위에 망점 */
+.riso{position:absolute;overflow:hidden;isolation:isolate;background:var(--hi);border:6px solid var(--navy)}
+.riso .ph{position:absolute;inset:0;background-size:cover;background-position:50% 50%;filter:url(#duo)}
+.riso.mus .ph{filter:url(#duoM)}
+.riso::after{content:"";position:absolute;inset:0;z-index:3;opacity:.32;mix-blend-mode:screen;background:radial-gradient(circle,#f3e9d2 1.4px,transparent 1.9px) 0 0/8px 8px}
+.riso .cap{position:absolute;right:16px;bottom:12px;font-size:20px;color:var(--paper);z-index:4;opacity:.85}
+.riso.mus{background:var(--mus)}
+
+/* 말풍선 */
+.bub{position:absolute;display:flex;align-items:flex-end;gap:14px;z-index:6}
+.bub img{width:112px;height:112px;border-radius:50%;border:5px solid var(--navy);background:var(--hi);object-fit:cover;flex:none}
+.bub div{background:#fffaf0;border:5px solid var(--navy);border-radius:30px 30px 30px 6px;padding:20px 30px;font-size:34px;font-weight:700;line-height:1.35;color:var(--navy)}
+.bub small{display:block;font-size:22px;color:var(--ver);font-weight:800;margin-bottom:4px}
+
+/* 표 줄 */
+.rowx{display:flex;border:5px solid var(--navy);background:#fffaf0;margin-bottom:20px}
+.rowx .l{width:170px;background:var(--navy);color:var(--paper);display:flex;align-items:center;justify-content:center;font-family:DH;font-size:44px;flex:none}
+.rowx .r{padding:20px 30px}
+.rowx .n{font-family:DH;font-size:54px;line-height:1.1}
+.rowx .m{font-size:28px;margin-top:6px;color:#4a5670}
+.rowx.c .l{background:var(--ver)}
+.rowx.g .l{background:var(--mus);color:var(--navy)}
+.tight .rowx{margin-bottom:16px}.tight .rowx .r{padding:14px 30px}.tight .rowx .n{font-size:48px}.tight .rowx .m{font-size:29px}
+
+.chars{position:absolute;z-index:6}
+.duo{position:absolute;display:flex;z-index:7}
+.duo img{width:var(--d,150px);height:var(--d,150px);border-radius:50%;border:6px solid var(--navy);background:var(--hi);object-fit:cover;box-shadow:0 6px 0 var(--navy)}
+.duo img + img{margin-left:calc(var(--d,150px) * -.22);background:var(--mus)}
+.duo.r img:first-child{transform:rotate(-6deg)}.duo.r img + img{transform:rotate(5deg)}
+.cr{position:absolute;font-size:20px;opacity:.7;z-index:5}
+.poster{zoom:.42;width:1080px;height:1528px}
+.leaf{zoom:.42;display:flex;flex:none;box-shadow:0 10px 30px #0004}
+.pan{width:1000px;height:2120px}
+.pan + .pan{border-left:4px dashed #25385755}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="duo" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.35" intercept="-0.12"/><feFuncG type="linear" slope="1.35" intercept="-0.12"/><feFuncB type="linear" slope="1.35" intercept="-0.12"/></feComponentTransfer><feComponentTransfer><feFuncR type="table" tableValues="0.145 0.941"/><feFuncG type="table" tableValues="0.220 0.851"/><feFuncB type="table" tableValues="0.341 0.643"/></feComponentTransfer></filter>
+  <filter id="duoM" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.35" intercept="-0.12"/><feFuncG type="linear" slope="1.35" intercept="-0.12"/><feFuncB type="linear" slope="1.35" intercept="-0.12"/></feComponentTransfer><feComponentTransfer><feFuncR type="table" tableValues="0.145 0.878"/><feFuncG type="table" tableValues="0.220 0.678"/><feFuncB type="table" tableValues="0.341 0.227"/></feComponentTransfer></filter>
+</svg>
+<p class="intro"><b>② 그림 안내서 v3</b> — 포롱이·여울이가 들고 다니는 얇은 여행 책자예요. 실제 사진을 <b>남색·크림 두 잉크로 찍은 판화</b>처럼 바꿔서 그림책 느낌을 내고, 그 위에 천연색 캐릭터가 말풍선으로 안내해요.<br>
+색 5개(크림 종이 · 남색 · 겨자 · 주홍 · 연한 겨자) · 글꼴 2개(도현체 제목 + 본문). 내용은 실제 확정 코스와 검증된 이야기만.</p>
+
+<div class="lab">SNS 카드뉴스 8장 (1080×1350)</div>
+<div class="strip">
+
+<!-- 1 표지 -->
+<div class="pg card">
+  <div class="top"><span>포롱이와 여울이의 대구 하룻밤 안내서</span><span>01 / 08</span></div>
+  <div class="k" style="position:absolute;left:64px;top:170px">가을 대구 1박 2일</div>
+  <div class="H" style="position:absolute;left:60px;top:220px;font-size:156px">대구,<br>하룻밤 안내서</div>
+  <div class="riso" style="left:64px;right:64px;top:600px;height:560px"><div class="ph" style="background-image:url(../홍보물/사진_원본/계산성당_구름하늘_위키.jpg);background-position:8% 96%;background-size:165%"></div><span class="cap">사진: 최옥석 / CC BY-SA 4.0</span></div>
+  <div class="duo r" style="right:140px;top:990px"><img src="랜딩_이미지/얼굴_포롱이.webp" alt=""><img src="랜딩_이미지/얼굴_여울이.webp" alt=""></div>
+  <div class="bub" style="left:96px;top:640px"><img src="랜딩_이미지/얼굴_포롱이.webp" alt=""><div><small>포롱이</small>골목에서 출발해<br>밤 공원까지 가 보자!</div></div>
+  <div class="bot"><span>골목 → 성당 → 시장 → 시인의 집 → 저녁 → 밤 산책</span><b>넘기면 하루 순서</b></div>
+</div>
+
+<!-- 2 하루 순서표 -->
+<div class="pg card" style="background:var(--mus)">
+  <div class="top"><span>포롱이와 여울이의 대구 하룻밤 안내서</span><span>02 / 08</span></div>
+  <div class="H" style="position:absolute;left:60px;top:170px;font-size:96px">하루는<br>이렇게 흘러가요</div>
+  <div class="tight" style="position:absolute;left:64px;right:64px;top:420px">
+    <div class="rowx"><div class="l">낮</div><div class="r"><div class="n">근대골목 · 계산성당</div><div class="m">청라언덕에서 성당까지 걸어요</div></div></div>
+    <div class="rowx"><div class="l">점심</div><div class="r"><div class="n">서문시장 주변</div><div class="m">먹고 싶은 곳에서 자유롭게</div></div></div>
+    <div class="rowx"><div class="l">낮</div><div class="r"><div class="n">이상화고택</div><div class="m">이어서 약령시 한의약박물관</div></div></div>
+    <div class="rowx c"><div class="l">저녁</div><div class="r"><div class="n">동성로 근처에서 골라요</div><div class="m">치킨도, 국밥도 같은 후보</div></div></div>
+    <div class="rowx"><div class="l">밤</div><div class="r"><div class="n">국채보상운동기념공원</div><div class="m">하루 끝은 공원 산책</div></div></div>
+  </div>
+  <div class="bot"><span>시간은 정해 두지 않고 순서만 안내해요</span><b>넘기면 골목</b></div>
+</div>
+
+<!-- 3 청라언덕 -->
+<div class="pg card">
+  <div class="top"><span>포롱이와 여울이의 대구 하룻밤 안내서</span><span>03 / 08</span></div>
+  <div class="k" style="position:absolute;left:64px;top:170px">낮 · 첫 번째로 볼 것</div>
+  <div class="H" style="position:absolute;left:60px;top:220px;font-size:140px">청라언덕</div>
+  <div class="riso" style="left:64px;right:64px;top:420px;height:520px"><div class="ph" style="background-image:url(../홍보물/사진_원본/근대골목_선교사주택.jpg);background-position:50% 60%"></div><span class="cap">사진: 위키미디어 커먼즈</span></div>
+  <div class="t" style="position:absolute;left:64px;right:64px;top:980px">선교사들이 심은 담쟁이(청라)에서<br>이름이 왔다고 해요.</div>
+  <div class="bub" style="right:64px;top:1080px"><img src="랜딩_이미지/얼굴_여울이.webp" alt=""><div><small>여울이</small>담쟁이 찾아보자!</div></div>
+  <div class="bot"><span>이야기: 한국관광공사</span><b>넘기면 계산성당</b></div>
+</div>
+
+<!-- 4 계산성당 -->
+<div class="pg card" style="background:var(--navy);color:var(--paper)">
+  <div class="top"><span>포롱이와 여울이의 대구 하룻밤 안내서</span><span>04 / 08</span></div>
+  <div class="riso mus" style="left:64px;right:64px;top:160px;height:700px;border-color:var(--paper)"><div class="ph" style="background-image:url(../홍보물/사진_원본/계산성당_정면_위키.jpg)"></div><span class="cap" style="right:auto;left:16px;bottom:auto;top:12px">사진: 위키미디어 커먼즈</span></div>
+  <div class="H" style="position:absolute;right:90px;top:700px;font-size:220px;color:var(--mus);z-index:4;text-shadow:0 0 0 #000;-webkit-text-stroke:6px var(--navy);paint-order:stroke fill">1902</div>
+  <div class="k" style="position:absolute;left:64px;top:930px;color:var(--mus)">도보 약 15분</div>
+  <div class="H" style="position:absolute;left:60px;top:980px;font-size:110px">계산성당</div>
+  <div class="t" style="position:absolute;left:64px;top:1110px">한옥 성당이 불탄 뒤 다시 지은 붉은 벽돌 성당.</div>
+  <div class="bot"><span>이야기: 한국관광공사</span><b>넘기면 점심</b></div>
+</div>
+
+<!-- 5 점심 자유 -->
+<div class="pg card">
+  <div class="top"><span>포롱이와 여울이의 대구 하룻밤 안내서</span><span>05 / 08</span></div>
+  <div class="riso mus" style="left:64px;right:64px;top:160px;height:620px"><div class="ph" style="background-image:url(../홍보물/사진_원본/서문시장_입구_위키.jpg)"></div><span class="cap">사진: 위키미디어 커먼즈</span></div>
+  <div class="bub" style="right:96px;top:610px"><img src="랜딩_이미지/얼굴_여울이.webp" alt=""><div><small>여울이</small>구경하다 골라 먹자!</div></div>
+  <div class="k" style="position:absolute;left:64px;top:830px">점심은 자유</div>
+  <div class="H" style="position:absolute;left:60px;top:880px;font-size:120px">서문시장 주변</div>
+  <div class="t" style="position:absolute;left:64px;top:1030px">먹고 싶은 곳에서 먹어요.<br>식당은 정해 두지 않았어요.</div>
+  <div class="bot"><span>식사는 각자 결제</span><b>넘기면 시인의 집</b></div>
+</div>
+
+<!-- 6 이상화고택 (사진 없음 → 판화로 겹쳐 찍은 연도 + 노선 조각) -->
+<div class="pg card" style="background:var(--hi)">
+  <div class="top"><span>포롱이와 여울이의 대구 하룻밤 안내서</span><span>06 / 08</span></div>
+  <div style="position:absolute;left:64px;right:64px;top:160px;height:560px;background:var(--navy);border:6px solid var(--navy);overflow:hidden">
+    <div style="position:absolute;left:52px;top:44px;font-size:34px;font-weight:700;color:var(--paper)">시인 이상화가 이 집에 살던 해</div>
+    <div class="H yr" style="left:36px;top:110px;color:var(--mus)">1939</div>
+    <div style="position:absolute;left:52px;right:52px;top:338px;border-top:8px dotted var(--paper);opacity:.6"></div>
+    <div class="H yr" style="right:36px;top:300px;color:var(--paper)">1943</div>
+    <div style="position:absolute;inset:0;opacity:.3;mix-blend-mode:screen;background:radial-gradient(circle,#f3e9d2 1.4px,transparent 1.9px) 0 0/8px 8px"></div>
+  </div>
+  <div class="k" style="position:absolute;left:64px;top:770px">낮 · 시인의 집</div>
+  <div class="H" style="position:absolute;left:60px;top:815px;font-size:116px">이상화고택</div>
+  <div class="t" style="position:absolute;left:64px;top:960px">시민들이 1999년부터 보존운동으로 지켜 낸 집이에요.</div>
+  <div style="position:absolute;left:64px;right:64px;top:1050px;height:150px;border:5px solid var(--navy);background:#fffaf0">
+    <div style="position:absolute;left:150px;right:150px;top:52px;border-top:8px dashed var(--navy)"></div>
+    <img src="랜딩_이미지/얼굴_포롱이.webp" alt="" style="position:absolute;left:28px;top:12px;width:116px;height:116px;border-radius:50%;border:5px solid var(--navy);background:var(--hi)">
+    <div style="position:absolute;right:52px;top:28px;width:56px;height:56px;border-radius:50%;background:var(--ver);border:6px solid var(--navy)"></div>
+    <div style="position:absolute;left:0;right:0;top:72px;text-align:center;font-family:DH;font-size:40px">도보 약 8분</div>
+    <div style="position:absolute;right:28px;top:96px;font-size:24px;font-weight:700">약령시 한의약박물관</div>
+  </div>
+  <div class="bot"><span>이야기: 한국관광공사</span><b>넘기면 저녁</b></div>
+</div>
+
+<!-- 7 저녁 고르기 -->
+<div class="pg card" style="background:var(--navy);color:var(--paper)">
+  <div class="top"><span>포롱이와 여울이의 대구 하룻밤 안내서</span><span>07 / 08</span></div>
+  <div class="H" style="position:absolute;left:60px;top:170px;font-size:104px">저녁은<br>골라 먹어요</div>
+  <div class="duo r" style="right:70px;top:210px;--d:170px"><img src="랜딩_이미지/얼굴_포롱이.webp" alt=""><img src="랜딩_이미지/얼굴_여울이.webp" alt=""></div>
+  <div style="position:absolute;left:64px;right:64px;top:490px;color:var(--navy)">
+    <div class="rowx c"><div class="l">치킨</div><div class="r"><div class="n">원주통닭</div><div class="m">관광공사가 1978년 동성로에서 문을 연<br>닭요리 전문점으로 소개해요</div></div></div>
+    <div class="rowx c"><div class="l">치킨</div><div class="r"><div class="n">삼덕통닭 동성로점</div><div class="m">밤 공원까지 도보 약 7분</div></div></div>
+    <div class="rowx g"><div class="l">국밥</div><div class="r"><div class="n">국일따로국밥</div><div class="m">밤 공원까지 도보 약 15분</div></div></div>
+  </div>
+  <div class="bub" style="left:64px;top:1080px"><img src="랜딩_이미지/얼굴_여울이.webp" alt=""><div><small>여울이</small>다른 곳에서 먹어도 돼!</div></div>
+  <div class="bot"><span>식사는 각자 결제 · 메뉴와 영업은 방문 전에 확인</span><b>넘기면 밤</b></div>
+</div>
+
+<!-- 8 밤 산책 + 다음 날 -->
+<div class="pg card">
+  <div class="top"><span>포롱이와 여울이의 대구 하룻밤 안내서</span><span>08 / 08</span></div>
+  <div class="riso" style="left:64px;right:64px;top:160px;height:600px"><div class="ph" style="background-image:url(../홍보물/사진_원본/국채보상공원_달구벌대종_야경_대구시.jpg);background-position:50% 40%"></div><span class="cap">사진: 대구광역시</span></div>
+  <div class="k" style="position:absolute;left:64px;top:810px">밤 · 하루의 끝</div>
+  <div class="H" style="position:absolute;left:60px;top:860px;font-size:96px">국채보상운동기념공원</div>
+  <div class="t" style="position:absolute;left:64px;top:980px">1907년 대구에서 시작된 국채보상운동을<br>기리는 공원에서 밤 산책.</div>
+  <div style="position:absolute;left:64px;right:64px;top:1130px;font-size:30px;font-weight:700;background:var(--hi);border:4px solid var(--navy);padding:16px 26px">하룻밤은 중구 도심 → 다음 날 향촌문화관 · 대구근대역사관</div>
+  <div class="bot"><span>운영시간은 방문 전에 확인해요</span><b>같이 갈 친구에게 보내기</b></div>
+</div>
+</div>
+
+<div style="display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;padding:0 40px">
+<!-- ════ 포스터 ════ -->
+<div><div class="lab" style="margin-left:0">포스터 (A3 세로)</div>
+<div class="pg poster">
+  <div class="top"><span>포롱이와 여울이의 대구 하룻밤 안내서</span><span>가을 · 1박 2일</span></div>
+  <div class="H" style="position:absolute;left:60px;top:160px;font-size:190px">대구,<br>하룻밤 안내서</div>
+  <div class="riso" style="left:64px;right:64px;top:600px;height:560px"><div class="ph" style="background-image:url(../홍보물/사진_원본/계산성당_구름하늘_위키.jpg);background-position:8% 96%;background-size:165%"></div><span class="cap">사진: 최옥석 / CC BY-SA 4.0</span></div>
+  <div class="duo r" style="right:140px;top:990px"><img src="랜딩_이미지/얼굴_포롱이.webp" alt=""><img src="랜딩_이미지/얼굴_여울이.webp" alt=""></div>
+  <div class="bub" style="left:96px;top:640px"><img src="랜딩_이미지/얼굴_포롱이.webp" alt=""><div><small>포롱이</small>골목에서 출발해<br>밤 공원까지 가 보자!</div></div>
+  <div style="position:absolute;left:64px;right:64px;top:1200px;display:grid;grid-template-columns:repeat(4,1fr);border:5px solid var(--navy);background:#fffaf0">
+    <div style="padding:22px 20px;border-right:4px solid var(--navy)"><div class="k" style="font-size:26px">낮</div><div class="H" style="font-size:42px">근대골목<br>계산성당</div></div>
+    <div style="padding:22px 20px;border-right:4px solid var(--navy)"><div class="k" style="font-size:26px">점심 · 자유</div><div class="H" style="font-size:42px">서문시장<br>주변</div></div>
+    <div style="padding:22px 20px;border-right:4px solid var(--navy);background:var(--mus)"><div class="k" style="font-size:26px">저녁 · 골라요</div><div class="H" style="font-size:42px">치킨도<br>국밥도</div></div>
+    <div style="padding:22px 20px;background:var(--navy);color:var(--paper)"><div class="k" style="font-size:26px;color:var(--mus)">밤</div><div class="H" style="font-size:42px">국채보상<br>기념공원</div></div>
+  </div>
+  <div class="bot"><span>판매처 · 문의처는 확정 후 표시</span><span>사진 출처는 뒷면 표기</span></div>
+</div></div>
+
+<!-- ════ 리플릿 ════ -->
+<div><div class="lab" style="margin-left:0">리플릿 안쪽 3면 (A4 가로 3단) — 낮 · 저녁과 밤 · 다음 날</div>
+<div class="leaf">
+  <!-- 낮 -->
+  <div class="pg pan">
+    <div class="top"><span>안내서 1 · 낮</span><span>골목을 따라</span></div>
+    <div class="riso" style="left:64px;right:64px;top:170px;height:560px"><div class="ph" style="background-image:url(../홍보물/사진_원본/근대골목_선교사주택.jpg);background-position:50% 60%"></div><span class="cap">사진: 위키미디어 커먼즈</span></div>
+    <div class="H" style="position:absolute;left:60px;top:780px;font-size:110px">골목에서 볼 것</div>
+    <div style="position:absolute;left:64px;right:64px;top:940px">
+      <div class="rowx"><div class="l">1</div><div class="r"><div class="n">청라언덕</div><div class="m">선교사들이 심은 담쟁이(청라)에서 온 이름</div></div></div>
+      <div class="rowx"><div class="l">2</div><div class="r"><div class="n">계산성당</div><div class="m">1902년 다시 지은 붉은 벽돌 성당 · 도보 약 15분</div></div></div>
+      <div class="rowx c"><div class="l" style="font-size:38px">점심</div><div class="r"><div class="n">서문시장 주변</div><div class="m">먹고 싶은 곳에서 자유롭게</div></div></div>
+      <div class="rowx"><div class="l">3</div><div class="r"><div class="n">이상화고택</div><div class="m">시인 이상화가 1939~1943년 살던 집<br>도보 약 8분 거리에 약령시 한의약박물관</div></div></div>
+    </div>
+    <div class="bub" style="left:64px;top:1840px"><img src="랜딩_이미지/얼굴_포롱이.webp" alt=""><div><small>포롱이</small>점심은 시장 주변에서 골라 먹자!</div></div>
+    <div class="bot"><span>이야기: 한국관광공사</span><span>1 / 3</span></div>
+  </div>
+  <!-- 저녁과 밤 -->
+  <div class="pg pan" style="background:var(--navy);color:var(--paper)">
+    <div class="top"><span>안내서 2 · 저녁과 밤</span><span>골라 먹고 걷기</span></div>
+    <div class="H" style="position:absolute;left:60px;top:170px;font-size:104px">저녁은<br>골라 먹어요</div>
+    <div class="duo r" style="right:70px;top:210px;--d:170px"><img src="랜딩_이미지/얼굴_포롱이.webp" alt=""><img src="랜딩_이미지/얼굴_여울이.webp" alt=""></div>
+    <div class="t" style="position:absolute;left:64px;top:440px;font-size:32px">치킨도, 국밥도 같은 후보예요. 다른 곳도 좋아요.</div>
+    <div style="position:absolute;left:64px;right:64px;top:560px;color:var(--navy)">
+      <div class="rowx c"><div class="l">치킨</div><div class="r"><div class="n">원주통닭</div><div class="m">관광공사가 1978년 동성로에서 문을 연<br>닭요리 전문점으로 소개해요</div></div></div>
+      <div class="rowx c"><div class="l">치킨</div><div class="r"><div class="n">삼덕통닭 동성로점</div><div class="m">밤 공원까지 도보 약 7분</div></div></div>
+      <div class="rowx g"><div class="l">국밥</div><div class="r"><div class="n">국일따로국밥</div><div class="m">밤 공원까지 도보 약 15분</div></div></div>
+    </div>
+    <div class="riso" style="left:64px;right:64px;top:1290px;height:460px;border-color:var(--paper)"><div class="ph" style="background-image:url(../홍보물/사진_원본/국채보상공원_달구벌대종_야경_대구시.jpg);background-position:50% 40%"></div><span class="cap">사진: 대구광역시</span></div>
+    <div class="k" style="position:absolute;left:64px;top:1790px;color:var(--mus)">밤 · 하루의 끝</div>
+    <div class="H" style="position:absolute;left:60px;top:1838px;font-size:76px">국채보상운동기념공원</div>
+    <div class="bot"><span>식사는 각자 결제</span><span>2 / 3</span></div>
+  </div>
+  <!-- 다음 날 -->
+  <div class="pg pan" style="background:var(--hi)">
+    <div class="top"><span>안내서 3 · 다음 날</span><span>옛 은행 거리</span></div>
+    <div class="H" style="position:absolute;left:60px;top:170px;font-size:124px">다음 날은<br>천천히</div>
+    <div class="riso" style="left:64px;width:420px;top:500px;height:520px"><div class="ph" style="background-image:url(../홍보물/사진_원본/향촌문화관_외관_위키.jpg)"></div></div>
+    <div class="riso mus" style="right:64px;width:420px;top:500px;height:520px"><div class="ph" style="background-image:url(../홍보물/사진_원본/대구근대역사관_외관_위키.jpg)"></div></div>
+    <div style="position:absolute;left:64px;right:64px;top:1070px">
+      <div class="H" style="font-size:64px">향촌문화관</div>
+      <div class="t" style="margin:6px 0 30px">1912년 선남상업은행이 있던 자리</div>
+      <div class="H" style="font-size:64px">대구근대역사관 <span style="font-family:'Noto Sans KR';font-size:30px;font-weight:700;color:var(--ver)">도보 약 7분</span></div>
+      <div class="t" style="margin-top:6px">1932년 지은 옛 은행 건물</div>
+    </div>
+    <div style="position:absolute;left:64px;right:64px;top:1480px;border:5px solid var(--navy);background:#fffaf0;padding:30px 34px">
+      <div style="font-size:34px;font-weight:800">떠나기 전에</div>
+      <div style="font-size:31px;line-height:1.7;margin-top:8px">운영시간과 휴무일은 방문 전에 확인해요.<br>저녁과 밤은 휴대폰에서 미리 골라 둘 수 있어요.</div>
+    </div>
+    <div class="duo r" style="right:70px;top:1800px;--d:140px"><img src="랜딩_이미지/얼굴_포롱이.webp" alt=""><img src="랜딩_이미지/얼굴_여울이.webp" alt=""></div>
+    <div style="position:absolute;left:64px;right:330px;top:1800px;border:4px dashed #25385788;padding:24px;font-size:28px;text-align:center">판매처 · 문의처 (확정 후 표시)</div>
+    <div class="bot"><span>사진: 위키미디어 커먼즈</span><span>3 / 3</span></div>
+  </div>
+</div></div>
+</div>
+</body>
+</html>
