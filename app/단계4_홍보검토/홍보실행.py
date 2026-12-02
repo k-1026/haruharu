@@ -375,6 +375,13 @@ class 홍보실행:
             from app.단계5_산출물.공개자료 import 공개묶음
             review_bundle, _ = self._디자인자료(홍보id)
             out['공개제외'] = 공개묶음(review_bundle)['_공개제외']
+            # 12/02 예진 시안 틀(PR #41): 만든 홍보물 종류마다 고를 수 있는 시안. 틀 문제로 결과 화면이 깨지지 않게 감싼다.
+            try:
+                from app.단계4_홍보검토.시안틀 import 목록 as 시안틀목록
+                out['디자인']['새시안'] = 시안틀목록(공개묶음(review_bundle), review_bundle['확인'].get('홍보물') or ['SNS 카드뉴스'], 홍보id)
+                out['디자인']['시안선택'] = self._읽기(폴더, '시안_선택.json') or {}
+            except (OSError, ValueError, KeyError) as e:
+                out['디자인']['새시안오류'] = str(e)
             out['검토사항'] = review_bundle.get('남은경고', [])
             out['산출물선택'] = self._읽기(폴더, '산출물_선택.json') or {}
         묶음 = self._읽기(폴더 / '산출물', '5단계_묶음.json')
@@ -482,6 +489,33 @@ class 홍보실행:
             raise ValueError('이 홍보물의 번역 언어를 확인하세요.')
         return 미리보기(만들기(b, url, 언어), url, b).encode('utf-8')
 
+    def 시안선택(self, 값):
+        """12/02 홍보물 종류마다 고른 시안 id를 홍보 폴더에 저장. designs.json에 없거나 종류가 맞지 않으면 거절."""
+        from app.단계4_홍보검토.시안틀 import 시안찾기
+        홍보id, 시안id = str(값.get('홍보id', '')), str(값.get('시안id', ''))
+        kind, _ = 시안찾기(시안id)
+        폴더 = self._홍보폴더(홍보id)
+        확인 = self._읽기(폴더, '확인.json') or {}
+        if kind not in (확인.get('홍보물') or ['SNS 카드뉴스']):
+            raise ValueError('이 홍보에서 만들지 않은 홍보물 종류입니다.')
+        선택 = self._읽기(폴더, '시안_선택.json') or {}
+        선택[kind] = 시안id
+        _쓰기(폴더, '시안_선택.json', 선택)
+        return {'시안선택': 선택}
+
+    def 시안틀문서(self, 홍보id, 시안id, 언어='한국어'):
+        """12/02 예진 시안 틀(PR #41)로 그린 한 파일짜리 문서. 저장된 결과(번역 포함)만 읽고 AI는 다시 돌리지 않는다."""
+        from app.단계4_홍보검토.시안틀 import 문서, 시안찾기
+        from app.단계4_홍보검토.낱말 import 같은언어
+        kind, _ = 시안찾기(시안id)
+        b, _ = self._디자인자료(홍보id)
+        if not any(같은언어(언어, x) for x in ['한국어', *b.get('언어', [])]):
+            raise ValueError('이 홍보물의 번역 언어를 확인하세요.')
+        from app.단계5_산출물.공개자료 import 공개묶음
+        if kind not in (b['확인'].get('홍보물') or ['SNS 카드뉴스']):
+            raise ValueError('이 홍보에서 만들지 않은 홍보물 종류입니다.')
+        return 문서(공개묶음(b), 시안id, 언어).encode('utf-8')
+
     def 랜딩문서(self, 홍보id, 오프라인=False):
         from app.단계4_홍보검토.디자인 import 랜딩, _그림, ROOT
         b, state = self._디자인자료(홍보id)
@@ -519,6 +553,21 @@ class 홍보실행:
                 z.writestr(prefix + '홍보물.html', 미리보기(pages, url, b))
                 for p in pages:
                     z.writestr(prefix + p['이름'], p['svg'])
+            # 12/02 예진 시안 틀(PR #41): 종류마다 고른 시안(안 골랐으면 첫 시안) 한 개를 언어마다 한 파일 문서로 넣는다.
+            try:
+                from app.단계4_홍보검토.시안틀 import 시안목록, 문서 as 틀문서
+                from app.단계5_산출물.공개자료 import 공개묶음
+                선택 = self._읽기(self._홍보폴더(홍보id), '시안_선택.json') or {}
+                for language in ['한국어', *dict.fromkeys(b.get('언어', []))]:
+                    folder_name = re.sub(r'[^0-9A-Za-z가-힣 _-]', '_', str(language))[:40] or '번역'
+                    for kind in b['확인'].get('홍보물') or ['SNS 카드뉴스']:
+                        items = 시안목록().get(kind) or []
+                        item = next((x for x in items if x['id'] == 선택.get(kind)), items[0] if items else None)
+                        if item:
+                            z.writestr(('' if language == '한국어' else folder_name + '/') + f"새시안/{kind}_{item['name']}.html",
+                                       틀문서(공개묶음(b), item['id'], language))
+            except (OSError, ValueError, KeyError):
+                pass
             # 홍보용 배포 묶음에는 구매자용 여행 페이지를 동봉하지 않는다.
             from app.단계5_산출물.공개자료 import 공개내보내기
             z.writestr('코스와_문구.json', json.dumps(공개내보내기(b), ensure_ascii=False, indent=2))

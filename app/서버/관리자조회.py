@@ -242,6 +242,13 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(200, {'목록': 홍보서비스.목록(인자.get('id', [''])[0])})
                 if 경로.path == '/api/promo/result':
                     return self.응답(200, 홍보서비스.결과(인자.get('id', [''])[0]))
+                if 경로.path == '/plan/design/tpl':
+                    # 12/02 예진 시안 틀(PR #41): 같은 홍보 데이터로 고른 틀을 그린 한 파일짜리 문서.
+                    return self.응답(200, 홍보서비스.시안틀문서(인자.get('id', [''])[0], 인자.get('t', [''])[0], 인자.get('lang', ['한국어'])[0]), 'text/html; charset=utf-8',
+                        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; frame-ancestors 'self'")
+                if 경로.path == '/plan/design/thumb':
+                    from app.단계4_홍보검토.시안틀 import 썸네일
+                    return self.응답(200, 썸네일(인자.get('t', [''])[0]), 'image/png')
                 if 경로.path in ['/plan/design', '/plan/design.zip']:
                     hid = 인자.get('id', [''])[0]
                     origin = f'http://127.0.0.1:{self.server.server_port}'
@@ -431,6 +438,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(202, 홍보서비스.시작(값))
                 if self.path == '/api/plan/confirm':
                     return self.응답(201, 홍보서비스.코스확정(값))
+                if self.path == '/api/promo/template':
+                    return self.응답(201, 홍보서비스.시안선택(값))
                 if self.path == '/api/promo/deliver':
                     return self.응답(201, 홍보서비스.산출물(값, f'http://127.0.0.1:{self.server.server_port}'))
                 if self.path == '/api/plan/start':

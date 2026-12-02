@@ -151,3 +151,12 @@
 /* 12/02 홍보물 바로 위 언어 버튼(번역본 확인) */
 .design-lang{align-items:center}.design-lang .note{margin:0 4px 0 0}
 
+/* 12/02 새 시안 틀 고르기 */
+#main,.promo-result,.design-preview,.tpl-pick,.tpl-kind,.old-design{min-width:0;max-width:100%}.tpl-pick{margin:18px 0 0}.tpl-view{max-width:100%}.old-design{margin-top:24px;padding-top:12px;border-top:1px dashed #d8c9ae}.old-design summary{cursor:pointer;font-weight:700}.tpl-kind{margin:18px 0}
+.tpl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tpl-card{position:relative;display:flex;flex-direction:column;gap:4px;text-align:left;padding:8px;border:1px solid #d8c9ae;border-radius:12px;background:#fff;font:inherit;color:inherit;cursor:pointer}
+.tpl-card img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;background:#eee9df}.tpl-card small{font-size:12px;color:#6b6457}
+.tpl-card[aria-checked=true]{border:2px solid #bc6c1c;background:#fff0d8}.tpl-card:disabled{opacity:.5;cursor:not-allowed}
+.tpl-card em{position:absolute;top:12px;left:12px;font-style:normal;font-size:12px;background:#273251;color:#fff;border-radius:99px;padding:2px 8px}
+.tpl-view{margin-top:12px;overflow-x:auto;overflow-y:hidden;border:1px solid #d8c9ae;border-radius:12px;background:#eee9df}
+.tpl-box{overflow:hidden}.tpl-view iframe{display:block;border:0;transform-origin:0 0;background:#fff}

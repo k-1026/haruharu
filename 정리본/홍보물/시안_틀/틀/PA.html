@@ -1,0 +1,48 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>포스터 A 파란 하루의 길 (틀)</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1123px;height:1587px;overflow:hidden;position:relative;font-family:'Noto Sans KR',sans-serif;color:#fff;word-break:keep-all}
+#deck{position:absolute;left:0;top:0;width:1123px;height:1587px;background:linear-gradient(#0B3FA8,#1F67DB 42%,#6FB6FF 72%,#BDE2FF);overflow:hidden}
+#deck > *{position:absolute}
+h1{left:0;width:1123px;text-align:center;top:84px;font:400 160px/1.06 'Do Hyeon',sans-serif;text-shadow:0 8px 0 #0B2F7D66;white-space:nowrap}
+h1 em{position:static;font-style:normal;background:linear-gradient(transparent 80%,#FFD84D 80%,#FFD84D 93%,transparent 93%)}
+.sub{left:0;width:1123px;text-align:center;font-size:44px;font-weight:700}
+.rule{top:480px;width:150px;height:3px;background:#ffffffaa}
+.pin{transform:translate(-50%,0);text-align:center;white-space:nowrap}
+.pin i{position:static;display:block;margin:0 auto 6px;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#FFD84D;border:4px solid #fff}
+.pin b{position:static;display:inline-block;background:#fff;color:#0B2F7D;border-radius:99px;padding:10px 30px;font-size:34px;font-weight:900;box-shadow:0 8px 16px #0b2f7d44}
+.pin small{position:static;display:block;font-size:20px;font-weight:700;margin-bottom:6px}
+.frame{left:90px;top:960px;width:760px;height:340px;border-radius:34px;border:8px solid #fff;overflow:hidden;box-shadow:0 18px 36px #0b2f7d55}
+.frame img{position:static;width:100%;height:100%;object-fit:cover;display:block}
+.say{right:60px;bottom:150px;background:#0B3FA8;color:#fff;border-radius:99px;padding:22px 44px;font-size:40px;font-weight:900;white-space:nowrap}
+.duo{width:auto;filter:drop-shadow(0 14px 14px #0b2f7d66)}
+.cl{left:0;width:1123px;text-align:center;bottom:32px;font-size:16px;color:#08327f}
+.cloud{background:#fff;border-radius:99px;opacity:.9}
+</style>
+<div id="deck"></div>
+<script src="course.js"></script><script src="common.js"></script><script src="poster-common.js"></script>
+<script>
+var S = P.stops, n = S.length, C = P.C, cv = C.cover || {}, hl = (cv.highlight && cv.highlight[cv.highlight.length - 1]) || '밤';
+var lines = P.headline.split('\n');
+var h1 = lines.map(function (l, i) { var t = T.esc(l); return i === lines.length - 1 ? t.replace(hl, '<em>' + hl + '</em>') : t; }).join('<br>');
+// 길: 왼쪽에서 오른쪽으로 물결치며 내려간다
+function pt(i) { var t = n === 1 ? 0.5 : i / (n - 1); return n >= 5 ? { x: 160 + t * 800, y: 790 + 60 * Math.sin(t * 5) - t * 40 } : { x: 210 + t * 690, y: 790 + 60 * Math.sin(t * 5) - t * 40 }; }
+// 장소가 5곳 이상이면 핀을 위·아래 두 줄로 엇갈려 놓아 이름이 겹치지 않게 한다
+function lift(i) { return n >= 5 && i % 2 ? 110 : 0; }
+var path = 'M40 800', k;
+for (k = 0; k <= 60; k++) { var t = k / 60; path += ' L' + (40 + t * 1040).toFixed(1) + ' ' + (790 + 60 * Math.sin(t * 5 + 0.2) - t * 40).toFixed(1); }
+var pins = S.map(function (s, i) { var p = pt(i); return '<div class="pin" style="left:' + p.x + 'px;top:' + (p.y - 150 - lift(i)) + 'px"><small>' + T.esc(s.time) + '</small><i></i><b>' + T.esc(s.short || s.place) + '</b></div>'; }).join('');
+var cover = cv.photo ? { photo: cv.photo, alt: cv.photo_alt, credit: cv.credit } : (S.filter(function (s) { return s.photo; })[0] || {});
+var credits = P.credits([cover]);
+var html =
+    '<h1>' + h1 + '</h1><p class="sub" style="top:' + (84 + lines.length * 170 + 10) + 'px">' + T.esc(P.sub) + '</p>' +
+  '<svg width="1123" height="1587" style="left:0;top:0" aria-hidden="true"><path d="' + path + '" fill="none" stroke="#CFE9FF" stroke-width="54" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><path d="' + path + '" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 20"/></svg>' + pins +
+  (cover.photo ? '<div class="frame"><img src="' + T.asset(cover.photo) + '" alt="' + T.esc(cover.alt || cover.photo_alt) + '"></div>' : '') +
+  '<svg width="1123" height="260" style="left:0;bottom:0" fill="#9DD0FF" aria-hidden="true"><path d="M0 260V150c120-40 240 30 400-10s300-60 420 0 210-20 303-10v130z"/></svg>' +
+  T.one('yeouri', false, 40, 340, 1500) + T.one('porong', false, 300, 310, 1500) +
+  '<div class="say">' + T.flat((C.closing || {}).title || '') + '</div>' + P.qr('right:60px;bottom:300px') +
+  (credits ? '<p class="cl">' + T.esc(credits) + '</p>' : '');
+P.mount(html);
+</script>
+</html>

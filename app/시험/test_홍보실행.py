@@ -375,6 +375,81 @@ class 홍보시험(unittest.TestCase):
         b['확인']['톤앤매너'] = 'B'
         self.assertNotEqual(korean, 만들기(b, 'http://localhost/tour?c=abc')[0]['svg'])
 
+    def test_새시안틀은_같은데이터로_그리고_고른시안을_저장해_ZIP에_넣는다(self):
+        # 12/02 예진 시안 틀(PR #41): AI를 다시 돌리지 않고 같은 문구로 다른 틀을 연다. 한도 넘는 글은 줄이고, QR·주소는 넣지 않는다.
+        import io
+        import zipfile
+        from app.단계4_홍보검토 import 시안틀
+        s = self.서비스(가짜홍보())
+        s.코스확정(self.값(코스이름='새 시안 코스'))
+        hid = s.시작(self.값(코스이름='새 시안 코스', 홍보물=['SNS 카드뉴스', '리플릿']))['홍보id']
+        self.기다리기(s, hid)
+        before = (self.runs / hid / '4단계_구조화.json').read_bytes()
+        result = s.결과(hid)
+        kinds = [k['종류'] for k in result['디자인']['새시안']]
+        self.assertEqual(kinds, ['SNS 카드뉴스', '리플릿'])
+        self.assertEqual(result['디자인']['시안선택'], {})
+        card = result['디자인']['새시안'][0]
+        self.assertEqual([x['id'] for x in card['시안']], ['cardnews-a', 'cardnews-b', 'cardnews-e'])
+        b, _ = s._디자인자료(hid)
+        from app.단계5_산출물.공개자료 import 공개묶음
+        course, _ = 시안틀.코스자료(공개묶음(b))
+        self.assertTrue(1 <= len(course['stops']) <= 6)
+        for stop in course['stops']:
+            self.assertTrue(all(len(line) <= 9 for line in stop['title'].split('\n')), stop['title'])
+            self.assertLessEqual(len(stop['react']), 13)
+            self.assertLessEqual(len(stop['fact']), 64)
+            self.assertLessEqual(len(stop['short']), 8)
+            self.assertIn(stop['time'], ['낮', '저녁', '밤'])
+        self.assertIsNone(course['leaflet']['qr']); self.assertIsNone(course['poster']['qr'])
+        page = s.시안틀문서(hid, 'cardnews-a').decode()
+        self.assertIn('window.COURSE=', page)
+        self.assertNotIn('src="course.js"', page); self.assertNotIn('src="common.js"', page)
+        self.assertNotIn('/tour?', page)
+        self.assertIn('새 시안', page)
+        with self.assertRaises(ValueError):
+            s.시안틀문서(hid, 'poster-a')  # 이번에 만들지 않은 종류
+        with self.assertRaises(ValueError):
+            s.시안선택({'홍보id': hid, '시안id': '없는시안'})
+        with self.assertRaises(ValueError):
+            s.시안선택({'홍보id': hid, '시안id': 'stampbook-a'})
+        self.assertEqual(s.시안선택({'홍보id': hid, '시안id': 'cardnews-e'})['시안선택'], {'SNS 카드뉴스': 'cardnews-e'})
+        self.assertEqual(s.결과(hid)['디자인']['시안선택'], {'SNS 카드뉴스': 'cardnews-e'})
+        with zipfile.ZipFile(io.BytesIO(s.디자인묶음(hid, 'http://127.0.0.1:8790'))) as z:
+            names = z.namelist()
+        self.assertIn('새시안/SNS 카드뉴스_장소 카드.html', names)  # 고른 시안
+        self.assertIn('새시안/리플릿_사진 안내형.html', names)     # 안 고르면 첫 시안
+        self.assertEqual((self.runs / hid / '4단계_구조화.json').read_bytes(), before)
+
+    def test_새시안틀_번역본은_틀의_고정글자와_시간이름도_바꾼다(self):
+        from app.단계4_홍보검토 import 시안틀
+        b = {'장면': [{'장면ID': '낮-1', '시간칸': '낮', '장소': '대구광역시 중구 근대골목',
+                     '문구': {'제목': '근대골목 걷기', '본문': '본문', '말풍선': {'여울이': '사실 문장이야.', '포롱이': '우와!'}},
+                     '번역': [{'언어': '일본어', '번역': '近代通りを歩こう 最初の場所です。', '말풍선': {'여울이': '事実の文です。', '포롱이': 'わあ!'}}]},
+                    {'장면ID': '밤-1', '시간칸': '밤', '장소': '대구광역시 중구 동성로거리', '문구': {'제목': '밤 산책', '본문': '', '말풍선': {}}, '번역': []}],
+             '시간표': [{'일차': 1}, {'일차': 1}], '조건': {'체류기간': '당일'}, '코스카드': {'코스이름': '중구 여행'}, '확인': {}, '홍보물문구': []}
+        course, _ = 시안틀.코스자료(b, '일본어')
+        first, night = course['stops']
+        self.assertEqual((first['title'], first['fact'], first['react']), ('近代通りを歩こう', '事実の文です。', 'わあ!'))
+        self.assertEqual(night['place'], '東城路')  # '동성로거리' → 용어집 '동성로'
+        self.assertEqual(course['closing']['save'], '保存して、歩く日にまた開いてね')
+        page = 시안틀.문서(b, 'stampbook-a', '일본어')
+        self.assertIn('<html lang="ja">', page)
+        for ko in ['도장 장소 후보', '내가 고른 저녁', '사진 자리', '오늘의 순서']:
+            self.assertNotIn(ko, page.split('window.COURSE=')[0] + page.split('</script>', 3)[-1])
+        self.assertIn('夜', page)  # 시간 이름은 보이는 글자만 바꾼다
+        self.assertEqual(시안틀.코스자료(b)[0]['stops'][0]['title'], '근대골목 걷기')  # 한국어판은 그대로
+
+    def test_새시안틀_글자수_맞추기(self):
+        from app.단계4_홍보검토.시안틀 import _제목, _감탄, _사실
+        self.assertEqual(_제목('근대골목에서 대구의 하루를 열어요', '근대골목'), '대구의 하루를\n열어요')
+        self.assertEqual(_제목('시인이 살던 집을 만나요', '이상화고택'), '시인이 살던 집을\n만나요')
+        self.assertEqual(_감탄('우와, 골목마다 뭐가 있을까?'), '골목마다 뭐가 있을까?')
+        self.assertEqual(_감탄('대구에서 시작된 일이래? 궁금해!'), '대구에서 시작된 일이래?')
+        self.assertEqual(_감탄('여기가 시인이 살던 집이야?'), '')  # 못 줄이면 빈 값 → 부르는 쪽이 그 언어의 고정 감탄
+        self.assertEqual(_사실('짧은 사실이야.'), '짧은 사실이야.')
+        self.assertEqual(_사실('가' * 70), '')
+
     def test_디자인다운로드와_짧은QR의_실제HTTP응답(self):
         import http.client
         import threading
@@ -399,6 +474,12 @@ class 홍보시험(unittest.TestCase):
         code, _, page=read(s.랜딩주소(hid))
         self.assertEqual(code,200);self.assertIn(hid.encode(),page)
         self.assertEqual(read('/tour?c=bad')[0],400)
+        code, headers, body=read('/plan/design/tpl?'+urlencode({'id':hid,'t':'cardnews-a'}))
+        self.assertEqual(code,200);self.assertIn(b'window.COURSE=',body);self.assertIn("img-src data:",headers['Content-Security-Policy'])
+        self.assertEqual(read('/plan/design/tpl?'+urlencode({'id':hid,'t':'nope'}))[0],400)
+        code, headers, body=read('/plan/design/thumb?t=cardnews-a')
+        self.assertEqual(code,200);self.assertEqual(headers['Content-Type'],'image/png');self.assertTrue(body.startswith(b'\x89PNG'))
+        self.assertEqual(read('/plan/design/thumb?t=../../.env')[0],400)
         self.assertEqual(read('/'+quote('랜딩_이미지/얼굴_포롱이.webp'))[0],200)
         self.assertEqual(read('/'+quote('랜딩_이미지/../../.env'))[0],400)
 

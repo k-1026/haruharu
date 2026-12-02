@@ -339,7 +339,7 @@ function 홍보화면(홍보id,r,ctx){
     <div class="course-card t-${esc(톤.replace('+',''))}"><p class="who">${esc(text(card.대상문장))}</p><p class="flow">${esc(text(card.한눈에))}</p><p><b>식사</b> 식사는 개별 선택·개별 결제입니다.</p>${(()=>{const w=Array.isArray(card.남은경고)?card.남은경고:card.남은경고&&card.남은경고!=='없음'?[card.남은경고]:[];
       return w.length?`<details class="card-warn"><summary><b>남은 경고 ${w.length}건</b> · 담당자 검토용 (펼쳐 보기)</summary><ul>${w.map(x=>`<li>${esc(text(x))}</li>`).join('')}</ul></details>`:'<p><b>남은 경고</b> 없음</p>';})()}</div>
     ${검사.length?`<details class="check-box" open><summary>검사에서 남은 문제 ${검사.length}건 · 담당자 검토용</summary><ul>${검사.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:'<p class="ok-line">앱 검사 통과 · 장면 ID·후보 식당·용어집 표기·출처 ID 기준 (번역의 자연스러움은 사람이 검토해요)</p>'}
-    ${r.디자인?`<section class="design-preview"><h3>이 코스로 만든 홍보물 디자인</h3><p class="note">홍보물에는 구매자용 모바일 웹 QR을 넣지 않습니다. 여행사 판매 시안과 구매 후 여행 안내는 별도 화면입니다.</p>${langs.length>1?`<div class="lang-tabs design-lang" role="group" aria-label="홍보물 언어"><span class="note">홍보물 언어</span>${langs.map((l,i)=>`<button type="button" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l==='한국어'?'한국어':l+' 번역본')}</button>`).join('')}</div>`:''}<div class="design-actions"><a class="btn" id="designBig" href="${esc(r.디자인.미리보기)}" target="_blank" rel="noopener">디자인 크게 보기 · 인쇄</a><a class="btn primary" href="${esc(r.디자인.다운로드)}" download>홍보물 내려받기 (ZIP${langs.length>1?' · 한국어와 번역본 모두':''})</a>${r.디자인.판매시안?`<a class="btn" href="${esc(r.디자인.판매시안)}" target="_blank" rel="noopener">여행사 판매 페이지 시안</a>`:''}<a class="btn" href="${esc(r.디자인.랜딩)}" target="_blank" rel="noopener">구매자 모바일 웹 미리보기</a></div><iframe title="실제 코스 홍보물 디자인" src="${esc(r.디자인.미리보기)}" loading="lazy"></iframe></section>`:''}
+    ${r.디자인?`<section class="design-preview"><h3>이 코스로 만든 홍보물</h3><p class="note">홍보물에는 구매자용 모바일 웹 QR을 넣지 않습니다. 여행사 판매 시안과 구매 후 여행 안내는 별도 화면입니다.</p><div class="design-actions"><a class="btn primary" href="${esc(r.디자인.다운로드)}" download>홍보물 내려받기 (ZIP${langs.length>1?' · 한국어와 번역본 모두':''})</a>${r.디자인.판매시안?`<a class="btn" href="${esc(r.디자인.판매시안)}" target="_blank" rel="noopener">여행사 판매 페이지 시안</a>`:''}<a class="btn" href="${esc(r.디자인.랜딩)}" target="_blank" rel="noopener">구매자 모바일 웹 미리보기</a></div>${시안틀영역(r,langs)}<details class="old-design"${r.디자인.새시안?.length?'':' open'}><summary>예전 디자인 보기 (SVG 시안)</summary><p class="note">새 시안 틀을 팀이 정하기 전까지 남겨 둔 예전 그림이에요. 위 언어 버튼을 따라 바뀌어요.</p><div class="design-actions"><a class="btn" id="designBig" href="${esc(r.디자인.미리보기)}" target="_blank" rel="noopener">예전 디자인 크게 보기 · 인쇄</a></div><iframe title="실제 코스 홍보물 디자인 (예전)" src="${esc(r.디자인.미리보기)}" loading="lazy"></iframe></details></section>`:''}
     <details class="check-box" id="reviewNotes"><summary>담당자 검토 사항 · 공개에서 제외되는 안내</summary><p class="note">아래 내용은 공개 화면과 제출 파일에 넣지 않습니다. 제외가 적절한지 확인하고 필요한 내용은 코스 또는 문구를 수정해 주세요. 제외는 확인 완료를 뜻하지 않습니다.</p><ul>${(r.검토사항||[]).map(w=>`<li>${esc(w.경고)} · ${esc(w.대상)}</li>`).join('')}</ul><h4>공개에서 제외한 안내</h4><ul>${(r.공개제외||[]).map(w=>`<li>${esc(w)}</li>`).join('')||'<li>없음</li>'}</ul></details>
     <div class="lang-tabs" role="tablist">${langs.map((l,i)=>`<button role="tab" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l)}</button>`).join('')}</div>
     <details class="check-box"><summary>담당자용 문구·번역 원문과 근거 검토</summary><div class="scenes" id="scenes">${render('한국어')}</div></details>
@@ -358,7 +358,8 @@ function 홍보화면(홍보id,r,ctx){
   $('backCourse').onclick=()=>ctx.돌아가기();$('remake').onclick=()=>확인화면({...ctx,id:r.진행.시험id,
     rec:{...ctx.rec,안id:r.진행.안id,버전:r.현재코스버전},이전확인:r.확인,이전버전:r.진행.버전});
   // 12/02: 홍보물 바로 위에도 언어 버튼을 두고(번역본 확인), 아래 원문 탭과 같이 움직인다. '크게 보기'도 고른 언어로 연다.
-  document.querySelectorAll('.lang-tabs .pill').forEach(b=>b.onclick=()=>{const L=b.dataset.lang;document.querySelectorAll('.lang-tabs .pill').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===L)));$('scenes').innerHTML=render(L);const frame=document.querySelector('.design-preview iframe');if(r.디자인){const u=r.디자인.미리보기+(L==='한국어'?'':'&lang='+encodeURIComponent(L));if(frame)frame.src=u;const big=$('designBig');if(big)big.href=u;}});
+  document.querySelectorAll('.lang-tabs .pill').forEach(b=>b.onclick=()=>{const L=b.dataset.lang;document.querySelectorAll('.lang-tabs .pill').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===L)));$('scenes').innerHTML=render(L);틀언어=L;시안틀새로();const frame=document.querySelector('.old-design iframe');if(r.디자인){const u=r.디자인.미리보기+(L==='한국어'?'':'&lang='+encodeURIComponent(L));if(frame)frame.src=u;const big=$('designBig');if(big)big.href=u;}});
+  시안틀연결(r,홍보id);
   const f=$('deliverForm');
   for(const sel of f.querySelectorAll('select[data-key]'))sel.value=r.산출물선택?.표현처리?.[sel.dataset.key]||'미처리';
   f.받는쪽.value=r.산출물선택?.받는쪽||'';
@@ -375,6 +376,44 @@ function 홍보화면(홍보id,r,ctx){
     try{await post('/api/promo/deliver',{홍보id,홍보확인:f.홍보확인.checked,표현처리:처리,받는쪽:f.받는쪽.value});
       await 결과화면(홍보id,ctx);document.querySelector('.deliver')?.scrollIntoView({behavior:'smooth'});}
     catch(err){$('deliverErr').textContent=err.message;$('deliverGo').disabled=false;}};
+}
+// 12/02 예진 시안 틀(PR #41): 같은 홍보 데이터(번역 포함)로 다른 틀을 열어 비교한다. AI는 다시 돌리지 않는다.
+// 카드를 누르면 미리보기만 바뀌고, '이 시안으로 정하기'를 눌러야 저장된다. 정한 시안이 ZIP의 '새시안' 폴더에 언어마다 들어간다.
+const 틀크기={'SNS 카드뉴스':[1080,1350],'리플릿':[1123,1588],'포스터':[1123,1587],'스탬프 투어 북':[1123,794]};
+let 틀언어='한국어',시안틀새로=()=>{};
+function 시안틀영역(r,langs){
+  const list=r.디자인?.새시안;if(!list?.length)return '';
+  const 선택=r.디자인.시안선택||{};
+  return `<div class="tpl-pick"><h3>홍보물 시안 고르기 <span class="draft-badge">색·포즈는 팀 확정 전</span></h3>
+  <p class="note">같은 코스·문구를 여러 디자인 틀에 넣어 보여 줘요. 시안을 바꿔 봐도 AI를 다시 돌리지 않아요. 카드를 눌러 비교하고, 쓸 시안은 <b>이 시안으로 정하기</b>를 눌러 주세요. 정한 시안이 내려받기(ZIP)에 들어가요.</p>
+  ${langs.length>1?`<div class="lang-tabs design-lang" role="group" aria-label="홍보물 언어"><span class="note">홍보물 언어</span>${langs.map((l,i)=>`<button type="button" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l==='한국어'?'한국어':l+' 번역본')}</button>`).join('')}</div>`:''}
+  ${list.map(k=>{const saved=k.시안.find(x=>x.id===선택[k.종류]&&x.가능),cur=saved||k.시안.find(x=>x.가능)||k.시안[0];
+    return `<section class="tpl-kind" data-kind="${esc(k.종류)}" data-saved="${esc(saved?.id||'')}"><h4>${esc(k.종류)}</h4>
+    ${k.안내?.length?`<details class="card-warn"><summary>틀에 넣으며 바뀐 점 ${k.안내.length}건</summary><ul>${k.안내.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
+    <div class="tpl-cards" role="radiogroup" aria-label="${esc(k.종류)} 시안">${k.시안.map(x=>`<button type="button" class="tpl-card" role="radio" aria-checked="${x.id===cur.id}" data-id="${esc(x.id)}" data-src="${esc(x.주소)}" data-pages="${x.쪽}" ${x.가능?'':'disabled'}><img src="${esc(x.썸네일)}" alt=""><b>${esc(x.이름)}</b><small>${esc(x.가능?x.설명:x.이유)}</small>${saved?.id===x.id?'<em>사용할 시안</em>':''}</button>`).join('')}</div>
+    <div class="tpl-view"><div class="tpl-box"><iframe title="${esc(k.종류)} 시안 미리보기" loading="lazy"></iframe></div></div>
+    <div class="design-actions"><button type="button" class="btn primary tpl-save">이 시안으로 정하기</button><a class="btn tpl-open" target="_blank" rel="noopener">이 시안 크게 보기 · 인쇄</a><span class="note tpl-msg" role="status">${saved?'':'아직 정하지 않았어요. 정하지 않으면 첫 시안이 내려받기에 들어가요.'}</span></div></section>`;}).join('')}</div>`;
+}
+function 시안틀연결(r,홍보id){
+  틀언어='한국어';const 새로=[];
+  document.querySelectorAll('.tpl-kind').forEach(sec=>{
+    const kind=sec.dataset.kind,frame=sec.querySelector('iframe'),view=sec.querySelector('.tpl-view'),open=sec.querySelector('.tpl-open'),msg=sec.querySelector('.tpl-msg'),save=sec.querySelector('.tpl-save');
+    const pick=()=>sec.querySelector('.tpl-card[aria-checked="true"]');
+    const show=()=>{const b=pick();if(!b)return;const [w0,h]=틀크기[kind]||[1123,1587],w=kind==='SNS 카드뉴스'?w0*Number(b.dataset.pages||1):w0;
+      const s=kind==='SNS 카드뉴스'?.28:Math.min(.6,((view.clientWidth||700)-2)/w);
+      frame.style.width=w+'px';frame.style.height=h+'px';frame.style.transform=`scale(${s})`;
+      const box=view.firstElementChild;box.style.width=Math.ceil(w*s)+'px';box.style.height=Math.ceil(h*s)+'px';
+      const src=b.dataset.src+(틀언어==='한국어'?'':'&lang='+encodeURIComponent(틀언어));frame.src=src;open.href=src;
+      save.disabled=b.dataset.id===sec.dataset.saved;save.textContent=save.disabled?'이 시안으로 정해졌어요':'이 시안으로 정하기';};
+    새로.push(show);show();
+    sec.querySelectorAll('.tpl-card').forEach(b=>b.onclick=()=>{sec.querySelectorAll('.tpl-card').forEach(x=>x.setAttribute('aria-checked',String(x===b)));show();});
+    save.onclick=async()=>{const b=pick();if(!b)return;save.disabled=true;
+      try{const res=await post('/api/promo/template',{홍보id,시안id:b.dataset.id});sec.dataset.saved=b.dataset.id;r.디자인.시안선택=res.시안선택;
+        sec.querySelectorAll('.tpl-card em').forEach(x=>x.remove());b.insertAdjacentHTML('beforeend','<em>사용할 시안</em>');
+        msg.textContent=`'${b.querySelector('b').textContent}' 시안을 쓰기로 했어요. 내려받기(ZIP)에 이 시안이 들어가요.`;show();}
+      catch(e){msg.textContent=e.message;save.disabled=false;}};
+  });
+  시안틀새로=()=>새로.forEach(f=>f());
 }
 window.홍보화면={붙이기,결과화면,확인화면,멈추기,알림};
 })();
