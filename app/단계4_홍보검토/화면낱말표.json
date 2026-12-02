@@ -785,7 +785,7 @@
     },
     "고르기": {
       "ja": "選ぶもの",
-      "en": "Your pick",
+      "en": "Your choice",
       "zh-Hans": "自选",
       "zh-Hant": "自選"
     },
@@ -1195,7 +1195,7 @@
     },
     "고른 곳": {
       "ja": "選んだ場所",
-      "en": "Your pick",
+      "en": "Your choice",
       "zh-Hans": "已选地点",
       "zh-Hant": "已選地點"
     },
@@ -1546,6 +1546,138 @@
       "en": "Source",
       "zh-Hans": "原图",
       "zh-Hant": "原圖"
+    },
+    "일정 보기": {
+      "ja": "日程を見る",
+      "en": "See the schedule",
+      "zh-Hans": "查看行程",
+      "zh-Hant": "查看行程"
+    },
+    "치킨 이야기": {
+      "ja": "チキンのお話",
+      "en": "Chicken stories",
+      "zh-Hans": "炸鸡故事",
+      "zh-Hant": "炸雞故事"
+    },
+    "출처": {
+      "ja": "出典",
+      "en": "Sources",
+      "zh-Hans": "出处",
+      "zh-Hant": "出處"
+    },
+    "내 여행 기록": {
+      "ja": "旅の記録",
+      "en": "My trip log",
+      "zh-Hans": "我的旅行记录",
+      "zh-Hant": "我的旅行紀錄"
+    },
+    "이 휴대폰에만 남는 내 메모예요. 인증이나 혜택과는 상관없어요.": {
+      "ja": "この端末にだけ残るメモです。認証や特典とは関係ありません。",
+      "en": "A personal note saved only on this phone. It is not a certification and does not earn rewards.",
+      "zh-Hans": "仅保存在本手机上的个人备忘，与认证或优惠无关。",
+      "zh-Hant": "僅保存在本手機上的個人備忘，與認證或優惠無關。"
+    },
+    "대구 하룻밤": {
+      "ja": "大邱ひと晩",
+      "en": "One Night in Daegu",
+      "zh-Hans": "大邱一夜",
+      "zh-Hant": "大邱一夜"
+    },
+    "대구 하루": {
+      "ja": "大邱いちにち",
+      "en": "A Day in Daegu",
+      "zh-Hans": "大邱一日",
+      "zh-Hant": "大邱一日"
+    },
+    "여행 탑승권": {
+      "ja": "旅の搭乗券",
+      "en": "travel pass",
+      "zh-Hans": "旅行登机牌",
+      "zh-Hant": "旅行登機證"
+    },
+    "낮 출발": {
+      "ja": "昼 出発",
+      "en": "Day · Depart",
+      "zh-Hans": "白天 出发",
+      "zh-Hant": "白天 出發"
+    },
+    "저녁 경유": {
+      "ja": "夕食 経由",
+      "en": "Dinner stopover",
+      "zh-Hans": "晚餐 经停",
+      "zh-Hant": "晚餐 經停"
+    },
+    "치킨도 골라 볼 수 있어요": {
+      "ja": "チキンも選べます",
+      "en": "Chicken is one of the choices",
+      "zh-Hans": "也可以选炸鸡",
+      "zh-Hant": "也可以選炸雞"
+    },
+    "다른 대구 음식도 자유롭게": {
+      "ja": "ほかの大邱グルメも自由に",
+      "en": "Any other Daegu food is fine too",
+      "zh-Hans": "其他大邱美食也可自由选择",
+      "zh-Hant": "其他大邱美食也可自由選擇"
+    },
+    "저녁은 골라요": {
+      "ja": "夕食は選べます",
+      "en": "Choose your dinner",
+      "zh-Hans": "晚餐自由选择",
+      "zh-Hant": "晚餐自由選擇"
+    },
+    "밤 도착": {
+      "ja": "夜 到着",
+      "en": "Night · Arrive",
+      "zh-Hans": "夜晚 到达",
+      "zh-Hant": "夜晚 到達"
+    },
+    "도착": {
+      "ja": "到着",
+      "en": "Arrive",
+      "zh-Hans": "到达",
+      "zh-Hant": "到達"
+    },
+    "동행": {
+      "ja": "同行",
+      "en": "Travelling with",
+      "zh-Hans": "同行",
+      "zh-Hant": "同行"
+    },
+    "포롱이·여울이": {
+      "ja": "ポロン・ヨウリ",
+      "en": "Porong & Yeouri",
+      "zh-Hans": "Porong · Yeouri",
+      "zh-Hant": "Porong · Yeouri"
+    },
+    "저녁·밤은 함께 골라요": {
+      "ja": "夕食と夜はいっしょに選ぼう",
+      "en": "Pick dinner and night together",
+      "zh-Hans": "一起选晚餐和夜晚",
+      "zh-Hant": "一起選晚餐和夜晚"
+    },
+    "DAEGU ★ 치킨의 수도 ★ 저녁 경유 ★": {
+      "ja": "DAEGU ★ チキンの首都 ★ 夕食経由 ★",
+      "en": "DAEGU ★ CHICKEN CAPITAL ★ DINNER STOP ★",
+      "zh-Hans": "DAEGU ★ 炸鸡之都 ★ 晚餐经停 ★",
+      "zh-Hant": "DAEGU ★ 炸雞之都 ★ 晚餐經停 ★"
+    },
+    "대구 치킨 경유 도장": {
+      "ja": "大邱チキン経由スタンプ",
+      "en": "Daegu chicken stopover stamp",
+      "zh-Hans": "大邱炸鸡经停印章",
+      "zh-Hant": "大邱炸雞經停印章"
+    },
+    "식사·밤은 함께 골라요": {
+      "ja": "食事と夜はいっしょに選ぼう",
+      "en": "Pick meals and night together",
+      "zh-Hans": "一起选餐食和夜晚",
+      "zh-Hant": "一起選餐食和夜晚"
+    },
+    "탑승권": {
+      "ja": "搭乗券",
+      "en": "Pass",
+      "zh-Hans": "登机牌",
+      "zh-Hant": "登機證"
     }
   },
   "캐릭터지도": {

@@ -638,14 +638,19 @@ class 홍보실행:
         저녁 = self.관광객저녁(홍보id, course, b['조건'])
         점심 = self.관광객점심(홍보id, course, b['조건'])
         page = 랜딩(b, 홍보id, state.get('재확인안내', '') if state.get('다시확인필요') else '', 저녁, 점심)
-        from app.공통.여행표시 import 이동영역
-        page=page.replace('<section id="stamp">',이동영역(course)+'<section id="stamp">',1)
+        # 12/02 사용자: '구간별 이동 안내' 칸(지도 링크 묶음)이 너무 많다 → 칸을 빼고, 사람이 확인한 이동 시간만 넘겨
+        # 랜딩이 카드 사이에 '도보 약 N분' 한 줄로 보여 준다. 확인값이 없는 구간은 아무것도 보이지 않는다(시간을 지어내지 않음).
+        from app.공통.여행표시 import 이동목록
+        legs=[{'from':l['출발'],'to':l['도착'],'walk':l.get('도보분'),'transit':l.get('대중교통분')}
+              for l in 이동목록(course) if l.get('출처') and l.get('확인일') and (l.get('도보분') or l.get('대중교통분'))]
+        data=json.dumps(legs,ensure_ascii=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
+        page=page.replace('<section id="stamp">','<script type="application/json" id="legsData">'+data+'</script><section id="stamp">',1)
         if not 오프라인:
             import html
             walk=self.랜딩주소(홍보id).replace('/tour?','/tour/walk?')
             # 11/30: 저녁·밤 고르기는 캐릭터 화면이 맡는다(고른 곳이 정류장에 이어짐). 버튼 이름도 그 일을 말한다.
             # 12/02: 글자는 랜딩 data-t(walkGo·transportGo)가 언어에 맞춰 채운다. 안의 한국어는 스크립트가 돌기 전 기본 글자.
-            button='<a class="btn" href="'+html.escape(walk,quote=True)+'" data-t="walkGo">'+(('캐릭터와 식사·밤 고르기' if any(m.get('candidates') for m in 점심) else '캐릭터와 저녁·밤 고르기') if 저녁 else '캐릭터와 코스 둘러보기')+'</a><a class="btn" href="#transport" data-t="transportGo">구간별 이동 안내</a>'
+            button='<a class="btn" href="'+html.escape(walk,quote=True)+'" data-t="walkGo">'+(('캐릭터와 식사·밤 고르기' if any(m.get('candidates') for m in 점심) else '캐릭터와 저녁·밤 고르기') if 저녁 else '캐릭터와 코스 둘러보기')+'</a>'
             anchor='<a class="btn" href="#map" data-t="openMap"></a>'
             page=page.replace(anchor,anchor+button,1)
         if 오프라인:
