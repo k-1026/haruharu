@@ -202,8 +202,17 @@ function drawScene(hop){
   $('tourNext').disabled=!next;$('tourNext').textContent=next?(next.시간칸==='저녁'?L('저녁 고르기 ›','夕食を選ぶ ›'):L('다음 ›','次へ ›')):L('오늘 끝','今日はここまで');$('tourNext').onclick=()=>next&&selectStep(next.순번);
   placeCharacter(scene,hop);
 }
+// 12/02: 정류장을 옮길 때 주소 끝에 #s<순번>을 남긴다. 브라우저 뒤로가기가 여행 안내 첫 장으로 바로 가지 않고 바로 전 정류장으로 돌아가게 한다.
+let 정류장복원=false;
+function 정류장기록(number){
+  const hash='#s'+number,h=globalThis.history;if(!h?.pushState||location.hash===hash)return;
+  if(정류장복원||!current)h.replaceState(null,'',hash);else h.pushState(null,'',hash);  // 처음 여는 정류장은 기록을 덮어써 첫 장으로 바로 돌아가게 한다
+}
+function 주소정류장(){const n=Number((location.hash||'').match(/^#s(\d+)$/)?.[1]);return steps.some(s=>s.순번===n)?n:steps[0]?.순번;}
+globalThis.addEventListener?.('popstate',()=>{const n=주소정류장();if(n==null||n===current?.순번)return;정류장복원=true;try{selectStep(n);}finally{정류장복원=false;}});
 async function selectStep(number){
   const step=steps.find(s=>s.순번===number);if(!step)return;
+  정류장기록(number);
   const moved=current&&current.순번!==number;current=step;
   if(day!==step.일차){
     day=step.일차;controller?.destroy();controller=null;const token=++mountToken;
@@ -285,4 +294,4 @@ if(LANGS.length>1){
 applyLang();
 
 globalThis.__하루미리보기={selectStep};
-if(steps.length)selectStep(steps[0].순번);else{$('tourTitle').textContent='여행 일정을 준비하고 있어요.';$('tourNext').disabled=true;$('tourPrev').disabled=true;}
+if(steps.length)selectStep(주소정류장());else{$('tourTitle').textContent='여행 일정을 준비하고 있어요.';$('tourNext').disabled=true;$('tourPrev').disabled=true;}
