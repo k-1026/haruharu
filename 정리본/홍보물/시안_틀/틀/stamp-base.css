@@ -1,0 +1,37 @@
+/* 스탬프 북(2쪽 펼침) 공통 칸 모양. 색은 각 시안이 변수로 정해요: --bg --ink --acc --hl --soft --line --road --dash --onacc --night */
+*{margin:0;padding:0;box-sizing:border-box}
+body{position:relative;width:1123px;height:794px;overflow:hidden;font-family:'Noto Sans KR',sans-serif;word-break:keep-all;background:var(--bg);color:var(--ink)}
+#deck{position:absolute;inset:0}
+.pg{position:absolute;top:0;width:559px;height:794px;overflow:hidden}
+.lf{left:0}.rt2{left:564px}
+.spine{position:absolute;left:561px;top:0;width:2px;height:794px;background:var(--line)}
+.pg > *{position:absolute}
+.duo{position:absolute;width:auto}
+h1{left:36px;top:36px;width:490px;font:400 66px/1.12 'Do Hyeon',sans-serif}
+h1 em{font-style:normal;color:var(--hl)}
+.ln{left:36px;top:212px;font-size:19px;font-weight:700}
+.nt2{left:36px;top:243px;font-size:12px;opacity:.7}
+.rtw{left:0;top:0;width:559px;height:560px}
+.rt{position:absolute;left:0;top:0}
+.pin{position:absolute !important;width:0;height:0}
+.pin b{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;background:var(--acc);color:var(--onacc);border:3px solid var(--bg);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900}
+.pin span{position:absolute;left:-70px;width:140px;text-align:center;font-size:15px;font-weight:900;white-space:nowrap;line-height:1.2}
+.pin.nt b{background:var(--night)}
+.cap2{left:36px;top:515px;width:487px;font-size:11px;opacity:.7}
+.how{left:36px;top:545px;width:300px;list-style:none;font-size:12.5px;font-weight:700;line-height:1.4}
+.how li{background:var(--soft);border-radius:10px;padding:7px 12px;margin-bottom:6px}
+.hd{left:30px;top:34px;width:499px}
+.hd small{display:block;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--acc)}
+.hd h2{font:400 34px 'Do Hyeon';margin-top:2px}
+.hd p{font-size:12px;opacity:.75;margin-top:2px}
+.grid{left:30px;top:122px;width:499px;display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start}
+.cell{position:relative !important;display:flex;align-items:center;gap:10px;border-bottom:1.5px solid var(--line);padding:4px 0}
+.dot{flex:none;border-radius:50%;border:3px dashed var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;line-height:1.3;color:var(--acc)}
+.dot b{font-size:26px;line-height:1}
+.cell.nt .dot{border-color:var(--night);color:var(--night)}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.tx em{font-style:normal;font-size:12px;font-weight:900;color:var(--acc)}
+.tx h3{font-size:16px;font-weight:900;white-space:nowrap}
+.tx u{display:block;margin-top:9px;border-bottom:1.5px solid var(--line);text-decoration:none;font-size:11px;opacity:.75;min-height:15px}
+.cell.fill .tx h3{color:var(--acc);font-size:15px}
+.cell.fill .tx u{margin-top:11px}
