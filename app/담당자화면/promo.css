@@ -150,4 +150,4 @@
 @media(prefers-reduced-motion:reduce){.pl-f.writing .pl-v::after,.pl-cover.stamped .pl-stamp,.pl-stage.typing .st-pair,.sp-walker.hop{animation:none}}
 /* 12/02 홍보물 바로 위 언어 버튼(번역본 확인) */
 .design-lang{align-items:center}.design-lang .note{margin:0 4px 0 0}
-
+.insta-box{padding:16px;border:1px solid #d8c9ae;border-radius:12px;margin:0 0 16px;background:#fffdf8}.insta-box h4{margin:0 0 8px}.insta-caption{white-space:pre-wrap;font:inherit;background:#f6f1e7;border-radius:8px;padding:10px;max-height:260px;overflow:auto;margin:4px 0 10px}.insta-box .warn-line{color:#8a4b00}.insta-done{margin:0;color:#24663d}.insta-late{margin:0;color:#8a4b00}

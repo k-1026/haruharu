@@ -242,6 +242,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(200, {'목록': 홍보서비스.목록(인자.get('id', [''])[0])})
                 if 경로.path == '/api/promo/result':
                     return self.응답(200, 홍보서비스.결과(인자.get('id', [''])[0]))
+                if 경로.path == '/api/promo/instagram/preview':
+                    return self.응답(200, 홍보서비스.인스타미리보기(인자.get('id', [''])[0], f'http://127.0.0.1:{self.server.server_port}'))
                 if 경로.path in ['/plan/design', '/plan/design.zip']:
                     hid = 인자.get('id', [''])[0]
                     origin = f'http://127.0.0.1:{self.server.server_port}'
@@ -433,6 +435,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(201, 홍보서비스.코스확정(값))
                 if self.path == '/api/promo/deliver':
                     return self.응답(201, 홍보서비스.산출물(값, f'http://127.0.0.1:{self.server.server_port}'))
+                if self.path == '/api/promo/instagram':
+                    return self.응답(201, 홍보서비스.인스타보내기(값, f'http://127.0.0.1:{self.server.server_port}'))
                 if self.path == '/api/plan/start':
                     return self.응답(202, 기획서비스.시작(값))
                 if self.path == '/api/course/save':

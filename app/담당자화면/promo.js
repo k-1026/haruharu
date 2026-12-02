@@ -110,6 +110,24 @@ async function 확인화면(ctx){
 // (멈추지 않으면 3초마다 '홍보물을 만들고 있어요' 화면이 다른 코스를 덮어썼다.)
 let 화면차례=0,지금ctx=null;
 function 멈추기(){clearInterval(poll);clearInterval(초시계);화면차례++;}
+// 12/01 SNS 카드뉴스(한국어)만 인스타 저장소로 보낸다. 12/02부터 보내면 3~5분 뒤 바로 공개 게시되므로
+// 장수·캡션을 먼저 보여 주고 '지금 인스타에 올리기'를 한 번 더 눌러야 보낸다.
+async function 인스타확인(홍보id){
+  const box=$('instaBox');box.hidden=false;box.innerHTML='<p class="note">보낼 카드뉴스를 준비하는 중…</p>';
+  let p;try{p=await get('/api/promo/instagram/preview?id='+encodeURIComponent(홍보id));}
+  catch(e){box.innerHTML=`<p class="err" role="alert">${esc(e.message)}</p>`;return;}
+  box.innerHTML=`<h4>인스타에 바로 올릴까요?</h4><p>SNS 카드뉴스 <b>${esc(p.장수)}장</b> · 한국어판만 보내요. 폴더 이름: <b>올릴것/${esc(p.폴더)}</b></p>
+    <p class="note">캡션 (인스타 본문)</p><pre class="insta-caption">${esc(p.캡션||'(캡션 없음)')}</pre>
+    ${p.연결됨?'':'<p class="err" role="alert">인스타 연결 설정이 없어요. 저장소 주인이 연결(토큰)을 넣은 뒤 보낼 수 있어요.</p>'}
+    <p class="warn-line">보내면 3~5분 뒤 인스타에 <b>공개로</b> 올라가요. 같은 폴더는 다시 보내지 않아요.</p>
+    <div class="design-actions"><button class="btn" type="button" id="instaCancel">그만두기</button><button class="btn primary" type="button" id="instaSend" ${p.연결됨?'':'disabled'}>지금 인스타에 올리기</button></div><p class="err" id="instaErr" role="alert"></p>`;
+  $('instaCancel').onclick=()=>{box.hidden=true;box.innerHTML='';};
+  $('instaSend').onclick=async()=>{$('instaSend').disabled=true;$('instaCancel').disabled=true;$('instaErr').textContent='보내는 중…';
+    try{const d=await post('/api/promo/instagram',{홍보id});
+      box.innerHTML=`<p class="${d.바로올리기?'insta-done':'insta-late'}" role="status"><b>${esc(d.안내)}</b><br>올릴것/${esc(d.폴더)} · 카드뉴스 ${esc(d.장수)}장 · <a href="${esc(d.진행링크)}" target="_blank" rel="noopener">진행 상황 보기</a></p>`;}
+    catch(e){$('instaErr').textContent=e.message;$('instaSend').disabled=false;$('instaCancel').disabled=false;}};
+}
+
 async function 결과화면(홍보id,ctx,바로=false){
   멈추기();const 차례=화면차례;지금ctx=ctx;
   탑재대기={홍보id,까지:Date.now()+5000};   // 화면이 뜨는 동안 도착한 글자 알림은 잠시 보관했다가 넘긴다
@@ -339,7 +357,7 @@ function 홍보화면(홍보id,r,ctx){
     <div class="course-card t-${esc(톤.replace('+',''))}"><p class="who">${esc(text(card.대상문장))}</p><p class="flow">${esc(text(card.한눈에))}</p><p><b>식사</b> 식사는 개별 선택·개별 결제입니다.</p>${(()=>{const w=Array.isArray(card.남은경고)?card.남은경고:card.남은경고&&card.남은경고!=='없음'?[card.남은경고]:[];
       return w.length?`<details class="card-warn"><summary><b>남은 경고 ${w.length}건</b> · 담당자 검토용 (펼쳐 보기)</summary><ul>${w.map(x=>`<li>${esc(text(x))}</li>`).join('')}</ul></details>`:'<p><b>남은 경고</b> 없음</p>';})()}</div>
     ${검사.length?`<details class="check-box" open><summary>검사에서 남은 문제 ${검사.length}건 · 담당자 검토용</summary><ul>${검사.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:'<p class="ok-line">앱 검사 통과 · 장면 ID·후보 식당·용어집 표기·출처 ID 기준 (번역의 자연스러움은 사람이 검토해요)</p>'}
-    ${r.디자인?`<section class="design-preview"><h3>이 코스로 만든 홍보물 디자인</h3><p class="note">홍보물에는 구매자용 모바일 웹 QR을 넣지 않습니다. 여행사 판매 시안과 구매 후 여행 안내는 별도 화면입니다.</p>${langs.length>1?`<div class="lang-tabs design-lang" role="group" aria-label="홍보물 언어"><span class="note">홍보물 언어</span>${langs.map((l,i)=>`<button type="button" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l==='한국어'?'한국어':l+' 번역본')}</button>`).join('')}</div>`:''}<div class="design-actions"><a class="btn" id="designBig" href="${esc(r.디자인.미리보기)}" target="_blank" rel="noopener">디자인 크게 보기 · 인쇄</a><a class="btn primary" href="${esc(r.디자인.다운로드)}" download>홍보물 내려받기 (ZIP${langs.length>1?' · 한국어와 번역본 모두':''})</a>${r.디자인.판매시안?`<a class="btn" href="${esc(r.디자인.판매시안)}" target="_blank" rel="noopener">여행사 판매 페이지 시안</a>`:''}<a class="btn" href="${esc(r.디자인.랜딩)}" target="_blank" rel="noopener">구매자 모바일 웹 미리보기</a></div><iframe title="실제 코스 홍보물 디자인" src="${esc(r.디자인.미리보기)}" loading="lazy"></iframe></section>`:''}
+    ${r.디자인?`<section class="design-preview"><h3>이 코스로 만든 홍보물 디자인</h3><p class="note">홍보물에는 구매자용 모바일 웹 QR을 넣지 않습니다. 여행사 판매 시안과 구매 후 여행 안내는 별도 화면입니다.</p>${langs.length>1?`<div class="lang-tabs design-lang" role="group" aria-label="홍보물 언어"><span class="note">홍보물 언어</span>${langs.map((l,i)=>`<button type="button" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l==='한국어'?'한국어':l+' 번역본')}</button>`).join('')}</div>`:''}<div class="design-actions"><a class="btn" id="designBig" href="${esc(r.디자인.미리보기)}" target="_blank" rel="noopener">디자인 크게 보기 · 인쇄</a><a class="btn primary" href="${esc(r.디자인.다운로드)}" download>홍보물 내려받기 (ZIP${langs.length>1?' · 한국어와 번역본 모두':''})</a>${r.디자인.판매시안?`<a class="btn" href="${esc(r.디자인.판매시안)}" target="_blank" rel="noopener">여행사 판매 페이지 시안</a>`:''}<a class="btn" href="${esc(r.디자인.랜딩)}" target="_blank" rel="noopener">구매자 모바일 웹 미리보기</a><button class="btn" type="button" id="instaGo" ${r.다시확인필요||!r.코스확정?'disabled title="확정한 최신 코스만 보낼 수 있어요"':''}>인스타 보내기</button></div><div class="insta-box" id="instaBox" hidden></div><iframe title="실제 코스 홍보물 디자인" src="${esc(r.디자인.미리보기)}" loading="lazy"></iframe></section>`:''}
     <details class="check-box" id="reviewNotes"><summary>담당자 검토 사항 · 공개에서 제외되는 안내</summary><p class="note">아래 내용은 공개 화면과 제출 파일에 넣지 않습니다. 제외가 적절한지 확인하고 필요한 내용은 코스 또는 문구를 수정해 주세요. 제외는 확인 완료를 뜻하지 않습니다.</p><ul>${(r.검토사항||[]).map(w=>`<li>${esc(w.경고)} · ${esc(w.대상)}</li>`).join('')}</ul><h4>공개에서 제외한 안내</h4><ul>${(r.공개제외||[]).map(w=>`<li>${esc(w)}</li>`).join('')||'<li>없음</li>'}</ul></details>
     <div class="lang-tabs" role="tablist">${langs.map((l,i)=>`<button role="tab" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l)}</button>`).join('')}</div>
     <details class="check-box"><summary>담당자용 문구·번역 원문과 근거 검토</summary><div class="scenes" id="scenes">${render('한국어')}</div></details>
@@ -355,6 +373,7 @@ function 홍보화면(홍보id,r,ctx){
       <label class="agree check"><input type="checkbox" name="홍보확인"> 문구·번역과 공개에서 제외되는 안내를 검토했어요. 내부 검토 기록은 별도로 보관돼요.</label>
       <div class="go"><span class="err" id="deliverErr"></span><button class="btn link" type="button" id="remake">문구·번역 새로 생성</button><button class="btn primary big" id="deliverGo" type="submit" ${r.다시확인필요||!r.코스확정?'disabled':''}>${r.다시확인필요?'최신 코스로 홍보물 재작성 필요':!r.코스확정?'위에서 사용할 코스 확정 필요':산?'변경사항으로 파일 갱신':'결재 파일 · 제안서 · 홍보물 묶음 만들기'}</button></div>
     </form></section>`;
+  if($('instaGo'))$('instaGo').onclick=()=>인스타확인(홍보id);
   $('backCourse').onclick=()=>ctx.돌아가기();$('remake').onclick=()=>확인화면({...ctx,id:r.진행.시험id,
     rec:{...ctx.rec,안id:r.진행.안id,버전:r.현재코스버전},이전확인:r.확인,이전버전:r.진행.버전});
   // 12/02: 홍보물 바로 위에도 언어 버튼을 두고(번역본 확인), 아래 원문 탭과 같이 움직인다. '크게 보기'도 고른 언어로 연다.
