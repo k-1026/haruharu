@@ -391,7 +391,16 @@ class 홍보시험(unittest.TestCase):
         self.assertEqual(kinds, ['SNS 카드뉴스', '리플릿'])
         self.assertEqual(result['디자인']['시안선택'], {})
         card = result['디자인']['새시안'][0]
-        self.assertEqual([x['id'] for x in card['시안']], ['cardnews-a', 'cardnews-b', 'cardnews-e'])
+        # 12/02 예진 요청: SNS 카드뉴스는 톤마다 틀 하나 → 고를 카드 없이 고른 톤의 틀만 보여 준다.
+        from app.단계4_홍보검토.디자인 import SNS톤틀
+        self.assertEqual(card['시안'], [])
+        self.assertEqual(card['톤틀']['톤'], 'A+B')
+        self.assertEqual(card['톤틀']['이름'], SNS톤틀['A+B'][0])
+        self.assertIn('kind=SNS', card['톤틀']['주소'])
+        self.assertEqual([x['id'] for x in result['디자인']['새시안'][1]['시안']], ['leaflet-a', 'leaflet-b'])
+        sns = s.디자인문서(hid, 'http://127.0.0.1:8790', '한국어', 'SNS 카드뉴스').decode()
+        self.assertIn('<h2>SNS 카드뉴스</h2>', sns)
+        self.assertNotIn('<h2>리플릿</h2>', sns)
         b, _ = s._디자인자료(hid)
         from app.단계5_산출물.공개자료 import 공개묶음
         course, _ = 시안틀.코스자료(공개묶음(b))
@@ -414,12 +423,15 @@ class 홍보시험(unittest.TestCase):
             s.시안선택({'홍보id': hid, '시안id': '없는시안'})
         with self.assertRaises(ValueError):
             s.시안선택({'홍보id': hid, '시안id': 'stampbook-a'})
-        self.assertEqual(s.시안선택({'홍보id': hid, '시안id': 'cardnews-e'})['시안선택'], {'SNS 카드뉴스': 'cardnews-e'})
-        self.assertEqual(s.결과(hid)['디자인']['시안선택'], {'SNS 카드뉴스': 'cardnews-e'})
+        with self.assertRaises(ValueError):
+            s.시안선택({'홍보id': hid, '시안id': 'cardnews-e'})  # SNS는 톤 틀 하나라 고르지 않는다
+        self.assertEqual(s.시안선택({'홍보id': hid, '시안id': 'leaflet-b'})['시안선택'], {'리플릿': 'leaflet-b'})
+        self.assertEqual(s.결과(hid)['디자인']['시안선택'], {'리플릿': 'leaflet-b'})
         with zipfile.ZipFile(io.BytesIO(s.디자인묶음(hid, 'http://127.0.0.1:8790'))) as z:
             names = z.namelist()
-        self.assertIn('새시안/SNS 카드뉴스_장소 카드.html', names)  # 고른 시안
-        self.assertIn('새시안/리플릿_사진 안내형.html', names)     # 안 고르면 첫 시안
+        self.assertIn('새시안/리플릿_하루의 길.html', names)  # 고른 시안
+        self.assertFalse([n for n in names if n.startswith('새시안/SNS')])  # SNS 톤 틀은 위 SVG 장들로 이미 들어 있다
+        self.assertIn('sns_01.svg', names)
         self.assertEqual((self.runs / hid / '4단계_구조화.json').read_bytes(), before)
 
     def test_새시안틀_번역본은_틀의_고정글자와_시간이름도_바꾼다(self):

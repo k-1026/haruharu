@@ -24,3 +24,18 @@ test('홍보 작성판 장면 카드는 실제 홍보물 톤대로 낮·저녁·
   assert.equal(칸묶음('낮'),'day');assert.equal(칸묶음('점심'),'day');assert.equal(칸묶음('저녁'),'eve');assert.equal(칸묶음('숙박'),'night');
   assert.equal(어두움('A+B','밤'),true);assert.equal(어두움('A+B','낮'),false);assert.equal(어두움('B','낮'),true);assert.equal(어두움('A','밤'),false);
 });
+
+test('12/02 SNS 카드뉴스는 고를 카드 없이 고른 톤의 틀 하나만 보이고, 다른 홍보물은 카드로 고른다',()=>{
+  const {시안틀영역}=require('../담당자화면/promo.js');
+  const r={디자인:{시안선택:{},새시안:[
+    {종류:'SNS 카드뉴스',안내:[],시안:[],톤틀:{톤:'C',이름:'초록 정보형',설명:'초록 틀',주소:'/plan/design?id=h&kind=SNS+%EC%B9%B4%EB%93%9C%EB%89%B4%EC%8A%A4'}},
+    {종류:'리플릿',안내:[],시안:[{id:'leaflet-a',이름:'사진 안내형',설명:'',주소:'/plan/design/tpl?t=leaflet-a',썸네일:'/t',쪽:1,가능:true}]}]}};
+  const html=시안틀영역(r,['한국어']);
+  const sns=html.split('data-kind="리플릿"')[0];
+  assert.match(sns,/class="tpl-kind tpl-tone"/);
+  assert.match(sns,/초록 정보형 틀/);
+  assert.match(sns,/톤 · 정보 안내형/);
+  assert.doesNotMatch(sns,/tpl-card|tpl-save/);
+  assert.match(html,/data-id="leaflet-a"/);
+  assert.match(html,/이 시안으로 정하기/);
+});

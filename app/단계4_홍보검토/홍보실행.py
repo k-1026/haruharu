@@ -542,7 +542,7 @@ class 홍보실행:
         course=self._읽기(self._홍보폴더(홍보id),'3단계_확정.json')
         return 문서(b,course).encode('utf-8')
 
-    def 디자인문서(self, 홍보id, 기본주소, 언어='한국어'):
+    def 디자인문서(self, 홍보id, 기본주소, 언어='한국어', 종류=''):
         from app.단계4_홍보검토.디자인 import 만들기, 미리보기
         b, state = self._디자인자료(홍보id)
         url = self.랜딩주소(홍보id, 기본주소)
@@ -550,13 +550,18 @@ class 홍보실행:
         # 12/02: 조건은 '영어권', 번역 기록은 '영어'처럼 이름이 달라도 같은 언어로 본다.
         if not any(같은언어(언어, x) for x in ['한국어', *b.get('언어', [])]):
             raise ValueError('이 홍보물의 번역 언어를 확인하세요.')
-        return 미리보기(만들기(b, url, 언어), url, b).encode('utf-8')
+        pages = 만들기(b, url, 언어)
+        if 종류:  # 12/02 시안 고르기 칸: 한 종류(SNS 카드뉴스 톤 틀)만 보여 준다
+            pages = [p for p in pages if p['종류'] == 종류] or pages
+        return 미리보기(pages, url, b).encode('utf-8')
 
     def 시안선택(self, 값):
         """12/02 홍보물 종류마다 고른 시안 id를 홍보 폴더에 저장. designs.json에 없거나 종류가 맞지 않으면 거절."""
         from app.단계4_홍보검토.시안틀 import 시안찾기
         홍보id, 시안id = str(값.get('홍보id', '')), str(값.get('시안id', ''))
         kind, _ = 시안찾기(시안id)
+        if kind == 'SNS 카드뉴스':
+            raise ValueError('SNS 카드뉴스는 톤마다 틀이 하나라 따로 고르지 않아요. 다른 틀은 톤을 바꿔 홍보물을 다시 만들면 볼 수 있어요.')
         폴더 = self._홍보폴더(홍보id)
         확인 = self._읽기(폴더, '확인.json') or {}
         if kind not in (확인.get('홍보물') or ['SNS 카드뉴스']):
@@ -669,6 +674,8 @@ class 홍보실행:
                 for language in ['한국어', *dict.fromkeys(b.get('언어', []))]:
                     folder_name = re.sub(r'[^0-9A-Za-z가-힣 _-]', '_', str(language))[:40] or '번역'
                     for kind in b['확인'].get('홍보물') or ['SNS 카드뉴스']:
+                        if kind == 'SNS 카드뉴스':
+                            continue  # 12/02: SNS는 톤 틀(위 SVG 장들)이 곧 시안이다
                         items = 시안목록().get(kind) or []
                         item = next((x for x in items if x['id'] == 선택.get(kind)), items[0] if items else None)
                         if item:
