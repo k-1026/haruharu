@@ -1169,3 +1169,16 @@ body[data-view=course] #progress .guide-bar{display:none}
 .live-board .lb-slot .lb-who.ai::after{content:"AI";font-size:11px;font-weight:700;color:var(--night)}
 .live-board .lb-legend{margin:-4px 0 12px;font-size:12.5px;color:var(--sub)}
 .live-board .lb-legend b{display:inline-block;padding:1px 7px;margin-right:4px;border-radius:999px;background:var(--night-soft,#e9ebf3);color:var(--night);font-size:11px}
+
+/* 12/02 지난 코스 목록: 이름·상태·장소 + 보관함 */
+.saved-row{display:grid;gap:4px;margin-bottom:10px}
+.history-panel .saved .saved-open{display:grid;gap:4px;width:100%;text-align:left}
+.saved-open b{color:#252D4A}.saved-cond,.saved-places{font-size:13px;color:#656057}
+.saved-state{display:flex;flex-wrap:wrap;gap:5px}.saved-state em{font-style:normal;font-size:12px;padding:2px 8px;border-radius:99px;background:#E6F2EA;color:#2F6B45}.saved-state em.todo{background:#F5EEE2;color:#8A6D45}
+.link-btn{background:none;border:0;padding:4px 2px;color:#8A6D45;font-size:13px;text-decoration:underline;cursor:pointer;justify-self:end}
+.link-btn:hover{color:#D97718}.link-btn:focus-visible{outline:3px solid #D9771888;outline-offset:2px}
+.saved-box{margin-top:14px;border-top:1px solid #eee4d6;padding-top:10px}.saved-box summary{cursor:pointer;font-weight:600;color:#252D4A}
+.saved-row.archived .saved-open{opacity:.75}
+.cond .run-link{margin-left:auto}
+.history-panel .saved .saved-archive{width:auto;padding:2px 4px;border:0;background:none;font-size:13px;border-radius:6px}
+.saved-row{min-width:0}.history-panel .saved .saved-open{box-sizing:border-box;width:100%;min-width:0}.saved-open>*{overflow-wrap:anywhere}

@@ -63,9 +63,20 @@ class 재개시험(unittest.TestCase):
         목록 = self.service.최근목록()
         self.assertEqual([r['id'] for r in 목록], [self.key])
         self.assertEqual(목록[0]['조건']['계절'], '봄')
-        self.assertEqual(목록[0]['시험목록'], [{'시험id': job['시험id'], '기록시각': job['기록시각']}])
+        self.assertEqual(목록[0]['시험목록'], [{'시험id': job['시험id'], '기록시각': job['기록시각'], '코스이름': '', '확정': '',
+                                           '장소': [], '보관': False, '홍보물': False, '제출파일': False}])
         with self.assertRaises(FileNotFoundError):
             self.service.정보('20261122_223399/01회차')
+
+    def test_보관함은_지우지않고_표시만_바꾼다(self):
+        job = self.service.저장(self.key, 코스조건())
+        self.service.보관(job['시험id'], True)
+        self.assertTrue(self.service.최근목록()[0]['시험목록'][0]['보관'])
+        self.assertTrue((Path(self.tmp.name) / job['시험id']).is_dir())  # 기록은 그대로 남는다
+        self.service.보관(job['시험id'], False)
+        self.assertFalse(self.service.최근목록()[0]['시험목록'][0]['보관'])
+        with self.assertRaises(ValueError):
+            self.service.보관('../밖', True)
 
     def test_저장결과_재검사는_AI호출없이_원문보존(self):
         job = self.service.저장(self.key, 코스조건())

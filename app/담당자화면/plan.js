@@ -368,18 +368,30 @@ async function loadList(select){
   const box=$('saved');
   try{
     const runs=await get('/api/course/recent');const items=[];  // 실행마다 따로 묻지 않고 한 번에 받아 첫 화면 목록이 빨리 뜨게
-    runs.forEach(run=>{for(const t of run.시험목록||[])if(t.시험id)items.push({id:t.시험id,조건:run.조건,시각:t.기록시각||''});});
-    items.sort((a,b)=>b.시각.localeCompare(a.시각));savedItems=items;renderRecent();
-    if(!items.length){box.innerHTML='<p class="empty">아직 만든 코스가 없어요.</p>';return items;}
-    box.innerHTML='';
-    for(const it of items){
-      const c=it.조건||{};const b=document.createElement('button');b.dataset.id=it.id;
-      b.innerHTML=`<b>${esc([c.계절,c.체류기간].filter(Boolean).join(' · '))}</b> ${esc([(c.언어권||[]).join('·'),(c.지역||[]).join('·')].filter(Boolean).join(' · '))}<br><small>${esc(it.시각.replace('T',' ').slice(0,16))}</small>`;
-      b.onclick=()=>{hideHistory();show(it.id,c);};box.append(b);
-    }
+    runs.forEach(run=>{for(const t of run.시험목록||[])if(t.시험id)items.push({...t,id:t.시험id,조건:run.조건,시각:t.기록시각||''});});
+    items.sort((a,b)=>b.시각.localeCompare(a.시각));
+    savedItems=items.filter(x=>!x.보관);renderRecent();  // 첫 화면 '최근 코스'에는 보관한 코스를 빼고 보여 준다
+    renderSaved(items);
     if(select)show(select,(items.find(x=>x.id===select)||{}).조건||{});
     return items;
   }catch(e){box.innerHTML=`<p class="empty">${esc(e.message)}</p>`;return [];}
+}
+// 12/02 지난 코스 한 줄: 코스 이름 · 진행 상태 · 주요 장소. 삭제 대신 보관함(관광객 화면 주소·홍보물이 이 기록을 쓰므로 지우지 않는다)
+function savedRow(it,보관함){
+  const c=it.조건||{};const 조건글=[c.계절,c.체류기간,(c.언어권||[]).join('·'),(c.지역||[]).join('·')].filter(Boolean).join(' · ');
+  const 상태=[it.확정?`${it.확정} 확정`:'확정 전',it.홍보물?'홍보물 있음':'',it.제출파일?'제출 파일 있음':''].filter(Boolean);
+  return `<div class="saved-row${보관함?' archived':''}"><button type="button" class="saved-open" data-id="${esc(it.id)}"><b>${esc(it.코스이름||조건글||'조건 미기록')}</b>${it.코스이름?`<span class="saved-cond">${esc(조건글)}</span>`:''}${it.장소?.length?`<span class="saved-places">${esc(it.장소.join(' → '))}</span>`:''}<span class="saved-state">${상태.map(t=>`<em class="${t==='확정 전'?'todo':''}">${esc(t)}</em>`).join('')}</span><small>${esc(it.시각.replace('T',' ').slice(0,16))}</small></button><button type="button" class="link-btn saved-archive" data-archive="${esc(it.id)}" data-to="${보관함?'0':'1'}">${보관함?'목록으로 꺼내기':'보관함으로'}</button></div>`;
+}
+function renderSaved(items){
+  const box=$('saved');const 지금=items.filter(x=>!x.보관),보관=items.filter(x=>x.보관);
+  box.innerHTML=(지금.length?지금.map(it=>savedRow(it,false)).join(''):'<p class="empty">아직 만든 코스가 없어요.</p>')
+    +(보관.length?`<details class="saved-box"><summary>보관함 ${보관.length}개</summary><p class="note">보관한 코스도 지워지지 않아요. 관광객 화면 주소와 홍보물은 그대로 열려요.</p>${보관.map(it=>savedRow(it,true)).join('')}</details>`:'');
+  box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const it=items.find(x=>x.id===b.dataset.id);hideHistory();show(it.id,it.조건||{});});
+  box.querySelectorAll('[data-archive]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{await post('/api/course/archive',{시험id:b.dataset.archive,보관:b.dataset.to==='1'});await loadList();if(viewingId)mark(viewingId);}
+    catch(e){b.disabled=false;b.textContent=e.message;}
+  });
 }
 function renderRecent(){
   const box=$('recentList');if(!box||!savedItems)return;
@@ -396,7 +408,7 @@ function fitBackdrop(){
 function setView(v){
   globalThis.홍보화면?.멈추기?.();  // 홍보물을 만드는 중에 다른 코스·화면으로 옮기면 그 화면이 덮어쓰지 않게 멈춘다
   currentView=v;document.body?.setAttribute?.('data-view',v);syncRun();}
-function mark(id){$('saved').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.id===id));}
+function mark(id){$('saved').querySelectorAll('.saved-open').forEach(x=>x.classList.toggle('on',x.dataset.id===id));}
 function hideHistory(){const panel=$('historyPanel');if(panel)panel.hidden=true;$('historyBtn')?.setAttribute('aria-expanded','false');}
 function showHistory(){const panel=$('historyPanel');if(!panel)return;panel.hidden=false;$('historyBtn').setAttribute('aria-expanded','true');$('historyClose').focus();}
 function showLanding(){hideHistory();mark(null);viewingId=null;setView('landing');$('main').innerHTML=기획표시.입장화면();$('entryNew').onclick=()=>newForm();$('entrySaved').onclick=showHistory;$('toDay').onclick=()=>$('dayTitle').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});renderRecent();fitBackdrop();addEventListener('resize',fitBackdrop);}
@@ -842,13 +854,13 @@ function showRecord(id,cond,rec){
   const 지금단계=k=>(k==='홍보'?4:3);
   const steps=작업단계(지금단계(courseTab),{칸:{
       3:{탭:'비교',설명:'A·B 비교 · 지도 · 수정'},
-      4:{탭:'홍보',설명:홍보잠김?(검사중?'검사가 끝나면 열려요':'안을 정하면 열려요'):`${확정.안id}안 ${확정.버전}번째 초안으로`,잠김:!!홍보잠김}},
-    곁:{탭:'기록',이름:'AI가 만든 과정'}});
+      4:{탭:'홍보',설명:홍보잠김?(검사중?'검사가 끝나면 열려요':'안을 정하면 열려요'):`${확정.안id}안 ${확정.버전}번째 초안으로`,잠김:!!홍보잠김}}});
   // '코스 수정'은 따로 떨어진 칸이 아니라 코스 옆에 붙는 창: 수정 칸을 고르면 코스 비교 내용을 그대로 두고 오른쪽(좁은 화면은 아래)에 연다
   const 보임=k=>k===courseTab||(k==='비교'&&courseTab==='수정');
   const panelOpen=k=>`<div class="course-panel" role="region" id="panel-${k}" data-panel="${k}" aria-labelledby="tab-${k}"${보임(k)?'':' hidden'}>`;
   const chips=[cond.계절,(cond.언어권||[]).join('·'),(cond.지역||[]).join('·'),cond.체류기간].filter(Boolean);
-  main.innerHTML=`${steps}<div class="cond">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div><div id="courseRun" class="course-run" role="status" hidden></div>
+  // 12/02: 'AI가 만든 과정' 칸은 직원 업무에 쓰지 않아 빼고, 기록이 남아 있을 때만 조건 줄 끝에 작은 링크로 둔다.
+  main.innerHTML=`${steps}<div class="cond">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}${last&&last.시험id===id?'<button type="button" class="link-btn run-link" data-run-open>AI 작업 과정 보기 ↗</button>':''}</div><div id="courseRun" class="course-run" role="status" hidden></div>
     <div class="course-work" id="courseWork" data-editing="${courseTab==='수정'}">${panelOpen('비교')}
     <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">${확정유효&&확정.안id===rec.안id&&확정.버전===rec.버전?'홍보에 쓸 안으로 확정됨':'확정 전 초안'}</span>${검사중||여러안?'':`<button type="button" class="btn open-edit" data-open-edit>${esc(rec.안id)}안 수정</button>`}${s.코스있음&&!여러안?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
       <p class="lead">${정리.안.length>1?'두 안을 같은 시간대끼리 비교해 보고, 홍보에 쓸 안을 정해 주세요. 고칠 안이 있으면 그 안의 수정 버튼을 눌러요.':'요청을 바탕으로 만든 코스예요. 동선과 일정을 먼저 살펴보세요.'}</p>
@@ -866,8 +878,7 @@ function showRecord(id,cond,rec){
     ${wish}</div>
     <aside class="course-panel edit-side" role="region" aria-label="코스 수정" id="panel-수정" data-panel="수정"${보임('수정')?'':' hidden'}><div class="edit-side-head"><div><h3>${esc(rec.안id)}안 수정하기</h3><p class="note">${검사중?'AI 검사가 끝나면 여기서 코스를 고칠 수 있어요.':'바꾸고 싶은 부분이 있나요? 옆의 코스를 보면서 골라 주세요.'}</p></div><button type="button" class="icon-close" data-close-edit aria-label="코스 수정 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="editRun" class="course-run" role="status" hidden></div>${검사중?'':`<div class="edit-card" id="editBody">${코스편집.화면(rec,이전)}</div>`}</aside></div>
     ${panelOpen('홍보')}${홍보잠김?`<section class="card promo-locked"><h3>홍보물 · 제출 파일</h3><p class="note">${esc(홍보잠김)}</p>${검사중?'':'<button type="button" class="btn" data-go-compare>코스 검토로 가기</button>'}</section>`:''}</div>
-    ${panelOpen('기록')}<section class="card run-history"><h3>AI가 이 코스를 만든 과정</h3><p class="note">에이전트가 어떤 순서로 일했는지는 AI 작업 화면에서 볼 수 있어요. 가장 최근 작업 한 건만 남아 있어요.</p>${last&&last.시험id===id?'<button type="button" class="btn" data-run-open>AI 작업 과정 보기</button>':'<p class="note">이 코스의 작업 과정은 지금 남아 있지 않아요.</p>'}</section>
-    <details class="card technical"><summary>팀 검토용 상세 · 수정 이력과 검사 기록</summary><p class="note">${esc(rec.안id)}안은 ${rec.안id==='A'?'원래 요청으로 만든 코스':'구성을 조정한 대안'}이고, ${rec.버전}버전은 같은 코스를 ${rec.버전}번째로 작성한 기록이에요. 서로 다른 여행 상품 ${rec.버전}개를 뜻하지 않아요.</p>${vers}${검사}<p><a href="/admin/">서비스 제공자용 로그 보기 ↗</a></p></details></div>`;
+        <details class="card technical"><summary>팀 검토용 상세 · 수정 이력과 검사 기록</summary><p class="note">${esc(rec.안id)}안은 ${rec.안id==='A'?'원래 요청으로 만든 코스':'구성을 조정한 대안'}이고, ${rec.버전}버전은 같은 코스를 ${rec.버전}번째로 작성한 기록이에요. 서로 다른 여행 상품 ${rec.버전}개를 뜻하지 않아요.</p>${vers}${검사}<p><a href="/admin/">서비스 제공자용 로그 보기 ↗</a></p></details></div>`;
   // 지도 역할 나누기: 옆 비교 지도는 두 안 동선 비교, 큰 지도는 고른 안 하나를 자세히(입구는 한 곳)
   if(s.코스있음)[$('openMap'),...main.querySelectorAll('[data-open-big]')].filter(Boolean).forEach(b=>b.onclick=()=>openMap(s.일정,{id,cond,rec}));
   // 홍보물은 '보고 있는 안'이 아니라 '확정한 안·버전'으로 만든다(①에서 확정한 것을 그대로 이어받음)
@@ -881,12 +892,12 @@ function showRecord(id,cond,rec){
   const tabsEl=[...main.querySelectorAll('[data-tab]')];
   const pick=(k,focus)=>{courseTab=k;tabsEl.forEach(b=>{const on=b.dataset.tab===(k==='수정'?'비교':k);b.setAttribute('aria-pressed',String(on));if(on&&focus)b.focus();});
     // 띠의 지금 단계(색·굵기)도 함께 옮긴다. '만든 과정'은 단계가 아니라 띠 표시는 그대로 둔다.
-    if(k!=='기록')main.querySelectorAll('.guide-bar .guide>li').forEach((li,i)=>{const on=i+1===지금단계(k);li.classList.toggle('on',on);on?li.setAttribute('aria-current','step'):li.removeAttribute('aria-current');});
+    main.querySelectorAll('.guide-bar .guide>li').forEach((li,i)=>{const on=i+1===지금단계(k);li.classList.toggle('on',on);on?li.setAttribute('aria-current','step'):li.removeAttribute('aria-current');});
     main.querySelectorAll('.course-panel').forEach(x=>x.hidden=!(x.dataset.panel===k||(x.dataset.panel==='비교'&&k==='수정')));
     $('courseWork')?.setAttribute('data-editing',String(k==='수정'));syncRun();};
   tabsEl.forEach((b,i)=>{b.onclick=()=>pick(b.dataset.tab);
     b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();pick(tabsEl[(i+d+tabsEl.length)%tabsEl.length].dataset.tab,true);};});
-  main.querySelectorAll('.run-history [data-run-open]').forEach(b=>b.onclick=openRun);
+  main.querySelectorAll('[data-run-open]').forEach(b=>b.onclick=openRun);
   main.querySelectorAll('[data-open-edit]').forEach(b=>b.onclick=()=>pick('수정'));
   main.querySelectorAll('[data-go-promo]').forEach(b=>b.onclick=()=>{pick('홍보');window.scrollTo?.({top:0,behavior:'smooth'});});
   main.querySelectorAll('[data-go-compare]').forEach(b=>b.onclick=()=>pick('비교'));

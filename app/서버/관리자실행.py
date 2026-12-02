@@ -172,9 +172,63 @@ class 코스시험:
                 시험들 = self.정보(실행['id'])['시험목록']
             except (ValueError, OSError, KeyError, TypeError):
                 continue
+            홍보 = self._홍보요약(실행['id'])
             결과.append({'id': 실행['id'], '조건': 실행.get('조건') or {},
-                       '시험목록': [{'시험id': t.get('시험id'), '기록시각': t.get('기록시각', '')} for t in 시험들]})
+                       '시험목록': [{'시험id': t.get('시험id'), '기록시각': t.get('기록시각', ''),
+                                  **self._목록요약(t.get('시험id'), 홍보)} for t in 시험들 if t.get('시험id')]})
         return 결과
+
+    def _홍보요약(self, 실행id):
+        """이 실행의 홍보 기록을 시험id별로 한 번에 모은다(시험마다 폴더를 다시 훑지 않게)."""
+        모음 = {}
+        for p in (self.저장소.루트 / 실행id).glob('홍보_*/홍보_진행.json'):
+            try:
+                값 = json.loads(p.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                continue
+            k = 값.get('시험id') if isinstance(값, dict) else None
+            if not k:
+                continue
+            r = 모음.setdefault(k, {'홍보물': False, '제출파일': False})
+            r['홍보물'] = r['홍보물'] or 값.get('상태') in ['홍보완료', '산출물완료']
+            r['제출파일'] = r['제출파일'] or 값.get('상태') == '산출물완료'
+        return 모음
+
+    def _목록요약(self, 시험id, 홍보):
+        """지난 코스 목록 한 줄에 보일 이름·진행 상태·주요 장소. 못 읽으면 빈 값으로 둔다(목록은 늘 뜨게)."""
+        from app.공통 import 기획기록 as 기록모듈
+        out = {'코스이름': '', '확정': '', '장소': [], '보관': False, **홍보.get(시험id, {'홍보물': False, '제출파일': False})}
+        기록id = str(시험id).split('/')[-1]
+        try:
+            out['보관'] = bool((self.저장소.루트 / '기획' / 기록id / '보관.json').is_file())
+            기록 = 기록모듈.읽기(self.저장소.루트, 기록id)
+        except (ValueError, OSError, TypeError, KeyError):
+            return out
+        확정 = 기록.get('홍보코스확정') or {}
+        if 확정.get('안id'):
+            out['코스이름'] = str(확정.get('코스이름') or '')
+            out['확정'] = f"{확정['안id']}안"
+        안 = [x for x in 기록.get('코스안') or [] if isinstance(x, dict) and x.get('안id') == (확정.get('안id') or 'A')]
+        if 안:
+            코스 = max(안, key=lambda x: x.get('버전', 1)).get('코스') or {}
+            이름들 = [re.sub(r'^대구(광역시)?\s*\S+구\s+', '', re.sub(r'\s*[\(—–].*$', '', str(r.get('표시명') or r.get('장소명') or ''))).strip() for r in 코스.get('칸목록') or []
+                   if isinstance(r, dict) and r.get('시간칸') not in ['숙박', '점심', '저녁']]
+            out['장소'] = [x for x in dict.fromkeys(이름들) if x][:3]
+        return out
+
+    def 보관(self, 시험id, 보관함으로):
+        """지우지 않고 보관함으로만 옮긴다. 관광객 화면 주소·홍보물이 이 기록을 계속 쓰기 때문이다."""
+        from app.공통 import 저장창구
+        self._시험(시험id)
+        기록id = str(시험id).split('/')[-1]
+        if not re.fullmatch(r'[0-9A-Za-z가-힣_\-]+', 기록id):
+            raise ValueError('코스를 선택하세요.')
+        표시 = self.저장소.루트 / '기획' / 기록id / '보관.json'
+        if 보관함으로:
+            저장창구.쓰기_json(표시, {'보관시각': datetime.now().isoformat(timespec='seconds')})
+        elif 표시.is_file():
+            표시.unlink()
+        return {'시험id': 시험id, '보관': bool(보관함으로)}
 
     def 저장(self, 키, 조건):
         입력 = copy.deepcopy(self._전달(키))
