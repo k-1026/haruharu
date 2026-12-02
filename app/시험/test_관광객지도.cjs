@@ -94,6 +94,11 @@ test('점심 후보가 있으면 점심도 고르기 카드가 나오고 치킨 
  assert.equal(m.tourScene(rows,1,dinnerData,{}).dinner,null);
  assert.equal(m.tourScene(rows,2,[...dinnerData,lunch],{}).dinner[0].name,'원주통닭');
 });
+test('일본어 식당 이름(nameJa, 용어집 v0.14)은 카드까지 그대로 넘기고 없으면 빈 값',()=>{
+ const rows=[{순번:1,일차:1,시간칸:'오전',장소명:'근대골목'},{순번:2,일차:1,시간칸:'점심',칸ID:'l',장소명:'점심'},{순번:3,일차:1,시간칸:'저녁',칸ID:'d',장소명:'저녁 권역'}];
+ const data=[{id:'d',day:1,candidates:[{...dinnerData[0].candidates[0],nameJa:'원주통닭（ウォンジュトンダク）'},dinnerData[0].candidates[1]]}];
+ assert.deepEqual(m.tourScene(rows,2,data,{}).dinner.map(c=>c.nameJa),['원주통닭（ウォンジュトンダク）','']);
+});
 test('공유 글은 고른 저녁과 밤 이동만 담는다',()=>{
  const t=m.shareText(dayRows,dinnerData,{d:'원주통닭 (치킨 옵션)'},'https://x/tour?c=1');
  assert.match(t,/저녁: 원주통닭 \(걸어서 12분\)/);assert.match(t,/밤: 동성로거리 \(식당에서 걸어서 8분\)/);assert.match(t,/https:\/\/x\/tour\?c=1/);

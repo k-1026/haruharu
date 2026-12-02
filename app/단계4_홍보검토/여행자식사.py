@@ -2,6 +2,19 @@
 import json
 
 
+def 일본어상호():
+    """일본어 화면의 식당 이름 {국문 상호: '국문 상호（가타카나 읽기）'}. 번역 용어집 2장(v0.14, 12/01 사람1 · 사람2 합의)에
+    적힌 예만 쓴다. 가타카나 읽기는 AI 초안(원어민 검수 전)이고, 용어집에 없는 식당은 지어내지 않고 한글 상호만 보인다."""
+    import re
+    from pathlib import Path
+    text=(Path(__file__).resolve().parents[2]/'지침/4_홍보검토/12_번역_용어집.md').read_text(encoding='utf-8')
+    out={ko:f'{ko}（{kana}）' for ko,kana in re.findall(r'`([가-힣][가-힣 ]*?)（([^）`]+)）`',text)}
+    # 지점명: '삼덕통닭 동성로점 → サムドクトンダク 東城路店' (장소 표기 + 店)
+    for ko,kana in re.findall(r'([가-힣]+ [가-힣]+점) → ([ァ-ヶー]+ [^\s)`]+店)',text):
+        out[ko]=f'{ko}（{kana}）'
+    return out
+
+
 def 저녁목록(course, conditions):
     return _식사후보(course, conditions, '저녁')
 
@@ -14,6 +27,7 @@ def 점심목록(course, conditions):
 def _식사후보(course, conditions, 시간칸):
     from app.단계3_코스검토.식사선택 import 후보목록, 기본후보, 이야기치킨
     meals={m.get('칸ID'):m for m in course.get('식사목록',[])}
+    ja=일본어상호()
     result=[]
     for row in course.get('칸목록',[]):
         if row.get('시간칸')!=시간칸:continue
@@ -29,7 +43,7 @@ def _식사후보(course, conditions, 시간칸):
             story=[r for r in reports if 이야기치킨 in r['장소명'] and r.get('치킨') and not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가']
             if story:chosen.append(story[0]);far.add(story[0]['장소명'])
         result.append({'id':row['칸ID'],'day':row.get('일차',1),'candidates':[
-            {'id':r['장소명'],'name':r['이름'],'chicken':bool(r.get('치킨')),'point':r.get('좌표'),
+            {'id':r['장소명'],'name':r['이름'],**({'nameJa':ja[r['이름']]} if r['이름'] in ja else {}),'chicken':bool(r.get('치킨')),'point':r.get('좌표'),
              'available':not r.get('오류') and not r.get('구역형') and r.get('분류')!='불가' and r.get('반영가능',True),
              'walk':next((l.get('분') for l in r.get('후보이동',[]) if l.get('도착')==r['장소명']),None),
              'night':next((l.get('분') for l in r.get('후보이동',[]) if l.get('출발')==r['장소명']),None),'far':r['장소명'] in far or (시간칸=='저녁' and (next((l.get('분') for l in r.get('후보이동',[]) if l.get('도착')==r['장소명']),None) or 0)>20)}

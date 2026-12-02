@@ -170,6 +170,15 @@ async def _기본단계함수(에이전트, 입력):
     return await 단계_실행(에이전트, 입력)
 
 
+def _일본어상호붙이기(meals):
+    """12/02: 코스 확정 때 저장한 식사 후보(용어집 v0.14 전 기록)에 일본어 화면 이름(nameJa)만 붙여 돌려준다.
+    저장 파일은 바꾸지 않고(조회 전용), 후보 · 순서 · 판정도 그대로 둔다."""
+    from app.단계4_홍보검토.여행자식사 import 일본어상호
+    ja = 일본어상호()
+    return [{**m, 'candidates': [({**c, 'nameJa': ja[c.get('name')]} if not c.get('nameJa') and c.get('name') in ja else c)
+                                 for c in m.get('candidates') or []]} if isinstance(m, dict) else m for m in meals]
+
+
 class 홍보실행:
     def __init__(self, 기획서비스, 단계함수=None):
         self.기획 = 기획서비스  # 코스·runs는 쓸 때 읽는다 (조회 전용 시험은 대체 객체를 넘긴다)
@@ -482,7 +491,8 @@ class 홍보실행:
             import html
             walk=self.랜딩주소(홍보id).replace('/tour?','/tour/walk?')
             # 11/30: 저녁·밤 고르기는 캐릭터 화면이 맡는다(고른 곳이 정류장에 이어짐). 버튼 이름도 그 일을 말한다.
-            button='<a class="btn" href="'+html.escape(walk,quote=True)+'">'+(('캐릭터와 식사·밤 고르기' if any(m.get('candidates') for m in 점심) else '캐릭터와 저녁·밤 고르기') if 저녁 else '캐릭터와 코스 둘러보기')+'</a><a class="btn" href="#transport">구간별 이동 안내</a>'
+            # 12/02: 글자는 랜딩 data-t(walkGo·transportGo)가 언어에 맞춰 채운다. 안의 한국어는 스크립트가 돌기 전 기본 글자.
+            button='<a class="btn" href="'+html.escape(walk,quote=True)+'" data-t="walkGo">'+(('캐릭터와 식사·밤 고르기' if any(m.get('candidates') for m in 점심) else '캐릭터와 저녁·밤 고르기') if 저녁 else '캐릭터와 코스 둘러보기')+'</a><a class="btn" href="#transport" data-t="transportGo">구간별 이동 안내</a>'
             anchor='<a class="btn" href="#map" data-t="openMap"></a>'
             page=page.replace(anchor,anchor+button,1)
         if 오프라인:
@@ -604,7 +614,7 @@ class 홍보실행:
         """저장해 둔 저녁 후보가 있으면 그대로, 없으면(이 기능 전 기록) 예전처럼 계산한다. 조회에서 파일을 쓰지 않는다."""
         saved = self._읽기(self._홍보폴더(홍보id), 저녁파일)
         if isinstance(saved, dict) and isinstance(saved.get('저녁'), list):
-            return saved['저녁']
+            return _일본어상호붙이기(saved['저녁'])
         from app.단계4_홍보검토.여행자식사 import 저녁목록
         return 저녁목록(course, 조건)
 
@@ -612,7 +622,7 @@ class 홍보실행:
         """12/01: 점심 후보도 코스 확정 때 고정한 값을 쓴다. 없으면(이 기능 전 기록) 그때 계산한다. 조회에서 파일을 쓰지 않는다."""
         saved = self._읽기(self._홍보폴더(홍보id), 저녁파일)
         if isinstance(saved, dict) and isinstance(saved.get('점심'), list):
-            return saved['점심']
+            return _일본어상호붙이기(saved['점심'])
         from app.단계4_홍보검토.여행자식사 import 점심목록
         try:
             return 점심목록(course, 조건)

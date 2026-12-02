@@ -217,7 +217,11 @@ class 홍보시험(unittest.TestCase):
         path.write_text(json.dumps({**saved, '저녁': 고정}, ensure_ascii=False), encoding='utf8')
         다른컴퓨터 = [{'id': '저녁-1', 'day': 1, 'candidates': []}]  # 길 자료가 적어 후보가 빠진 컴퓨터
         with mock.patch('app.단계4_홍보검토.여행자식사.저녁목록', return_value=다른컴퓨터) as live:
-            self.assertEqual(s.관광객저녁(hid, {}, {}), 고정)
+            # 12/02: 후보·순서·판정은 저장한 그대로이고, 일본어 화면 이름(용어집 v0.14)만 읽을 때 덧붙인다. 저장 파일은 그대로.
+            보기 = s.관광객저녁(hid, {}, {})
+            self.assertEqual(보기[0]['candidates'][0].pop('nameJa'), '원주통닭（ウォンジュトンダク）')
+            self.assertEqual(보기, 고정)
+            self.assertNotIn('nameJa', path.read_text(encoding='utf8'))
             b, _ = s._디자인자료(hid)
             self.assertEqual(b['저녁후보'][0]['이름'], ['원주통닭'])
             live.assert_not_called()
@@ -327,6 +331,27 @@ class 홍보시험(unittest.TestCase):
         self.assertIn('&& !p.lodging;', page)  # 숙소는 다녀온 곳 체크에서 뺌
         없음 = 랜딩(b, 'promo-key')
         self.assertNotIn('"pick"', 없음.split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])
+
+    def test_랜딩_일본어_식당이름과_캐릭터버튼_글자를_넘긴다(self):
+        # 12/02: 용어집 v0.14 식당 상호(국문 + 가타카나)는 nameJa로, 서버가 끼우는 버튼은 data-t(walkGo·transportGo)로 언어를 따른다.
+        from app.단계4_홍보검토.디자인 import 랜딩
+        from app.단계4_홍보검토.여행자식사 import 일본어상호
+        ja = 일본어상호()
+        self.assertEqual(ja['원주통닭'], '원주통닭（ウォンジュトンダク）')
+        self.assertEqual(ja['삼덕통닭 동성로점'], '삼덕통닭 동성로점（サムドクトンダク 東城路店）')
+        self.assertNotIn('서영', ja)  # 용어집에 없는 식당은 가타카나를 지어내지 않는다
+        b = 산출물.묶기(입력2()['조건'], 입력2(), 코스(), {'문구목록': [], '번역목록': []}, self.값(코스이름='일본어 이름 코스'))
+        저녁 = [{'id': '저녁-1', 'day': 1, 'candidates': [
+            {'id': '원주통닭', 'name': '원주통닭', 'nameJa': ja['원주통닭'], 'chicken': True, 'available': True, 'walk': 9},
+            {'id': '서영', 'name': '서영', 'chicken': False, 'available': True, 'walk': 5}]}]
+        page = 랜딩(b, 'promo-key', '', 저녁)
+        data = json.loads(page.split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])
+        dinner = next(p for p in data['places'] if p.get('pick') == 'dinner')
+        self.assertEqual([c.get('nameJa') for c in dinner['candidates']], ['원주통닭（ウォンジュトンダク）', None])
+        self.assertEqual(data['walkGo'], {'ko': '캐릭터와 저녁·밤 고르기', 'ja': 'キャラクターと夕食・夜を選ぶ'})
+        self.assertIn("labels.walkGo=COURSE.walkGo", page)
+        self.assertEqual(json.loads(랜딩(b, 'promo-key').split('const COURSE = ', 1)[1].split(';\nconst PLACES', 1)[0])['walkGo']['ja'],
+                         'キャラクターとコースを見てまわる')
 
     def test_포스터에도_에이전트문구와_선택언어와_톤을_반영한다(self):
         from app.단계4_홍보검토.디자인 import 만들기

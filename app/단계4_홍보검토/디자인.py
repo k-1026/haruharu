@@ -960,6 +960,11 @@ def 미리보기(pages, landing_url, b=None):
             +download+'</header>' + ''.join(chunks) + '</html>')
 
 
+def _일본어이름(c):
+    """12/01 용어집 v0.14: 일본어 화면 식당 이름(nameJa, 국문 상호 + 가타카나). 여행자식사가 붙인 값만 넘긴다."""
+    return {'nameJa': c['nameJa']} if c.get('nameJa') else {}
+
+
 def _저녁후보(meal):
     """여행자식사.저녁목록의 한 저녁 칸 → 예진 랜딩 틀의 candidates 모양(11/30 integration 92698ee).
     메뉴·영업 정보는 새로 만들지 않고, 확인된 이동 시간만 짧게 붙인다. 고를 수 없는 후보는 빼고, 같은 기기 메모 id(장소명)를 쓴다."""
@@ -969,11 +974,11 @@ def _저녁후보(meal):
             continue
         walk = c.get('walk')
         if c.get('far'):
-            out.append({'id': c['id'], 'tag': 'tagChicken', 'name': c['name'], 'q': c['name'],
+            out.append({'id': c['id'], 'tag': 'tagChicken', 'name': c['name'], **_일본어이름(c), 'q': c['name'],
                         'ko': '조금 멀어요' + (f' · 도보 약 {walk}분' if isinstance(walk, (int, float)) else '') + ' · 택시나 버스 추천',
                         'ja': '少し遠いです' + (f'・徒歩約{walk}分' if isinstance(walk, (int, float)) else '') + '・タクシーやバスがおすすめ'})
             continue
-        out.append({'id': c['id'], 'tag': 'tagChicken' if c.get('chicken') else 'tagOther', 'name': c['name'], 'q': c['name'],
+        out.append({'id': c['id'], 'tag': 'tagChicken' if c.get('chicken') else 'tagOther', 'name': c['name'], **_일본어이름(c), 'q': c['name'],
                     'ko': f'앞 일정에서 도보 약 {walk}분' if isinstance(walk, (int, float)) else '',
                     'ja': f'前の日程から徒歩約{walk}分' if isinstance(walk, (int, float)) else ''})
     return out
@@ -987,7 +992,7 @@ def _점심후보(meal):
         if not c.get('available'):
             continue
         walk = c.get('walk')
-        out.append({'id': c['id'], 'tag': 'tagLunch', 'name': c['name'], 'q': c['name'],
+        out.append({'id': c['id'], 'tag': 'tagLunch', 'name': c['name'], **_일본어이름(c), 'q': c['name'],
                     'ko': f'앞 일정에서 도보 약 {walk}분' if isinstance(walk, (int, float)) else '',
                     'ja': f'前の日程から徒歩約{walk}分' if isinstance(walk, (int, float)) else ''})
     return out
@@ -1109,7 +1114,12 @@ def 랜딩(b, key, notice='', 저녁=None, 점심=None):
             p['photo'], p['credit'] = photo
         places.append(p)
     title = _코스명(b)
-    payload = {'key': key, 'title': title, 'places': places, 'period': b['조건'].get('체류기간', ''),
+    # 서버(홍보실행.랜딩문서)가 '지도 열기' 옆에 끼우는 캐릭터 화면 버튼 글자. 언어를 바꾸면 data-t로 함께 바뀐다(12/02).
+    if 저녁:
+        walk_go = {'ko': '캐릭터와 식사·밤 고르기', 'ja': 'キャラクターと食事・夜を選ぶ'} if any(_점심후보(m) for m in (점심 or []))             else {'ko': '캐릭터와 저녁·밤 고르기', 'ja': 'キャラクターと夕食・夜を選ぶ'}
+    else:
+        walk_go = {'ko': '캐릭터와 코스 둘러보기', 'ja': 'キャラクターとコースを見てまわる'}
+    payload = {'key': key, 'title': title, 'places': places, 'walkGo': walk_go, 'period': b['조건'].get('체류기간', ''),
                'end': b['시작종료'],
                'meal': _글(b['코스카드'].get('식사안내', '')), 'mealJa':'食事は各自で選び、お支払いください。',
                'tagline':_글(b['코스카드'].get('한눈에',''))}
@@ -1134,6 +1144,7 @@ for(const [locale, labels] of Object.entries(T)){
  labels.foot=locale==='ja'?COURSE.mealJa:COURSE.meal;labels.aiNote='';
  labels.tagline=COURSE.tagline;labels.day1='DAY 1';labels.day2='DAY 2';
  labels.end=String(COURSE.end.종료지점||'');labels.endTime=String(COURSE.end.종료시각||'');
+ labels.walkGo=COURSE.walkGo[locale==='ja'?'ja':'ko'];labels.transportGo=locale==='ja'?'区間ごとの移動案内':'구간별 이동 안내';
 }
 """
     source = source.replace('/* ---------- 상태 ---------- */', override+'\n/* ---------- 상태 ---------- */')
