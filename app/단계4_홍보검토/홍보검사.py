@@ -54,6 +54,24 @@ def _참조(fact):
 약속금지=re.compile(r'식[사비]\s*포함|시식권|할인|무료|보상|경품|QR|https?://|www\.|\d[\d,]*\s*원(?![가-힣])|食事付|割引|無料|特典|プレゼント',re.I)
 
 
+def 칸줄수(kind,slot,value):
+    """짧은 글이 그 홍보물 자리에서 몇 줄이 되는지. 디자인·공개 사본과 같은 줄바꿈 계산(12/02)."""
+    from app.단계4_홍보검토.디자인 import _줄,태그줄
+    width,size,_=홍보물칸[kind][slot]
+    if slot=='해시태그':
+        value=태그줄(value if isinstance(value,list) else str(value).split(' '),width,size)
+    return len(_줄(value,width,size))
+
+
+def 칸글자안내():
+    """AI 요청에 넣을 '줄마다 몇 자' 안내. 숫자를 따로 적지 않고 홍보물칸(자리 폭·글자 크기·줄 수)에서 계산한다(12/02)."""
+    out=[]
+    for kind,slots in 홍보물칸.items():
+        out.append(kind+' '+', '.join(f'{slot} {most}줄(줄마다 한국어 {int(w//size)}자 · 영문 {int(w//(size*.57))}자 안쪽)'
+                                       for slot,(w,size,most) in slots.items() if slot!='해시태그'))
+    return ' / '.join(out)
+
+
 def _홍보물문구검사(promo):
     rows=promo.get('홍보물문구')
     if rows is None:return []
@@ -82,6 +100,10 @@ def _홍보물문구검사(promo):
             elif not isinstance(value,str) or not value.strip():
                 problems.append(f'홍보물문구: {kind}/{slot} {language} 글이 비어 있음');continue
             if 약속금지.search(value):problems.append(f'홍보물문구: {kind}/{slot} {language}에 식사·혜택·QR·주소·가격 표현')
+            # 12/02 실제 AI: 소개 두 줄이 줄마다 자리보다 길어 4줄 → 공개 사본에서 빠지고 기본 문장이 나왔다. 다시 쓰게 알린다.
+            w,size,most=홍보물칸[kind][slot];n=칸줄수(kind,slot,value)
+            if n>most:problems.append(f'홍보물문구: {kind}/{slot} {language} 글이 자리보다 김({n}줄, 최대 {most}줄 · '
+                                      f'줄마다 한국어 {int(w//size)}자 · 영문 {int(w//(size*.57))}자 안쪽, 줄바꿈도 한 줄)')
             if language!='한국어' and re.search(r'[가-힣]',value):problems.append(f'홍보물문구: {kind}/{slot} {language} 번역에 한글이 섞임')
     return problems
 

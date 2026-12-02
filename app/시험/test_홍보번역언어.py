@@ -59,6 +59,24 @@ class 낱말표시험(unittest.TestCase):
         # 번역이 없으면 한국어 주소 대신 용어집 장소 이름
         self.assertEqual(_원문({'장소': '대구광역시 중구 근대골목', '번역': []}, '영어권')[0], 'Modern Cultural Alley')
 
+    def test_머리말_없이_첫줄이_제목인_번역도_나눈다(self):
+        # 12/02 13:48 실제 AI 영어 결과: '제목 줄\n본문'. 안 나누면 캐릭터 지도 소개에 제목이 붙어 나왔다.
+        s = {'장소': '대구광역시 중구 근대골목', '번역': [{'언어': '영어', '번역': 'Alley in Autumn\nWalk slowly.\nLook around.'}]}
+        self.assertEqual(_원문(s, '영어권'), ('Alley in Autumn', 'Walk slowly.\nLook around.'))
+        s['번역'][0]['번역'] = 'Only one paragraph.'
+        self.assertEqual(_원문(s, '영어권'), ('Modern Cultural Alley', 'Only one paragraph.'))
+
+    def test_캐릭터지도_소개에_제목이_붙지_않는다(self):
+        # 공개 사본이 줄바꿈을 지우면 '제목 본문'이 붙어 여울이 소개에 나왔다(12/02 13:48 실제 AI).
+        from app.시험.test_공개자료 import 공개자료시험
+        from app.단계4_홍보검토.디자인 import 미리보기번역
+        b = 공개자료시험().bundle()
+        for s in b['장면']:
+            s['번역'] = [{'언어': '영어', '번역': 'Title Line\nBody one. Body two.'}]
+        소개 = [v['소개'] for v in 미리보기번역(b, '영어권').values() if v['소개']]
+        self.assertTrue(소개)
+        self.assertTrue(all(x == 'Body one. Body two.' for x in 소개), 소개)
+
     def test_장소와_칸_이름(self):
         self.assertEqual(N.장소이름('서문시장', '중국어 간체'), '西门市场')
         self.assertEqual(N.장소이름('저녁 고르기 · 중구', '영어권'), 'Pick dinner · Jung-gu')
@@ -121,6 +139,25 @@ class 말풍선과_소개시험(unittest.TestCase):
         b['홍보물문구'] = [{'홍보물': 'SNS 카드뉴스', '칸': '소개', '글': {'한국어': '단풍 든 근대골목을 걸어요', '영어': 'Walk the autumn alleys'}}]
         self.assertIn('Walk the autumn alleys', 글(_SNS소개(b, '영어권')))
         self.assertIn('단풍 든 근대골목을 걸어요', 글(_SNS소개(b, '한국어')))
+
+
+class 짧은글자리시험(unittest.TestCase):
+    """12/02 실제 AI: SNS 02 소개가 줄마다 자리보다 길어 4줄 → 공개 사본에서 빠졌다. 검사가 잡아 다시 쓰게 하고, 요청에 줄 길이를 알린다."""
+
+    def test_자리보다_긴_소개는_검사에_걸린다(self):
+        from app.단계4_홍보검토.홍보검사 import _홍보물문구검사
+        긴 = {'홍보물문구': [{'홍보물': 'SNS 카드뉴스', '칸': '소개', '문구': '근대골목의 고즈넉한 풍경부터 밤공원의 은은한 빛까지.\n가을빛 물든 대구 중구를 1박 2일 동안 느긋하게 둘러보세요.',
+                         '번역': {'영어': 'From modern alleyways to peaceful night park lights.\nExperience the autumn charm of Jung-gu, Daegu over 2 days.'}}]}
+        문제 = _홍보물문구검사(긴)
+        self.assertEqual(len([p for p in 문제 if '자리보다 김' in p]), 2)
+        짧은 = {'홍보물문구': [{'홍보물': 'SNS 카드뉴스', '칸': '소개', '문구': '단풍 든 근대골목을 걷고\n밤에는 공원 불빛을 봐요',
+                          '번역': {'영어': 'Walk the autumn alleys\nand see the park lights'}}]}
+        self.assertEqual(_홍보물문구검사(짧은), [])
+
+    def test_요청의_줄길이는_자리표에서_계산한다(self):
+        from app.단계4_홍보검토.홍보검사 import 칸글자안내, 홍보물칸
+        w, size, most = 홍보물칸['SNS 카드뉴스']['소개']
+        self.assertIn(f'소개 {most}줄(줄마다 한국어 {int(w // size)}자', 칸글자안내())
 
 
 class 식당상호로마자시험(unittest.TestCase):

@@ -31,7 +31,7 @@ def 식사권역(meal):
 def 홍보물문구공개(rows, excluded):
     """11/30 홍보물 종류별 짧은 글의 공개 사본. 근거·검토 칸은 빼고, 공개 기준이나 자리(줄 수)에 맞지 않는 글은 빼서
     디자인이 기본 문장을 쓰게 한다. 빠진 글은 담당자 검토용 공개 제외 내역에 남긴다(AI를 다시 부르지 않는다)."""
-    from app.단계4_홍보검토.홍보검사 import 홍보물칸, 해시태그금지, 약속금지
+    from app.단계4_홍보검토.홍보검사 import 홍보물칸, 해시태그금지, 약속금지, 칸줄수
     from app.단계4_홍보검토.디자인 import _줄, 태그줄
     out = []
     for row in rows if isinstance(rows, list) else []:
@@ -58,7 +58,7 @@ def 홍보물문구공개(rows, excluded):
                     text = ''
                 if value and not text:
                     excluded.append(f'{kind} {slot} {language}: 공개 기준에 맞지 않아 기본 문장 사용 ({value})')
-            if text and len(_줄(태그줄(text.split(' '), width, size) if slot == '해시태그' else text, width, size)) > most:
+            if text and 칸줄수(kind, slot, text) > most:
                 excluded.append(f'{kind} {slot} {language}: 자리에 맞지 않아 기본 문장 사용 ({text})')
                 continue
             if text:
@@ -137,7 +137,9 @@ def 공개묶음(bundle):
         if (issues or text_changed) and scene.get('번역'):
             excluded.append(f"{scene.get('장면ID', '')} 번역: 원문에서 제외한 안내와 함께 제외")
         # 12/02: 말풍선 번역도 원문 말풍선이 공개될 때만 같이 공개한다.
-        scene['번역'] = [] if issues or text_changed else [dict(언어=t.get('언어',''), 번역=공개문장(t.get('번역','')),
+        # 12/02: 번역의 줄바꿈('제목 줄\n본문')은 살린다. 줄마다 공개 기준을 보고 붙이면 제목과 본문이 띄어쓰기 없이 붙었다.
+        scene['번역'] = [] if issues or text_changed else [dict(언어=t.get('언어',''),
+            번역='\n'.join(x for x in map(공개문장, str(t.get('번역', '') or '').split('\n')) if x),
             **({'말풍선': {k: 공개문장(v) for k, v in t['말풍선'].items() if k in c['말풍선'] and 공개문장(v)}}
                if isinstance(t.get('말풍선'), dict) and c['말풍선'] else {})) for t in scene.get('번역', [])]
         scene['문구'] = c
