@@ -288,7 +288,7 @@
     </div>
     <div class="pickup" data-t="pickup"></div>
     <!-- 스탬프북(구매자 물품) 시안. 배포 폴더(docs/qr)에 올릴 때 이 파일도 함께 올린다 -->
-    <a class="btn" style="margin-top:10px" href="홍보물/스탬프북_A5_구매자용_시안_v2.png" target="_blank" rel="noopener" data-t="stampOpen"></a>
+    <a class="btn" id="stampOpen" style="margin-top:10px" href="홍보물/스탬프북_A5_구매자용_시안_v3.png" target="_blank" rel="noopener" data-t="stampOpen"></a>
   </section>
 
   <!-- ④ 하단부 -->
@@ -398,8 +398,9 @@ const T = {
 
 /* ---------- 장소 (11.25 정리본 · 시안 문구만 사용) ---------- */
 /* 앱(app/단계4_홍보검토/디자인.py 랜딩())이 이 배열을 코스 값으로 통째로 바꾼다. 이름을 바꾸지 않는다.
-   stampEligible: true면 야간 스탬프 칸(밤 칸만, 2026-11-30 사람2. 낮 장소는 '다녀온 곳 체크'로 따로 보여 준다) · freeTime: true면 점심 자유시간(식당 · 지도 없음) · mapQ: 지도 검색어
-   pick: 'dinner' | 'night' 고르기 칸 · candidates: 그 칸의 후보 (앱이 채울 칸)
+   stampEligible: true면 야간 스탬프 칸(밤 칸만, 2026-11-30 사람2. 낮 장소는 '다녀온 곳 체크'로 따로 보여 준다) · freeTime: true면 점심 자유시간(공통 식당 · 지도 없음) · mapQ: 지도 검색어
+   pick: 'dinner' | 'night' | 'lunch' 고르기 칸 · candidates: 그 칸의 후보 (앱이 채울 칸)
+   점심(12/01 결정): 자유시간은 그대로(freeTime) + 앱이 치킨 아닌 식당 후보 최대 3곳(tag 'tagLunch')을 붙이면 고르기. 고르지 않아도 되고 칸마다 따로 메모
    story: 저녁 칸의 치킨 이야기 카드 {intro, ds, more} (앱이 채울 칸. 없으면 아래 CHICKEN_DEFAULT 기본 원고) */
 const PLACES = [
   {id:'p1', day:1, n:1, night:false, lead:'y', mapQ:{k:'청라언덕', n:'대구 청라언덕', g:'청라언덕'},
@@ -409,7 +410,7 @@ const PLACES = [
         bub:[['ヨウリ','青蘿の丘という名前は、宣教師たちが植えたツタ（青蘿）から来たと言われています。']]},
     photo:'랜딩_이미지/장소_근대골목_청라언덕.webp',
     credit:{label:'중구, 청라언덕', author:'대구광역시', license:'공공누리 제1유형(출처표시)', url:'https://www.kogl.or.kr/recommend/recommendDivView.do?recommendIdx=63706&division=img'}},
-  {id:'p2', day:1, n:2, night:false, lead:'both', freeTime:true,  // 점심 = 자유시간 (식사·야간활동 결정사항 11/29: 식당·서문시장으로 고정하지 않음)
+  {id:'p2', day:1, n:2, night:false, lead:'both', freeTime:true,  // 점심 = 자유시간 (식당·서문시장으로 고정하지 않음). 예시라 후보 없음 — 앱 결과에는 점심 후보(pick:'lunch')가 붙을 수 있음
     ko:{time:'점심', name:'점심 자유시간', phText:'자유시간', desc:'식당과 시장을 정하지 않은 자유시간이에요. 가까운 곳에서 쉬며 골라 드세요.', hl:['자유시간','쉬어 가기'],
         bub:[['포롱이','잠깐 앉아서 쉬어 가자!']]},
     ja:{time:'お昼', name:'お昼の自由時間', phText:'自由時間', desc:'お店や市場を決めていない自由時間です。近くで休みながら選んでください。', hl:['自由時間','ひと休み'],
@@ -425,10 +426,10 @@ const PLACES = [
     /* 앱이 채울 칸: mealId = 관광객 미리보기의 저녁 칸 id(기기 메모 키를 함께 쓰려고. 없으면 'p4'). 저녁 후보 = 치킨 1~2곳 + 다른 대구 음식 1~2곳 = 3~4곳. 아래는 예시 값
        (앱 3단계 식사 후보 산호찜갈비 · 봉산찜갈비 · 원주통닭 + 평화시장 동구 선택). 메뉴는 확인된 것만 (원주통닭 = S127) */
     candidates:[
-      {id:'wonju', tag:'tagChicken', name:'원주통닭', ko:'동성로 · 튀김통닭 · 양념통닭', ja:'東城路・フライドチキン・ヤンニョムチキン', q:'원주통닭'},
-      {id:'pyeonghwa', tag:'tagChicken', name:'평화시장 닭똥집골목', ko:'동구 · 선택 · 닭똥집', ja:'東区・オプション・砂肝', q:'평화시장 닭똥집골목'},
-      {id:'sanho', tag:'tagOther', name:'산호찜갈비', ko:'동인동 일대 · 찜갈비', ja:'東仁洞周辺・チムカルビ', q:'산호찜갈비'},
-      {id:'bongsan', tag:'tagOther', name:'봉산찜갈비', ko:'동인동 일대 · 찜갈비', ja:'東仁洞周辺・チムカルビ', q:'봉산찜갈비'}],
+      {id:'wonju', tag:'tagChicken', name:'원주통닭', nameJa:'원주통닭（ウォンジュトンダク）', ko:'동성로 · 튀김통닭 · 양념통닭', ja:'東城路・フライドチキン・ヤンニョムチキン', q:'원주통닭'},
+      {id:'pyeonghwa', tag:'tagChicken', name:'평화시장 닭똥집골목', nameJa:'大邱平和市場タクトンチプ屋通り', ko:'동구 · 닭똥집', ja:'東区・砂肝', q:'평화시장 닭똥집골목'},
+      {id:'sanho', tag:'tagOther', name:'산호찜갈비', nameJa:'산호찜갈비（サンホチムカルビ）', ko:'동인동 일대 · 찜갈비', ja:'東仁洞周辺・チムカルビ', q:'산호찜갈비'},
+      {id:'bongsan', tag:'tagOther', name:'봉산찜갈비', nameJa:'봉산찜갈비（ポンサンチムカルビ）', ko:'동인동 일대 · 찜갈비', ja:'東仁洞周辺・チムカルビ', q:'봉산찜갈비'}],
     ko:{time:'저녁', name:'저녁 · 골라요', phText:'저녁 고르기', desc:'후보 중에서 고르거나 다른 곳에서 먹어도 좋아요. 방문 전 영업시간 · 휴무를 확인해요.',
         bub:[['포롱이','킁킁, 오늘 저녁은 뭐 먹지?']]},
     ja:{time:'夕方', name:'夕食・選べます', phText:'夕食を選ぶ', desc:'候補から選んでも、ほかの店で食べてもかまいません。営業時間・休業日は訪問前にご確認ください。',
@@ -460,46 +461,83 @@ const PLACES = [
 const PICKS = Object.fromEntries(PLACES.filter(p=>p.pick).map(p=>[p.pick, p.candidates||[]]));
 const OTHER = {dinner:'pickOther', night:'pickOtherNight', lunch:'pickOther'};
 
-/* 치킨 이야기 카드 3장 (기본 원고. 저녁 칸에 story가 있으면 그것을 쓴다) — research/industry_food/치킨_노포_중구.md 4절 원고 그대로 (신민지 11/26, 사람 검토 전).
-   일본어판은 용어집 번역 · 검수 뒤에 넣는다 (11/29 제안 8절) → 한국어일 때만 보인다 */
+/* 치킨 이야기 카드 3장 (기본 원고. 저녁 칸에 story가 있으면 그것을 쓴다) — research/industry_food/치킨_노포_중구.md 4절 원고 (신민지 11/26). 12/1 사람2 검토: 해요체 · 지역(중구) 고정 뺌 · 평화시장 저녁 후보와 모순 정리 · 포롱이 질문 다듬기 → 민지께 알림.
+   일본어판 = 아래 CHICKEN_DEFAULT_JA (12/1 사용자: 검수 전이라도 AI 초안 표시를 달고 넣음) */
 const CHICKEN_DEFAULT = {
   intro:`<h3>대구 여행에서 만나는 치킨 이야기</h3>
-    <p>대구에서 치킨 이야기를 만나는 이유가 궁금한가요? 한국관광공사의 'K-로컬 미식여행 33선' 지도에는 대구의 음식으로 치킨이 소개되어 있습니다. 이번 중구 여행에서는 동성로의 통닭집과 치킨 브랜드에 남아 있는 기록을 함께 읽어보세요. 치킨을 먹을지는 자유롭게 선택할 수 있습니다.</p>
+    <p>대구에서 치킨 이야기를 만나는 이유가 궁금한가요? 한국관광공사의 'K-로컬 미식여행 33선' 지도에는 대구의 음식으로 치킨이 소개되어 있어요. 이번 여행에서는 동성로의 통닭집과 치킨 브랜드에 남아 있는 기록을 함께 읽어 보세요. 치킨을 먹을지는 자유롭게 고르면 돼요.</p>
     <p class="bub"><b>포롱이</b>“익숙한 치킨도, 이 도시에서는 다른 이야기가 있을까?”</p>
     <p class="bub"><b>여울이</b>“먼저 동성로와 연결된 기록부터 살펴보자.”</p>
     <a class="btn" href="#chickenDs">동성로 이야기 읽기</a>
     <p class="src">출처 보기: 한국관광공사 K-로컬 미식여행 33선 지도(S45), 문체부 2024-07-10 발표(S18) · <a href="https://www.mcst.go.kr/site/s_notice/press/pressView.jsp?pSeq=21211" target="_blank" rel="noopener">공식 발표 보기</a> · 지도 표기는 2026-11-26 보관 이미지 재확인 · 캐릭터 대사는 창작이에요.</p>`,
   ds:`<h3>오래된 통닭집과 브랜드의 발자취</h3>
-    <p>한국관광공사는 원주통닭을 1978년 동성로에서 문을 연 닭요리 전문점으로 소개합니다. 튀김통닭과 양념통닭 등을 안내하고 있어요. 페리카나의 공식 연혁에도 1985년 동성로에 대구지사를 세웠다는 기록이 있습니다. 동네 통닭집과 치킨 브랜드의 기록을 나란히 읽어보세요.</p>
-    <p class="bub"><b>포롱이</b>“나는 튀김통닭과 양념통닭 중 무엇이 더 궁금할까?”</p>
+    <p>한국관광공사는 원주통닭을 1978년 동성로에서 문을 연 닭요리 전문점으로 소개해요. 튀김통닭과 양념통닭 등을 안내하고 있어요. 페리카나의 공식 연혁에도 1985년 동성로에 대구지사를 세웠다는 기록이 있어요. 동네 통닭집과 치킨 브랜드의 기록을 나란히 읽어 보세요.</p>
+    <p class="bub"><b>포롱이</b>“튀김통닭이 좋을까, 양념통닭이 좋을까?”</p>
     <p class="bub"><b>여울이</b>“관광공사 소개에 따르면 원주통닭은 1978년 동성로에서 문을 열었어.”</p>
     <p class="src">이 이야기에 나오는 옛 지사는 코스 방문 일정이 아니에요. 옛 지사의 정확한 위치는 확인되지 않았어요.</p>
     <p class="src">출처 보기: <a href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=9234465b-cbc6-47b8-8969-ced03fc443cc" target="_blank" rel="noopener">한국관광공사 「원주통닭」</a>(S127), <a href="https://www.pelicana.co.kr/brand/story" target="_blank" rel="noopener">페리카나 공식 연혁</a>(S128) · 확인 2026-11-26</p>`,
   more:`<summary>대구 브랜드 더 읽기</summary>
-    <h3>중구 밖으로 넓혀 보는 대구의 치킨</h3>
-    <p>대구 전체로 눈을 넓히면 다른 브랜드의 기록도 만납니다. 땅땅치킨은 공식 연혁과 대구푸드에서 2004년 비산1호점으로 시작했다고 소개합니다. 호식이두마리치킨은 산업협회 자료에서 1999년 대구에서 두 마리를 함께 판매하는 방식으로 사업을 시작했다고 설명합니다. 시작한 곳과 음식을 판매하는 방식도 치킨을 읽는 또 다른 관점입니다.</p>
+    <h3>대구 전체로 넓혀 보는 치킨 이야기</h3>
+    <p>대구 전체로 눈을 넓히면 다른 브랜드의 기록도 만나요. 땅땅치킨은 공식 연혁과 대구푸드에서 2004년 비산1호점으로 시작했다고 소개해요. 호식이두마리치킨은 산업협회 자료에서 1999년 대구에서 두 마리를 함께 판매하는 방식으로 사업을 시작했다고 설명해요. 시작한 곳과 음식을 판매하는 방식도 치킨을 읽는 또 다른 관점이에요.</p>
     <p class="bub"><b>포롱이</b>“한 마리, 두 마리, 순살… 나는 누구와 어떻게 나눠 먹고 싶을까?”</p>
-    <p class="bub"><b>여울이</b>“이것은 대구 전체의 브랜드 배경 이야기야. 중구에서 모두 시작했다는 뜻은 아니야.”</p>
+    <p class="bub"><b>여울이</b>“이건 대구 전체의 브랜드 배경 이야기야. 이번 코스의 장소에서 모두 시작했다는 뜻은 아니야.”</p>
     <p class="src">출처 보기: <a href="https://www.ttangttang.co.kr/brand01" target="_blank" rel="noopener">땅땅치킨 공식 연혁</a>(S129) · <a href="https://www.daegufood.go.kr/kor/sub/biz.asp?Tgubun=2&amp;gotoPage=1&amp;idx=21&amp;snm=33" target="_blank" rel="noopener">대구푸드 업체 소개</a>(S130), <a href="https://www.9922.co.kr/history" target="_blank" rel="noopener">호식이두마리치킨 공식 연혁</a>(S131) · <a href="https://www.ikfa.or.kr/bbs/board.php?bo_table=mem_news&amp;page=21&amp;wr_id=58" target="_blank" rel="noopener">한국프랜차이즈산업협회 회원사소식</a>(S132) · 확인 2026-11-26</p>
     <details><summary>지도에서 더 알아보기</summary>
-      <p>한식진흥원의 K-치킨벨트 안내에도 대구의 치킨 관광자원이 소개되어 있습니다. 대구 평화시장 닭똥집골목과 대구치맥페스티벌이 지도에 실려 있어요. 두 곳은 각각 동구와 달서구에 있으며, 이번 중구 방문 일정에는 포함되어 있지 않습니다.</p>
-      <p class="bub"><b>여울이</b>“이건 대구 전체의 관광 배경이야. 지금 걷는 중구 코스의 지정이나 인증을 뜻하지는 않아.”</p>
+      <p>한식진흥원의 K-치킨벨트 안내에도 대구의 치킨 관광자원이 소개되어 있어요. 동구의 대구 평화시장 닭똥집골목과 달서구의 대구치맥페스티벌이 지도에 실려 있어요. 평화시장은 코스에 따라 저녁 후보로 나올 수 있어요.</p>
+      <p class="bub"><b>여울이</b>“이건 대구 전체의 관광 배경이야. 이번 코스의 지정이나 인증을 뜻하지는 않아.”</p>
       <p class="src">출처 보기: 한식진흥원 K-치킨벨트 대구 · 전국 안내(S52 · S54), 보관 자료 확인 2026-11-03 · <a href="https://www.hansik.or.kr/contents/kchickenbelt?menuSn=609" target="_blank" rel="noopener">K-치킨벨트 공식 안내 보기</a></p>
     </details>`
+};
+
+/* 치킨 이야기 일본어판 (12/1 사람2 · AI 초안, 원어민 검수 전 — 정리본/QR랜딩_치킨카드_일본어_초안_1201.md).
+   앱 결과에서는 위쪽 AI 번역 안내(#jaNote)가 꺼지므로 카드마다 안내 한 줄을 넣는다. 상호 = 국문 + （가타카나 읽기） (용어집 v0.14) */
+const CHICKEN_DEFAULT_JA = {
+  intro:`<h3>大邱旅行で出会うチキンのお話</h3>
+    <p>大邱でチキンのお話に出会うのはなぜでしょう？　韓国観光公社の「K-ローカル美食旅行33選」の地図では、大邱の料理としてチキンが紹介されています。今回の旅では、東城路のトンダク（丸鶏の揚げ物）のお店とチキンブランドに残る記録を、一緒に読んでみてください。チキンを食べるかどうかは、自由に選べます。</p>
+    <p class="bub"><b>ポロン</b>「よく知っているチキンも、この街では違うお話があるのかな？」</p>
+    <p class="bub"><b>ヨウリ</b>「まずは東城路につながる記録から見てみましょう。」</p>
+    <a class="btn" href="#chickenDs">東城路のお話を読む</a>
+    <p class="src">出典：韓国観光公社「K-ローカル美食旅行33選」地図（S45）、文化体育観光部 2024-07-10 発表（S18）・<a href="https://www.mcst.go.kr/site/s_notice/press/pressView.jsp?pSeq=21211" target="_blank" rel="noopener">公式発表を見る（韓国語）</a>・地図の表記は2026-11-26に保管画像で再確認・キャラクターのセリフは創作です。</p>
+    <p class="src">日本語はAI翻訳の草案です（確認中）。</p>`,
+  ds:`<h3>老舗のトンダク店とブランドの足あと</h3>
+    <p>韓国観光公社は、원주통닭（ウォンジュトンダク）を、1978年に東城路で開業した鶏料理の専門店として紹介しています。フライドチキンやヤンニョムチキンなどを案内しています。페리카나（ペリカナ）の公式沿革にも、1985年に東城路に大邱支社を設けたという記録があります。街のトンダク店とチキンブランドの記録を、並べて読んでみてください。</p>
+    <p class="bub"><b>ポロン</b>「フライドチキンがいいかな、ヤンニョムチキンがいいかな？」</p>
+    <p class="bub"><b>ヨウリ</b>「観光公社の紹介によると、원주통닭は1978年に東城路で開業しました。」</p>
+    <p class="src">このお話に出てくる旧支社は、コースの訪問先ではありません。旧支社の正確な場所は確認できていません。</p>
+    <p class="src">出典：<a href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=9234465b-cbc6-47b8-8969-ced03fc443cc" target="_blank" rel="noopener">韓国観光公社「원주통닭」</a>（S127）、<a href="https://www.pelicana.co.kr/brand/story" target="_blank" rel="noopener">페리카나 公式沿革</a>（S128）・確認 2026-11-26（いずれも韓国語）</p>
+    <p class="src">日本語はAI翻訳の草案です（確認中）。</p>`,
+  more:`<summary>大邱のブランドをもっと読む</summary>
+    <h3>大邱全体に広げて見るチキンのお話</h3>
+    <p>大邱全体に目を広げると、ほかのブランドの記録にも出会えます。땅땅치킨（タンタンチキン）は、公式沿革と「大邱フード」で、2004年に飛山（ピサン）1号店から始まったと紹介しています。호식이두마리치킨（ホシギ・トゥマリチキン）は、産業協会の資料で、1999年に大邱で2羽を一緒に販売する方式で事業を始めたと説明しています。始まった場所や販売の方式も、チキンを読むもう一つの視点です。</p>
+    <p class="bub"><b>ポロン</b>「1羽、2羽、骨なし……わたしは誰と、どうやって分けて食べたいかな？」</p>
+    <p class="bub"><b>ヨウリ</b>「これは大邱全体のブランドの背景のお話です。今回のコースの場所ですべて始まったという意味ではありません。」</p>
+    <p class="src">出典：<a href="https://www.ttangttang.co.kr/brand01" target="_blank" rel="noopener">땅땅치킨 公式沿革</a>（S129）・<a href="https://www.daegufood.go.kr/kor/sub/biz.asp?Tgubun=2&amp;gotoPage=1&amp;idx=21&amp;snm=33" target="_blank" rel="noopener">大邱フード 業者紹介</a>（S130）、<a href="https://www.9922.co.kr/history" target="_blank" rel="noopener">호식이두마리치킨 公式沿革</a>（S131）・<a href="https://www.ikfa.or.kr/bbs/board.php?bo_table=mem_news&amp;page=21&amp;wr_id=58" target="_blank" rel="noopener">韓国フランチャイズ産業協会 会員社ニュース</a>（S132）・確認 2026-11-26（いずれも韓国語）</p>
+    <details><summary>地図でもっと知る</summary>
+      <p>韓食振興院の「K-チキンベルト」案内にも、大邱のチキンの観光資源が紹介されています。東区の大邱平和市場タクトンチプ屋通りと、達西区の大邱チメクフェスティバルが地図に載っています。平和市場は、コースによって夕食の候補に出ることがあります。</p>
+      <p class="bub"><b>ヨウリ</b>「これは大邱全体の観光の背景です。今回のコースの指定や認証を意味するものではありません。」</p>
+      <p class="src">出典：韓食振興院 K-チキンベルト 大邱・全国案内（S52・S54）、保管資料確認 2026-11-03・<a href="https://www.hansik.or.kr/contents/kchickenbelt?menuSn=609" target="_blank" rel="noopener">K-チキンベルト公式案内を見る（韓国語）</a></p>
+    </details>
+    <p class="src">日本語はAI翻訳の草案です（確認中）。</p>`
 };
 
 const DINNER = PLACES.find(p=>p.pick==='dinner');
 const CHICKEN = (DINNER && DINNER.story) || CHICKEN_DEFAULT;
 const HAS_CHICKEN = !!DINNER && (DINNER.candidates||[]).some(o=>o.tag==='tagChicken');
+// 앱이 story를 채우면 그 일본어판(story.ja)이 있을 때만 일본어 카드를 보여 준다 — 한국어 story와 다른 기본 원고를 섞지 않으려고
+const CHICKEN_JA = (DINNER && DINNER.story) ? (DINNER.story.ja || null) : CHICKEN_DEFAULT_JA;
+const chickenNow = () => HAS_CHICKEN ? (lang==='ja' ? CHICKEN_JA : CHICKEN) : null;
 
 /* 11/30: 고르기는 캐릭터 화면(하루 미리보기)이 맡는다. 고른 곳에 따라 동선이 이어지기 때문. 여기서는 고른 곳만 보여 주고,
    캐릭터 화면이 없는 내려받은 파일에서는 카드를 펼쳐 둔다. */
 const WALK_URL = location.protocol.startsWith('http') && location.pathname==='/tour' ? '/tour/walk'+location.search : '';
+// 일본어 화면 이름(nameJa, 용어집 2장): 구역 = 용어집 표기, 식당 = 국문 상호 + （가타카나 읽기）(12/1 사람1 · 사람2 합의, 뜻 번역 안 함)
+const pickName = o => (lang==='ja' && o.nameJa) || o.name;
+
 /* 12/01: 점심 고르기(1·2일차 두 칸)를 위해 칸(P)마다 후보·기기 메모를 따로 읽는다. P를 안 주면 예전처럼 그 종류의 첫 칸. */
 function pickHtml(kind, P){
   P = P || PLACES.find(p=>p.pick===kind); const list = (P && P.candidates) || [];
   const got = pickGet(kind, P);
-  const name = got==='other' ? t(OTHER[kind]) : (list.find(o=>o.id===got)||{}).name;
+  const name = got==='other' ? t(OTHER[kind]) : pickName(list.find(o=>o.id===got)||{});
   const lead = lang==='ja' ? (name ? '選んだ場所' : 'まだ選んでいません') : (name ? '고른 곳' : '아직 고르지 않았어요');
   const go = lang==='ja' ? (name ? 'キャラクターと選び直す' : 'キャラクターと選ぶ') : (name ? '캐릭터와 다시 고르기' : '캐릭터와 고르기');
   const why = lang==='ja' ? '選んだ場所はキャラクター画面の停留所にも表示されます。' : '고른 곳은 캐릭터 화면의 정류장에도 함께 보여요.';
@@ -507,7 +545,7 @@ function pickHtml(kind, P){
       ${WALK_URL?`<a class="btn pick-go" href="${esc(WALK_URL)}">${esc(go)}</a>`:''}<p class="pick-why">${esc(why)}</p></div>
     <details class="pick-more"${WALK_URL?'':' open'}><summary>${lang==='ja'?'候補をここで見る':'후보를 여기서 보기'} (${list.length})</summary>
     <div class="pick" data-kind="${kind}" data-place="${P?esc(P.id):''}">${list.map(o=>`<button type="button" data-pick="${o.id}" aria-pressed="${got===o.id}">
-      <span class="tg${o.tag==='tagChicken'?' c':''}">${esc(t(o.tag))}</span><b>${esc(o.name)}</b><small>${esc(o[lang])}</small>
+      <span class="tg${o.tag==='tagChicken'?' c':''}">${esc(t(o.tag))}</span><b>${esc(pickName(o))}</b><small>${esc(o[lang])}</small>
       <a href="${mapLinks(o.q)[0].url}" target="_blank" rel="noopener">${esc(t('mapOne'))} ›</a></button>`).join('')}
       <button type="button" class="other" data-pick="other" aria-pressed="${got==='other'}">${esc(t(OTHER[kind]))}</button></div></details>`;
 }
@@ -596,9 +634,10 @@ function renderPlaces(){
       const L=p[lang];
       const photo = p.photo ? `<img src="${esc(p.photo)}" alt="${esc(L.name)}" loading="lazy"${p.fit==='contain'?' class="contain"':''}>`
                             : `<span>${L.phText?esc(L.phText):p.photo===null?esc(t('photoWait')):esc(L.name)+' '+esc(t('photo'))}</span>`;
-      const story = p.pick==='dinner' && lang==='ko' && HAS_CHICKEN
-        ? `<details class="story-c story-fold" id="chickenDs"><summary>동성로 치킨 이야기 읽기</summary>${CHICKEN.ds}</details>` : '';
-      const more = p.pick==='dinner' && lang==='ko' && HAS_CHICKEN && CHICKEN.more ? `<div class="story-c"><details>${CHICKEN.more}</details></div>` : '';
+      const C = p.pick==='dinner' ? chickenNow() : null;
+      const story = C
+        ? `<details class="story-c story-fold" id="chickenDs"><summary>${lang==='ja'?'東城路のチキンのお話を読む':'동성로 치킨 이야기 읽기'}</summary>${C.ds}</details>` : '';
+      const more = C && C.more ? `<div class="story-c"><details>${C.more}</details></div>` : '';
       const pick = p.pick ? `<h4 id="pick-${p.pick}${p.pick==='lunch'?'-'+esc(p.id):''}" style="margin:12px 0 0;font-size:14px">${esc(t(p.pick==='dinner'?'pickTitleDinner':p.pick==='lunch'?'pickTitleLunch':'pickTitleNight'))}</h4>${pickHtml(p.pick, p)}` : '';
       // 주연: 'p' 포롱이 · 'y' 여울이 · 'both' 둘 함께 (지침 7_시안_캐릭터 2-2 배치 세트)
       const face = (c, size) => { const src = c==='y' ? IMG.faceY : IMG.faceP;
@@ -680,8 +719,9 @@ function applyLang(){
   document.querySelectorAll('[data-t]').forEach(el=>{ el.textContent = t(el.dataset.t); });
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.lang===lang)));
   $('#tipsList').innerHTML = T[lang].tips.map(x=>`<li>${esc(x)}</li>`).join('');
+  $('#stampOpen').href = '홍보물/스탬프북_A5_구매자용_시안_v3' + (lang==='ja' ? '_ja' : '') + '.png';  // 12/1: 11/30 실제 코스판 v3, 일본어판 v3_ja
   const n=$('#jaNote'); n.hidden = lang!=='ja'; n.textContent = T.ja.aiNote;
-  const ci=$('#chickenIntro'); ci.hidden = lang!=='ko' || !HAS_CHICKEN; ci.firstElementChild.innerHTML = lang==='ko' && HAS_CHICKEN ? CHICKEN.intro : '';
+  const ci=$('#chickenIntro'), CI=chickenNow(); ci.hidden = !CI; ci.firstElementChild.innerHTML = CI ? CI.intro : '';
   renderChars(); renderTimeline(); renderPlaces(); renderMap(); renderVisits(); renderStars(); renderCredits(); renderSave();
 }
 
