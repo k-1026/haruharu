@@ -251,7 +251,11 @@ class 디자인시험(unittest.TestCase):
         s0, r0 = b['장면'][0], b['시간표'][0]
         b['장면'] = [{**copy.deepcopy(s0), '장소': f'시험장소{n}', '장면ID': f'낮-{n}'} for n in range(1, 10)] + b['장면'][1:]
         b['시간표'] = [{**copy.deepcopy(r0), '장소': f'시험장소{n}', '칸ID': f'낮-{n}', '순서': n} for n in range(1, 10)] + b['시간표'][1:]
-        sns = [re.sub(r'href="data:[^"]*"', '', x) for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
+        from unittest import mock
+        from app.단계4_홍보검토 import 디자인 as D
+        # 가짜 장소에도 사진이 있다고 치고 장 수만 본다(사진 없는 장소는 카드를 빼므로).
+        with mock.patch.object(D, '_v3장소사진', return_value=('data:image/jpeg;base64,', '사진: 시험')):
+            sns = [re.sub(r'href="data:[^"]*"', '', x) for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
         self.assertEqual(len(sns), 10)
         for n in range(1, 8):
             self.assertIn(f'시험장소{n}', sns[1])      # 소개 목록 = 카드로 만든 7곳
@@ -259,6 +263,22 @@ class 디자인시험(unittest.TestCase):
         for n in (8, 9):
             self.assertNotIn(f'시험장소{n}', sns[1])
         self.assertIn('10 / 10', sns[-1])
+
+    def test_SNS_사진_없는_장소는_카드없이_소개목록에만(self):
+        # 12/03 사용자 결정: 확인된 사진이 없는 장소는 장소 카드를 만들지 않고 02 소개 목록에만 남긴다.
+        import copy, re
+        b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
+        s0, r0 = b['장면'][0], b['시간표'][0]
+        b['장면'] = [{**copy.deepcopy(s0), '장소': 장소, '장면ID': f'낮-{n}'} for n, 장소 in enumerate(['서상돈고택', '이상화고택'], 1)] + b['장면'][1:]
+        b['시간표'] = [{**copy.deepcopy(r0), '장소': 장소, '칸ID': f'낮-{n}', '순서': n} for n, 장소 in enumerate(['서상돈고택', '이상화고택'], 1)] + b['시간표'][1:]
+        from unittest import mock
+        from app.단계4_홍보검토 import 디자인 as D
+        sns = [re.sub(r'href="data:[^"]*"', '', x) for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
+        with mock.patch.object(D, '_v3장소사진', return_value=('data:image/jpeg;base64,', '사진: 시험')):
+            모두 = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')
+        self.assertIn('이상화고택', sns[1])  # 소개 목록에는 남음
+        self.assertEqual(len(sns), len(모두) - 1)  # 이상화고택 카드 한 장만 빠짐
+        self.assertIn('서상돈고택', sns[2])
 
     def test_SNS는_1박2일_일정과_장마다_머리띠_장번호(self):
         import re

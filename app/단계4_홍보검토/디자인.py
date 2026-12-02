@@ -352,10 +352,22 @@ _V3사진 = [
     # 코스에는 '계산성당' · '대구 계산동성당' · '주교좌계산대성당'으로 나와 세 이름을 모두 잇는다.
     *[(key, '계산성당_정면_위키.jpg', '사진: Posiguy · Wikimedia Commons · CC BY-SA 4.0 · 잘라 씀')
       for key in ('계산성당', '계산동성당', '계산동 성당', '계산대성당')],
+    # 12/03 사용자 선택(정리본/시안_홍보사진_후보_1203.html). 공공기관 사진이 없거나(봉산) 제3유형 '변경 금지'뿐이라(근대역사관)
+    # 위키미디어 개인 사진을 씀. 4:5로 잘라 1080×1350. 봉산문화거리는 차 번호판이 안 보이게 오른쪽으로 잘라 씀.
+    # File:Daegu_Modern_History_Museum.JPG (hyolee2) · File:Bongsan_Culture_Street.jpg (Choi2451, 2016-10-09)
+    ('근대역사관', '대구근대역사관_외관_위키.jpg', '사진: hyolee2 · Wikimedia Commons · CC BY-SA 4.0 · 잘라 씀'),
+    ('봉산문화거리', '봉산문화거리_위키.jpg', '사진: Choi2451 · Wikimedia Commons · CC BY-SA 4.0 · 잘라 씀'),
+    # 12/03 사용자 선택, 공공누리(kogl.or.kr) 제1유형 원본을 받아 4:5로 잘라 1080×1350.
+    # 서상돈고택_001.jpg(한국관광공사 2016, recommendIdx=3017) · 경상감영공원 선화당과 징청각 전경(대구광역시 중구 2019, 50677)
+    # · 국채보상운동기념공원 달구벌대종 야간 전경(대구광역시 2020, 63290). 실내 '국채보상운동기념관'·도서관에는 공원 사진을 쓰지 않는다.
+    ('서상돈', '서상돈고택_관광공사.jpg', '사진: 한국관광공사 · 공공누리 제1유형(출처표시) · 잘라 씀'),
+    ('경상감영', '경상감영공원_전경_중구.jpg', '사진: 대구광역시 중구 · 공공누리 제1유형(출처표시) · 잘라 씀'),
+    *[(key, '국채보상공원_달구벌대종_야경_대구시.jpg', '사진: 대구광역시 · 공공누리 제1유형(출처표시) · 잘라 씀')
+      for key in ('국채보상운동기념공원', '국채보상공원')],
 ]
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=16)
 def _원본사진(name):
     path = ROOT / '홍보물/사진_원본' / name
     mime = 'image/png' if path.suffix.lower() == '.png' else 'image/jpeg'
@@ -1446,7 +1458,11 @@ def _SNS카드뉴스(b, language, scenes, rows):
     칸 = _SNS장소칸(scenes)
     pages = [_SNS표지v3(b, language, _짧은글(b, kind, '표지한줄', language, '대구의 낮과 밤을 만나요'), scenes, rows),
              _SNS소개(b, language, scenes, rows, 칸, 여러날)]
+    # 12/03 사용자 결정: 확인된 사진이 없는 장소(이상화고택 · 실내 대체 장소 등)는 장소 카드를 만들지 않는다.
+    # 사진 칸을 캐릭터로 채우던 모양은 쓰지 않음. 장소 이름은 02 소개 목록에 그대로 남는다. 사진을 구하면 카드가 다시 생긴다.
     for i in 칸:
+        if not _v3장소사진(scenes[i].get('장소', ''))[0]:
+            continue
         pages.append(_SNS장소(b, scenes[i], language, rows[i] if i < len(rows) else None, 여러날, _d다음(c, scenes, rows, i, meals)))
     pages.append(_SNS끝(b, language, _짧은글(b, kind, '마지막한줄', language, ''), _짧은글(b, kind, '해시태그', language, '')))
     for i, p in enumerate(pages):
