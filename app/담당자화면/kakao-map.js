@@ -279,9 +279,15 @@ export async function mountCompare(host,plans,{show='all'}={}){
   // 지도 칸 크기가 정해진 뒤(처음 그릴 때·칸 크기가 바뀔 때) 모든 핀·선이 보이게 다시 맞춘다
   const fitAll=()=>{map.relayout();if(all.length>1)map.setBounds(b,40,40,40,40);else if(all.length)map.setCenter(L(all[0]));};
   fitAll();requestAnimationFrame(fitAll);
+  let mealPins=[];
   const api={
     show(which){for(const it of items)it.obj.setMap(which==='all'||it.plans.has(which)?map:null);},
-    destroy(){host.routeMount=null;for(const it of items)it.obj.setMap(null);items.length=0;},
+    // 12/03 비교표에서 저녁을 고치는 동안: 그 안의 저녁 후보를 번호 핀으로 찍는다(null이면 지움)
+    setMeals(list,index=0){for(const o of mealPins)o.setMap(null);mealPins=[];
+      for(const [k,m] of (list||[]).entries()){if(!m.좌표)continue;const el=mealPin(m,k,PLAN_COLORS[index]||'#555');
+        const o=new kakao.maps.CustomOverlay({position:L(m.좌표),content:el,xAnchor:.5,yAnchor:.5,zIndex:5});o.setMap(map);mealPins.push(o);}},
+    focusMeal(name){for(const el of host.querySelectorAll('[data-meal]'))el.classList.toggle('on',el.dataset.meal===name);},
+    destroy(){host.routeMount=null;for(const it of items)it.obj.setMap(null);items.length=0;for(const o of mealPins)o.setMap(null);mealPins=[];},
     __점검:{legs:legs.map(l=>({안:l.plan.id,from:l.a.key,to:l.b.key,저장된길:!!l.path}))}
   };
   host.__비교지도=api.__점검;
@@ -289,6 +295,10 @@ export async function mountCompare(host,plans,{show='all'}={}){
   api.show(show);return api;
 }
 
+function mealPin(m,k,color){
+  const el=document.createElement('div');el.className='cmp-meal'+(m.치킨?' chk':'');el.dataset.meal=m.장소명;el.style.setProperty('--c',color);
+  el.title=`저녁 후보 ${k+1} · ${m.이름}`;el.innerHTML=`<span class="no">${k+1}</span><span class="nm">${esc(m.이름)}</span>`;return el;
+}
 // 카카오 지도를 못 불러올 때(키 없음·등록하지 않은 주소 등): 바탕 지도 없이 같은 핀·선을 그림으로 그린다. 위치 관계만 보는 용도.
 function drawPlain(host,rows,legs,누가,핀이름,show,error){
   const pts=[...rows.flatMap(p=>p.stops.filter(s=>s.좌표).map(s=>s.좌표)),...legs.flatMap(l=>l.path||[])];
@@ -310,6 +320,12 @@ function drawPlain(host,rows,legs,누가,핀이름,show,error){
       :`<g data-plans="${esc(p.id)}"><circle cx="${x}" cy="${y}" r="12" fill="${p.color}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${+y+4}" fill="#fff" text-anchor="middle" style="stroke:none">${esc(p.id)}${n}</text><text ${tx(15)} y="${+y+4}" fill="#2b2b2b">${name}</text></g>`;}}
   host.innerHTML=`<svg class="cmp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="A·B안 동선 그림(바탕 지도 없음)">${g}</svg><p class="cmp-warn">카카오 지도를 불러오지 못해 바탕 지도 없이 그렸어요. 이 주소(${esc(location.host)})가 카카오 개발자 사이트의 JavaScript SDK 도메인에 등록돼 있는지 확인해 주세요.</p>`;
   host.__비교지도={legs:legs.map(l=>({안:l.plan.id,from:l.a.key,to:l.b.key,저장된길:!!l.path})),대체:true,이유:error?.message};
-  const api={show(which){for(const el of host.querySelectorAll('[data-plans]'))el.style.display=which==='all'||el.dataset.plans.split(' ').includes(which)?'':'none';},destroy(){host.routeMount=null;},__점검:host.__비교지도};
+  const svg=host.querySelector('svg');
+  const api={show(which){for(const el of host.querySelectorAll('[data-plans]'))el.style.display=which==='all'||el.dataset.plans.split(' ').includes(which)?'':'none';},
+    setMeals(list,index=0){svg.querySelectorAll('.cmp-meal-g').forEach(g=>g.remove());const color=PLAN_COLORS[index]||'#555';
+      svg.insertAdjacentHTML('beforeend',(list||[]).filter(m=>m.좌표).map((m,k)=>{const x=X(m.좌표),y=Y(m.좌표);
+        return `<g class="cmp-meal-g${m.치킨?' chk':''}" style="color:${color}" data-meal="${esc(m.장소명)}"><title>저녁 후보 ${k+1} · ${esc(m.이름)}</title><rect x="${x-10}" y="${y-10}" width="20" height="20" rx="6" fill="#fff" stroke="${color}" stroke-width="2.5"/><text x="${x}" y="${+y+4}" text-anchor="middle" fill="${color}" style="font-weight:800;stroke:none">${k+1}</text></g>`;}).join(''));},
+    focusMeal(name){for(const el of host.querySelectorAll('[data-meal]'))el.classList.toggle('on',el.dataset.meal===name);},
+    destroy(){host.routeMount=null;},__점검:host.__비교지도};
   api.show(show);return api;
 }

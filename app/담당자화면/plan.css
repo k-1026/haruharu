@@ -1442,3 +1442,54 @@ body[data-view=course] #progress .guide-bar{display:none}
 .live-board .lb-summary:has(.lb-full[open])>.lb-label::after{content:" · 항목별 전체";font-weight:500;color:#9A8B78}
 .live-board .lb-full[open]{display:flex;flex-direction:column;align-items:flex-start}
 .live-board .lb-full[open] summary{order:2;margin-top:6px}
+
+/* 12/03 비교표 저녁 줄에서 바로 고치기: ① 안 색깔 테두리 + 이름표 ② 한 칸만 펼침 ③ 작은 지도 후보 핀 ④ 고친 뒤 알림 */
+.ab-meal-edit{display:inline-flex;align-items:center;gap:4px;margin-top:6px;height:28px;padding:0 11px;border-radius:999px;border:1.5px solid #D9771B;background:#fff;color:#B5600F;font-size:12.5px;font-weight:700;cursor:pointer}
+.ab-meal-edit::before{content:"";width:13px;height:13px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat}
+.ab-meal-edit:hover{background:#FFF4E5}
+.ab-c1 .ab-meal-edit{border-color:#2F6FD0;color:#2558A8}.ab-c1 .ab-meal-edit:hover{background:#EEF3FC}
+.ab-meal-edit[aria-expanded=true]{background:#D9771B;color:#fff}.ab-c1 .ab-meal-edit[aria-expanded=true]{background:#2F6FD0;color:#fff}
+.ab-cell.meal-editing{box-shadow:inset 0 0 0 2px #D9771B;border-radius:10px 10px 0 0}.ab-cell.ab-c1.meal-editing{box-shadow:inset 0 0 0 2px #2F6FD0}
+/* 옆 서랍: 코스 수정 서랍(.edit-side)과 같은 자리·모양. 저녁 후보 표는 원래 480px 폭에 맞춰져 있어 조금 넓게 */
+.meal-side{display:block;outline:none}
+.meal-side .edit-side-head h3{display:flex;align-items:center;gap:8px}
+.meal-side .dot{width:11px;height:11px;border-radius:50%;background:#D9771B;flex:none}.meal-side.ab-c1 .dot{background:#2F6FD0}
+.meal-side .edit-side-head{border-bottom:3px solid #D9771B}.meal-side.ab-c1 .edit-side-head{border-bottom-color:#2F6FD0}
+.meal-side .meal-review>.eyebrow,.meal-side .meal-review>h3{display:none}
+.meal-side .meal-review>.note{margin-top:0}
+.meal-side-big{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:14px;padding:10px;border:1px dashed #d8c9b2;border-radius:12px;background:#fffaf2;color:#5e5246;font-weight:700;cursor:pointer}
+.meal-side-big small{font-weight:500;font-size:11.5px;color:#8b7d6c}.meal-side-big:hover{background:#fdf0d6}.meal-side-big[hidden]{display:none}
+@media(min-width:1001px){.meal-side{width:min(320px,calc(100vw - 32px));z-index:56}
+  /* 서랍이 페이지의 동선 지도를 가리지 않게 본문을 왼쪽으로 비킨다 */
+  body:has(.meal-side) main{margin-left:16px;margin-right:352px;max-width:none;width:auto}}
+@media(max-width:1000px){.meal-side{max-height:70dvh}}
+/* 좁은 서랍(320px): 이동시간 두 칸을 없애고 식당 이름 아래 한 줄('앞 14분 · 다음 8분')로. 먼 곳만 색 글씨 */
+.meal-side .meal-cols{display:none}
+.meal-side .meal-row{grid-template-columns:22px auto 1fr 24px;grid-template-areas:"rank nm nm rm" "rank a b rm";gap:2px 8px;padding:8px 6px;align-items:center}
+.meal-side .meal-row>.rank{grid-area:rank;width:22px;height:22px;align-self:start;margin-top:2px}
+.meal-side .meal-row>.nm{grid-area:nm}.meal-side .meal-row>.rm{grid-area:rm;width:24px;height:24px}
+.meal-side .meal-row>.mv:nth-child(3){grid-area:a}.meal-side .meal-row>.mv:nth-child(4){grid-area:b}
+.meal-side .meal-row .nm b{white-space:normal}.meal-side .meal-row .nm small{display:none}
+.meal-side .meal-row .mv{flex-direction:row;align-items:baseline;gap:3px;padding:0;background:none!important;justify-self:start}
+.meal-side .meal-row>.mv:nth-child(3)::before{content:"앞";font-size:11.5px;color:#8b7d6c}
+.meal-side .meal-row>.mv:nth-child(4)::before{content:"· 다음";font-size:11.5px;color:#8b7d6c}
+.meal-side .meal-row .mv b{font-size:12px;font-weight:700}.meal-side .meal-row .mv small{display:none}
+.meal-side .meal-row .mv em{font-size:11px}.meal-side .meal-row .mv.ok em{display:none}.meal-side .meal-row .mv.ok b{color:#5e5246}
+.meal-side .meal-verdict{grid-template-columns:auto 1fr;gap:0 10px;padding:9px 12px}
+.meal-side .meal-verdict .big{grid-row:auto;font-size:20px}.meal-side .meal-verdict .t{font-size:13px}.meal-side .meal-verdict .s{grid-column:1/-1;font-size:11.5px}
+.meal-side .meal-savebar{flex-wrap:wrap}.meal-side .meal-savebar .msg{flex-basis:100%}
+.meal-side .edit-side-head .note{font-size:12px}
+/* ③ 작은 지도: 고치는 동안 그 안만, 후보는 흰 바탕 번호 네모 핀 */
+.meal-on-map .ab-maptools b::after{content:" · 저녁 후보 보는 중";font-weight:600;color:#8a4b1f}
+.cmp-meal{display:flex;align-items:center;gap:4px;pointer-events:auto}
+.cmp-meal .no{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#fff;border:2.5px solid var(--c);color:var(--c);font-size:12px;font-weight:800;box-shadow:0 2px 6px #0003}
+.cmp-meal .nm{font-size:11px;font-weight:600;color:#2b2b2b;background:#fffffff0;border-radius:6px;padding:1px 5px;white-space:nowrap;box-shadow:0 1px 3px #0002;display:none}
+.cmp-meal.on .no{background:var(--c);color:#fff;transform:scale(1.18)}.cmp-meal.on .nm{display:block}
+.cmp-meal-g.on rect{fill:currentColor}.cmp-meal-g.on rect+text{fill:#fff}
+/* ④ 고친 뒤 알림 */
+.meal-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 18px;border-radius:999px;background:#252D4A;color:#fff;font-size:14px;box-shadow:0 12px 30px #252d4a55;animation:meal-toast-in .22s ease-out}
+.meal-toast .undo{height:32px;padding:0 14px;border:0;border-radius:999px;background:#fff;color:#252D4A;font-weight:700;cursor:pointer}
+.meal-toast .undo:disabled{opacity:.7;cursor:default}
+.meal-toast .x{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#ffffffb0;cursor:pointer}.meal-toast .x:hover{background:#ffffff1f;color:#fff}
+@keyframes meal-toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.meal-toast{animation:none}}

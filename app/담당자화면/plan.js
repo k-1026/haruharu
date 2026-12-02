@@ -289,7 +289,9 @@
       :c.추정도보분!=null?`<small class="ab-move est" title="확인된 이동 자료가 없어 지도(TMAP 걷는 길)로 추정한 값이에요. 일정·검사에는 쓰지 않아요.">↓ 지도 추정 약 ${safe(c.추정도보분)}분</small>`
       :c.장소미정?'<small class="ab-move none">↓ 장소 미정이라 이동 시간 없음</small>'
       :c.위치없음?'<small class="ab-move none">↓ 위치 자료가 없어 이동 시간 없음</small>':'';
-    const 칸=(c,i)=>c?`<div class="ab-cell ab-c${i}" role="cell"><span class="ab-name" title="${safe(c.이름)}"><b>${safe(짧은(c.이름))}</b>${Number(c.머무는시간)?` · ${safe(c.머무는시간)}분`:''}</span>${이동(c)}</div>`
+    // 12/03 가안: 저녁 줄에는 '후보 N곳 · 수정' 버튼을 보이게 달아, 큰 지도에 가지 않고 이 표에서 바로 펼쳐 고친다.
+    const 저녁수정=(c,i)=>c.시간칸==='저녁'&&c.저녁후보수&&c.칸ID&&cols[i]?.수정?`<button type="button" class="ab-meal-edit" data-meal-edit="${safe(cols[i].안id)}" data-meal-slot="${safe(c.칸ID)}" data-meal-day="${safe(c.일차??1)}" aria-expanded="false">후보 ${safe(c.저녁후보수)}곳 · 수정</button>`:'';
+    const 칸=(c,i)=>c?`<div class="ab-cell ab-c${i}" role="cell"><span class="ab-name" title="${safe(c.이름)}"><b>${safe(짧은(c.이름))}</b>${Number(c.머무는시간)?` · ${safe(c.머무는시간)}분`:''}</span>${이동(c)}${저녁수정(c,i)}</div>`
       :`<div class="ab-cell ab-c${i} ab-none" role="cell"><span>없음</span></div>`;
     let body='';
     for(const key of keys){const [d,label]=key.split('|');const rows=groups.map(g=>g.get(key)||[]);const len=Math.max(...rows.map(r=>r.length));
@@ -1057,6 +1059,7 @@ function showRecord(id,cond,rec){
   const panelOpen=k=>`<div class="course-panel" role="region" id="panel-${k}" data-panel="${k}" aria-labelledby="tab-${k}"${보임(k)?'':' hidden'}>`;
   const chips=[cond.계절,(cond.언어권||[]).join('·'),(cond.지역||[]).join('·'),cond.체류기간].filter(Boolean);
   // 12/02: 'AI가 만든 과정' 칸은 직원 업무에 쓰지 않아 빼고, 기록이 남아 있을 때만 조건 줄 끝에 작은 링크로 둔다.
+  closeInlineMeal();
   main.innerHTML=`${steps}<div class="cond">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}${last&&last.시험id===id?'<button type="button" class="link-btn run-link" data-run-open>AI 작업 과정 보기 ↗</button>':''}</div><div id="courseRun" class="course-run" role="status" hidden></div>
     <div class="course-work" id="courseWork" data-editing="${courseTab==='수정'}">${panelOpen('비교')}
     <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">${확정유효&&확정.안id===rec.안id&&확정.버전===rec.버전?'홍보에 쓸 안으로 확정됨':'확정 전 초안'}</span>${검사중||여러안?'':`<button type="button" class="btn open-edit" data-open-edit>${esc(rec.안id)}안 수정</button>`}${s.코스있음&&!여러안?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
@@ -1114,13 +1117,23 @@ function showRecord(id,cond,rec){
     const 지도자료=정리.안.map((a,i)=>({id:a.안id,index:i,일정:비교자료[a.안id]?.일정||[]}));
     const 지도그리기=()=>{const host=$('abMap');if(!host)return;const ver=++abMapVersion;abMap?.destroy?.();abMap=null;
       import('/plan/kakao-map.js').then(m=>m.mountCompare(host,지도자료.map(p=>({...p,stops:p.일정.filter(r=>String(r.일차??1)===String(abBox.dataset.day))})),{show:abShow}))
-        .then(c=>{if(ver!==abMapVersion){c?.destroy?.();return;}abMap=c;}).catch(e=>{host.innerHTML=`<p class="note">지도를 불러오지 못했어요. (${esc(e.message)})</p>`;});};
-    abBox.querySelectorAll('[data-ab-day]').forEach(b=>b.onclick=()=>{abDay=b.dataset.abDay;abBox.dataset.day=abDay;
+        .then(c=>{if(ver!==abMapVersion){c?.destroy?.();return;}abMap=c;if(abMeals)c.setMeals?.(abMeals.list,abMeals.index);}).catch(e=>{host.innerHTML=`<p class="note">지도를 불러오지 못했어요. (${esc(e.message)})</p>`;});};
+    abBox.querySelectorAll('[data-ab-day]').forEach(b=>b.onclick=()=>{closeInlineMeal();abDay=b.dataset.abDay;abBox.dataset.day=abDay;
       abBox.querySelectorAll('[data-ab-day]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
       abBox.querySelectorAll('.ab-row[data-day]').forEach(r=>r.hidden=r.dataset.day!==abDay);지도그리기();});
     abBox.querySelectorAll('[data-ab-show]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.abShow===abShow));
       b.onclick=()=>{abShow=b.dataset.abShow;abBox.querySelectorAll('[data-ab-show]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));abMap?.show?.(abShow);};});
     지도그리기();
+    // 12/03 옆 서랍: 저녁 줄 '수정'을 누르면 오른쪽 서랍에서 고친다(한 번에 한 칸). 표의 그 줄은 색 테두리로 남고, 지도는 그 안의 후보를 찍는다.
+    const 칩맞추기=()=>abBox.querySelectorAll('[data-ab-show]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.abShow===abShow)));
+    let 전에보던=abShow;
+    const abCtx={id,cond,rec,
+      showMeals:(aid,stop)=>{if(!abMeals)전에보던=abShow;abShow=aid;칩맞추기();
+        abMeals={list:후보핀(stop),index:정리.안.findIndex(a=>a.안id===aid)};abMap?.show?.(aid);abMap?.setMeals?.(abMeals.list,abMeals.index);abBox.classList.add('meal-on-map');},
+      focusMeal:name=>abMap?.focusMeal?.(name),
+      restoreMap:()=>{abMeals=null;abShow=전에보던;칩맞추기();abMap?.setMeals?.(null);abMap?.show?.(abShow);abBox.classList.remove('meal-on-map');},
+      refresh:()=>show(id,cond,rec.안id)};
+    abBox.querySelectorAll('[data-meal-edit]').forEach(b=>b.onclick=()=>openInlineMeal(b,abCtx));
   }
   main.querySelectorAll('[data-close-edit]').forEach(b=>b.onclick=()=>{pick('비교');main.querySelector('[data-open-edit]')?.focus?.();});
   // 수정 요청을 보내면 맨 위 큰 상자 대신 '코스 수정' 칸 안에 진행 줄을 보여 준다
@@ -1129,7 +1142,87 @@ function showRecord(id,cond,rec){
     $('editRun')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});});
   syncRun();
 }
-let abDay=null,abShow='all',abMap=null,abMapVersion=0;
+let abDay=null,abShow='all',abMap=null,abMapVersion=0,abMeals=null,inlineMeal=null;
+// 12/03 비교표 저녁 수정 옆 서랍: 큰 지도와 같은 수정 칸(bindMealReview·저녁검토)을 쓰고, 다른 점(자리·지도·저장 뒤 처리)만 ui로 넘긴다.
+function 후보핀(stop){
+  const all=stop.식당후보||[];
+  return activeMeals(stop).map(n=>all.find(c=>c.장소명===n)).filter(c=>c&&c.좌표&&!(c.오류||[]).length)
+    .map(c=>({장소명:c.장소명,이름:c.이름||c.장소명,좌표:c.좌표,치킨:!!(c.치킨&&!c.구역형)}));
+}
+function closeInlineMeal(restore=true){
+  const m=inlineMeal;if(!m)return;inlineMeal=null;
+  m.box.remove();document.removeEventListener('keydown',m.esc);
+  m.btn.setAttribute('aria-expanded','false');m.btn.closest('.ab-cell')?.classList.remove('meal-editing');
+  if(restore)m.ctx.restoreMap();  // 다른 저녁 칸으로 바로 옮길 때는 지도를 되돌리지 않아, 닫을 때 처음 보던 상태(예: 둘 다)로 돌아간다
+}
+async function openInlineMeal(btn,ctx){
+  if(inlineMeal?.btn===btn){closeInlineMeal();btn.focus();return;}
+  closeInlineMeal(false);
+  document.querySelector('[data-close-edit]:not([hidden])')?.closest('aside:not([hidden])')&&document.querySelector('[data-close-edit]').click();  // 코스 수정 서랍과 겹쳐 열지 않음
+  const aid=btn.dataset.mealEdit,slot=btn.dataset.mealSlot,day=btn.dataset.mealDay,cell=btn.closest('.ab-cell');
+  const ci=/ab-c(\d)/.exec(cell.className)?.[1]||'0';
+  const box=document.createElement('aside');box.className=`edit-side meal-side ab-c${ci}`;box.setAttribute('role','dialog');box.setAttribute('aria-modal','false');box.tabIndex=-1;
+  box.innerHTML=`<div class="edit-side-head"><div><h3><span class="dot" aria-hidden="true"></span>${esc(aid)}안 · ${esc(day)}일차 저녁 후보</h3><p class="note">표에서 색 테두리가 있는 줄을 고치고 있어요.</p></div><button type="button" class="icon-close" data-inline-close aria-label="저녁 후보 수정 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="meal-side-body"><p class="note">저녁 후보를 불러오는 중…</p></div>
+    <button type="button" class="btn ghost meal-side-big" data-meal-big hidden>큰 지도에서 자세히 보기 ↗<small>식당을 거쳐 가는 길까지 보여요</small></button>`;
+  document.body.append(box);
+  btn.setAttribute('aria-expanded','true');cell.classList.add('meal-editing');
+  const body=box.querySelector('.meal-side-body');
+  const me={box,btn,ctx,aid,slot};inlineMeal=me;
+  box.querySelector('[data-inline-close]').onclick=()=>{closeInlineMeal();btn.focus();};
+  me.esc=e=>{if(e.key==='Escape'&&inlineMeal===me&&!document.body.classList.contains('map-open')){closeInlineMeal();btn.focus();}};
+  document.addEventListener('keydown',me.esc);
+  box.focus({preventScroll:true});
+  // 지도는 서랍에 또 넣지 않는다: 페이지의 비교 지도가 서랍 옆에 보이도록 본문을 비켜 두고(CSS), 그 지도에 후보 번호를 찍는다.
+  try{
+    const rec=await get('/api/plan/record?id='+encodeURIComponent(ctx.id)+'&안='+encodeURIComponent(aid));
+    if(inlineMeal!==me)return;
+    const 일정=rec.요약?.일정||[],k=일정.findIndex(x=>x.칸ID===slot),stop=일정[k];
+    if(!stop)throw Error('이 저녁 칸을 최신 코스에서 찾지 못했어요. 화면을 새로 고쳐 주세요.');
+    const next=일정[k+1];stop.다음일정=next&&next.일차===stop.일차?(next.장소명||stopName(next)):null;stop.다음일정표시=stop.다음일정?stopName(next):null;
+    const draftKey=ctx.id+'|'+aid+'|'+slot;if(mealDraft[draftKey])stop.임시선택=mealDraft[draftKey];
+    const title=`${aid}안 · ${stop.일차}일차 저녁`;me.stop=stop;
+    const ui={panel:body,map:false,
+      html:()=>기획표시.저녁검토(stop).replace('<p class="note">위에서부터 관광객에게 보이는 순서예요. 번호를 끌어 순서를 바꾸고, 줄을 누르면 지도에 그 식당을 거쳐 가는 길이 보여요.</p>','<p class="note">관광객에게 보이는 순서 · 번호를 끌어 바꾸고 ✕로 빼요. 줄을 누르면 지도에 표시돼요.</p>'),
+      after:()=>ctx.showMeals(aid,stop),
+      onRow:(i,name,r,list)=>{list.querySelectorAll('.meal-row').forEach(x=>x.classList.toggle('sel',x===r));ctx.focusMeal(name);},
+      save:()=>saveInlineMeal(me,stop,rec,title),
+      retime:()=>{if(aid===ctx.rec.안id){closeInlineMeal();openRetime(stop);}else{const m=body.querySelector('#bundleMessage');if(m)m.textContent=`일정 시간은 ${aid}안 카드를 눌러 ${aid}안을 연 뒤 '수정'에서 요청해 주세요.`;}}};
+    body.innerHTML=ui.html();ui.after();bindMealReview(stop,null,draftKey,ui);
+    // 큰 지도: 이 안을 열고 이 저녁 칸을 바로 고른다. 고치던 내용(mealDraft)은 그대로 이어진다.
+    const big=box.querySelector('[data-meal-big]');big.hidden=false;
+    big.onclick=()=>{closeInlineMeal();openMap(일정,{id:ctx.id,cond:ctx.cond,rec});if(Number.isFinite(stop.순번))selectStop(stop.순번);};
+  }catch(e){if(inlineMeal!==me)return;body.innerHTML=`<p class="err" role="alert">${esc(e.message)}</p>`;}
+}
+async function saveInlineMeal(me,stop,rec,title){
+  const box=me.box,msg=box.querySelector('#bundleMessage'),button=box.querySelector('#mealBundleSave');  // 서랍 안에서 찾는다
+  const names=activeMeals(stop),before=((stop.저장후보||[]).length?stop.저장후보:(stop.제안후보||[])).filter(n=>(stop.식당후보||[]).some(c=>c.장소명===n));
+  const {막힘,확인남음}=저녁저장점검(stop,names);if(막힘){msg.textContent=막힘;return;}
+  button.disabled=true;msg.textContent=`후보 ${names.length}곳의 이동시간·운영 정보를 확인하는 중… 처음 조회하는 후보가 있으면 수십 초 걸릴 수 있어요.`;
+  try{
+    await post('/api/plan/meal/bundle',{시험id:me.ctx.id,안id:me.aid,기준버전:rec.버전,칸ID:me.slot,후보:names,미확인동의:확인남음});
+    delete mealDraft[me.ctx.id+'|'+me.aid+'|'+me.slot];
+    if(inlineMeal===me)closeInlineMeal();
+    await me.ctx.refresh();
+    // ④ 고친 뒤 알림: 무엇을 바꿨는지 + 되돌리기(바로 전 후보 목록을 새 버전으로 다시 저장)
+    mealToast(`${title} 후보를 바꿨어요 · ${names.length}곳`,before.length>=2?async()=>{
+      const now=await get('/api/plan/record?id='+encodeURIComponent(me.ctx.id)+'&안='+encodeURIComponent(me.aid));
+      await post('/api/plan/meal/bundle',{시험id:me.ctx.id,안id:me.aid,기준버전:now.버전,칸ID:me.slot,후보:before,미확인동의:true});
+      await me.ctx.refresh();mealToast(`${title} 후보를 바꾸기 전으로 되돌렸어요`);
+    }:null);
+  }catch(e){if(box.isConnected){msg.textContent=e.message;button.disabled=false;}}
+}
+function mealToast(text,undo){
+  document.querySelector('.meal-toast')?.remove();
+  const t=document.createElement('div');t.className='meal-toast';t.setAttribute('role','status');
+  t.innerHTML=`<span class="t">${esc(text)}</span>${undo?'<button type="button" class="undo">되돌리기</button>':''}<button type="button" class="x" aria-label="알림 닫기">✕</button>`;
+  document.body.append(t);
+  let timer;const close=()=>{clearTimeout(timer);t.remove();},wait=()=>{clearTimeout(timer);timer=setTimeout(close,10000);};wait();
+  t.onmouseenter=()=>clearTimeout(timer);t.onmouseleave=wait;t.querySelector('.x').onclick=close;
+  const u=t.querySelector('.undo');
+  if(u)u.onclick=async()=>{clearTimeout(timer);u.disabled=true;u.textContent='되돌리는 중…';
+    try{await undo();if(t.isConnected)t.remove();}catch(e){t.querySelector('.t').textContent=e.message;u.remove();wait();}};
+}
 let mapController=null,mapVersion=0,explorerStops=[],selectedStop=null,returnFocus=null,mealContext={},mealRequest=0,mealPreview=null,mealDraft={};
 function closeMap(){
   mealRequest++;mealPreview=null;
@@ -1142,6 +1235,7 @@ function closeMap(){
   if(!경로복원&&지금주소().endsWith('/map'))globalThis.history?.state?.하루?history.back():globalThis.history?.replaceState?.(null,'',지금주소().replace(/\/map$/,''));
 }
 function openMap(stops,context={}){
+  closeInlineMeal();
   mealContext=context;mealRequest++;mealPreview=null;
   let view=$('mapView');
   if(!view){
@@ -1232,19 +1326,26 @@ function closePlacePanel(number){
     panel.hidden=true;view.classList.remove('place-open','meal-mode','meal-folded');mealLegend(null);view.querySelector(`[data-stop="${number}"]`)?.focus();};
 }
 // 2단계 저녁 후보 검토: 직원은 빼기·순서 바꾸기·다시 넣기만 한다. 임시 순서는 mealDraft에 두고 저장 때만 서버에 보낸다.
-function bindMealReview(stop,number,draftKey){
-  const panel=$('placePanel'),list=panel.querySelector('#mealRows');if(!list?.querySelectorAll)return;
+// 12/03: 같은 수정 칸을 큰 지도(오른쪽 패널)와 비교표 저녁 줄(펼침 칸) 두 곳에서 쓴다. 다른 점은 ui로만 넘긴다.
+function mapMealUI(stop,number){
+  const panel=$('placePanel');
+  return {panel,map:true,html:()=>기획표시.장소패널(stop),after:()=>{panel.querySelector('[data-place-close]').onclick=closePlacePanel(number);},
+    onRow:(i,name,row,list)=>{stop.선택후보=name;list.querySelectorAll('.meal-row').forEach(r=>r.classList.toggle('sel',r===row));mealLegend(stop);showCandidate(number,i);},
+    save:()=>saveMealBundle(number),retime:()=>openRetime(stop)};
+}
+function bindMealReview(stop,number,draftKey,ui=mapMealUI(stop,number)){
+  const panel=ui.panel,list=panel.querySelector('#mealRows');if(!list?.querySelectorAll)return;
   const all=stop.식당후보||[],nameAt=i=>all[Number(i)]?.장소명;
   const rerender=(focusIndex,lifted)=>{
-    const keep=panel.scrollTop;panel.innerHTML=기획표시.장소패널(stop);
-    panel.querySelector('[data-place-close]').onclick=closePlacePanel(number);bindMealReview(stop,number,draftKey);panel.scrollTop=keep;
+    const keep=panel.scrollTop;panel.innerHTML=ui.html();
+    ui.after?.();bindMealReview(stop,number,draftKey,ui);panel.scrollTop=keep;
     if(focusIndex!=null){const g=panel.querySelector(`[data-meal-grip="${focusIndex}"]`);g?.focus();if(lifted)g?.closest('.meal-row')?.classList.add('lifted');}
   };
   const apply=(names,focusIndex,lifted)=>{mealDraft[draftKey]=names;stop.임시선택=names;rerender(focusIndex,lifted);};
-  const say=t=>{const m=$('bundleMessage');if(m)m.textContent=t;};
+  const say=t=>{const m=panel.querySelector('#bundleMessage');if(m)m.textContent=t;};
   list.querySelectorAll('[data-meal-row]').forEach(row=>{
     const i=Number(row.dataset.mealRow),name=nameAt(i);
-    row.onclick=e=>{if(e.target.closest('button'))return;stop.선택후보=name;list.querySelectorAll('.meal-row').forEach(r=>r.classList.toggle('sel',r===row));mealLegend(stop);showCandidate(number,i);};
+    row.onclick=e=>{if(e.target.closest('button'))return;ui.onRow(i,name,row,list);};
     row.ondragstart=e=>{row.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));};
     row.ondragend=()=>row.classList.remove('dragging');
     row.ondragover=e=>{e.preventDefault();row.classList.add('over');};
@@ -1271,7 +1372,7 @@ function bindMealReview(stop,number,draftKey){
   const reset=panel.querySelector('#mealBundleReset');
   if(reset)reset.onclick=()=>{delete mealDraft[draftKey];delete stop.임시선택;rerender();};
   const save=panel.querySelector('#mealBundleSave');
-  if(save)save.onclick=()=>saveMealBundle(number);
+  if(save)save.onclick=()=>ui.save();
   panel.querySelectorAll('[data-meal-suggest]').forEach(suggest=>{
     suggest.onclick=()=>{
       const list=(stop.제안후보||[]).filter(n=>all.some(c=>c.장소명===n));apply(list);
@@ -1280,7 +1381,8 @@ function bindMealReview(stop,number,draftKey){
     };
   });
   const retime=panel.querySelector('[data-meal-retime]');
-  if(retime)retime.onclick=()=>openRetime(stop);
+  if(retime)retime.onclick=()=>ui.retime();
+  if(!ui.map)return;
   autoFillTravel(stop,number,rerender);
   mealLegend(stop);
   const view=$('mapView'),open=$('mealOpen');
@@ -1342,13 +1444,18 @@ async function redrawLunch(number){
     const m=$('lunchRedrawMessage');if(m)m.textContent=`다시 뽑았어요 · ${next.안id}안 v${next.버전}`;
   }catch(e){if(msg?.isConnected){msg.textContent=e.message;if(button)button.disabled=false;}}
 }
+// 저장 전 점검(큰 지도·비교표 공통): 2곳 이상, 치킨 1곳 이상. 확인이 남은 후보가 있으면 서버에 '미확인 동의'를 함께 보낸다.
+function 저녁저장점검(stop,names){
+  const all=stop.식당후보||[],pick=n=>all.find(c=>c.장소명===n)||{};
+  if(names.length<2)return {막힘:'관광객이 고를 후보를 2곳 이상 남겨 주세요.'};
+  if(!names.some(n=>pick(n).치킨&&!pick(n).구역형))return {막힘:'치킨 후보를 1곳 이상 다시 넣어 주세요.'};
+  return {확인남음:names.some(n=>(pick(n).오류||[]).length||(pick(n).확인필요||[]).length)};
+}
 async function saveMealBundle(number){
   const stop=explorerStops.find(s=>s.순번===number),context=mealContext,rec=context.rec;
-  const msg=$('bundleMessage'),button=$('mealBundleSave');if(!rec||!stop)return;
-  const names=activeMeals(stop),all=stop.식당후보||[],pick=n=>all.find(c=>c.장소명===n)||{};
-  if(names.length<2){msg.textContent='관광객이 고를 후보를 2곳 이상 남겨 주세요.';return;}
-  if(!names.some(n=>pick(n).치킨&&!pick(n).구역형)){msg.textContent='치킨 후보를 1곳 이상 다시 넣어 주세요.';return;}
-  const 확인남음=names.some(n=>(pick(n).오류||[]).length||(pick(n).확인필요||[]).length);
+  const panel=$('placePanel'),msg=panel?.querySelector('#bundleMessage'),button=panel?.querySelector('#mealBundleSave');if(!rec||!stop||!msg)return;
+  const names=activeMeals(stop),{막힘,확인남음}=저녁저장점검(stop,names);
+  if(막힘){msg.textContent=막힘;return;}
   const request=++mealRequest;button.disabled=true;msg.textContent=`후보 ${names.length}곳의 이동시간·운영 정보를 확인하는 중… 처음 조회하는 후보가 있으면 수십 초 걸릴 수 있어요.`;
   try{
     await post('/api/plan/meal/bundle',{시험id:context.id,안id:rec.안id,기준버전:rec.버전,칸ID:stop.칸ID,
@@ -1358,7 +1465,7 @@ async function saveMealBundle(number){
     const next=await get('/api/plan/record?id='+encodeURIComponent(context.id)+'&안='+encodeURIComponent(rec.안id));
     if(context!==mealContext||request!==mealRequest||$('mapView').hidden)return;
     showRecord(context.id,context.cond||{},next);openMap(next.요약.일정,{...context,rec:next});selectStop(number);
-    $('bundleMessage').textContent=`저장했어요 · 후보 ${names.length}곳 · ${next.안id}안 v${next.버전}`;
+    $('placePanel').querySelector('#bundleMessage').textContent=`저장했어요 · 후보 ${names.length}곳 · ${next.안id}안 v${next.버전}`;
   }catch(e){if(msg.isConnected){msg.textContent=e.message;button.disabled=false;}}
 }
 async function showTouristPreview(number){
