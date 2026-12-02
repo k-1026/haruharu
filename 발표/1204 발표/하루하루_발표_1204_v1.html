@@ -116,7 +116,7 @@ td.k{font-weight:700;white-space:nowrap}
 </section>
 <section class="slide alt" data-notes="지금의 사용 흐름입니다. 담당자가 조건을 고르고 자료를 올리면 AI가 코스를 만듭니다. 담당자는 두 안을 비교하고 필요한 부분을 수정합니다. 확정한 최신 코스만 홍보로 넘어가고, 문서는 코드가 조립합니다. 식사는 후보를 보여 주고 관광객이 고르며 개별 결제입니다.">
   <div class="band"><i style="left:11.6%"></i></div>
-  <div class="kick">기획 · 결과물의 사용 흐름 (유저플로우 v2)</div>
+  <div class="kick">기획 · 결과물의 사용 흐름 (유저플로우 v3)</div>
   <h2>유저플로우 — 담당자가 <em>고르고 확정</em>하며 여섯 구간이 이어집니다</h2>
   <div class="row" style="align-items:stretch">
     <div class="step"><div class="n">①</div><h3>조건·자료 업로드</h3><div class="ln"><b>담당자</b>조건·목표 입력, 시트 미리보기 후 <u>적용</u></div><div class="ln"><b>코드</b>CSV/XLSX 파싱, 기존 자료와 합침</div></div>
@@ -409,7 +409,7 @@ td.k{font-weight:700;white-space:nowrap}
     <tr><td class="k">D11 고객여정지도 · 관광객 유형</td><td>담당자 여정과 감정 곡선, 페인포인트를 단계에 매핑</td><td>고객여정지도 담당자 v0.4 · painpoint_def</td></tr>
     <tr><td class="k">D12 서브에이전트로 대량 분류 + 채점관</td><td>작성 에이전트와 <b>독립 검증 에이전트를 분리</b>. 채점관은 고치지 않고 점수만 보고. AI 결과는 'AI초안', 사람이 확인해야 '검토완료'</td><td>.claude/agents · 실습: 100건 채점 범위 100 · 근거 96 · 형식 100, 검토 3%</td></tr>
     <tr><td class="k">D13 BM 캔버스 · 레드팀 3개 동시 실행</td><td>투자자·고객·경쟁자 3관점으로 BM을 공격해 24건 수정. 서브에이전트는 읽기만, <b>결정은 사람</b></td><td>BM_레드팀/redteam_log.md</td></tr>
-    <tr><td class="k">D14 서비스 시나리오 · 사용 흐름</td><td>사람·AI·코드가 나뉜 유저플로우 v2와 담당자 개입 지점</td><td>inventory/유저플로우_v2</td></tr>
+    <tr><td class="k">D14 서비스 시나리오 · 사용 흐름</td><td>사람·AI·코드가 나뉜 유저플로우 v3와 담당자 개입 지점</td><td>inventory/유저플로우_v2</td></tr>
     <tr><td class="k">D18 피칭 가이드</td><td>새 주장 금지, 근거 없는 칸은 '가정'으로 표시, 장마다 출처 줄</td><td>docs/pitch/outline.md</td></tr>
     <tr><td class="k">강사님 피드백 (11/23)</td><td>A/B안 · 지도 동선 · 새로 생성을 기능으로 구현</td><td>11.23피드백.md · 앱 /plan/</td></tr>
   </table>
@@ -452,7 +452,7 @@ td.k{font-weight:700;white-space:nowrap}
     <div class="card col"><div class="sm"><b style="color:var(--acc)">앱 밖에서도 사람이 한 일</b> 수치 원표 대조 · 레드팀 24건 결정 · 출처 등급 판정 확인</div></div>
     <div class="card col"><div class="sm"><b style="color:var(--acc)">왜 이렇게 했나</b> AI 결과는 초안이고, 운영·번역·계약의 승인은 AI가 대신할 수 없기 때문</div></div>
   </div>
-  <div class="src-line">출처: 유저플로우 v2(2026-11-29) ①~⑥ · MVP 시연 기준 5장 · 미확정·구버전은 서버가 차단 · 코스 선택만으로 영업·숙박·번역·계약을 승인하지 않음</div>
+  <div class="src-line">출처: 유저플로우 v3(2026-12-03, v2 점심 합의 반영) ①~⑥ · MVP 시연 기준 5장 · 미확정·구버전은 서버가 차단 · 코스 선택만으로 영업·숙박·번역·계약을 승인하지 않음</div>
 </section>
 <section class="slide " data-notes="정직하게 한계를 말씀드립니다. 담당자 인터뷰와 사용 기록은 없습니다. 그래서 담당자의 시간이 줄었는지, 지불 의향이 있는지는 모릅니다. 시연에 쓰는 설문 13행은 가상 자료이고 실제 일본인 선호 통계가 아닙니다. 번역은 AI 초안이고 원어민 검수 전이며, 실제 방문일의 영업과 이동 확인도 남아 있습니다. 휴대전화에서 열리는 공개 주소는 아직 없습니다.">
   <div class="band"><i style="left:98.0%"></i></div>
