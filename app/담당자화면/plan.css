@@ -22,8 +22,8 @@ main{padding:24px;display:grid;gap:18px;align-content:start;max-width:1180px}
 .primary{background:var(--sauce);border-color:var(--sauce);color:#fff}.primary:hover:not(:disabled){filter:brightness(1.07)}
 .full{width:100%}.big{padding:14px 22px;font-size:16px}
 .saved{display:grid;gap:8px}
-.saved button{all:unset;display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;cursor:pointer}
-.saved button:hover{background:var(--gold-soft)}.saved button.on{border-color:var(--gold);background:var(--gold-soft)}
+.saved .saved-open{all:unset;display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;cursor:pointer}
+.saved .saved-open:hover{background:var(--gold-soft)}.saved .saved-open.on{border-color:var(--gold);background:var(--gold-soft)}
 .saved small{color:var(--sub)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
 h2{margin:0 0 4px;font-size:20px}.lead{margin:0 0 16px;color:var(--sub)}
@@ -171,7 +171,7 @@ h3{margin:0 0 8px;font-size:16px}
 .btn.primary{background:#252D4A;border-color:#252D4A;color:#fff}.map-launch .primary{background:#FFF8ED;border-color:#FFF8ED;color:#252D4A}.place-panel a{color:#8E4B12}.explorer-stop[aria-pressed=true] .stop-order{background:#D97718;color:#252D4A}.explorer-map .map3d-tools button:first-child{background:#252D4A}.recommendation h2{color:#252D4A}.logo-bg{fill:#D97718}
 
 /* 입장 화면과 저장 코스 부유 카드 */
-.service-nav{display:flex;align-items:center;gap:7px}.service-nav a,header nav[aria-label="서비스 화면"] a{display:inline-block;padding:9px 15px;border:1px solid #e5ddcf;border-radius:9px;color:#252D4A;background:#fff;text-decoration:none;font-size:14px}.service-nav a[aria-current=page]{background:#252D4A;color:#fff;border-color:#252D4A}.wrap{display:block;min-height:calc(100vh - 72px)}main{max-width:1260px;width:100%;padding:16px 28px 40px;margin:0 auto}.workspace-tools{display:flex;justify-content:flex-end;gap:8px;max-width:1260px;padding:18px 28px 0;margin:0 auto}.workspace-tools .btn{padding:9px 15px;font-size:14px}.history-panel{position:fixed;z-index:50;left:24px;top:95px;width:320px;max-height:calc(100dvh - 120px);overflow:auto;border:1px solid #e7ddce;border-radius:18px;padding:20px;background:#FFFCF7;box-shadow:0 14px 50px #252d4a22}.history-panel[hidden]{display:none}.history-head{display:flex;justify-content:space-between;align-items:center}.history-head h2{margin:0;font-size:19px;color:#252D4A}.history-head button{background:#f5eee2;border:0;border-radius:50%;font-size:23px;width:30px;height:30px;cursor:pointer}.history-panel .saved{max-height:none;overflow:visible}.history-panel .saved button{font-size:14px;padding:14px;border-radius:12px;background:white}.history-panel .saved button.on{border-color:#D97718;background:#fff0dc}.entry-screen{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:70px;min-height:68dvh;padding:35px 12px 65px}.entry-kicker{color:#D97718;font-size:12px;font-weight:700;letter-spacing:2px;margin:0 0 20px}.entry-copy h1{font-size:clamp(34px,4.1vw,57px);line-height:1.3;letter-spacing:-2px;color:#252D4A;margin:0 0 25px}.entry-lead{font-size:18px;line-height:1.9;color:#656057;margin-bottom:30px}.entry-actions{display:flex;gap:10px;flex-wrap:wrap}.entry-actions .btn{padding:15px 22px;font-size:16px}.entry-copy>.note{font-size:13px;margin-top:18px}.entry-journey{border:1px solid #e6d6c0;border-radius:24px;background:#fffcf7;padding:38px;box-shadow:0 15px 40px #6a471209}.entry-journey h2{font-size:27px;letter-spacing:-.8px;line-height:1.5;color:#252D4A;margin:0 0 22px}.entry-journey ol{list-style:none;padding:0;margin:0;display:grid;gap:25px}.entry-journey li{display:flex;gap:16px;align-items:center}.entry-journey li>b{color:#D97718;font-size:13px;background:#fff0d8;padding:9px;border-radius:9px}.entry-journey li span{font-size:17px;font-weight:600}.entry-journey small{display:block;font-size:12px;color:#918476;font-weight:400;margin-top:3px}.entry-signature{font-size:10px;color:#b8a48a;letter-spacing:2px;margin:32px 0 0;border-top:1px solid #eee4d6;padding-top:17px}
+.service-nav{display:flex;align-items:center;gap:7px}.service-nav a,header nav[aria-label="서비스 화면"] a{display:inline-block;padding:9px 15px;border:1px solid #e5ddcf;border-radius:9px;color:#252D4A;background:#fff;text-decoration:none;font-size:14px}.service-nav a[aria-current=page]{background:#252D4A;color:#fff;border-color:#252D4A}.wrap{display:block;min-height:calc(100vh - 72px)}main{max-width:1260px;width:100%;padding:16px 28px 40px;margin:0 auto}.workspace-tools{display:flex;justify-content:flex-end;gap:8px;max-width:1260px;padding:18px 28px 0;margin:0 auto}.workspace-tools .btn{padding:9px 15px;font-size:14px}.history-panel{position:fixed;z-index:50;left:24px;top:95px;width:320px;max-height:calc(100dvh - 120px);overflow:auto;border:1px solid #e7ddce;border-radius:18px;padding:20px;background:#FFFCF7;box-shadow:0 14px 50px #252d4a22}.history-panel[hidden]{display:none}.history-head{display:flex;justify-content:space-between;align-items:center}.history-head h2{margin:0;font-size:19px;color:#252D4A}.history-head button{background:#f5eee2;border:0;border-radius:50%;font-size:23px;width:30px;height:30px;cursor:pointer}.history-panel .saved{max-height:none;overflow:visible}.history-panel .saved .saved-open{font-size:14px;padding:14px;border-radius:12px;background:white}.history-panel .saved .saved-open.on{border-color:#D97718;background:#fff0dc}.entry-screen{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:70px;min-height:68dvh;padding:35px 12px 65px}.entry-kicker{color:#D97718;font-size:12px;font-weight:700;letter-spacing:2px;margin:0 0 20px}.entry-copy h1{font-size:clamp(34px,4.1vw,57px);line-height:1.3;letter-spacing:-2px;color:#252D4A;margin:0 0 25px}.entry-lead{font-size:18px;line-height:1.9;color:#656057;margin-bottom:30px}.entry-actions{display:flex;gap:10px;flex-wrap:wrap}.entry-actions .btn{padding:15px 22px;font-size:16px}.entry-copy>.note{font-size:13px;margin-top:18px}.entry-journey{border:1px solid #e6d6c0;border-radius:24px;background:#fffcf7;padding:38px;box-shadow:0 15px 40px #6a471209}.entry-journey h2{font-size:27px;letter-spacing:-.8px;line-height:1.5;color:#252D4A;margin:0 0 22px}.entry-journey ol{list-style:none;padding:0;margin:0;display:grid;gap:25px}.entry-journey li{display:flex;gap:16px;align-items:center}.entry-journey li>b{color:#D97718;font-size:13px;background:#fff0d8;padding:9px;border-radius:9px}.entry-journey li span{font-size:17px;font-weight:600}.entry-journey small{display:block;font-size:12px;color:#918476;font-weight:400;margin-top:3px}.entry-signature{font-size:10px;color:#b8a48a;letter-spacing:2px;margin:32px 0 0;border-top:1px solid #eee4d6;padding-top:17px}
 /* 지도에서 읽기 쉬운 일정·카메라 조작 */
 .explorer-list{width:260px;padding:18px 12px}.explorer-list h2{font-size:18px}.explorer-stop{min-height:51px}.explorer-stop b{font-size:15px}.explorer-stop small{font-size:12px}.stop-order{font-size:12px;width:26px;flex-basis:26px;height:26px;line-height:26px}.explorer-day{font-size:12px}.stop-transfer{display:flex;gap:7px;align-items:center;justify-content:space-between;margin:1px 5px 9px 39px;font-size:11px;color:#8a745c;border-left:1px solid #e5d8c8;padding-left:10px}.stop-transfer button{border:0;background:#f2e8d9;color:#7b542f;border-radius:5px;font-size:10px;padding:3px 5px;cursor:pointer;white-space:nowrap}.stop-transfer button:disabled{opacity:.4;cursor:default}.place-panel,.place-open .place-panel{width:320px}.place-panel p{font-size:14px;line-height:1.85}.place-panel h2{font-size:23px}.place-panel h3{font-size:15px}.place-panel small,.place-panel a{font-size:12px}.map-explorer .map3d-label{font-size:12px;padding:5px 8px;max-width:210px}.map-explorer .map3d-label.travel-time{background:#252D4Ae8;color:#fff;border:0;font-size:11px}.explorer-map .map3d-tools{max-width:calc(100% - 300px);flex-wrap:wrap;justify-content:flex-end}.explorer-map .map3d-tools button{font-size:13px}.camera-controls{display:flex;gap:3px;border-left:1px solid #e9e0d3;padding-left:5px}.camera-controls button[aria-pressed=true]{outline:1px solid #D97718;background:#fff0dc}.map3d-stage[data-camera=front] .map3d-character,.map3d-stage[data-camera=follow] .map3d-character{width:112px;height:158px;object-fit:contain;border-radius:14px;border:1px solid #fff9;background:#fff7;filter:drop-shadow(0 5px 10px #252d4a22)}.map3d-hud{position:absolute;z-index:3;left:50%;bottom:42px;transform:translateX(-50%);max-width:55%;border-radius:11px;padding:9px 16px;background:#252D4Aed;color:white;font-size:14px;box-shadow:0 4px 20px #0002;pointer-events:none}.map3d-hud:empty{display:none}
 @media(max-width:900px){.entry-screen{grid-template-columns:1fr;gap:25px;padding-top:20px}.entry-journey{max-width:600px}.entry-copy h1{font-size:42px}.explorer-list{width:220px}.explorer-stop b{font-size:13px}.place-panel,.place-open .place-panel{width:285px}.explorer-map .map3d-tools{max-width:calc(100% - 250px)}}
@@ -268,7 +268,7 @@ h2{color:var(--night);font-weight:800}h3{color:var(--night);font-weight:750}
 .num.eve{background:var(--sauce)}.pin.eve circle{fill:var(--sauce)}.lg-eve{background:var(--sauce)}
 .technical{background:#FBF7F0}
 /* 지난 코스 패널 */
-.history-panel{border-radius:20px}.history-panel .saved button{border-color:var(--line)}.history-panel .saved button:hover{border-color:var(--gold)}
+.history-panel{border-radius:20px}.history-panel .saved .saved-open{border-color:var(--line)}.history-panel .saved .saved-open:hover{border-color:var(--gold)}
 /* 작은 닭다리: 치킨이 들어가는 자리(저녁 선택지·이야기)를 알려 주는 표시 */
 .drum{width:14px;height:14px;fill:currentColor;flex:0 0 auto;vertical-align:-2px}
 /* 입장 화면 */
@@ -446,7 +446,7 @@ body>header .service-nav a,body>header nav[aria-label] a{font-size:14.5px}
 .entry-flow b{font-size:16px}.entry-flow small{font-size:13.5px}
 .entry-day b{font-size:18px}.entry-day small,.chick-note{font-size:14px}.eve-opts i{font-size:13.5px}
 .recent-head h2{font-size:20px}.recent-item b{font-size:17px}.recent-item span:not(.recent-band){font-size:14.5px}.recent-item small{font-size:13px}
-.history-panel .saved button{font-size:15px}.history-panel .saved small{font-size:13px}
+.history-panel .saved .saved-open{font-size:15px}.history-panel .saved small{font-size:13px}
 .agent b{font-size:15px}.agent p{font-size:13.5px}.agent .st{font-size:13px}.agent .tag{font-size:12px}
 .working{font-size:15px}
 .log li{font-size:14.5px}.log .when{font-size:13px}
@@ -1170,15 +1170,214 @@ body[data-view=course] #progress .guide-bar{display:none}
 .live-board .lb-legend{margin:-4px 0 12px;font-size:12.5px;color:var(--sub)}
 .live-board .lb-legend b{display:inline-block;padding:1px 7px;margin-right:4px;border-radius:999px;background:var(--night-soft,#e9ebf3);color:var(--night);font-size:11px}
 
-/* 12/02 지난 코스 목록: 이름·상태·장소 + 보관함 */
+/* 12/02 지난 코스 목록: 이름·상태·장소 + 보관함(탭·⋯ 메뉴·여러 개 고르기·삭제 확인·알림) */
 .saved-row{display:grid;gap:4px;margin-bottom:10px}
 .history-panel .saved .saved-open{display:grid;gap:4px;width:100%;text-align:left}
 .saved-open b{color:#252D4A}.saved-cond,.saved-places{font-size:13px;color:#656057}
 .saved-state{display:flex;flex-wrap:wrap;gap:5px}.saved-state em{font-style:normal;font-size:12px;padding:2px 8px;border-radius:99px;background:#E6F2EA;color:#2F6B45}.saved-state em.todo{background:#F5EEE2;color:#8A6D45}
 .link-btn{background:none;border:0;padding:4px 2px;color:#8A6D45;font-size:13px;text-decoration:underline;cursor:pointer;justify-self:end}
 .link-btn:hover{color:#D97718}.link-btn:focus-visible{outline:3px solid #D9771888;outline-offset:2px}
-.saved-box{margin-top:14px;border-top:1px solid #eee4d6;padding-top:10px}.saved-box summary{cursor:pointer;font-weight:600;color:#252D4A}
-.saved-row.archived .saved-open{opacity:.75}
 .cond .run-link{margin-left:auto}
-.history-panel .saved .saved-archive{width:auto;padding:2px 4px;border:0;background:none;font-size:13px;border-radius:6px}
 .saved-row{min-width:0}.history-panel .saved .saved-open{box-sizing:border-box;width:100%;min-width:0}.saved-open>*{overflow-wrap:anywhere}
+
+.history-panel{width:372px}
+.saved-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;background:#F3EBDD;border-radius:12px}
+.saved-tabs [role=tab]{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;border-radius:9px;font-size:14px;font-weight:600;color:#6E5F4E;cursor:pointer;transition:background .15s,color .15s}
+.saved-tabs [role=tab]:hover{color:#252D4A}
+.saved-tabs [role=tab][aria-selected=true]{background:#fff;color:#252D4A;box-shadow:0 1px 3px #4730181f}
+.saved-tabs [role=tab]:focus-visible{outline:3px solid #D9771888;outline-offset:1px}
+.saved-tabs .count{min-width:20px;padding:1px 6px;border-radius:99px;background:#E7DCCB;font-size:12px;font-weight:700;text-align:center;color:#5D4E3E;box-sizing:border-box}
+.saved-tabs [aria-selected=true] .count{background:#252D4A;color:#fff}
+.saved-list{display:grid;gap:8px}
+.saved-row{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:start;margin:0}
+.history-panel .saved .saved-open{transition:border-color .15s,background .15s,transform .15s}
+.pick{all:unset;box-sizing:border-box;display:grid;place-items:center;width:34px;height:46px;margin-top:4px;cursor:pointer;border-radius:10px}
+.pick span{width:20px;height:20px;box-sizing:border-box;border:2px solid #CDBEA8;border-radius:50%;background:#fff;transition:border-color .12s,background-color .12s,transform .12s}
+.pick:hover span{border-color:#D97718}
+.pick:active span{transform:scale(.9)}
+.pick:focus-visible{outline:3px solid #D9771888;outline-offset:-2px}
+.pick[aria-checked=true] span{border-color:#D97718;background:#D97718 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.history-panel .saved .saved-row.picked .saved-open{border-color:#D97718;background:#FFF4E2}
+.history-panel .saved .saved-open:active{transform:scale(.99)}
+.history-panel .saved .saved-open:focus-visible{outline:3px solid #D9771888;outline-offset:2px}
+.btn:active:not(:disabled){transform:translateY(1px)}
+/* 완전 삭제 확인 창 */
+.confirm-dialog{width:min(420px,calc(100vw - 32px));padding:24px;border:0;border-radius:18px;background:#FFFCF7;color:#292724;box-shadow:0 24px 70px #252d4a40}
+.confirm-dialog::backdrop{background:#252d4a66}
+.confirm-dialog h2{margin:0 0 14px;font-size:19px;color:#252D4A}
+.confirm-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px;max-height:220px;overflow:auto}
+.confirm-list li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:#F6EFE3;font-size:14px}
+.confirm-list li span{flex:none;font-size:12px;color:#8E4B12}
+.confirm-list li.more{background:none;color:#6E5F4E;padding:2px 12px}
+.confirm-warn{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--err-soft);color:#8C1D16;font-size:14px;line-height:1.55}
+.confirm-note{margin:0 0 18px;font-size:14px;color:#6E5F4E}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px}
+.confirm-actions .btn{margin:0}
+.btn.danger{background:var(--err);border-color:var(--err);color:#fff}
+.btn.danger:hover{background:#951f18}
+/* 화면 아래 알림(되돌리기) */
+.toast{position:fixed;z-index:80;left:50%;bottom:24px;display:flex;align-items:center;gap:6px;max-width:min(520px,calc(100vw - 32px));padding:12px 10px 12px 18px;border-radius:14px;background:#252D4A;color:#fff;box-shadow:0 14px 40px #252d4a55;transform:translate(-50%,12px);opacity:0;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast[hidden]{display:none}
+.toast div{display:grid;gap:2px;margin-right:8px}
+.toast b{font-size:14px;font-weight:600}
+.toast span{font-size:12.5px;color:#CDD3E4}
+.toast-undo{all:unset;flex:none;padding:8px 12px;border-radius:9px;font-size:14px;font-weight:700;color:#F6C977;cursor:pointer}
+.toast-undo:hover{background:#ffffff1a}
+.toast-close{all:unset;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;cursor:pointer}
+.toast-close svg{width:16px;height:16px;stroke:#CDD3E4;stroke-width:2;fill:none}
+.toast-close:hover{background:#ffffff1a}
+.toast button:focus-visible{outline:3px solid #F6C97799;outline-offset:1px}
+@media(max-width:640px){.history-panel{width:auto}.toast{bottom:16px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}.pick span{transition:none}.saved-tabs [role=tab],.history-panel .saved .saved-open{transition:none}}
+.confirm-actions .btn:focus-visible,.pick-actions .btn:focus-visible{outline:3px solid #D9771888;outline-offset:2px}
+
+/* 고른 코스 할 일 띠: 창과 같은 크림색 바닥, 위쪽 가는 선으로만 나눈다(12/02 2차) */
+.pick-bar{position:sticky;bottom:-20px;margin:14px -20px -20px;padding:12px 16px 16px;background:#FFFCF7;border-top:1px solid #EADFCD;box-shadow:0 -10px 24px #4730180f;border-radius:0 0 20px 20px;display:grid;gap:10px}
+.pick-count{display:flex;align-items:center;gap:6px;font-size:14px;color:#5D4E3E}
+.pick-count span{flex:1}
+.pick-count b{color:#252D4A}
+.pick-all{all:unset;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px 0 8px;box-sizing:border-box;border:1px solid #E7D8C2;border-radius:99px;background:#FBF3E6;font-size:13px;font-weight:600;color:#8A5A1F;cursor:pointer;transition:background .15s,border-color .15s}
+.pick-all svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pick-all[aria-pressed=true]{background:#fff;color:#6E5F4E}
+.pick-all:hover{background:#F6E6CC;border-color:#D97718}
+.pick-all:active,.pick-clear:active{transform:scale(.96)}
+.pick-clear{all:unset;display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;border:1px solid #E7D8C2;border-radius:50%;background:#fff;cursor:pointer;transition:background .15s,border-color .15s}
+.pick-clear svg{width:16px;height:16px;stroke:#8A7A66;stroke-width:2;fill:none}
+.pick-clear:hover{background:#FBF3E6;border-color:#D97718}
+.pick-all:focus-visible,.pick-clear:focus-visible{outline:3px solid #D9771888;outline-offset:1px}
+.pick-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.pick-actions .btn{margin:0;padding:10px 12px;font-size:14px;border-radius:10px}
+.pick-actions .btn.primary{background:#252D4A;border-color:#252D4A;color:#fff}
+.pick-actions .btn.primary:hover{background:#343E63}
+.pick-actions .btn:not(.primary):not(.danger){background:#fff;border:1px solid #E2D6C4;color:#252D4A}
+.pick-actions .btn:not(.primary):not(.danger):hover{border-color:#D97718}
+/* 12/02 스크롤해도 제목(닫기)과 탭은 위에 고정. 창 안쪽 여백(20px)만큼 끌어올려 창 위 끝에 붙인다 */
+.history-panel .history-head{position:sticky;z-index:6;top:-20px;margin:-20px -20px 0;padding:20px 20px 14px;background:#FFFCF7;border-radius:20px 20px 0 0;align-items:center}
+.saved-top{position:sticky;z-index:5;top:46px;margin:0 -20px 4px;padding:0 20px 8px;background:#FFFCF7;transition:box-shadow .15s}
+.saved-top .saved-tabs{margin:0}
+.history-panel.scrolled .saved-top{box-shadow:0 8px 14px -10px #47301838}
+.sum-day .s-lunch>span{background:#fff;color:#8A5A1F;box-shadow:inset 0 0 0 1.5px #EBC98E}
+
+/* 12/02 지난 코스 카드 촘촘하게(날짜를 조건 줄로, 안쪽 여백·글줄 간격 줄임) */
+.history-panel .saved .saved-open{padding:11px 12px;gap:3px;font-size:14.5px;line-height:1.45}
+.history-panel .saved .saved-cond,.history-panel .saved .saved-places{font-size:13px;line-height:1.45}
+.saved-cond time{color:#8A7A66;white-space:nowrap}
+.history-panel .saved .saved-state{margin-top:3px}
+.history-panel .saved .saved-state em{padding:1px 7px;font-size:11.5px}
+.pick{height:40px;margin-top:2px}
+
+/* 12/02 새 코스 조건 화면: 세 묶음(여행 조건 · 바라는 점 · 가지고 있는 자료)으로 나누고, 묶음 사이에만 선 하나.
+   글자는 도움말도 14px 이상, 줄 이름 칸 너비를 맞춰 선택지가 한 줄로 서게 한다 */
+#order .og{display:block;padding:24px 0 26px;border-top:1px solid #EFE4D3}
+#order .og:first-child{border-top:0;padding-top:2px}
+#order .og-head{display:flex;align-items:center;gap:10px}
+#order .og-head h3{margin:0;font-size:18px;color:#252D4A}
+#order .og-tag{padding:3px 10px;border-radius:99px;background:#F3EBDD;color:#6E5F4E;font-size:12.5px;font-weight:700}
+#order .og-tag.must{background:#FDE9CC;color:#8A4B12}
+#order .og-help{margin:6px 0 10px;font-size:14.5px;line-height:1.6;color:#6E5F4E}
+#order .og-rows{display:grid}
+#order .og-rows .q{grid-template-columns:150px minmax(0,1fr);align-items:center;gap:16px;padding:14px 0;border:0}
+#order .og-rows .q+.q{border-top:1px solid #F3EBDE}
+#order .og-rows .q>span{padding-top:0;font-size:15.5px}
+#order .og-rows .q>span small{margin-top:2px;font-size:13px}
+#order .og-rows label.q:has(textarea){align-items:start}
+#order .og-rows label.q:has(textarea)>span{padding-top:10px}
+#order .upload-data{padding:24px 0 4px;border-top:1px solid #EFE4D3}
+#order .upload-data h3{margin:0}
+#order .drop{display:flex;align-items:center;gap:14px;margin-top:4px;padding:18px;border:1.5px dashed #DCC9AC;border-radius:14px;background:#FFFCF6;cursor:pointer;transition:border-color .15s,background-color .15s}
+#order .drop:hover,#order .drop.over{border-color:#D97718;background:#FFF6E8}
+#order .drop:focus-within{outline:3px solid #D9771866;outline-offset:2px}
+#order .drop.has-file{border-style:solid;border-color:#D97718;background:#FFF6E8}
+#order .drop-ic{flex:none;width:34px;height:34px;fill:none;stroke:#D97718;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#order .drop-text{flex:1;display:grid;gap:3px;min-width:0}
+#order .drop-text b{font-size:15px;color:#252D4A;overflow-wrap:anywhere}
+#order .drop-text span{font-size:13.5px;color:#7A6C5D}
+#order .drop-btn{flex:none;padding:9px 16px;border-radius:10px;background:#252D4A;color:#fff;font-size:14px;font-weight:700;transition:background-color .15s}
+#order .drop:hover .drop-btn{background:#343E63}
+#order .drop:active .drop-btn{transform:translateY(1px)}
+#order .upload-state{display:flex;align-items:baseline;gap:7px;margin:9px 2px 0;font-size:14px;line-height:1.55;color:#6E5F4E}
+#order .upload-state::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#E3A13A;transform:translateY(-2px)}
+#order #uploadPreview:not(:empty){margin-top:12px}
+#order #uploadRemove{margin-top:10px}
+#order .drop-help{margin-top:12px;font-size:14px;color:#6E5F4E}
+#order .drop-help summary{width:fit-content;cursor:pointer;color:#8A5A1F;font-weight:600}
+#order .drop-help summary:focus-visible{outline:3px solid #D9771866;outline-offset:2px;border-radius:4px}
+#order .drop-help p{margin:8px 0 0;line-height:1.6}
+#order .drop-samples a{display:inline-block;margin-left:8px;padding:4px 11px;border:1px solid #E7D8C2;border-radius:99px;background:#fff;color:#8A5A1F;font-size:13.5px;text-decoration:none}
+#order .drop-samples a:hover{border-color:#D97718}
+#main .card>.lead{max-width:720px}
+@media(max-width:640px){#order .og-rows .q{grid-template-columns:1fr;gap:8px}#order .drop{flex-wrap:wrap}#order .drop-btn{width:100%;text-align:center}}
+@media(prefers-reduced-motion:reduce){#order .drop{transition:none}}
+/* 12/02 묶음 아래 여백 줄임: 마지막 줄 아래 14px를 없애고 묶음 위아래 여백을 20/18로(내용→선→다음 제목 64px → 38px) */
+#order .og{padding:20px 0 18px}
+#order .og:first-child{padding-top:2px}
+#order .og-rows .q:last-child{padding-bottom:0}
+#order .upload-data{padding:20px 0 4px}
+#order .order-fields{gap:0}  /* 예전 줄 간격 16px가 묶음 사이에 끼어 있었다. 묶음 여백만 쓴다 */
+/* 12/02 시작 전 안내: 한 문단이 어중간하게 줄바뀜되던 것을 짧은 네 줄로 나눔(한 줄에 한 가지) */
+.order-summary .go-notes{list-style:none;margin:0;padding:12px 14px;display:grid;gap:6px;border-radius:12px;font-size:14px;line-height:1.5;text-wrap:pretty}
+.order-summary .go-notes li{position:relative;padding-left:13px}
+.order-summary .go-notes li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:#E3A13A}
+.order-summary .go-notes li:first-child{padding-left:0;color:#252D4A}
+.order-summary .go-notes li:first-child::before{display:none}
+#order .og-rows .q.flash{animation:row-flash 1.2s ease-out}
+@keyframes row-flash{0%,30%{background:#FFF0D6;box-shadow:0 0 0 8px #FFF0D6}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
+@media(prefers-reduced-motion:reduce){#order .og-rows .q.flash{animation:none}}
+/* 12/02 줄 이름 아래 도움말: 바탕 없는 글로, 예전보다 크고(14px) 조금 진하게 */
+#order .og-rows .q>span small.q-hint{display:block;margin-top:4px;font-size:14px;font-weight:400;color:#6E5F4E;line-height:1.35}
+#order .q-multi.picked .q-hint{color:#252D4A;font-weight:600}
+/* 12/02 A안: 여러 개 고르는 줄은 고른 버튼에만 ✓ */
+#order .pills.multi .pill[aria-pressed=true]::before{content:"✓";margin-right:5px;font-weight:800}
+#order .og-help{font-size:15px;color:#4F4234}
+
+/* 12/02 시작 버튼: 다 고르기 전엔 글자가 '언어권 · 지역을 골라 주세요'처럼 할 일을 말해 준다. 흐리게만 하지 않고 읽히게 */
+/* 12/02 impeccable polish: 시작 버튼은 한 줄, 하는 일 이름 그대로. 준비 전에는 같은 모양의 '아직' 상태(점선 테두리 + 개수), 준비되면 남색으로 채워진다 */
+.order-summary .go #newGo{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 20px;font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;background:#252D4A;border:1.5px solid #252D4A;color:#fff;border-radius:12px;transition:background-color .2s cubic-bezier(.16,1,.3,1),color .2s,border-color .2s}
+.order-summary .go #newGo:not(:disabled):hover{background:#343E63;border-color:#343E63}
+.order-summary .go #newGo:not(:disabled):active{transform:translateY(1px)}
+.order-summary .go #newGo:focus-visible{outline:3px solid #D9771866;outline-offset:3px}
+.order-summary .go #newGo:disabled{opacity:1;cursor:not-allowed;background:#FFFCF6;border:1.5px dashed #D9CBB5;color:#7A6C5D}
+.order-summary .go .go-count{font-size:13.5px;font-weight:600;color:#998A73;font-variant-numeric:tabular-nums}
+.order-summary .go #need:empty{display:none}
+/* 12/02 '만들어질 코스' 칸: 둥근 모양 줄이기. 고른 조건은 글 두 줄, 하루 순서는 점 + 가는 선(타원 배지 없앰) */
+.order-summary .sum-chips{display:block;min-height:0}
+/* 12/02 impeccable polish: 고르기 전 버튼은 가볍게(보통 굵기·가는 테두리), 고른 버튼만 굵고 진하게 → 고른 것/안 고른 것 차이가 분명 */
+#order .pill{min-height:40px;padding:0 17px;border:1px solid #E6DAC8;background:#fff;color:#3D3833;font-weight:500;transition:background-color .15s,border-color .15s,color .15s}
+#order .pill:hover{border-color:#D97718;background:#FFF8EE;color:#252D4A}
+#order .pill[aria-pressed=true]{border-color:#D97718;background:#D97718;color:#2B1A05;font-weight:700}
+#order .pill[aria-pressed=true]:hover{background:#E0842A;border-color:#E0842A}
+@media(prefers-reduced-motion:reduce){#order .pill,.order-summary .go #newGo{transition:none}}
+
+/* 12/02 '만들어질 코스'는 글 대신 그림: 조건 아이콘 2칸×2줄 · 하루 순서 아이콘 띠 · 설명 한 줄 */
+.order-summary .sum-conds{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;width:100%}
+.order-summary .sum-conds li{display:flex;align-items:center;gap:8px;min-width:0;font-size:16px;font-weight:700;color:#252D4A}
+.order-summary .sum-conds li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.order-summary .sum-conds svg{flex:none;width:22px;height:22px;fill:none;stroke:#C77A12;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.order-summary .sum-conds li.empty{font-weight:400;color:#9A8B78}
+.order-summary .sum-conds li.empty svg{stroke:#CDBFA9}
+.order-summary .sum-day{display:flex;justify-content:space-between;gap:0;position:relative;padding:0}
+.order-summary .sum-day::before{content:"";position:absolute;left:18px;right:18px;top:18px;height:2px;background:#E7D7BF}
+.order-summary .sum-day li{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;grid-template-columns:none}
+.order-summary .sum-day li::after{display:none}
+.order-summary .sum-day li>i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#FFF;border:1.5px solid #E7C58F;color:#C77A12}
+.order-summary .sum-day li>i svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.order-summary .sum-day li>span{display:block;height:auto;background:none;border-radius:0;font-size:12.5px;font-weight:600;color:#6E5F4E;white-space:nowrap}
+.order-summary .sum-day .s-eve>i{background:#C2551F;border-color:#C2551F;color:#fff}
+.order-summary .sum-day .s-eve>span{color:#A2441A}
+.order-summary .sum-day .s-night>i{background:#252D4A;border-color:#252D4A;color:#FFE3A0}
+.order-summary .sum-day .s-home>i,.order-summary .sum-day .s-day2>i{border-color:#D9CBB5;color:#7A6C5D}
+.order-summary .sum-day.is-empty li>i{border-style:dashed;border-color:#D9CBB5;color:#B9AA94;background:#FFFCF6}
+.order-summary .sum-day-note{margin:-2px 0 0;font-size:14px;line-height:1.5;color:#6E5F4E;text-wrap:pretty}
+.order-summary .go-later{margin:0;font-size:13px;color:#7A6C5D;text-align:center}
+.order-summary .sum-day .s-lunch>span{box-shadow:none;background:none}
+.order-summary .sum-day li{flex:1 1 0;min-width:0}
+.order-summary .sum-day::before{left:8%;right:8%}
+/* 저녁 식사 그림 오른쪽 아래 작은 닭다리 표시(후보에 닭요리 포함) */
+.order-summary .sum-day li>i{position:relative}
+.order-summary .sum-day .chick-badge{position:absolute;right:-6px;bottom:-5px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#FFF;border:1.5px solid #C2551F}
+.order-summary .sum-day .chick-badge svg{width:13px;height:13px;stroke:none}
+.order-summary .sum-day.is-empty .chick-badge{border-color:#D9CBB5;filter:grayscale(1);opacity:.6}
+/* 여러 개 고른 칸은 '영어권 외 3'(첫 번째 + 개수)로 2칸×2줄 유지 */
+.order-summary .sum-conds li span{white-space:nowrap;overflow:visible;text-overflow:clip}
+.order-summary .sum-conds li span small{font-size:13px;font-weight:500;color:#7A6C5D;margin-left:2px}

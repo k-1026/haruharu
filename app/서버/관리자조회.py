@@ -473,6 +473,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(201, 실행서비스.수정반영(값.get('시험id'), 값.get('조건')))
                 if self.path == '/api/course/archive':
                     return self.응답(201, 실행서비스.보관(값.get('시험id'), 값.get('보관') is True))
+                if self.path == '/api/course/delete':
+                    return self.응답(201, 실행서비스.완전삭제(값.get('시험id')))
                 if self.path == '/api/course/review/save':
                     return self.응답(201, 실행서비스.검토반영(값.get('시험id'),값.get('확인내용')))
                 return self.응답(404, {'오류': '없는 요청입니다.'})

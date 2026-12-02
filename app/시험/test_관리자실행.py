@@ -78,6 +78,32 @@ class 재개시험(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.service.보관('../밖', True)
 
+    def test_완전삭제는_보관함에_있는_코스만_그_코스_폴더만_지운다(self):
+        root = Path(self.tmp.name)
+        job = self.service.저장(self.key, 코스조건())
+        other = self.service.저장(self.key, 코스조건())
+        with self.assertRaises(ValueError):  # 목록(보관 전)에서 바로 지우지 못한다
+            self.service.완전삭제(job['시험id'])
+        self.assertTrue((root / job['시험id']).is_dir())
+        promo = root / self.key / '홍보_시험'
+        promo.mkdir()
+        (promo / '홍보_진행.json').write_text(json.dumps({'시험id': job['시험id'], '상태': '홍보완료'}), encoding='utf-8')
+        keep = root / self.key / '홍보_다른코스'
+        keep.mkdir()
+        (keep / '홍보_진행.json').write_text(json.dumps({'시험id': other['시험id']}), encoding='utf-8')
+        self.service.보관(job['시험id'], True)
+        결과 = self.service.완전삭제(job['시험id'])
+        self.assertEqual(결과['홍보폴더'], 1)
+        self.assertFalse((root / job['시험id']).exists())
+        self.assertFalse(promo.exists())
+        self.assertFalse((root / '기획' / job['시험id'].split('/')[-1]).exists())
+        self.assertTrue((root / other['시험id']).is_dir())  # 다른 코스·2단계 자료는 그대로
+        self.assertTrue(keep.is_dir())
+        self.assertTrue((root / self.key / '3단계_전달_준비.json').is_file())
+        self.assertEqual([t['시험id'] for t in self.service.최근목록()[0]['시험목록']], [other['시험id']])
+        with self.assertRaises(ValueError):
+            self.service.완전삭제('../밖')
+
     def test_저장결과_재검사는_AI호출없이_원문보존(self):
         job = self.service.저장(self.key, 코스조건())
         folder = Path(self.tmp.name) / job['시험id']
