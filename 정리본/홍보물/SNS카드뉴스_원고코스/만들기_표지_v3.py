@@ -81,7 +81,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" vie
 <image href="{porong}" x="64" y="{1286-ph*0.56:.0f}" width="{pw*0.56:.0f}" height="{ph*0.56:.0f}"/>
 <image href="{yeouri}" x="{1016-yw*0.52:.0f}" y="{1286-yh*0.52:.0f}" width="{yw*0.52:.0f}" height="{yh*0.52:.0f}"/>
 {bubble(310, 1055, 300, 80, ('down', 350), CREAM, NAVY, NAVY, ['와, 가을 대구다!'])}
-{bubble(326, 1150, 410, 80, ('right', 1185), NAVY, '#fff', CREAM, ['저녁은 후보 중에 골라'])}  <!-- 11/30 사용자: 골목 · 시장 고정 표현 뺌, 여울이 = 이용 정보 한 줄 -->
+{bubble(326, 1150, 410, 80, ('right', 1185), NAVY, '#fff', CREAM, ['대구에 대해 알려 줄게'])}  <!-- 11/30 사용자: 저녁 후보 얘기는 02에서 하므로 표지에서 뺌, 여울이 = 이야기 담당 소개 -->
 
 <!-- 넘기기 신호 (11/30 Social Media Skills 점검: 표지에 → 신호) -->
 <rect x="{1016-250}" y="64" width="250" height="62" rx="31" fill="{NAVY}" opacity=".88"/>
