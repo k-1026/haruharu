@@ -349,10 +349,12 @@ class 홍보실행:
         상태 = self.상태(홍보id)
         out = {'진행': 상태, '확인': self._읽기(폴더, '확인.json'),
                **{k: 상태[k] for k in ['현재코스버전', '다시확인필요']}}
-        홍보 = self._읽기(폴더, '4단계_구조화.json')
+        홍보 = self._홍보(폴더)
         if 홍보:
             코스 = self._읽기(폴더, '3단계_확정.json') or {}
             out['홍보'] = 홍보
+            from app.단계4_홍보검토 import 문구수정
+            out['직접수정'] = 문구수정.요약(self._읽기(폴더, 문구수정.파일))
             record, _, _, version = self._코스(상태['시험id'], 상태['안id'], 상태['버전'])
             out['코스확정'] = self._확정정보(record, 상태['안id'], version)
             이름정보 = self._이름정보(record, 상태['안id'], version)
@@ -364,7 +366,7 @@ class 홍보실행:
             query = urlencode({'id': 홍보id})
             out['디자인'] = {'미리보기': '/plan/design?' + query, '다운로드': '/plan/design.zip?' + query,
                           '랜딩': self.랜딩주소(홍보id),'판매시안':self.판매주소(홍보id)}
-            out['검사'] = self._읽기(폴더, '4단계_검사.json')
+            out['검사'] = self._검사(폴더)
             out['칸'] = [{'칸ID': r.get('칸ID'), '안': r.get('안', '공통'), '시간칸': r.get('시간칸'), '장소명': r.get('장소명'),
                          '시각': (r.get('시각') or {}).get('값', '') if isinstance(r.get('시각'), dict) else ''} for r in 코스.get('칸목록', [])]
             from app.단계5_산출물.산출물 import _필터키, 운영주체이름
@@ -409,7 +411,7 @@ class 홍보실행:
         folder = self._홍보폴더(홍보id)
         state = self.상태(홍보id)
         course = self._읽기(folder, '3단계_확정.json')
-        promo = self._읽기(folder, '4단계_구조화.json')
+        promo = self._홍보(folder)
         confirmed = self._읽기(folder, '확인.json')
         if not course or not promo or not confirmed:
             raise ValueError('홍보 초안이 나온 뒤 디자인을 볼 수 있습니다.')
@@ -417,7 +419,7 @@ class 홍보실행:
         if not b:
             data = self._읽기(self.runs / state['시험id'], '3단계_입력.json') or {}
             b = 묶기(data.get('조건', {}), data, course, promo, confirmed)
-            checks = self._읽기(folder, '4단계_검사.json') or {}
+            checks = self._검사(folder) or {}
             for issue in checks.get('검사결과', []):
                 if issue != '통과':
                     b['남은경고'].append({'경고':'4단계 검사', '대상':issue})
@@ -515,6 +517,51 @@ class 홍보실행:
         if kind not in (b['확인'].get('홍보물') or ['SNS 카드뉴스']):
             raise ValueError('이 홍보에서 만들지 않은 홍보물 종류입니다.')
         return 문서(공개묶음(b), 시안id, 언어).encode('utf-8')
+
+    def _홍보(self, 폴더):
+        """12/02 AI 원본(4단계_구조화.json)에 담당자가 직접 고친 문구를 겹친 값. 원본 파일은 바꾸지 않는다."""
+        from app.단계4_홍보검토 import 문구수정
+        return 문구수정.반영(self._읽기(폴더, '4단계_구조화.json'), self._읽기(폴더, 문구수정.파일))
+
+    def _검사(self, 폴더):
+        """12/02 직접 고친 문구가 있으면 고친 뒤 다시 돌린 검사 결과, 없으면 AI 결과 검사."""
+        from app.단계4_홍보검토 import 문구수정
+        return (self._읽기(폴더, 문구수정.파일) or {}).get('검사') or self._읽기(폴더, '4단계_검사.json')
+
+    def 문구고치기(self, 값):
+        """12/02 담당자가 장면 문구·번역·홍보물 짧은 글을 직접 고친다(AI 실행 없음).
+        고친 뒤 AI 결과와 같은 앱 검사를 다시 돌려 남은 문제를 보여 준다. 이미 만든 최종 파일은 지우지 않고 보관 폴더로 옮긴다."""
+        from app.단계4_홍보검토 import 문구수정
+        홍보id = 값.get('홍보id')
+        폴더 = self._홍보폴더(홍보id)
+        진행 = self.상태(홍보id)
+        if 진행['다시확인필요']:
+            raise ValueError(진행['재확인안내'])
+        if 진행.get('상태') not in ['홍보완료', '산출물완료']:
+            raise ValueError('홍보 초안이 나온 뒤 문구를 고칠 수 있습니다.')
+        원본 = self._읽기(폴더, '4단계_구조화.json')
+        확정 = self._읽기(폴더, '3단계_확정.json')
+        if not 원본 or not 확정:
+            raise ValueError('홍보 기록이 완전하지 않습니다. 홍보물을 다시 만들어 주세요.')
+        수정 = 문구수정.고치기(원본, self._읽기(폴더, 문구수정.파일), 값)
+        수정.pop('검사', None)
+        AI검사 = [p for p in (self._읽기(폴더, '4단계_검사.json') or {}).get('검사결과', []) if p != '통과']
+        새문제 = []
+        if 수정['장면'] or 수정['짧은글']:
+            입력2 = self._읽기(self.runs / 진행['시험id'], '3단계_입력.json') or {}
+            문제 = 홍보_검사(문구수정.반영(원본, 수정), 확정, 입력2.get('근거목록', [])) + 문구수정.추가검사(수정)
+            수정['검사'] = {'검사결과': 문제 or ['통과'], '검사범위': '형식·참조·표기 검사(담당자 직접 수정 반영). 번역·현장 검토 아님'}
+            새문제 = [p for p in 문제 if p not in AI검사]
+        _쓰기(폴더, 문구수정.파일, 수정)
+        if 진행.get('상태') == '산출물완료' and (폴더 / '산출물').is_dir():
+            보관 = f"산출물_수정전_{_지금().replace(':', '').replace('-', '')[:15]}"
+            (폴더 / '산출물').rename(폴더 / 보관)
+            기록 = self._읽기(폴더, 진행파일) or {}
+            기록.update({'상태': '홍보완료', '안내': f'문구를 직접 고쳐 최종 파일을 다시 만들어야 합니다. 이전 파일은 {보관} 폴더에 보관했습니다.'})
+            if len(기록.get('단계') or []) > 3:
+                기록['단계'][3]['상태'] = '대기'
+            _쓰기(폴더, 진행파일, 기록)
+        return {'결과': self.결과(홍보id), '새문제': 새문제}
 
     def 랜딩문서(self, 홍보id, 오프라인=False):
         from app.단계4_홍보검토.디자인 import 랜딩, _그림, ROOT
@@ -945,7 +992,7 @@ class 홍보실행:
             raise ValueError('홍보 초안이 나온 뒤 산출물을 만들 수 있습니다.')
         if 값.get('홍보확인') is not True:
             raise ValueError('홍보 문구·번역 초안을 확인했다는 체크가 필요합니다.')
-        홍보 = self._읽기(폴더, '4단계_구조화.json')
+        홍보 = self._홍보(폴더)
         확정 = self._읽기(폴더, '3단계_확정.json')
         확인 = self._읽기(폴더, '확인.json')
         if not (홍보 and 확정 and 확인):
@@ -967,7 +1014,7 @@ class 홍보실행:
             알림1.append({'경고': 'E1 1단계 알림', '대상': '1단계 조건 확인 알림 (원문: 1단계 결과)',
                         '선택': {'알림을남기고진행': '알림을 남기고 진행'}.get(선택1.get('담당자선택'), 선택1.get('담당자선택', '—'))
                         + (' · 자동 진행 동의' if 선택1.get('자동처리') else '')})
-        검사 = self._읽기(폴더, '4단계_검사.json') or {}
+        검사 = self._검사(폴더) or {}
         record, _, _, version = self._코스(진행['시험id'], 진행['안id'], 진행['버전'])
         if not self._확정정보(record, 진행['안id'], version):
             raise ValueError('코스 이름과 안·버전을 확인하고 이 코스로 확정한 뒤 산출물을 만드세요.')

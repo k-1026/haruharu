@@ -440,6 +440,48 @@ class 홍보시험(unittest.TestCase):
         self.assertIn('夜', page)  # 시간 이름은 보이는 글자만 바꾼다
         self.assertEqual(시안틀.코스자료(b)[0]['stops'][0]['title'], '근대골목 걷기')  # 한국어판은 그대로
 
+    def test_문구_직접_고치기는_원본을_두고_겹쳐쓰며_검사를_다시하고_되돌릴수있다(self):
+        # 12/02 담당자 직접 수정: 글자만 바꾼다. AI 원본 파일은 그대로, 고친 칸은 직접수정.json. 만든 최종 파일은 보관 폴더로 옮긴다.
+        from app.단계5_산출물.공개자료 import 공개묶음
+        s = self.서비스(가짜홍보())
+        s.코스확정(self.값(코스이름='직접 수정 코스'))
+        hid = s.시작(self.값(코스이름='직접 수정 코스'))['홍보id']
+        self.기다리기(s, hid)
+        원본 = (self.runs / hid / '4단계_구조화.json').read_bytes()
+        s.산출물({'홍보id': hid, '홍보확인': True, '표현처리': {k: '그대로둠' for k in s.결과(hid)['필터키']}})
+        self.assertEqual(s.상태(hid)['상태'], '산출물완료')
+        r = s.문구고치기({'홍보id': hid, '종류': '장면', '장면ID': '낮-1', '언어': '한국어',
+                         '제목': '담당자가 고친 제목', '본문': '담당자가 고친 본문이에요.', '말풍선': {'포롱이': '가 보자!', '여울이': ''}})
+        scene = next(c for c in r['결과']['홍보']['문구목록'] if c['장면ID'] == '낮-1')
+        self.assertEqual((scene['제목'], scene['본문'], scene['말풍선'], scene['담당자수정']),
+                         ('담당자가 고친 제목', '담당자가 고친 본문이에요.', {'포롱이': '가 보자!'}, True))
+        self.assertEqual((self.runs / hid / '4단계_구조화.json').read_bytes(), 원본)  # AI 원본 그대로
+        self.assertEqual(s.상태(hid)['상태'], '홍보완료')  # 최종 파일은 다시 만들어야 함
+        self.assertFalse((self.runs / hid / '산출물').exists())
+        self.assertEqual(len(list((self.runs / hid).glob('산출물_수정전_*'))), 1)
+        b, _ = s._디자인자료(hid)
+        self.assertIn('담당자가 고친 제목', json.dumps(공개묶음(b), ensure_ascii=False))
+        # 번역본은 따로 고친다. 제목\n본문으로 저장하고 상태 칸(AI 초안)은 그대로 둔다.
+        r = s.문구고치기({'홍보id': hid, '종류': '장면', '장면ID': '낮-1', '언어': '일본어', '제목': '新しいタイトル', '본문': '新しい本文です。'})
+        tr = next(t for t in r['결과']['홍보']['번역목록'] if t['장면ID'] == '낮-1')
+        self.assertEqual((tr['번역'], tr['상태']), ('新しいタイトル\n新しい本文です。', 'AI 초안'))
+        self.assertEqual(r['결과']['직접수정']['장면'], {'공통|낮-1': ['일본어', '한국어']})
+        # 약속 표현은 저장하되 다시 돌린 검사에 새로 걸린 점으로 알린다.
+        r = s.문구고치기({'홍보id': hid, '종류': '장면', '장면ID': '낮-1', '언어': '한국어', '제목': '시식권 무료', '본문': 'QR을 찍어요.'})
+        self.assertNotIn('통과', r['결과']['검사']['검사결과'])
+        for bad in [{'종류': '장면', '장면ID': '없음', '제목': 'a', '본문': 'b'},
+                    {'종류': '장면', '장면ID': '낮-1', '언어': '영어', '제목': 'a', '본문': 'b'},
+                    {'종류': '장면', '장면ID': '낮-1', '제목': '', '본문': 'b'},
+                    {'종류': '장면', '장면ID': '낮-1', '제목': 'a', '본문': '가' * 401},
+                    {'종류': '모름'}]:
+            with self.assertRaises(ValueError, msg=bad):
+                s.문구고치기({'홍보id': hid, **bad})
+        # 되돌리면 AI가 쓴 글로 돌아오고, 모두 되돌리면 AI 결과 검사로 돌아간다.
+        s.문구고치기({'홍보id': hid, '종류': '장면', '장면ID': '낮-1', '언어': '한국어', '되돌리기': True})
+        r = s.문구고치기({'홍보id': hid, '종류': '장면', '장면ID': '낮-1', '언어': '일본어', '되돌리기': True})
+        self.assertEqual(r['결과']['홍보'], json.loads(원본.decode('utf-8')) | {'코스카드': r['결과']['홍보']['코스카드']})
+        self.assertEqual(r['결과']['검사'], json.loads((self.runs / hid / '4단계_검사.json').read_text(encoding='utf-8')))
+
     def test_새시안틀_글자수_맞추기(self):
         from app.단계4_홍보검토.시안틀 import _제목, _감탄, _사실
         self.assertEqual(_제목('근대골목에서 대구의 하루를 열어요', '근대골목'), '대구의 하루를\n열어요')

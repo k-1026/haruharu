@@ -311,17 +311,61 @@ function 알림(종류,v){
   if(종류==='agent.status'){판머리(v);return;}
   재생줄.push({종류,값:v});재생();
 }
+// 12/02 번역 글 한 덩이를 [제목, 본문]으로. 서버 디자인._원문 · 문구수정.나누기와 같은 세 모양. 못 나누면 ['', 전체].
+function 번역나누기(raw){raw=String(raw||'');const m=raw.match(/^\s*[【\[][^】\]]+[】\]]\s*([\s\S]*?)\s*[【\[][^】\]]+[】\]]\s*([\s\S]*)$/)||raw.match(/^\s*(?:タイトル|見出し|제목|Title|标题|標題)\s*[：:]\s*([\s\S]*?)\s*\/?\s*(?:本文|본문|Body|正文|內文|内文)\s*[：:]\s*([\s\S]*)$/i)||raw.match(/^\s*([^\n]{1,80}?)\s*\n\s*(\S[\s\S]*)$/);return m?[m[1],m[2]]:['',raw.trim()];}
+// 12/02 홍보물 짧은 글(표지 한 줄 등) 보기 · 고치기 버튼
+function 짧은글목록(h,lang){const rows=(h.홍보물문구||[]);if(!rows.length)return '';
+  return `<div class="short-texts"><h4>홍보물에 들어가는 짧은 글</h4><ul>${rows.map((row,i)=>{const v=lang==='한국어'?row.문구:(row.번역||{})[lang];if(v==null)return '';
+    const 글=Array.isArray(v)?v.join(' '):v;const 고친=(row.담당자수정||[]).includes(lang);
+    return `<li data-i="${i}"><span class="short-name">${esc(row.홍보물)} · ${esc(row.칸)}</span> <span${lang==='한국어'?'':` lang="${언어코드(lang)||'zh'}"`}>${esc(글)}</span>${고친?' <span class="edited-badge">직접 고침</span>':''} <button type="button" class="btn link edit-open" data-kind="짧은글" data-i="${i}" data-lang="${esc(lang)}">고치기</button></li>`;}).join('')}</ul></div>`;}
+// 12/02 문구 직접 고치기: 장면·짧은 글 아래에 입력칸을 열고 저장하면 서버가 앱 검사를 다시 돌린다(AI 실행 없음).
+function 문구고치기연결(box,h,홍보id,ctx){
+  box.onclick=e=>{const open=e.target.closest('.edit-open');if(!open)return;
+    box.querySelectorAll('.text-form').forEach(f=>f.remove());
+    const lang=open.dataset.lang,kind=open.dataset.kind;let body,base,고친;
+    if(kind==='장면'){const art=open.closest('.scene');const [안,장면ID]=art.dataset.k.split('|');
+      const c=(h.문구목록||[]).find(x=>(x.안||'공통')+'|'+x.장면ID===art.dataset.k)||{};
+      const tr=lang==='한국어'?null:(h.번역목록||[]).find(t=>(t.안||'공통')+'|'+t.장면ID===art.dataset.k&&t.언어===lang);
+      const [제목,본문]=tr?번역나누기(tr.번역):[c.제목,c.본문];const 풍=(tr?tr.말풍선:c.말풍선)||{};고친=tr?tr.담당자수정:c.담당자수정;
+      base={종류:'장면',안,장면ID,언어:lang};
+      body=`<label>제목 <input name="제목" maxlength="60" required value="${esc(제목)}"></label><label>본문 <textarea name="본문" maxlength="400" rows="4" required>${esc(본문)}</textarea></label>
+        <label>포롱이 말풍선 (비우면 빠져요) <input name="포롱이" maxlength="80" value="${esc(풍.포롱이||'')}"></label><label>여울이 말풍선 (비우면 빠져요) <input name="여울이" maxlength="80" value="${esc(풍.여울이||'')}"></label>`;}
+    else{const row=(h.홍보물문구||[])[Number(open.dataset.i)];const v=lang==='한국어'?row.문구:(row.번역||{})[lang];
+      고친=(row.담당자수정||[]).includes(lang);base={종류:'짧은글',홍보물:row.홍보물,칸:row.칸,언어:lang};
+      body=`<label>${esc(row.홍보물)} · ${esc(row.칸)}${row.칸==='해시태그'?' (띄어쓰기로 나눠요)':''} <input name="글" maxlength="120" required value="${esc(Array.isArray(v)?v.join(' '):v)}"></label>`;}
+    open.insertAdjacentHTML('afterend',`<form class="text-form">${body}
+      <p class="note">${lang==='한국어'?'한국어를 고쳐도 번역본은 저절로 바뀌지 않아요. 번역본도 언어 버튼을 눌러 따로 고쳐 주세요.':esc(lang)+' 번역본만 바뀌어요.'} 글자만 바꿀 수 있고, 배치·사진·색은 그대로예요. 저장하면 앱 검사를 다시 하고, 홍보물·관광객 화면·내려받기에 바로 반영돼요.</p>
+      <div class="go"><button class="btn primary" type="submit">저장</button><button class="btn link edit-cancel" type="button">취소</button>${고친?'<button class="btn link edit-reset" type="button">AI가 쓴 원래 문구로 되돌리기</button>':''}<span class="err" role="alert"></span></div></form>`);
+    const f=open.nextElementSibling;f.querySelector('input,textarea')?.focus();
+    f.querySelector('.edit-cancel').onclick=()=>f.remove();
+    const 보내기=async 값=>{f.querySelectorAll('button').forEach(x=>x.disabled=true);f.querySelector('.err').textContent='';
+      try{const res=await post('/api/promo/text',{홍보id,...base,...값});
+        await 결과화면(홍보id,ctx,true);
+        const d=document.getElementById('scenes')?.closest('details');if(d)d.open=true;
+        document.querySelector(`.lang-tabs .pill[data-lang="${CSS.escape(lang)}"]`)?.click();
+        const 자리=base.종류==='장면'?document.querySelector(`#scenes .scene[data-k="${CSS.escape((base.안||'공통')+'|'+base.장면ID)}"]`):document.querySelector('#scenes .short-texts');
+        자리?.scrollIntoView({block:'center'});
+        (자리?.querySelector('.scene-body')||자리)?.insertAdjacentHTML('afterbegin',res.새문제?.length?`<div class="warn edit-msg" role="alert">저장했어요. 다만 앱 검사에서 새로 걸린 점이 있어요. 고쳐 주세요.<ul>${res.새문제.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'<p class="ok-line edit-msg" role="status">저장했어요. 홍보물·관광객 화면·내려받기에 반영됐어요.</p>');}
+      catch(err){f.querySelector('.err').textContent=err.message;f.querySelectorAll('button').forEach(x=>x.disabled=false);}};
+    f.onsubmit=ev=>{ev.preventDefault();const F=new FormData(f);
+      보내기(base.종류==='장면'?{제목:F.get('제목'),본문:F.get('본문'),말풍선:{포롱이:F.get('포롱이'),여울이:F.get('여울이')}}:{글:F.get('글')});};
+    f.querySelector('.edit-reset')?.addEventListener('click',()=>{if(window.confirm('이 문구를 AI가 쓴 원래 문구로 되돌릴까요?'))보내기({되돌리기:true});});
+  };
+}
 function 장면카드(c,시안,칸,번역,lang,톤){
   const 주연=캐릭터(시안&&시안.주연)||'동등';const 밤=['저녁','밤','숙박'].includes(칸?.시간칸);
   const cls=톤==='B'||(톤==='A+B'&&밤)?'night':'';
   const img=(n,k)=>`<img class="${k}" src="/plan/characters/promo/${그림(n)}-front.png" alt="${n}">`;
   const chars=주연==='너구리'?img('너구리','lead')+img('족제비','side'):주연==='족제비'?img('족제비','lead')+img('너구리','side'):img('너구리','both r')+img('족제비','both w');
   const tr=lang!=='한국어'?번역.find(t=>t.언어===lang):null;
-  const bubble=c.말풍선&&typeof c.말풍선==='object'?Object.entries(c.말풍선).filter(([,v])=>v).map(([k,v])=>`<div class="bubble b-${캐릭터(k)==='너구리'?'r':'w'}"><b>${esc(k)}</b>${esc(v)}</div>`).join(''):'';
-  return `<article class="scene ${cls}"><div class="chars">${chars}</div><div class="scene-body">
-    <div class="tags"><span>${esc(c.장면ID)}</span><span>${esc(칸?.시간칸||'')}${칸?.시각?' · 약 '+esc(칸.시각):''}</span><span>${esc((칸?.장소명||'').replace(/\s*\(.*?\)/g,''))}</span></div>
-    ${tr?(()=>{const raw=String(tr.번역||'');const m=raw.match(/^\s*[【\[][^】\]]+[】\]]\s*([\s\S]*?)\s*[【\[][^】\]]+[】\]]\s*([\s\S]*)$/)||raw.match(/^\s*(?:タイトル|見出し|제목|Title|标题|標題)\s*[：:]\s*([\s\S]*?)\s*\/?\s*(?:本文|본문|Body|正文|內文|内文)\s*[：:]\s*([\s\S]*)$/i);const l=언어코드(lang)||'zh';return m?`<h4 lang="${l}">${esc(m[1])}</h4><p lang="${l}">${esc(m[2])}</p>`:`<h4 lang="${l}">${esc(tr.번역)}</h4>`;})()+`<p class="note">역번역(참고): ${esc(tr.역번역||'')} · <b>${esc(tr.상태||'AI 초안')}</b></p>`
+  const 풍선=o=>o&&typeof o==='object'?Object.entries(o).filter(([,v])=>v).map(([k,v])=>`<div class="bubble b-${캐릭터(k)==='너구리'?'r':'w'}"><b>${esc(k)}</b>${esc(v)}</div>`).join(''):'';
+  const bubble=풍선(c.말풍선);
+  const 고친=tr?tr.담당자수정:c.담당자수정;
+  return `<article class="scene ${cls}" data-k="${esc((c.안||'공통')+'|'+c.장면ID)}"><div class="chars">${chars}</div><div class="scene-body">
+    <div class="tags"><span>${esc(c.장면ID)}</span><span>${esc(칸?.시간칸||'')}${칸?.시각?' · 약 '+esc(칸.시각):''}</span><span>${esc((칸?.장소명||'').replace(/\s*\(.*?\)/g,''))}</span>${고친?'<span class="edited-badge">직접 고침</span>':''}</div>
+    ${tr?(()=>{const [제목,본문]=번역나누기(tr.번역);const l=언어코드(lang)||'zh';return (제목?`<h4 lang="${l}">${esc(제목)}</h4><p lang="${l}">${esc(본문)}</p>`:`<h4 lang="${l}">${esc(본문)}</h4>`)+`<div lang="${l}">${풍선(tr.말풍선)}</div>`;})()+`<p class="note">역번역(참고): ${esc(tr.역번역||'')} · <b>${esc(tr.상태||'AI 초안')}</b>${tr.담당자수정?' · 담당자가 직접 고침(역번역은 고치기 전 기준)':''}</p>`
       :tr===undefined&&lang!=='한국어'?`<p class="warn">이 장면의 ${esc(lang)} 번역이 없어요.</p>`:`<h4>${esc(c.제목)}</h4><p>${esc(c.본문)}</p>${bubble}`}
+    ${tr===undefined&&lang!=='한국어'?'':`<div class="text-edit"><button type="button" class="btn edit-open" data-kind="장면" data-lang="${esc(lang)}">이 장면 문구 고치기</button></div>`}
     <p class="meta">사실 근거 ${esc(factText(c.사실근거))||'—'} · 경고 <span class="${c.경고&&c.경고!=='없음'?'warn':''}">${esc(text(c.경고)||'없음')}</span> · 주연 ${esc(주연)} · ${esc(시안?.배치세트||'')} · ${esc(시안?.포즈||'')}</p></div></article>`;
 }
 function 홍보화면(홍보id,r,ctx){
@@ -331,7 +375,7 @@ function 홍보화면(홍보id,r,ctx){
   const langs=['한국어',...new Set((h.번역목록||[]).map(t=>t.언어))];
   const 검사=(r.검사?.검사결과||[]).filter(x=>x!=='통과');
   const 필터=h.표현필터||[];const 산=r.산출물;
-  const render=lang=>(h.문구목록||[]).map(c=>{const k=(c.안||'공통')+'|'+c.장면ID;return 장면카드(c,시안[k],칸[k],(h.번역목록||[]).filter(t=>(t.안||'공통')+'|'+t.장면ID===k),lang,톤);}).join('');
+  const render=lang=>짧은글목록(h,lang)+(h.문구목록||[]).map(c=>{const k=(c.안||'공통')+'|'+c.장면ID;return 장면카드(c,시안[k],칸[k],(h.번역목록||[]).filter(t=>(t.안||'공통')+'|'+t.장면ID===k),lang,톤);}).join('');
   $('main').innerHTML=`${guide(4,{끝:!!산})}<section class="card promo-result"><button class="btn link" id="backCourse">← 코스로 돌아가기</button>
     ${r.다시확인필요?`<p class="warn" role="alert">${esc(r.진행.재확인안내)}</p>`:''}
     <div class="aihead"><span class="aibadge">홍보 초안</span><h2>${esc(card.코스이름&&card.코스이름!=='미정'?card.코스이름:(확인.코스이름||'코스 이름 미정'))}</h2><span class="draft-badge">번역 AI 초안 · 검토 전</span></div>
@@ -342,7 +386,7 @@ function 홍보화면(홍보id,r,ctx){
     ${r.디자인?`<section class="design-preview"><h3>이 코스로 만든 홍보물</h3><p class="note">홍보물에는 구매자용 모바일 웹 QR을 넣지 않습니다. 여행사 판매 시안과 구매 후 여행 안내는 별도 화면입니다.</p><div class="design-actions"><a class="btn primary" href="${esc(r.디자인.다운로드)}" download>홍보물 내려받기 (ZIP${langs.length>1?' · 한국어와 번역본 모두':''})</a>${r.디자인.판매시안?`<a class="btn" href="${esc(r.디자인.판매시안)}" target="_blank" rel="noopener">여행사 판매 페이지 시안</a>`:''}<a class="btn" href="${esc(r.디자인.랜딩)}" target="_blank" rel="noopener">구매자 모바일 웹 미리보기</a></div>${시안틀영역(r,langs)}<details class="old-design"${r.디자인.새시안?.length?'':' open'}><summary>예전 디자인 보기 (SVG 시안)</summary><p class="note">새 시안 틀을 팀이 정하기 전까지 남겨 둔 예전 그림이에요. 위 언어 버튼을 따라 바뀌어요.</p><div class="design-actions"><a class="btn" id="designBig" href="${esc(r.디자인.미리보기)}" target="_blank" rel="noopener">예전 디자인 크게 보기 · 인쇄</a></div><iframe title="실제 코스 홍보물 디자인 (예전)" src="${esc(r.디자인.미리보기)}" loading="lazy"></iframe></details></section>`:''}
     <details class="check-box" id="reviewNotes"><summary>담당자 검토 사항 · 공개에서 제외되는 안내</summary><p class="note">아래 내용은 공개 화면과 제출 파일에 넣지 않습니다. 제외가 적절한지 확인하고 필요한 내용은 코스 또는 문구를 수정해 주세요. 제외는 확인 완료를 뜻하지 않습니다.</p><ul>${(r.검토사항||[]).map(w=>`<li>${esc(w.경고)} · ${esc(w.대상)}</li>`).join('')}</ul><h4>공개에서 제외한 안내</h4><ul>${(r.공개제외||[]).map(w=>`<li>${esc(w)}</li>`).join('')||'<li>없음</li>'}</ul></details>
     <div class="lang-tabs" role="tablist">${langs.map((l,i)=>`<button role="tab" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l)}</button>`).join('')}</div>
-    <details class="check-box"><summary>담당자용 문구·번역 원문과 근거 검토</summary><div class="scenes" id="scenes">${render('한국어')}</div></details>
+    <details class="check-box text-check"><summary>문구·번역 보기 · 직접 고치기 <small>(담당자용 원문과 근거)</small></summary><p class="note">언어 버튼으로 번역본을 고르고, 장면마다 <b>이 장면 문구 고치기</b>를 눌러 글자를 바꿀 수 있어요. AI를 다시 돌리지 않아요.</p><div class="scenes" id="scenes">${render('한국어')}</div></details>
     <h3>장면 → 홍보물</h3><table class="tbl"><thead><tr><th>장면</th><th>장소</th><th>홍보물</th><th>상태</th></tr></thead><tbody>${(h.대응표||[]).map(d=>`<tr><td>${esc(d.장면ID)}</td><td>${esc(d.장소)}</td><td>${esc(text(d.홍보물))}</td><td>${esc(d.상태)}</td></tr>`).join('')}</tbody></table>
     </section>
     <section class="card deliver"><h2>최종 산출물</h2>
@@ -360,6 +404,7 @@ function 홍보화면(홍보id,r,ctx){
   // 12/02: 홍보물 바로 위에도 언어 버튼을 두고(번역본 확인), 아래 원문 탭과 같이 움직인다. '크게 보기'도 고른 언어로 연다.
   document.querySelectorAll('.lang-tabs .pill').forEach(b=>b.onclick=()=>{const L=b.dataset.lang;document.querySelectorAll('.lang-tabs .pill').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.lang===L)));$('scenes').innerHTML=render(L);틀언어=L;시안틀새로();const frame=document.querySelector('.old-design iframe');if(r.디자인){const u=r.디자인.미리보기+(L==='한국어'?'':'&lang='+encodeURIComponent(L));if(frame)frame.src=u;const big=$('designBig');if(big)big.href=u;}});
   시안틀연결(r,홍보id);
+  문구고치기연결($('scenes'),h,홍보id,ctx);
   const f=$('deliverForm');
   for(const sel of f.querySelectorAll('select[data-key]'))sel.value=r.산출물선택?.표현처리?.[sel.dataset.key]||'미처리';
   f.받는쪽.value=r.산출물선택?.받는쪽||'';

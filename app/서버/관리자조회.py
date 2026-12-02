@@ -440,6 +440,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(201, 홍보서비스.코스확정(값))
                 if self.path == '/api/promo/template':
                     return self.응답(201, 홍보서비스.시안선택(값))
+                if self.path == '/api/promo/text':
+                    return self.응답(201, 홍보서비스.문구고치기(값))
                 if self.path == '/api/promo/deliver':
                     return self.응답(201, 홍보서비스.산출물(값, f'http://127.0.0.1:{self.server.server_port}'))
                 if self.path == '/api/plan/start':

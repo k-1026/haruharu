@@ -160,3 +160,15 @@
 .tpl-card em{position:absolute;top:12px;left:12px;font-style:normal;font-size:12px;background:#273251;color:#fff;border-radius:99px;padding:2px 8px}
 .tpl-view{margin-top:12px;overflow-x:auto;overflow-y:hidden;border:1px solid #d8c9ae;border-radius:12px;background:#eee9df}
 .tpl-box{overflow:hidden}.tpl-view iframe{display:block;border:0;transform-origin:0 0;background:#fff}
+
+/* 12/02 문구 직접 고치기 */
+.edited-badge{display:inline-block;padding:1px 8px;border-radius:999px;background:#fde7c8;color:#7a4a10;font-size:12px;font-weight:700}
+.text-edit{margin-top:8px}
+.text-form{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid #d8c9ae;border-radius:10px;background:#fffdf8;color:#202a49}
+.text-form label{display:grid;gap:4px;font-weight:600}
+.text-form input,.text-form textarea{width:100%;box-sizing:border-box;font:inherit;padding:6px 8px;border:1px solid #c9b993;border-radius:6px}
+.text-form .go{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.short-texts{margin:0 0 14px;padding:10px 12px;border:1px dashed #d8c9ae;border-radius:10px}
+.short-texts ul{margin:6px 0 0;padding-left:18px}.short-texts li{margin:4px 0}
+.short-name{color:#6b6253;font-size:13px}
+.edit-msg{margin:0 0 8px}
