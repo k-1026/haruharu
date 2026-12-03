@@ -1496,3 +1496,23 @@ body[data-view=course] #progress .guide-bar{display:none}
 .meal-toast .x{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:#ffffffb0;cursor:pointer}.meal-toast .x:hover{background:#ffffff1f;color:#fff}
 @keyframes meal-toast-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){.meal-toast{animation:none}}
+/* 12/03 AI 검사 중: 저녁 후보 수정 버튼은 흐리게 · 누를 수 없게 */
+.ab-meal-edit:disabled,.ab-c1 .ab-meal-edit:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none;filter:grayscale(.4)}
+.ab-meal-edit:disabled:hover,.ab-c1 .ab-meal-edit:disabled:hover{background:#FFEBD2;transform:none}.ab-c1 .ab-meal-edit:disabled:hover{background:#DCE8FB}
+/* 12/03 '만든 코스 보기'는 'AI가 쓴 코스 기록' 상자 머리 오른쪽 */
+.lb-head .lb-see{margin-left:auto}
+/* 12/03 B안이 없을 때: 같은 표 모양, B 자리는 흐린 '미생성' 카드 */
+.ab-plan.ab-missing{opacity:.75;border-style:dashed}.ab-plan.ab-missing .ab-plan-pick{cursor:default}
+.ab-plan.ab-missing .ab-facts{white-space:normal;line-height:1.5}
+/* 12/03 수요 해석 전체 보기: 항목 · 알 수 있는 것 · 주의할 점 표 */
+.live-board .lb-full-table{flex:1 0 100%;width:100%;max-width:100%;margin:8px 0 0;border-collapse:collapse;font-size:13.5px;line-height:1.55;color:#3D3833;table-layout:fixed}
+.live-board .lb-full-table th,.live-board .lb-full-table td{padding:8px 10px;border-bottom:1px solid #EDE3D4;text-align:left;vertical-align:top}
+.live-board .lb-full-table thead th{font-size:12px;font-weight:600;color:#9A8B78;background:#FBF6EE;border-bottom:1px solid #E5D8C4}
+.live-board .lb-full-table thead th:first-child{width:84px}
+.live-board .lb-full-table tbody th{font-weight:600;color:#7A6C5D;white-space:nowrap}
+.live-board .lb-full-table td.lb-caution{color:#8A5A2B;background:#FFFAF2}
+.live-board .lb-full-table .lb-line{display:block}
+.live-board .lb-full-table .lb-line+.lb-line{margin-top:6px;padding-top:6px;border-top:1px dashed #EFE5D6}
+.live-board .lb-full-table .lb-none{color:#C2B6A6}
+.live-board .lb-full-table tbody tr:last-child th,.live-board .lb-full-table tbody tr:last-child td{border-bottom:0}
+@media(max-width:760px){.live-board .lb-full-table thead{display:none}.live-board .lb-full-table,.live-board .lb-full-table tbody,.live-board .lb-full-table tr,.live-board .lb-full-table th,.live-board .lb-full-table td{display:block;width:auto}.live-board .lb-full-table tbody th{padding-bottom:2px;border:0}.live-board .lb-full-table td{border:0;padding-top:2px}.live-board .lb-full-table td.lb-caution{margin-bottom:8px}}

@@ -210,7 +210,7 @@
   }
   const 닭=`<svg class="drum" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 14.8 5 20" stroke="#8A4B1F" stroke-width="4.4" stroke-linecap="round"/><circle cx="4.1" cy="19.1" r="1.9" fill="#FFF3DC" stroke="#8A4B1F" stroke-width=".8"/><circle cx="5.9" cy="20.9" r="1.9" fill="#FFF3DC" stroke="#8A4B1F" stroke-width=".8"/><path d="M10.6 14.8 5 20" stroke="#FFF3DC" stroke-width="2.6" stroke-linecap="round"/><path d="M8.6 13.9C7.4 10.6 8.4 6.6 11.5 4.6C12.6 3.9 13.4 4.1 14.4 3.6C15.6 3 16.6 2.9 17.7 3.6C18.7 4.2 19 5.1 19.9 5.8C20.9 6.6 21.6 7.4 21.4 8.8C21.3 9.9 20.5 10.6 20.4 11.7C20.3 12.9 20.1 13.9 19 14.8C17.6 15.9 16.3 15.6 15 16C13.6 16.4 12.6 17 11.2 16.5C10 16 9.2 15.2 8.6 13.9Z" fill="#C8701A" stroke="#8A4B1F" stroke-width=".8" stroke-linejoin="round"/><path d="M11.4 7.2c1.1-1.6 2.8-2.4 4.4-2.2" stroke="#F4BE63" stroke-width="1.1" stroke-linecap="round" fill="none"/><g fill="#F4BE63"><circle cx="16.8" cy="8.2" r=".75"/><circle cx="14" cy="10.6" r=".7"/><circle cx="18.4" cy="11.6" r=".6"/><circle cx="12.4" cy="13.4" r=".55"/></g></svg>`;
   const 치킨장소=name=>/닭|치킨|치맥/.test(String(name||''));
-  function 입장화면(){return `<div class="entry-backdrop" aria-hidden="true"><svg class="bk-sky" viewBox="0 0 1440 640" preserveAspectRatio="none"><defs><linearGradient id="bSky" x1="0" x2="1"><stop offset="0" stop-color="#FFF5DD"/><stop offset=".55" stop-color="#FFEBCF"/><stop offset="1" stop-color="#FCD9B8"/></linearGradient><linearGradient id="bNight" x1="0" x2="1"><stop offset=".5" stop-color="#F6C3A0" stop-opacity="0"/><stop offset=".7" stop-color="#E9AE9A" stop-opacity=".7"/><stop offset=".86" stop-color="#A88AA6"/><stop offset="1" stop-color="#5C6290"/></linearGradient></defs><rect width="1440" height="640" fill="url(#bSky)"/><rect class="night-veil" width="1440" height="640" fill="url(#bNight)"/><path class="sky-path" d="M100 84 Q740 -70 1300 110" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="1 13" vector-effect="non-scaling-stroke" opacity=".95"/></svg><svg class="bk-sun" viewBox="0 0 240 240"><g class="sun"><circle cx="120" cy="120" r="96" fill="#FFE7AE" opacity=".55"/><circle cx="120" cy="120" r="50" fill="#FFCF72" opacity=".9"/></g><g fill="#fff" opacity=".7"><ellipse cx="200" cy="190" rx="40" ry="9"/></g></svg><svg class="bk-moon" viewBox="0 0 520 340"><g class="night-sky"><path d="M362 76a34 34 0 1 0 20 62a28 28 0 1 1-20-62z" fill="#FFF1D2"/><g fill="#FFEBB5"><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(446 50) scale(0.9)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(486 186) scale(0.6)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(310 226) scale(0.5)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(410 258) scale(0.5)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(92 48) scale(0.45)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(340 300) scale(0.4)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(108 214) scale(0.45)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(470 110) scale(0.5)"/></g></g></svg><svg class="bk-ridge" viewBox="0 0 1440 140" preserveAspectRatio="none"><defs><linearGradient id="bRidge" x1="0" x2="1"><stop offset="0" stop-color="#EBCFA5"/><stop offset=".55" stop-color="#E7B48F"/><stop offset=".8" stop-color="#9D86A0"/><stop offset="1" stop-color="#6E6A93"/></linearGradient></defs><path d="M0 118C110 96 190 66 300 78S470 34 570 56S700 26 790 48S930 74 1010 64S1170 88 1250 94S1390 104 1440 100V140H0z" fill="url(#bRidge)" opacity=".55"/></svg><svg class="bk-tower" viewBox="0 0 360 180"><g fill="#6E6A93" opacity=".62"><path d="M30 180Q180 124 330 180z"/><rect x="174" y="58" width="12" height="104"/><ellipse cx="180" cy="72" rx="26" ry="14"/><ellipse cx="180" cy="60" rx="12" ry="6"/><rect x="178.5" y="10" width="3" height="46"/><rect x="246" y="136" width="30" height="44"/><rect x="282" y="120" width="26" height="60"/><rect x="314" y="142" width="30" height="38"/><rect x="40" y="146" width="28" height="34"/><rect x="74" y="132" width="24" height="48"/></g><g class="bk-lights" fill="#FFE3A0"><rect x="168" y="70" width="5" height="4" rx="1"/><rect x="178" y="70" width="5" height="4" rx="1"/><rect x="188" y="70" width="5" height="4" rx="1"/><rect x="288" y="130" width="4" height="5"/><rect x="297" y="146" width="4" height="5"/><rect x="254" y="148" width="4" height="5"/><rect x="322" y="154" width="4" height="5"/><rect x="80" y="142" width="4" height="5"/></g></svg><svg class="bk-drumstars" viewBox="176 2 122 84"><g class="drum-stars"><g fill="none" stroke="#FFEBB5" stroke-width="1.3" stroke-linecap="round" opacity=".6"><polygon points="238,20 264,12 288,24 286,50 260,60 236,46"/><path d="M238 44L196 64M196 64L185 55M196 64L189 75"/></g><g fill="#FFF1C8"><circle cx="238" cy="20" r="3.2"/><circle cx="264" cy="12" r="2.6"/><circle cx="288" cy="24" r="3"/><circle cx="286" cy="50" r="2.4"/><circle cx="260" cy="60" r="2.8"/><circle cx="236" cy="46" r="2.6"/><circle cx="196" cy="64" r="2.4"/><circle cx="185" cy="55" r="2.8"/><circle cx="189" cy="75" r="2.6"/></g></g></svg><svg class="bk-cloud" viewBox="0 0 200 60"><g fill="#fff" opacity=".75"><ellipse cx="90" cy="34" rx="64" ry="14"/><ellipse cx="130" cy="24" rx="36" ry="14"/></g></svg></div><section class="entry-screen"><div class="entry-copy"><h1>대구의 낮과 밤을,<br>하나의 여행으로.</h1><p class="entry-lead">조건을 고르면 AI가 낮 관광부터 저녁, 숙박까지 이어지는 대구 코스 초안을 만들어요.</p><div class="entry-actions"><button class="btn primary big" id="entryNew">새 코스 기획하기</button></div></div><section class="entry-recent" aria-labelledby="recentTitle"><div class="recent-head"><h2 id="recentTitle">이어서 보기</h2><button class="btn link" id="entrySaved">지난 코스 전체</button></div><div class="recent-list" id="recentList"><p class="empty">불러오는 중…</p></div><p class="note">저장된 코스와 지도는 AI 실행 없이 다시 볼 수 있어요.</p></section><div class="entry-band"><ol class="entry-flow" aria-label="기획 순서"><li><b>조건 고르기</b><small>계절·언어권·지역·체류 기간</small></li><li><b>AI 초안 받기</b><small>A안과 대안을 함께 만들어요</small></li><li><b>지도로 검토</b><small>동선·운영시간·이동 시간</small></li><li><b>홍보물·결재 파일</b><small>확정한 안으로 이어서</small></li></ol><button type="button" class="scroll-cue" id="toDay">코스가 이어지는 하루 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div></section><h2 class="day-title" id="dayTitle">코스가 이어지는 하루<span>낮 관광에서 저녁, 밤과 숙박까지 이렇게 이어서 기획해요</span></h2><section class="entry-day" aria-label="코스가 이어지는 하루"><div class="day-scene" aria-hidden="true"><svg class="scene-svg" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="skyG" x1="0" x2="1"><stop offset="0" stop-color="#FFF4DA"/><stop offset=".42" stop-color="#FFE2BA"/><stop offset=".62" stop-color="#F6B183"/><stop offset=".8" stop-color="#8F5F7B"/><stop offset="1" stop-color="#2A3155"/></linearGradient><linearGradient id="hillG" x1="0" x2="1"><stop offset="0" stop-color="#F4DDB4"/><stop offset=".55" stop-color="#EDB48C"/><stop offset=".8" stop-color="#6E4F6E"/><stop offset="1" stop-color="#363C62"/></linearGradient><linearGradient id="cityG" x1="0" x2="1"><stop offset="0" stop-color="#E7C58F"/><stop offset=".5" stop-color="#D88A5C"/><stop offset=".78" stop-color="#4B3A57"/><stop offset="1" stop-color="#1F2542"/></linearGradient><linearGradient id="groundG" x1="0" x2="1"><stop offset="0" stop-color="#FBEBCB"/><stop offset=".55" stop-color="#F5C9A2"/><stop offset=".8" stop-color="#7A5A74"/><stop offset="1" stop-color="#2C3354"/></linearGradient></defs><rect width="1200" height="260" fill="url(#skyG)"/><circle cx="130" cy="72" r="58" fill="#FFE9B5" opacity=".7"/><circle cx="130" cy="72" r="34" fill="#FFC861"/><g fill="#fff" opacity=".75"><ellipse cx="300" cy="58" rx="48" ry="12"/><ellipse cx="330" cy="50" rx="28" ry="12"/><ellipse cx="470" cy="86" rx="36" ry="9"/></g><path d="M1088 34a26 26 0 1 0 16 47a22 22 0 1 1-16-47z" fill="#FFF0C9"/><g fill="#FFE6A6"><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(980 40) scale(1)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(1040 88) scale(0.7)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(1150 36) scale(0.8)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(1160 110) scale(0.55)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(900 60) scale(0.5)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(1120 140) scale(0.45)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(820 34) scale(0.45)"/></g><path d="M0 196 C120 170 220 184 330 176 S560 160 700 178 S900 150 1010 168 S1140 160 1200 172 V260 H0z" fill="url(#hillG)" opacity=".85"/><g fill="url(#cityG)"><path d="M176 212V148h18v-28l9-26 9 26v28h28v-28l9-26 9 26v28h18v64z"/><rect x="205" y="78" width="2" height="12"/><rect x="200" y="82" width="12" height="2"/><path d="M300 182q50-20 100 0l-8 5q-42-15-84 0z"/><rect x="314" y="186" width="72" height="26"/><path d="M500 212v-38l18-12h204l18 12v38z"/><path d="M880 212q40-46 100-40t60 40z"/><rect x="928" y="96" width="9" height="90"/><ellipse cx="932.5" cy="110" rx="18" ry="10"/><rect x="931.5" y="58" width="2.5" height="42"/><rect x="990" y="160" width="40" height="52"/><rect x="1036" y="146" width="34" height="66"/><rect x="1084" y="166" width="36" height="46"/><rect x="1130" y="154" width="40" height="58"/></g><g fill="#FFD47A"><rect x="1000" y="170" width="5" height="6" rx="1"/><rect x="1012" y="184" width="5" height="6" rx="1"/><rect x="1000" y="198" width="5" height="6" rx="1"/><rect x="1046" y="156" width="5" height="6" rx="1"/><rect x="1058" y="170" width="5" height="6" rx="1"/><rect x="1046" y="184" width="5" height="6" rx="1"/><rect x="1058" y="198" width="5" height="6" rx="1"/><rect x="1094" y="176" width="5" height="6" rx="1"/><rect x="1106" y="190" width="5" height="6" rx="1"/><rect x="1094" y="204" width="5" height="6" rx="1"/><rect x="1140" y="164" width="5" height="6" rx="1"/><rect x="1152" y="178" width="5" height="6" rx="1"/><rect x="1140" y="192" width="5" height="6" rx="1"/><rect x="1152" y="206" width="5" height="6" rx="1"/></g><g class="chick-sign"><rect x="691.5" y="140" width="2.6" height="34" fill="#6b3f22"/><circle cx="693" cy="122" r="19" fill="#C2551F" stroke="#FFD089" stroke-width="2"/><g transform="translate(678 107) scale(1.25)"><path d="M10.6 14.8 5 20" stroke="#8A4B1F" stroke-width="4.4" stroke-linecap="round"/><circle cx="4.1" cy="19.1" r="1.9" fill="#FFF3DC" stroke="#8A4B1F" stroke-width=".8"/><circle cx="5.9" cy="20.9" r="1.9" fill="#FFF3DC" stroke="#8A4B1F" stroke-width=".8"/><path d="M10.6 14.8 5 20" stroke="#FFF3DC" stroke-width="2.6" stroke-linecap="round"/><path d="M8.6 13.9C7.4 10.6 8.4 6.6 11.5 4.6C12.6 3.9 13.4 4.1 14.4 3.6C15.6 3 16.6 2.9 17.7 3.6C18.7 4.2 19 5.1 19.9 5.8C20.9 6.6 21.6 7.4 21.4 8.8C21.3 9.9 20.5 10.6 20.4 11.7C20.3 12.9 20.1 13.9 19 14.8C17.6 15.9 16.3 15.6 15 16C13.6 16.4 12.6 17 11.2 16.5C10 16 9.2 15.2 8.6 13.9Z" fill="#C8701A" stroke="#8A4B1F" stroke-width=".8" stroke-linejoin="round"/><path d="M11.4 7.2c1.1-1.6 2.8-2.4 4.4-2.2" stroke="#F4BE63" stroke-width="1.1" stroke-linecap="round" fill="none"/><g fill="#F4BE63"><circle cx="16.8" cy="8.2" r=".75"/><circle cx="14" cy="10.6" r=".7"/><circle cx="18.4" cy="11.6" r=".6"/><circle cx="12.4" cy="13.4" r=".55"/></g></g></g><g class="steam" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M560 150c-5-6 5-10 0-16"/><path d="M590 146c-5-6 5-10 0-16"/><path d="M620 150c-5-6 5-10 0-16"/></g><g fill="#FFC15E" class="lanterns"><circle cx="538" cy="166" r="4.5"/><circle cx="572" cy="162" r="4.5"/><circle cx="606" cy="166" r="4.5"/><circle cx="640" cy="162" r="4.5"/><circle cx="674" cy="166" r="4.5"/><circle cx="708" cy="162" r="4.5"/></g><path d="M520 162 Q620 176 720 162" stroke="#7a4a2a" stroke-width="1.2" fill="none" opacity=".5"/><path d="M0 214 C200 206 380 222 600 216 S980 204 1200 214 V260 H0z" fill="url(#groundG)"/><path d="M40 240 C240 222 400 252 600 236 S900 222 1160 238" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="1 11" opacity=".95"/><g stroke="#fff" stroke-width="3"><circle cx="200" cy="234" r="8" fill="#E69628"/><circle cx="600" cy="236" r="8" fill="#C2551F"/><circle cx="1000" cy="230" r="8" fill="#252D4A"/></g></svg><img class="walker weasel" src="/plan/characters/transparent/weasel-side.png" alt=""><img class="walker raccoon" src="/plan/characters/transparent/raccoon-side.png" alt=""></div><div class="t-day"><span class="t-when">낮</span><b>중구·동구 관광</b><small>근대골목·서문시장 등 운영 중인 곳 위주</small><em class="chick-note">${닭}치킨은 장소 해설·이야기로 가볍게</em></div><div class="t-eve"><span class="t-when">저녁</span><b>대구 음식 중에서 고르기</b><span class="eve-opts"><i class="opt-chicken">${닭}평화시장 닭똥집골목</i><i>동성로 닭요리</i><i>다른 대구 음식</i></span></div><div class="t-night"><span class="t-when">밤</span><b>근거리는 귀가, 원거리는 하룻밤</b><small>야경 → 숙박 → 다음 날 오전 · 가족 코스는 술 없이</small></div></section>`;}
+  function 입장화면(){return `<div class="entry-backdrop" aria-hidden="true"><svg class="bk-sky" viewBox="0 0 1440 640" preserveAspectRatio="none"><defs><linearGradient id="bSky" x1="0" x2="1"><stop offset="0" stop-color="#FFF5DD"/><stop offset=".55" stop-color="#FFEBCF"/><stop offset="1" stop-color="#FCD9B8"/></linearGradient><linearGradient id="bNight" x1="0" x2="1"><stop offset=".5" stop-color="#F6C3A0" stop-opacity="0"/><stop offset=".7" stop-color="#E9AE9A" stop-opacity=".7"/><stop offset=".86" stop-color="#A88AA6"/><stop offset="1" stop-color="#5C6290"/></linearGradient></defs><rect width="1440" height="640" fill="url(#bSky)"/><rect class="night-veil" width="1440" height="640" fill="url(#bNight)"/><path class="sky-path" d="M100 84 Q740 -70 1300 110" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="1 13" vector-effect="non-scaling-stroke" opacity=".95"/></svg><svg class="bk-sun" viewBox="0 0 240 240"><g class="sun"><circle cx="120" cy="120" r="96" fill="#FFE7AE" opacity=".55"/><circle cx="120" cy="120" r="50" fill="#FFCF72" opacity=".9"/></g><g fill="#fff" opacity=".7"><ellipse cx="200" cy="190" rx="40" ry="9"/></g></svg><svg class="bk-moon" viewBox="0 0 520 340"><g class="night-sky"><path d="M362 76a34 34 0 1 0 20 62a28 28 0 1 1-20-62z" fill="#FFF1D2"/><g fill="#FFEBB5"><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(446 50) scale(0.9)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(486 186) scale(0.6)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(310 226) scale(0.5)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(410 258) scale(0.5)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(92 48) scale(0.45)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(340 300) scale(0.4)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(108 214) scale(0.45)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(470 110) scale(0.5)"/></g></g></svg><svg class="bk-ridge" viewBox="0 0 1440 140" preserveAspectRatio="none"><defs><linearGradient id="bRidge" x1="0" x2="1"><stop offset="0" stop-color="#EBCFA5"/><stop offset=".55" stop-color="#E7B48F"/><stop offset=".8" stop-color="#9D86A0"/><stop offset="1" stop-color="#6E6A93"/></linearGradient></defs><path d="M0 118C110 96 190 66 300 78S470 34 570 56S700 26 790 48S930 74 1010 64S1170 88 1250 94S1390 104 1440 100V140H0z" fill="url(#bRidge)" opacity=".55"/></svg><svg class="bk-tower" viewBox="0 0 360 180"><g fill="#6E6A93" opacity=".62"><path d="M30 180Q180 124 330 180z"/><rect x="174" y="58" width="12" height="104"/><ellipse cx="180" cy="72" rx="26" ry="14"/><ellipse cx="180" cy="60" rx="12" ry="6"/><rect x="178.5" y="10" width="3" height="46"/><rect x="246" y="136" width="30" height="44"/><rect x="282" y="120" width="26" height="60"/><rect x="314" y="142" width="30" height="38"/><rect x="40" y="146" width="28" height="34"/><rect x="74" y="132" width="24" height="48"/></g><g class="bk-lights" fill="#FFE3A0"><rect x="168" y="70" width="5" height="4" rx="1"/><rect x="178" y="70" width="5" height="4" rx="1"/><rect x="188" y="70" width="5" height="4" rx="1"/><rect x="288" y="130" width="4" height="5"/><rect x="297" y="146" width="4" height="5"/><rect x="254" y="148" width="4" height="5"/><rect x="322" y="154" width="4" height="5"/><rect x="80" y="142" width="4" height="5"/></g></svg><svg class="bk-drumstars" viewBox="176 2 122 84"><g class="drum-stars"><g fill="none" stroke="#FFEBB5" stroke-width="1.3" stroke-linecap="round" opacity=".6"><polygon points="238,20 264,12 288,24 286,50 260,60 236,46"/><path d="M238 44L196 64M196 64L185 55M196 64L189 75"/></g><g fill="#FFF1C8"><circle cx="238" cy="20" r="3.2"/><circle cx="264" cy="12" r="2.6"/><circle cx="288" cy="24" r="3"/><circle cx="286" cy="50" r="2.4"/><circle cx="260" cy="60" r="2.8"/><circle cx="236" cy="46" r="2.6"/><circle cx="196" cy="64" r="2.4"/><circle cx="185" cy="55" r="2.8"/><circle cx="189" cy="75" r="2.6"/></g></g></svg><svg class="bk-cloud" viewBox="0 0 200 60"><g fill="#fff" opacity=".75"><ellipse cx="90" cy="34" rx="64" ry="14"/><ellipse cx="130" cy="24" rx="36" ry="14"/></g></svg></div><section class="entry-screen"><div class="entry-copy"><h1>대구의 낮과 밤을,<br>하나의 여행으로</h1><p class="entry-lead">조건을 고르면 AI가 낮 관광부터 저녁, 숙박까지 이어지는 대구 코스 초안을 만들어요</p><div class="entry-actions"><button class="btn primary big" id="entryNew">새 코스 기획하기</button></div></div><section class="entry-recent" aria-labelledby="recentTitle"><div class="recent-head"><h2 id="recentTitle">이어서 보기</h2><button class="btn link" id="entrySaved">지난 코스 전체</button></div><div class="recent-list" id="recentList"><p class="empty">불러오는 중…</p></div><p class="note">저장된 코스와 지도는 AI 실행 없이 다시 볼 수 있어요</p></section><div class="entry-band"><ol class="entry-flow" aria-label="기획 순서"><li><b>조건 고르기</b><small>계절·언어권·지역·체류 기간</small></li><li><b>AI 초안 받기</b><small>A안과 대안을 함께 만들어요</small></li><li><b>지도로 검토</b><small>동선·운영시간·이동 시간</small></li><li><b>홍보물·결재 파일</b><small>확정한 안으로 이어서</small></li></ol><button type="button" class="scroll-cue" id="toDay">코스가 이어지는 하루 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div></section><h2 class="day-title" id="dayTitle">코스가 이어지는 하루<span>낮 관광에서 저녁, 밤과 숙박까지 이렇게 이어서 기획해요</span></h2><section class="entry-day" aria-label="코스가 이어지는 하루"><div class="day-scene" aria-hidden="true"><svg class="scene-svg" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="skyG" x1="0" x2="1"><stop offset="0" stop-color="#FFF4DA"/><stop offset=".42" stop-color="#FFE2BA"/><stop offset=".62" stop-color="#F6B183"/><stop offset=".8" stop-color="#8F5F7B"/><stop offset="1" stop-color="#2A3155"/></linearGradient><linearGradient id="hillG" x1="0" x2="1"><stop offset="0" stop-color="#F4DDB4"/><stop offset=".55" stop-color="#EDB48C"/><stop offset=".8" stop-color="#6E4F6E"/><stop offset="1" stop-color="#363C62"/></linearGradient><linearGradient id="cityG" x1="0" x2="1"><stop offset="0" stop-color="#E7C58F"/><stop offset=".5" stop-color="#D88A5C"/><stop offset=".78" stop-color="#4B3A57"/><stop offset="1" stop-color="#1F2542"/></linearGradient><linearGradient id="groundG" x1="0" x2="1"><stop offset="0" stop-color="#FBEBCB"/><stop offset=".55" stop-color="#F5C9A2"/><stop offset=".8" stop-color="#7A5A74"/><stop offset="1" stop-color="#2C3354"/></linearGradient></defs><rect width="1200" height="260" fill="url(#skyG)"/><circle cx="130" cy="72" r="58" fill="#FFE9B5" opacity=".7"/><circle cx="130" cy="72" r="34" fill="#FFC861"/><g fill="#fff" opacity=".75"><ellipse cx="300" cy="58" rx="48" ry="12"/><ellipse cx="330" cy="50" rx="28" ry="12"/><ellipse cx="470" cy="86" rx="36" ry="9"/></g><path d="M1088 34a26 26 0 1 0 16 47a22 22 0 1 1-16-47z" fill="#FFF0C9"/><g fill="#FFE6A6"><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(980 40) scale(1)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(1040 88) scale(0.7)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(1150 36) scale(0.8)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(1160 110) scale(0.55)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(900 60) scale(0.5)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(1120 140) scale(0.45)"/><path d="M0-7L1.9-1.9 7 0 1.9 1.9 0 7-1.9 1.9-7 0-1.9-1.9z" transform="translate(820 34) scale(0.45)"/></g><path d="M0 196 C120 170 220 184 330 176 S560 160 700 178 S900 150 1010 168 S1140 160 1200 172 V260 H0z" fill="url(#hillG)" opacity=".85"/><g fill="url(#cityG)"><path d="M176 212V148h18v-28l9-26 9 26v28h28v-28l9-26 9 26v28h18v64z"/><rect x="205" y="78" width="2" height="12"/><rect x="200" y="82" width="12" height="2"/><path d="M300 182q50-20 100 0l-8 5q-42-15-84 0z"/><rect x="314" y="186" width="72" height="26"/><path d="M500 212v-38l18-12h204l18 12v38z"/><path d="M880 212q40-46 100-40t60 40z"/><rect x="928" y="96" width="9" height="90"/><ellipse cx="932.5" cy="110" rx="18" ry="10"/><rect x="931.5" y="58" width="2.5" height="42"/><rect x="990" y="160" width="40" height="52"/><rect x="1036" y="146" width="34" height="66"/><rect x="1084" y="166" width="36" height="46"/><rect x="1130" y="154" width="40" height="58"/></g><g fill="#FFD47A"><rect x="1000" y="170" width="5" height="6" rx="1"/><rect x="1012" y="184" width="5" height="6" rx="1"/><rect x="1000" y="198" width="5" height="6" rx="1"/><rect x="1046" y="156" width="5" height="6" rx="1"/><rect x="1058" y="170" width="5" height="6" rx="1"/><rect x="1046" y="184" width="5" height="6" rx="1"/><rect x="1058" y="198" width="5" height="6" rx="1"/><rect x="1094" y="176" width="5" height="6" rx="1"/><rect x="1106" y="190" width="5" height="6" rx="1"/><rect x="1094" y="204" width="5" height="6" rx="1"/><rect x="1140" y="164" width="5" height="6" rx="1"/><rect x="1152" y="178" width="5" height="6" rx="1"/><rect x="1140" y="192" width="5" height="6" rx="1"/><rect x="1152" y="206" width="5" height="6" rx="1"/></g><g class="chick-sign"><rect x="691.5" y="140" width="2.6" height="34" fill="#6b3f22"/><circle cx="693" cy="122" r="19" fill="#C2551F" stroke="#FFD089" stroke-width="2"/><g transform="translate(678 107) scale(1.25)"><path d="M10.6 14.8 5 20" stroke="#8A4B1F" stroke-width="4.4" stroke-linecap="round"/><circle cx="4.1" cy="19.1" r="1.9" fill="#FFF3DC" stroke="#8A4B1F" stroke-width=".8"/><circle cx="5.9" cy="20.9" r="1.9" fill="#FFF3DC" stroke="#8A4B1F" stroke-width=".8"/><path d="M10.6 14.8 5 20" stroke="#FFF3DC" stroke-width="2.6" stroke-linecap="round"/><path d="M8.6 13.9C7.4 10.6 8.4 6.6 11.5 4.6C12.6 3.9 13.4 4.1 14.4 3.6C15.6 3 16.6 2.9 17.7 3.6C18.7 4.2 19 5.1 19.9 5.8C20.9 6.6 21.6 7.4 21.4 8.8C21.3 9.9 20.5 10.6 20.4 11.7C20.3 12.9 20.1 13.9 19 14.8C17.6 15.9 16.3 15.6 15 16C13.6 16.4 12.6 17 11.2 16.5C10 16 9.2 15.2 8.6 13.9Z" fill="#C8701A" stroke="#8A4B1F" stroke-width=".8" stroke-linejoin="round"/><path d="M11.4 7.2c1.1-1.6 2.8-2.4 4.4-2.2" stroke="#F4BE63" stroke-width="1.1" stroke-linecap="round" fill="none"/><g fill="#F4BE63"><circle cx="16.8" cy="8.2" r=".75"/><circle cx="14" cy="10.6" r=".7"/><circle cx="18.4" cy="11.6" r=".6"/><circle cx="12.4" cy="13.4" r=".55"/></g></g></g><g class="steam" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M560 150c-5-6 5-10 0-16"/><path d="M590 146c-5-6 5-10 0-16"/><path d="M620 150c-5-6 5-10 0-16"/></g><g fill="#FFC15E" class="lanterns"><circle cx="538" cy="166" r="4.5"/><circle cx="572" cy="162" r="4.5"/><circle cx="606" cy="166" r="4.5"/><circle cx="640" cy="162" r="4.5"/><circle cx="674" cy="166" r="4.5"/><circle cx="708" cy="162" r="4.5"/></g><path d="M520 162 Q620 176 720 162" stroke="#7a4a2a" stroke-width="1.2" fill="none" opacity=".5"/><path d="M0 214 C200 206 380 222 600 216 S980 204 1200 214 V260 H0z" fill="url(#groundG)"/><path d="M40 240 C240 222 400 252 600 236 S900 222 1160 238" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="1 11" opacity=".95"/><g stroke="#fff" stroke-width="3"><circle cx="200" cy="234" r="8" fill="#E69628"/><circle cx="600" cy="236" r="8" fill="#C2551F"/><circle cx="1000" cy="230" r="8" fill="#252D4A"/></g></svg><img class="walker weasel" src="/plan/characters/transparent/weasel-side.png" alt=""><img class="walker raccoon" src="/plan/characters/transparent/raccoon-side.png" alt=""></div><div class="t-day"><span class="t-when">낮</span><b>중구·동구 관광</b><span class="eve-opts"><i class="opt-chicken">${닭}치킨은 장소 해설·이야기로</i><i>근대골목</i><i>서문시장</i></span></div><div class="t-eve"><span class="t-when">저녁</span><b>대구 음식 중에서 고르기</b><span class="eve-opts"><i class="opt-chicken">${닭}평화시장 닭똥집골목</i><i>동성로 닭요리</i><i>다른 대구 음식</i></span></div><div class="t-night"><span class="t-when">밤</span><b>근거리는 귀가, 원거리는 하룻밤</b><span class="eve-opts"><i>야경</i><i>숙박</i><i>가족 코스는 술 없이</i></span></div></section>`;}
   function 식사비교(v){
     const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const mins=x=>Number.isFinite(x)?x+'분':'자료 없음';
@@ -270,7 +270,7 @@
   // 12/01 A·B 나란히 비교표: 같은 날·같은 시간대(오전·점심·오후·저녁·밤·숙박)의 n번째 칸끼리 한 줄에 놓고, 서로 다른 칸을 색칠한다.
   // 12/01 ①안: 요약·정하기·수정 버튼은 표 위, 표는 하루씩(1일차/2일차), 오른쪽에 A·B 지도. 한 칸은 한 줄('근대골목 · 60분').
   // 이동 시간: 확인된 값(출처·확인일 있는 자료)은 진하게, 없으면 저장된 TMAP 걷는 길의 '지도 추정'을 흐리게 따로, 장소가 정해지지 않은 칸은 '장소 미정'.
-  function 비교표(cols,{day=null,결정='',크게=false}={}){
+  function 비교표(cols,{day=null,결정='',크게=false,빠진B=null}={}){
     const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const 짧은=n=>String(n||'').replace(/^(대구광역시\s*)?(중구|동구)\s+/,'');
     const 순서=['오전','점심','오후','저녁','밤','숙박'];
@@ -290,7 +290,9 @@
       :c.장소미정?'<small class="ab-move none">↓ 장소 미정이라 이동 시간 없음</small>'
       :c.위치없음?'<small class="ab-move none">↓ 위치 자료가 없어 이동 시간 없음</small>':'';
     // 12/03 가안: 저녁 줄에는 '후보 N곳 · 수정' 버튼을 보이게 달아, 큰 지도에 가지 않고 이 표에서 바로 펼쳐 고친다.
-    const 저녁수정=(c,i)=>c.시간칸==='저녁'&&c.저녁후보수&&c.칸ID&&cols[i]?.수정?`<button type="button" class="ab-meal-edit" data-meal-edit="${safe(cols[i].안id)}" data-meal-slot="${safe(c.칸ID)}" data-meal-day="${safe(c.일차??1)}" aria-expanded="false" title="저녁 후보 ${safe(c.저녁후보수)}곳">저녁 후보 확인·수정</button>`:'';
+    // 12/03: AI 검사 중(수정 불가)에도 버튼을 숨기지 않고 흐리게(누를 수 없게) 보여 준다. 사라지면 고장으로 보이기 때문.
+    const 저녁수정=(c,i)=>c.시간칸==='저녁'&&c.저녁후보수&&c.칸ID&&cols[i]&&!cols[i].수정?`<button type="button" class="ab-meal-edit" disabled title="AI 검사가 끝나면 고칠 수 있어요">저녁 후보 확인·수정</button>`
+      :c.시간칸==='저녁'&&c.저녁후보수&&c.칸ID&&cols[i]?.수정?`<button type="button" class="ab-meal-edit" data-meal-edit="${safe(cols[i].안id)}" data-meal-slot="${safe(c.칸ID)}" data-meal-day="${safe(c.일차??1)}" aria-expanded="false" title="저녁 후보 ${safe(c.저녁후보수)}곳">저녁 후보 확인·수정</button>`:'';
     const 칸=(c,i)=>c?`<div class="ab-cell ab-c${i}" role="cell"><span class="ab-name" title="${safe(c.이름)}"><b>${safe(짧은(c.이름))}</b>${Number(c.머무는시간)?` · ${safe(c.머무는시간)}분`:''}</span>${이동(c)}${저녁수정(c,i)}</div>`
       :`<div class="ab-cell ab-c${i} ab-none" role="cell"><span>없음</span></div>`;
     let body='';
@@ -305,11 +307,13 @@
         +`${c.수정?`<button type="button" class="ab-plan-edit" data-edit-plan="${safe(c.안id)}" aria-label="${safe(c.안id)}안 수정">수정</button>`:''}</div>`;};
     const dayTabs=days.length>1?`<div class="seg" role="group" aria-label="비교할 날">${days.map(d=>`<button type="button" class="seg-btn" data-ab-day="${safe(d)}" aria-pressed="${d===오늘}">${safe(d)}일차</button>`).join('')}</div>`:'';
     const mapTabs=`<div class="ab-chips" role="group" aria-label="지도에 보일 안">${[...cols.map((c,i)=>[c.안id,`${c.안id}안`,i]),['all','둘 다',-1]].map(([k,t,i])=>`<button type="button" class="ab-chip${i>=0?` lg-${i}`:''}" data-ab-show="${safe(k)}" aria-pressed="${k==='all'}">${safe(t)}</button>`).join('')}</div>`;
-    return `<section class="ab-compare" aria-label="A·B안 나란히 비교" data-day="${safe(오늘)}"><div class="ab-head"><h3>A·B안 한눈에 비교</h3>${dayTabs}</div>`
-      +`<div class="ab-plans" role="group" aria-label="살펴볼 안 고르기" style="--cols:${n}">${cols.map(카드).join('')}</div>`
+    // 12/03: B안이 없어도 예전 세로 목록 대신 같은 표 모양으로 보여 준다. B 자리에는 '미생성' 카드와 이유.
+    const B자리=n===1&&빠진B?`<div class="ab-plan ab-c1 ab-missing"><div class="ab-plan-pick" aria-disabled="true"><span class="ab-plan-top"><b>B안 · 다른 볼거리 코스</b><span class="ab-badge">${safe(빠진B.표시||'미생성')}</span></span><span class="ab-facts">${safe(빠진B.이유||'이번에는 B안이 만들어지지 않았어요.')}</span></div></div>`:'';
+    return `<section class="ab-compare${n===1?' ab-single':''}" aria-label="${n>1?'A·B안 나란히 비교':'코스 한눈에 보기'}" data-day="${safe(오늘)}"><div class="ab-head"><h3>${n>1?'A·B안 한눈에 비교':`${safe(cols[0]?.안id||'A')}안 한눈에 보기`}</h3>${dayTabs}</div>`
+      +`<div class="ab-plans" role="group" aria-label="살펴볼 안 고르기" style="--cols:${B자리?2:n}">${cols.map(카드).join('')}${B자리}</div>`
       +`<div class="ab-body"><div class="ab-tablewrap"><div class="ab-table" role="table" style="--cols:${n}" data-cur="${cols.findIndex(c=>c.보는중)}"><div class="ab-row ab-top" role="row"><div class="ab-label" role="columnheader"></div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i} ab-colhead" role="columnheader"><b>${safe(c.안id)}안</b></div>`).join('')}</div>${body}</div>`
-      +`<p class="note ab-key"><span class="ab-diffkey">색칠된 줄</span> 두 안이 다른 곳 · <span class="est">지도 추정</span> 확인 자료가 없어 지도 길로 어림한 값(일정·합계에 안 씀)${cols.some(c=>c.수정)?' · <span class="ab-editkey">저녁 후보 확인·수정</span> 이 화면에서 바로 후보를 빼거나 순서를 바꿔요':''}</p></div>`
-      +`<div class="ab-mapcol"><div class="ab-maptools"><b>동선 비교</b>${mapTabs}${크게?`<button type="button" class="ab-big" data-open-big title="${safe(cols.find(c=>c.보는중)?.안id||'')}안을 큰 지도에서 자세히(장소 설명·식당 후보·시간표)">고른 안 크게 보기</button>`:''}</div><div class="ab-map" id="abMap" aria-label="A·B안 동선 지도"><p class="note">지도를 불러오는 중…</p></div><p class="note ab-maplegend"><span class="lg lg-same"></span>회색 점은 두 안 모두 가는 곳 · 점선은 저장된 길이 없어 곧게 이은 것</p></div></div>${결정}</section>`;
+      +`<p class="note ab-key">${n>1?'<span class="ab-diffkey">색칠된 줄</span> 두 안이 다른 곳 · ':''}<span class="est">지도 추정</span> 확인 자료가 없어 지도 길로 어림한 값(일정·합계에 안 씀)${cols.some(c=>c.수정)?' · <span class="ab-editkey">저녁 후보 확인·수정</span> 이 화면에서 바로 후보를 빼거나 순서를 바꿔요':''}</p></div>`
+      +`<div class="ab-mapcol"><div class="ab-maptools"><b>${n>1?'동선 비교':'동선'}</b>${n>1?mapTabs:''}${크게?`<button type="button" class="ab-big" data-open-big title="${safe(cols.find(c=>c.보는중)?.안id||'')}안을 큰 지도에서 자세히(장소 설명·식당 후보·시간표)">고른 안 크게 보기</button>`:''}</div><div class="ab-map" id="abMap" aria-label="A·B안 동선 지도"><p class="note">지도를 불러오는 중…</p></div><p class="note ab-maplegend">${n>1?'<span class="lg lg-same"></span>회색 점은 두 안 모두 가는 곳 · ':''}점선은 저장된 길이 없어 곧게 이은 것</p></div></div>${결정}</section>`;
   }
   // 12/01 화면 방식 C: 첫 코스와 최종 코스를 날짜별 장소 묶음으로 비교해 '바뀐 점' 한두 줄을 만든다.
   // 칸ID로 비교하면 고쳐 쓰며 자리가 밀린 장소가 줄줄이 '→'로 보여(실제 AI 17:22 확인) 추가·빠짐으로 묶는다. 점심은 자유 권역이라 뺀다.
@@ -328,7 +332,26 @@
     if(후&&후.B새로)줄.push('B안이 새로 나왔어요.');
     return 줄;
   }
-  const api={먼저보기,바뀐점,작업종류,진행자리,작업줄,안차이,비교표,문장,짧게,상태,할일,보완요약,위치안내,장소패널,식사비교,개인식사안내,입장화면,닭,치킨장소,묶음판정,저녁검토,저녁길안내,선택후보};
+  // 12/03 수요 요약 한 항목을 '알 수 있는 것'과 '주의할 점'으로 나눈다. 새 글은 '(주의: …)'로 온다.
+  // 예전 글(여러 문장)은 문장마다: '다만 …'·한계 말(없·아니·단정·부족 등)이 든 문장은 주의, '…지만'이 든 문장은 앞은 앎·뒤는 주의, 나머지는 앎. 줄은 \n으로 잇는다
+  function 요약나누기(t){
+    const 글=String(t||'').trim();
+    let m=글.match(/^(.*?)\s*[(（]\s*주의\s*[:：]\s*(.+?)\s*[)）]\s*\.?$/)||글.match(/^(.*?)\s*[·|/]?\s*주의\s*[:：]\s*(.+)$/);
+    if(m&&m[1].trim())return{앎:m[1].trim(),주의:m[2].trim()};
+    // 끝맺기: 확인되→확인된다, 앞서→앞선다, 올라가→올라간다, 그치→그친다, 그 밖(이·많 등)은 +다
+    const 끝=x=>{x=x.trim();const 바꿈={'되':'된다','서':'선다','가':'간다','치':'친다'}[x.slice(-1)];return(바꿈?x.slice(0,-1)+바꿈:x+'다')+'.';};
+    const 한계=/없|아니|단정|어렵|부족|이르|않|대리값|합친 값|따로 본/;
+    const 앎=[],주의=[];
+    for(const 문 of 글.split(/(?<=다\.)\s+/).map(x=>x.trim()).filter(Boolean)){
+      if(/^다만[,\s]/.test(문)){주의.push(문.replace(/^다만[,\s]+/,''));continue;}
+      const n=문.match(/^(.+?)지만,?\s+(.+)$/)||문.match(/^(.+?에 그치)며,?\s+(.+)$/)||문.match(/^(.+?가)도,?\s+(.+)$/)||문.match(/^(.+?[았었했])으나,?\s+(.+)$/)||문.match(/^(.+?)나,\s+(.+)$/);
+      if(n&&!한계.test(n[1])){앎.push(끝(n[1]));주의.push(n[2].trim());continue;}
+      (한계.test(문)?주의:앎).push(문);
+    }
+    return{앎:앎.join('\n'),주의:주의.join('\n')};
+  }
+  const 마디나누기=t=>String(t||'').split(/\n+|(?<=(?:고|며)),\s+/).map(x=>x.trim()).filter(Boolean);
+  const api={요약나누기,마디나누기,먼저보기,바뀐점,작업종류,진행자리,작업줄,안차이,비교표,문장,짧게,상태,할일,보완요약,위치안내,장소패널,식사비교,개인식사안내,입장화면,닭,치킨장소,묶음판정,저녁검토,저녁길안내,선택후보};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.기획표시=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -485,10 +508,14 @@ function fitBackdrop(){
 }
 function setView(v){
   globalThis.홍보화면?.멈추기?.();  // 홍보물을 만드는 중에 다른 코스·화면으로 옮기면 그 화면이 덮어쓰지 않게 멈춘다
-  currentView=v;document.body?.setAttribute?.('data-view',v);syncRun();}
+  currentView=v;홍보보는중=false;document.body?.setAttribute?.('data-view',v);syncRun();}
 // 12/02: 화면을 바꿀 때 주소 끝(#)에 표시를 남긴다. 그래야 브라우저 뒤로가기가 첫 화면이 아니라 바로 전 화면으로 가고, 새로고침해도 보던 화면이 남는다.
 // 첫 화면: (표시 없음) · 새 코스 조건: #new · 만드는 중: #run · 코스: #course/<시험id> · 코스 지도: #course/<시험id>/map
 let 경로복원=false;  // 뒤로가기로 화면을 되살리는 동안에는 기록을 또 쌓지 않는다
+// 12/03 홍보물 화면: #course/<시험id>/promo/<홍보id>. 홍보 화면을 보는 동안 표시해 두어야
+// 뒤로가기로 같은 코스 주소에 왔을 때 코스 화면을 다시 그린다.
+let 홍보보는중=false;
+globalThis.하루주소={홍보(시험id,홍보id){홍보보는중=true;주소기록('#course/'+encodeURIComponent(시험id)+'/promo/'+encodeURIComponent(홍보id));}};
 const 지금주소=()=>globalThis.location?.hash||'';
 const 기본주소=()=>(globalThis.location?.pathname||'')+(globalThis.location?.search||'');
 function 주소기록(hash){
@@ -498,13 +525,20 @@ function 주소기록(hash){
 async function 주소따라가기(){
   경로복원=true;
   try{
-    const [화면,raw,지도]=지금주소().slice(1).split('/');
+    const [화면,raw,지도,raw2]=지금주소().slice(1).split('/');
     const id=raw?decodeURIComponent(raw):'';
     if(!(화면==='course'&&지도==='map'&&viewingId===id))closeMap();
     if(화면==='new')newForm();
     else if(화면==='run'&&last)openRun();
+    else if(화면==='course'&&id&&지도==='promo'&&raw2&&globalThis.홍보화면){
+      // 12/03 홍보물 화면 되살리기(새로고침·다른 페이지에서 뒤로 왔을 때)
+      if(!allSaved.length&&!savedItems)await loadList();
+      const it=[...allSaved,...(savedItems||[])].find(x=>x.id===id),cond=it?.조건||{};
+      mark(id);setView('course');viewingId=id;
+      await globalThis.홍보화면.결과화면(decodeURIComponent(raw2),{id,cond,돌아가기:()=>show(id,cond)});
+    }
     else if(화면==='course'&&id){
-      if(!(viewingId===id&&(currentView==='course'||currentView==='map'))){
+      if(!(viewingId===id&&(currentView==='course'||currentView==='map')&&!홍보보는중)){
         if(!allSaved.length&&!savedItems)await loadList();
         const it=[...allSaved,...(savedItems||[])].find(x=>x.id===id);
         await show(id,it?.조건||{});
@@ -657,7 +691,7 @@ function renderProgress(p){
     const st=s.상태==='진행중'?`일하는 중 · <span data-since="${esc(s.시작)}">${걸린(s.시작)}</span>`:s.상태==='완료'?`완료 · ${s.시작?걸린(s.시작,s.끝):''}`:s.상태==='실패'?'멈춤':'차례 기다리는 중';
     return `<div class="agent ${cls}"><span class="tag">${s.AI===false?'코드':'AI'}</span><div class="ic">${아이콘[i]||''}</div><b>${esc(s.에이전트||s.이름)}</b><p>${esc(s.하는일||s.이름)}</p><div class="st">${st}</div></div>`;}).join('');
   const w=p.일하는중;
-  const msg=먼저?`<div class="working">첫 코스는 아래에서 먼저 볼 수 있어요. 지금 <b>${esc(w?.에이전트||'총괄 에이전트')}</b>가 일하고 있어요 — ${esc(w?.하는일||'다듬기·검사')}. 끝나면 ‘최종 코스 보기’ 버튼과 바뀐 점이 나타나요. 코스 수정·홍보물 만들기는 그때 할 수 있어요.</div>`
+  const msg=먼저?`<div class="working">첫 코스가 나왔어요. 지금 <b>${esc(w?.에이전트||'총괄 에이전트')}</b>가 일하고 있어요 — ${esc(w?.하는일||'다듬기·검사')}. 검사까지 끝나면 코스 화면으로 저절로 넘어가요.</div>`
     :진행&&w?`<div class="working">지금 <b>${esc(w.에이전트)}</b>가 일하고 있어요 — ${esc(w.하는일)}. 몇 분 걸릴 수 있어요. 창을 닫거나 새로고침해도 이어서 볼 수 있어요.</div>`
     :p.상태==='완료'?`<div class="working ok">${esc(p.안내||'')}</div>`:`<div class="working ${진행?'':'stop'}">${esc(p.안내||'')}</div>`;
   const 활동=(p.활동||[]).slice(-8).reverse();
@@ -665,15 +699,15 @@ function renderProgress(p){
   const 정리=p.정리;const 남은=정리?정리.사람이정할것:((p.검사&&p.검사.남은문제)||[]);
   진행띠(guide(p.상태==='완료'?3:2));
   box.innerHTML=`${진행?'<div class="progress-walk" aria-hidden="true"><span class="pw-path"></span><img class="walker weasel" src="/plan/characters/transparent/weasel-side.png" alt=""><img class="walker raccoon" src="/plan/characters/transparent/raccoon-side.png" alt=""></div>':''}<div class="top"><div><h2>${esc(head)}</h2><span class="note">${esc([c.계절,(c.언어권||[]).join('·'),(c.지역||[]).join('·'),c.체류기간].filter(Boolean).join(' · '))}${p.목표?' · 목표: '+esc(p.목표):''}</span></div>
-    <div>${p.상태==='완료'&&p.시험id?`<button class="btn primary" id="seeNew">${earlyShown===p.기획id&&viewingId===p.시험id?'최종 코스 보기':'만든 코스 보기'}</button> `:먼저&&viewingId!==p.시험id?`<button class="btn primary" id="seeEarly">첫 코스 먼저 보기</button> `:''}${진행?'':'<button class="btn" id="closeP">닫기</button>'}</div></div>
+    <div>${p.상태==='완료'&&p.시험id&&!기록상자(p)?`<button class="btn primary" id="seeNew">${earlyShown===p.기획id&&viewingId===p.시험id?'최종 코스 보기':'만든 코스 보기'}</button> `:''}${진행?'':'<button class="btn" id="closeP">닫기</button>'}</div></div>
     ${msg}<div class="agents">${cards}</div>
     ${로그}
     ${남은.length?'<p class="note">담당자가 정할 항목은 만든 코스에서 간단히 확인할 수 있어요.</p>':''}
     ${p.희망&&p.희망.length?`<p class="note">바라는 점: ${p.희망.map(esc).join(' / ')}</p>`:''}`;
   // 12/03 3초마다 다시 그려 걸음이 처음부터 다시 시작돼 칸 앞쪽에서만 맴돌았음 → 처음 걷기 시작한 때부터 이어지게 지연 값을 맞춘다(16초 한 바퀴)
   if(진행){걸음시작??=Date.now();const 지난=(Date.now()-걸음시작)%16000;box.querySelectorAll('.progress-walk .walker').forEach(x=>x.style.animationDelay=`${-(지난+(x.classList.contains('weasel')?1100:0))}ms`);}else 걸음시작=null;
+  코스보기버튼(p);
   if($('seeNew'))$('seeNew').onclick=()=>{earlySnap=null;loadList(p.시험id);};
-  if($('seeEarly'))$('seeEarly').onclick=()=>{earlyShown=p.기획id;loadList(p.시험id);};
   if($('closeP'))$('closeP').onclick=()=>showLanding();
 }
 // 12/02: 진행 화면의 작업 순서 띠도 큰 카드 안이 아니라 카드 위(다른 화면과 같은 자리)에 둔다. 상자 안에 상자가 겹쳐 보여서.
@@ -733,10 +767,10 @@ function 받기(p){
   if(!p||(watching&&p.기획id!==watching))return;
   if(last&&last.기획id===p.기획id&&last.상태!=='진행중'&&p.상태==='진행중')return;  // 늦게 도착한 옛 상태는 버린다
   const 끝남처음=p.상태!=='진행중'&&!(last&&last.기획id===p.기획id&&last.상태===p.상태&&last.완료시각===p.완료시각);
-  // 첫 코스가 저장되면, 작업 화면을 보고 있을 때만 한 번 자동으로 코스 화면을 연다(다른 코스를 보는 중이면 그대로 둔다).
-  // 알림 통로가 살아 있으면 작성판에 다 써진 뒤 서버의 ui.navigate가 화면을 옮긴다.
-  const 처음=!알림살아있음&&기획표시.먼저보기(p)&&earlyShown!==p.기획id;if(처음)earlyShown=p.기획id;
-  showProgress(p);if(처음&&currentView==='run')loadList(p.시험id);
+  // 12/03 사용자 결정: 첫 코스가 나와도 코스 화면으로 먼저 넘기지 않는다(검사 전 화면이 덜 된 옛 화면처럼 보여서).
+  // 다 끝날 때까지(보통 1분) AI 작업 화면에 두고, 끝나면 자동으로 코스 화면을 연다 → 아래 끝나면코스로.
+  const 보던진행=!!(last&&last.기획id===p.기획id&&last.상태==='진행중');
+  showProgress(p);
   // 알림 통로가 없을 때는 저장된 값을 바로 채운다(애니메이션 없음). 있을 때는 상태 바로 뒤에 오는 ui.patch가
   // 재생줄에 들어갈 틈을 준 뒤 빠진 칸만 채운다(놓친 이벤트 보충).
   clearTimeout(맞추기대기);
@@ -747,8 +781,17 @@ function 받기(p){
     // 화면 방식 C(12/01 사용자 결정): 먼저 보던 첫 코스는 저절로 바꾸지 않고 '최종 코스 보기' 버튼과 바뀐 점만 띄운다
     if(보던&&earlyShown===p.기획id&&(p.상태==='완료'||p.상태==='멈춤'))finalReady(p);
     else if(보던){if(p.상태==='완료')courseTab='비교';loadList();show(viewing.id,viewing.cond,viewing.안id);}  // 보던 코스는 최신 결과로
+    else if(p.상태==='완료'&&보던진행&&currentView==='run')끝나면코스로(p);
     else if(p.상태==='완료'||p.상태==='멈춤')loadList();
     syncRun();}
+}
+// 12/03: 작업 화면에서 끝까지 지켜본 코스는 기록판 글자가 다 써진 뒤 코스 화면으로 저절로 옮긴다(최대 15초 기다림).
+async function 끝나면코스로(p){
+  const 까지=Date.now()+15000;
+  while((재생줄.length||재생중)&&Date.now()<까지)await 잠깐(300);
+  await 잠깐(900);   // 마지막 줄을 읽을 틈
+  if(currentView!=='run'||!last||last.기획id!==p.기획id)return;   // 그사이 다른 화면으로 갔으면 끌고 가지 않는다
+  earlySnap=null;courseTab='비교';loadList(p.시험id);
 }
 
 async function finalReady(p){
@@ -793,6 +836,18 @@ function 작성판머리(p){
   const t=$('lbTitle');if(!t||!p)return;
   const 진행=p.상태==='진행중';$('liveBoard').classList.toggle('done',!진행);
   t.textContent=진행?'AI가 코스를 쓰고 있어요':p.상태==='완료'?'AI가 쓴 코스 기록':'AI 작업이 멈춘 자리까지의 기록';
+  코스보기버튼(p);
+}
+// 12/03: '만든 코스 보기'는 위 진행 상자가 아니라 'AI가 쓴 코스 기록' 상자 머리에 둔다(기록을 본 자리에서 바로 코스로).
+// 기록 상자가 없는 화면이면 예전처럼 위 진행 상자에 둔다.
+function 기록상자(p){const b=$('liveBoard');return b&&p&&b.dataset.planId===p.기획id?b:null;}
+function 코스보기버튼(p){
+  const board=기록상자(p);if(!board)return;const head=board.querySelector('.lb-head');if(!head)return;
+  let btn=head.querySelector('#seeNew');
+  if(!(p.상태==='완료'&&p.시험id)){btn?.remove();return;}
+  if(!btn){btn=document.createElement('button');btn.className='btn primary lb-see';btn.id='seeNew';btn.type='button';head.querySelector('h3').after(btn);}
+  btn.textContent=earlyShown===p.기획id&&viewingId===p.시험id?'최종 코스 보기':'만든 코스 보기';
+  btn.onclick=()=>{earlySnap=null;loadList(p.시험id);};
 }
 // 저장된 값(p.화면)을 애니메이션 없이 맞춘다. 재생을 기다리는 칸은 건드리지 않는다(곧 글자로 채워짐).
 function 맞추기(p){
@@ -875,8 +930,10 @@ function 자료모양(el,값){
     const 줄들=출처빼기(글).split(/\n+/).map(x=>x.trim()).filter(Boolean);
     const 항목=줄들.map(x=>{const m=x.match(/^([^:：]{1,8})[:：]\s*(.*)$/);return m?{이름:m[1].trim(),글:m[2]}:{이름:'',글:x};});
     const 해석=항목.find(x=>x.이름==='해석')||(()=>{const m=출처빼기(글).match(/해석[:：]\s*([^\n]+)/);return m?{이름:'해석',글:m[1]}:null;})();
-    const 첫=항목[0]?.글||'';const 한줄=(해석?.글||(첫.match(/^.+?(?:다|요)\.(?=\s|$)/)||[첫])[0]).trim();
-    const 전체=항목.length>1?`<ul class="lb-full-list">${항목.map(x=>`<li>${x.이름?`<b>${esc(x.이름)}</b>`:''}<span>${esc(x.글)}</span></li>`).join('')}</ul>`:`<p>${esc(줄들.join(' '))}</p>`;
+    const 첫=항목[0]?.글||'';const 한줄=(기획표시.요약나누기(해석?.글||'').앎||(첫.match(/^.+?(?:다|요)\.(?=\s|$)/)||[첫])[0]).trim();
+    // 12/03 전체 보기는 표(항목 · 알 수 있는 것 · 주의할 점). 긴 문장은 '고, / 며,' 마디마다 줄을 바꾼다
+    const 칸글=t=>기획표시.마디나누기(t).map(x=>`<span class="lb-line">${esc(x)}</span>`).join('');
+    const 전체=항목.length>1?`<table class="lb-full-table"><thead><tr><th scope="col">항목</th><th scope="col">알 수 있는 것</th><th scope="col">주의할 점</th></tr></thead><tbody>${항목.map(x=>{const n=기획표시.요약나누기(x.글);return `<tr><th scope="row">${esc(x.이름||'')}</th><td>${칸글(n.앎)}</td><td class="lb-caution">${n.주의?칸글(n.주의):'<span class="lb-none">-</span>'}</td></tr>`;}).join('')}</tbody></table>`:`<p>${esc(줄들.join(' '))}</p>`;
     box.innerHTML=`<p class="lb-lead">${esc(한줄)}</p><details class="lb-full"><summary><span class="lb-open">전체 보기</span><span class="lb-close">접기</span></summary>${전체}</details>`;
   }
   el.classList.add('shaped');
@@ -923,8 +980,8 @@ async function 옮기기(v){
     if(!(currentView==='course'&&viewing))openRun();   // 다른 코스를 읽는 중이면 끌고 가지 않는다(머리 줄 알림으로 알려 줌)
     showProgress(p);
   }else if(v.화면==='코스'){
-    if(currentView!=='run'||!last||last.기획id!==v.기획id||earlyShown===v.기획id)return;
-    earlyShown=v.기획id;await 잠깐(700);await loadList(v.시험id);
+    // 12/03: 서버는 첫 코스가 나오면 '코스'로 옮기라고 알리지만, 이제 끝날 때까지 작업 화면에 둔다(받기 → 끝나면코스로).
+    return;
   }
 }
 async function 재생(){
@@ -953,7 +1010,7 @@ function 알림연결(){
 
 // ---------- ③ 코스 확인 ----------
 async function show(id,cond,안,버전){
-  주소기록('#course/'+encodeURIComponent(id));mark(id);setView('course');viewingId=id;const main=$('main');main.innerHTML='<p class="empty">불러오는 중…</p>';
+  홍보보는중=false;주소기록('#course/'+encodeURIComponent(id));mark(id);setView('course');viewingId=id;const main=$('main');main.innerHTML='<p class="empty">불러오는 중…</p>';
   try{const rec=await get('/api/plan/record?id='+encodeURIComponent(id)+(안?'&안='+안:'')+(버전?'&버전='+버전:''));if(rec.있음)return showRecord(id,cond||{},rec);}catch{}
   let s;try{s=await get('/api/plan/course?id='+encodeURIComponent(id));}catch(e){main.innerHTML=`<p class="empty">${esc(e.message)}</p>`;return;}
   const k=s.조건||{};cond=cond||{};
@@ -991,8 +1048,10 @@ function showRecord(id,cond,rec){
   const 주요확인=기획표시.보완요약(rec);
   const 확정=rec.코스확정||null;const 확정유효=!!(확정&&확정.유효);
   // 12/01: 두 안이 있으면 먼저 나란히 비교표로 동선·차이를 보고, 표 맨 아래에서 쓸 안을 정한다(제목은 홍보물 단계에서 추천).
-  const 비교자료=rec.안비교||{};const 여러안=정리.안.length>1&&정리.안.every(a=>비교자료[a.안id]);
-  const 이름표=a=>a.안id==='A'?'A안 · 내 요청을 우선한 안':`${a.안id}안 · 구성을 조정한 안`;
+  const 비교자료=rec.안비교||{};const 여러안=정리.안.length>=1&&정리.안.every(a=>비교자료[a.안id]);   // 12/03: 안이 하나여도 같은 표 모양(이름은 그대로 둠)
+  // 12/03: B안 방향 = 다른 볼거리 코스. 목표·바라는 점을 안 적었으면 A안은 '내 요청'이 없으니 '대표 코스'라 부른다.
+  const 요청있음=!!(String(rec.원래요청?.목표||'').trim()||(rec.원래요청?.희망||[]).length);
+  const 이름표=a=>a.안id==='A'?(요청있음?'A안 · 내 요청을 우선한 안':'A안 · 대표 코스'):`${a.안id}안 · 다른 볼거리 코스`;
   const 이유표=a=>a.이유||a.대안설명?.왜||a.설명||'저장된 코스의 동선과 일정을 확인해 보세요.';
   const 확정칸=a=>{
     const 내확정=확정&&확정.안id===a.안id;const 최신버전=비교자료[a.안id]?.버전||a.버전;
@@ -1008,13 +1067,14 @@ function showRecord(id,cond,rec){
       return 내&&확정.유효?`<span class="ab-opt is-on ab-c${정리.안.indexOf(a)}" aria-current="true">✓ ${esc(aid)}안으로 정함<small>${esc(확정.버전)}번째 초안</small></span>`
         :`<button type="button" class="ab-opt ab-c${정리.안.indexOf(a)} confirm-plan" data-confirm-plan="${esc(aid)}" data-confirm-version="${esc(v)}">${esc(aid)}안으로 정하기<small>최신 ${esc(v)}번째 초안</small></button>`;};
     const 상태=확정유효?`<span>홍보물은 ${esc(확정.안id)}안으로 만들어요. 다른 안으로 언제든 바꿀 수 있어요.</span><button type="button" class="btn primary" data-go-promo>홍보물 만들기</button>`
-      :확정?'<span class="warn-soft">정한 안을 고쳐서 다시 골라야 해요.</span>':'<span>위에서 두 안을 다 비교했다면 하나를 골라 주세요. 제목은 홍보물 단계에서 정해요.</span>';
+      :확정?'<span class="warn-soft">정한 안을 고쳐서 다시 골라야 해요.</span>':정리.안.length>1?'<span>위에서 두 안을 다 비교했다면 하나를 골라 주세요. 제목은 홍보물 단계에서 정해요.</span>':'<span>코스를 살펴봤다면 홍보에 쓸 안으로 정해 주세요. 제목은 홍보물 단계에서 정해요.</span>';
     return `<div class="ab-decide" role="group" aria-label="홍보에 쓸 안 고르기"><span class="ab-decide-q">홍보에 쓸 안</span><div class="ab-decide-opts">${정리.안.map(칸).join('')}</div><p class="ab-decide-note">${상태}</p></div>`;})();
   const 확정표=a=>확정&&확정.안id===a.안id?(확정.유효?'✓ 홍보에 쓸 안':'정한 뒤 고침'):'';
-  const tabs=여러안?기획표시.비교표(정리.안.map(a=>({안id:a.안id,이름:이름표(a),이유:이유표(a),보는중:a.안id===rec.안id,자료:비교자료[a.안id],확정표:확정표(a),수정:!검사중})),{day:abDay,결정,크게:!!s.코스있음})
+  const tabs=여러안?기획표시.비교표(정리.안.map(a=>({안id:a.안id,이름:이름표(a),이유:이유표(a),보는중:a.안id===rec.안id,자료:비교자료[a.안id],확정표:확정표(a),수정:!검사중})),{day:abDay,결정,크게:!!s.코스있음,
+      빠진B:정리.안.some(a=>a.안id==='B')?null:{표시:검사중?'만드는 중':'미생성',이유:검사중?'AI가 B안을 이어서 만들고 있어요. 끝나면 여기에 나타나요.':(정리.대안상태?.이유||'이번에는 B안이 만들어지지 않았어요.')}})
     :정리.안.map(a=>{const active=a.안id===rec.안id;
       return `<div class="plan-card${active?' on':''}"><button class="tab plan-choice ${active?'on':''}" aria-pressed="${active}" data-plan="${esc(a.안id)}"><span class="choice-top"><b>${esc(이름표(a))}</b><span class="choice-badge">${active?'보고 있는 코스':'다른 코스 보기'}</span></span><small>${short(이유표(a))}</small></button><div class="plan-confirm">${확정칸(a)}</div></div>`;}).join('')
-      +(!정리.안.some(a=>a.안id==='B')?`<div class="tab plan-choice missing-plan"><span class="choice-top"><b>B안 · 구성을 조정한 안</b><span class="choice-badge">${검사중?'만드는 중':'미생성'}</span></span><small>${검사중?'AI가 B안을 이어서 만들고 있어요. 끝나면 여기에 나타나요.':esc(정리.대안상태?.이유||'이 저장 기록에는 B안과 미생성 사유가 저장되지 않았어요.')}</small></div>`:'');
+      +(!정리.안.some(a=>a.안id==='B')?`<div class="tab plan-choice missing-plan"><span class="choice-top"><b>B안 · 다른 볼거리 코스</b><span class="choice-badge">${검사중?'만드는 중':'미생성'}</span></span><small>${검사중?'AI가 B안을 이어서 만들고 있어요. 끝나면 여기에 나타나요.':esc(정리.대안상태?.이유||'이 저장 기록에는 B안과 미생성 사유가 저장되지 않았어요.')}</small></div>`:'');
   const vers=(안.버전들||[]).length>1?`<div class="vers"><span>수정 이력</span> ${안.버전들.map(v=>`<button class="pill" aria-pressed="${v===rec.버전}" data-v="${v}">${v}번째 초안${v===안.버전?' · 최신':''}</button>`).join('')}</div>`:'';
   const 바꾼=Object.entries(안.바꾼희망||{});
   const 설명=안.대안설명||{};
@@ -1064,7 +1124,7 @@ function showRecord(id,cond,rec){
     <div class="course-work" id="courseWork" data-editing="${courseTab==='수정'}">${panelOpen('비교')}
     <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">${확정유효&&확정.안id===rec.안id&&확정.버전===rec.버전?'홍보에 쓸 안으로 확정됨':'확정 전 초안'}</span>${검사중||여러안?'':`<button type="button" class="btn open-edit" data-open-edit>${esc(rec.안id)}안 수정</button>`}${s.코스있음&&!여러안?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
       <p class="lead">${정리.안.length>1?'두 안을 같은 시간대끼리 비교해 보고, 홍보에 쓸 안을 정해 주세요. 고칠 안이 있으면 그 안의 수정 버튼을 눌러요.':'요청을 바탕으로 만든 코스예요. 동선과 일정을 먼저 살펴보세요.'}</p>
-      <div class="plan-choices${여러안?' is-compare':' tabs'}">${tabs}</div>${여러안?`<div class="review-head" id="planReview"><h3>${esc(rec.안id)}안 검토 메모</h3><small>${이전?`${esc(rec.버전)}번째 초안(이전 수정본)`:'최신 초안'} · 다른 안은 위 카드를 눌러 봐요</small></div>`:''}
+      <div class="plan-choices${여러안?' is-compare':' tabs'}">${tabs}</div>${여러안?`<div class="review-head" id="planReview"><h3>${esc(rec.안id)}안 검토 메모</h3><small>${이전?`${esc(rec.버전)}번째 초안(이전 수정본)`:'최신 초안'}${정리.안.length>1?' · 다른 안은 위 카드를 눌러 봐요':''}</small></div>`:''}
       ${rec.기관업로드?`<details class="upload-result"><summary>함께 참고한 자료: ${esc(rec.기관업로드.파일명)} · 적용 ${esc(rec.기관업로드.적용행수)}행${rec.기관업로드.가상자료?' (시연용 가상 자료 · 실제 조사 아님)':''}</summary>${(rec.기관업로드.경고||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('')}</details>`:''}
       ${여러안?'<div class="plan-review"><div class="rec-side review-grid">':`<div class="rec-split">${시간표(s.일정||[])}<div class="rec-side">`}
       ${검사중?'<div class="review-status state-대기 checking-now" role="status"><b>AI가 아직 다듬고 검사하고 있어요</b><p>먼저 보는 첫 코스예요. 오전·오후가 짧거나 저녁 앞뒤가 먼 곳은 AI가 이어서 다듬고, 운영·이동도 검사해요. 끝나면 ‘최종 코스 보기’ 버튼과 바뀐 점이 나타나요. 화면은 저절로 바뀌지 않아요. 코스 수정·홍보물 만들기는 최종 코스에서 할 수 있어요.</p></div>':''}

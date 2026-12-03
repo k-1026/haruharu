@@ -202,7 +202,7 @@ test('이해할 수 없는 내부 항목은 긴 원문 대신 확인 안내를 �
 test('운영 입력 화면으로 보내지 않고 자율 이용과 없는 B안을 설명한다',()=>{
   const html=render();
   assert.match(html,/A안 · 내 요청을 우선한 안/);
-  assert.match(html,/B안 · 구성을 조정한 안/);
+  assert.match(html,/B안 · 다른 볼거리 코스/);   // 12/03 이름 바꿈
   assert.match(html,/미생성/);
   assert.match(html,/어디까지 자유롭게 이용하나요/);
   assert.match(html,/예약이나 이용권에 실제로 정해진 시간/);
@@ -223,7 +223,7 @@ test('저장된 실제 B안은 미생성 안내 대신 비교 카드로 표시�
   const html=render({정리:{안:[
     {안id:'A',버전:1,버전들:[1],검증:'검증 전'},
     {안id:'B',버전:1,버전들:[1],검증:'검증 전',설명:'이동을 줄인 구성'}]}});
-  assert.match(html,/B안 · 구성을 조정한 안/);
+  assert.match(html,/B안 · 다른 볼거리 코스/);   // 12/03 이름 바꿈
   assert.doesNotMatch(html,/missing-plan/);
 });
 
@@ -436,4 +436,43 @@ test('바뀐 점: 고쳐 쓰며 자리가 밀려도 줄줄이 → 대신 추가�
   assert.deepEqual(ui.바뀐점(전,하나),['A안: 1일차 대구 동성로거리 → 국채보상운동기념공원']);
   const 순서={안id:'A',일정:[전.일정[0],전.일정[3],전.일정[2],전.일정[1],전.일정[4],전.일정[5],전.일정[6]]};
   assert.deepEqual(ui.바뀐점(전,순서),['A안: 1일차 방문 순서 바뀜']);
+});
+
+test('12/03 AI 검사 중에도 저녁 후보 수정 버튼은 사라지지 않고 흐리게(누를 수 없게) 보인다',()=>{
+  const 일정=[{일차:1,시간칸:'저녁',이름:'저녁 고르기',칸ID:'저녁-1',저녁후보수:3}];
+  const 자료={버전:1,장소:[],관광수:0,도보분:0,도보구간:0,확인수:0,일정};
+  const 검사중=ui.비교표([{안id:'A',이름:'A안',보는중:true,자료,수정:false},{안id:'B',이름:'B안',자료,수정:false}],{});
+  assert.match(검사중,/<button type="button" class="ab-meal-edit" disabled title="AI 검사가 끝나면 고칠 수 있어요">저녁 후보 확인·수정<\/button>/);
+  assert.doesNotMatch(검사중,/data-meal-edit=/);   // 누르는 연결이 붙지 않는다
+  const 끝남=ui.비교표([{안id:'A',이름:'A안',보는중:true,자료,수정:true},{안id:'B',이름:'B안',자료,수정:true}],{});
+  assert.match(끝남,/data-meal-edit="A"/);assert.doesNotMatch(끝남,/ab-meal-edit" disabled/);
+});
+
+test('12/03 첫 코스가 나와도 먼저 넘기지 않고, 끝까지 지켜본 작업은 끝나면 코스 화면으로 저절로 넘어간다',()=>{
+  const src=fs.readFileSync(path.join(path.resolve(__dirname,'..'),'담당자화면/plan.js'),'utf8');
+  assert.doesNotMatch(src,/id="seeEarly"/);   // '첫 코스 먼저 보기' 버튼 없음
+  assert.match(src,/else if\(v\.화면==='코스'\)\{[\s\S]{0,200}?return;\s*\}/);   // 서버의 이른 '코스' 이동 알림은 무시
+  assert.match(src,/p\.상태==='완료'&&보던진행&&currentView==='run'\)끝나면코스로\(p\)/);
+  assert.match(src,/async function 끝나면코스로\(p\)\{[\s\S]*?loadList\(p\.시험id\)/);
+});
+
+test('12/03 B안이 없어도 예전 세로 목록 대신 같은 표 모양: A안 열 + B 자리에 미생성 카드와 이유',()=>{
+  const 일정=[{일차:1,시간칸:'낮',이름:'중구 근대골목',머무는시간:60},{일차:1,시간칸:'저녁',이름:'저녁 고르기',칸ID:'저녁-1',저녁후보수:3}];
+  const 표=ui.비교표([{안id:'A',이름:'A안',보는중:true,자료:{관광수:1,일정},수정:true}],{빠진B:{표시:'미생성',이유:'후보가 부족해요'}});
+  assert.match(표,/A안 한눈에 보기/);
+  assert.match(표,/class="ab-plan ab-c1 ab-missing"[\s\S]*미생성[\s\S]*후보가 부족해요/);
+  assert.doesNotMatch(표,/색칠된 줄|둘 다/);   // 비교할 안이 없으니 차이 색·'둘 다' 버튼 없음
+  assert.match(표,/data-meal-edit="A"/);
+});
+
+test('12/03 수요 해석은 알 수 있는 것과 주의할 점으로 나눠 표로 그린다',()=>{
+  assert.deepEqual(ui.요약나누기('서문시장이 많이 찾는 곳이다 [R01] (주의: 중구만 따로 본 값은 아니다)'),{앎:'서문시장이 많이 찾는 곳이다 [R01]',주의:'중구만 따로 본 값은 아니다'});
+  assert.deepEqual(ui.요약나누기('같은 방향이지만 표본 144명이다.'),{앎:'같은 방향이다.',주의:'표본 144명이다.'});   // 예전 긴 문장
+  assert.deepEqual(ui.요약나누기('문화유산 관심이 높다.'),{앎:'문화유산 관심이 높다.',주의:''});
+  assert.deepEqual(ui.마디나누기('높게 나타났고, 확인된다.'),['높게 나타났고','확인된다.']);
+  assert.deepEqual(ui.요약나누기('관광호텔이 많았다. 다만 대구 전체 값이라 단정할 수 없다.'),{앎:'관광호텔이 많았다.',주의:'대구 전체 값이라 단정할 수 없다.'});   // '다만' 문장은 주의로
+  const 소스=fs.readFileSync(path.join(__dirname,'../담당자화면/plan.js'),'utf8');
+  assert.match(소스,/class="lb-full-table"[\s\S]*알 수 있는 것[\s\S]*주의할 점/);
+  const 지시=fs.readFileSync(path.join(__dirname,'../../.claude/agents/수요요약.md'),'utf8');
+  assert.match(지시,/\(주의: 한계\)/);
 });
