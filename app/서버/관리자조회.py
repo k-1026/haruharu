@@ -529,6 +529,9 @@ def main():
     parser.add_argument('--runs', type=Path, default=기준 / 'runs')
     parser.add_argument('--자동수집끄기', action='store_true', help='서버 시작 때 좌표 후보 찾기·지도 길 모으기를 하지 않음(개발·점검용)')
     args = parser.parse_args()
+    from app.공통 import 원격보관
+    if 원격보관.연결(args.runs):  # Supabase 복사 켜짐: 없는 기록 되살린 뒤 저장할 때마다 복사
+        print(f"기록 복사: Supabase 켜짐 (되살린 파일 {원격보관.상태()['되살림']}개)", flush=True)
     from app.단계3_코스검토.장소위치 import 장소서비스
     장소 = 장소서비스()
     server = 로컬HTTP서버(('127.0.0.1', args.port), 핸들러(결과저장소(args.runs), 장소서비스=장소))

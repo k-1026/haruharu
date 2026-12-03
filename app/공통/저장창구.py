@@ -1,14 +1,13 @@
 """기록을 읽고 쓰는 단 하나의 창구.
 
-지금은 파일(app/runs 등)에 저장한다. 나중에 Supabase로 옮길 때 이 파일 안쪽만 바꾼다
-(설계도: inventory/구현계획/Vercel_Supabase_데이터설계_초안_1201.md 6절).
+파일(app/runs 등)에 저장한다. HARUHARU_STORE=supabase로 켜 두면 runs 안 파일은 Supabase에도 복사한다
+(원격보관.py · 설계도: inventory/구현계획/Vercel_Supabase_데이터설계_초안_1201.md 6절).
 다른 파일은 open()/write_text()/json.dump()로 직접 쓰지 말고 여기 함수를 쓴다.
 """
 import json
 import os
 from pathlib import Path
 
-방식 = os.environ.get('HARUHARU_STORE', '파일')  # 나중에 'supabase'
 
 
 def _준비(path):
@@ -22,15 +21,17 @@ def 쓰기_바이트(path, 값, 안전=True):
     path = _준비(path)
     if not 안전:
         path.write_bytes(값)
-        return path
-    tmp = path.with_name(path.name + f'.{os.getpid()}.tmp')
-    try:
-        tmp.write_bytes(값)
-        from app.공통.파일쓰기 import 바꿔쓰기
-        바꿔쓰기(tmp, path)
-    finally:
-        if tmp.exists():
-            tmp.unlink()
+    else:
+        tmp = path.with_name(path.name + f'.{os.getpid()}.tmp')
+        try:
+            tmp.write_bytes(값)
+            from app.공통.파일쓰기 import 바꿔쓰기
+            바꿔쓰기(tmp, path)
+        finally:
+            if tmp.exists():
+                tmp.unlink()
+    from app.공통 import 원격보관
+    원격보관.알림(path)  # 꺼져 있거나 runs 밖이면 아무것도 안 함
     return path
 
 
