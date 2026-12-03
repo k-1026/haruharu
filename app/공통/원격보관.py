@@ -35,11 +35,34 @@ def _설정():
     from app.공통.설정 import 설정_읽기
     s = 설정_읽기()
     방식 = str(s.get('HARUHARU_STORE') or os.environ.get('HARUHARU_STORE') or '').strip().lower()
-    url = str(s.get('SUPABASE_URL') or '').rstrip('/')
-    key = str(s.get('SUPABASE_SECRET_KEY') or '')
+    url = str(s.get('SUPABASE_URL') or '').strip().rstrip('/')
+    key = str(s.get('SUPABASE_SECRET_KEY') or '').strip()
     if 방식 != 'supabase' or not url.startswith('https://') or not key:
         return None
     return url, key
+
+
+def 꺼진이유():
+    """복사가 꺼진 까닭을 이름으로만 알려 준다(값은 보여 주지 않음). 아무 설정도 없으면 빈 목록."""
+    from app.공통.설정 import 설정_읽기
+    s = 설정_읽기()
+    방식 = str(s.get('HARUHARU_STORE') or '').strip()
+    url = str(s.get('SUPABASE_URL') or '').strip()
+    key = str(s.get('SUPABASE_SECRET_KEY') or '').strip()
+    if not (방식 or url or key):
+        return []
+    이유 = []
+    if 방식.lower() != 'supabase':
+        이유.append('HARUHARU_STORE가 supabase가 아님' if 방식 else 'HARUHARU_STORE 없음')
+    if not url:
+        이유.append('SUPABASE_URL 없음')
+    elif not url.startswith('https://'):
+        이유.append(f'SUPABASE_URL이 https://로 시작하지 않음(앞 글자: {url[:8]!r})')
+    if not key:
+        이유.append('SUPABASE_SECRET_KEY 없음')
+    elif not key.startswith('sb_secret_') and not key.startswith('eyJ'):
+        이유.append('SUPABASE_SECRET_KEY가 비밀 키 모양이 아님(sb_secret_로 시작해야 함)')
+    return 이유
 
 
 def 켜짐():

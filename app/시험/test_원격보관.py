@@ -111,6 +111,19 @@ class 원격보관시험(unittest.TestCase):
         원격보관.둘러보기(); 원격보관._줄.join()
         self.assertIn('a.md', 진짜.행)
 
+class 꺼진이유시험(unittest.TestCase):
+    def _이유(self, **값):
+        with mock.patch('app.공통.설정.설정_읽기', return_value=값):
+            return 원격보관.꺼진이유()
+
+    def test_이름만_알려주고_값은_숨긴다(self):
+        self.assertEqual(self._이유(), [])
+        self.assertEqual(self._이유(HARUHARU_STORE='supabase', SUPABASE_URL='https://x.supabase.co', SUPABASE_SECRET_KEY='sb_secret_abc'), [])
+        이유 = self._이유(HARUHARU_STORE='Supabase ', SUPABASE_URL='x.supabase.co', SUPABASE_SECRET_KEY='sb_publishable_QQZZ')
+        self.assertEqual(len(이유), 2)
+        self.assertNotIn('QQZZ', ' '.join(이유))
+        self.assertIn('HARUHARU_STORE 없음', self._이유(SUPABASE_URL='https://x', SUPABASE_SECRET_KEY='sb_secret_a'))
+
 
 if __name__ == '__main__':
     unittest.main()

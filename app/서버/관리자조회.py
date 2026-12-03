@@ -581,6 +581,8 @@ def main():
     from app.공통 import 원격보관
     if 원격보관.연결(args.runs):  # Supabase 복사 켜짐: 없는 기록 되살린 뒤 저장할 때마다 복사
         print(f"기록 복사: Supabase 켜짐 (되살린 파일 {원격보관.상태()['되살림']}개)", flush=True)
+    elif 원격보관.꺼진이유():
+        print('기록 복사: 꺼짐 - ' + ' / '.join(원격보관.꺼진이유()), flush=True)
     from app.단계3_코스검토.장소위치 import 장소서비스
     장소 = 장소서비스()
     server = 로컬HTTP서버((args.host, args.port), 핸들러(결과저장소(args.runs), 장소서비스=장소))
