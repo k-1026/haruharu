@@ -60,9 +60,167 @@
 /* 11/30 짧게 걸어가는 점프: 정류장 사이 약 1초 걷는 그림(곧은 이동, 실제 길 아님) */
 .tour-walker{position:fixed;z-index:40;display:flex;gap:0;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 3px 3px #0003)}
 .tour-walker img{width:30px;height:auto;display:block;margin:0 -4px}
-.tour-walker.left img{transform:scaleX(-1)}
+.tour-walker img.y,.tour-walker.left img.p{transform:scaleX(-1)}.tour-walker.left img.y{transform:none}
 /* 11/30 일본어판 언어 단추 */
 .tour-lang{display:flex;gap:4px;margin-left:8px}
 .tour-lang button{min-height:32px;padding:4px 10px;border-radius:16px;border:1px solid #e2d6c3;background:#fff;font-size:12px;color:#5c4a3a}
 .tour-lang button[aria-pressed="true"]{background:#fff1db;border-color:#e98c19;color:#8a4b06;font-weight:700}
 .map3d-tools [hidden]{display:none!important}
+/* 12/03 사용자: '글자가 너무 작다, 휴대폰이다' → 관광객 하루 미리보기 글자 역할을 휴대폰 기준으로 다시 정함.
+   제목 26 · 장면 제목 22 · 본문 16 · 보조(말풍선·밤 안내·후보 이름) 15 · 꼬리표/작은 설명 14 · 맨 아래 작은 글 13. 누르는 칸은 44px 이상. */
+.day-preview{line-height:1.55;-webkit-text-size-adjust:100%}
+.day-preview .tour-header span{font-size:13px}
+.day-preview .tour-heading h1{font-size:26px;line-height:1.3;margin:6px 0 6px}
+.day-preview .tour-heading p{font-size:16px;line-height:1.6;color:#5f5246;text-wrap:pretty}
+.day-preview .tour-heading p b{color:#2a2522}
+.day-preview .tour-days{margin:16px 0 12px;gap:8px}
+.day-preview .tour-days button{min-height:44px;padding:0 18px;font-size:15px}
+.day-preview .tour-map-note{font-size:13px}
+.day-preview .tour-dot{font-size:13px}
+.day-preview .tour-caption b{font-size:17px}.day-preview .tour-caption b span,.day-preview .tour-caption small{font-size:14px}
+.day-preview .tour-scene{padding:18px}
+.day-preview .tour-when{font-size:14px}
+.day-preview .tour-scene h2{font-size:22px;line-height:1.35;margin:4px 0 8px;text-wrap:balance}
+.day-preview .tour-scene>p{font-size:16px;line-height:1.6;margin:0 0 12px;text-wrap:pretty}
+.day-preview .tour-bubble{flex-direction:column;gap:2px;font-size:15px;line-height:1.55;padding:11px 14px;text-wrap:pretty}.day-preview .tour-bubble b{font-size:14px}
+.day-preview .tour-pick-lead{font-size:16px}
+.day-preview .tour-card-pick{padding:14px 16px;min-height:56px}
+.day-preview .tour-card-pick b{font-size:16px}.day-preview .tour-card-pick small{font-size:14px}.day-preview .tour-card-pick .min{font-size:14px}
+.day-preview .tour-card-pick .chk{font-size:12px;padding:2px 8px}
+.day-preview .tour-free{font-size:15px;min-height:44px}
+.day-preview .tour-memo{font-size:14px}
+.day-preview .tour-night{font-size:15px;line-height:1.55;padding:11px 14px}
+.day-preview .tour-directions a{font-size:15px;min-height:44px;display:inline-flex;align-items:center;padding:0 16px}
+.day-preview .tour-directions a.web-alt{font-size:14px;padding:0 4px}
+.day-preview .tour-nav button{height:50px;font-size:16px}
+.day-preview .tour-share button{height:48px;font-size:15px}
+.day-preview .tour-share pre{font-size:15px}.day-preview .tour-share p{font-size:14px}
+.day-preview .tour-rest>p,.day-preview .rest-pair>span{font-size:14px}.day-preview .rest-pair figcaption{font-size:12px}
+.day-preview .tour-footnote{font-size:13px;line-height:1.6}
+.day-preview .tourist-map>.map-credit{font-size:12px}
+.day-preview .tour-lang button{min-height:36px;font-size:14px}
+/* 12/03 사용자: 머리줄이 카드처럼 떠 있어 어색하다 → 화면 맨 위에 붙은 얇은 한 줄(뒤로 · 언어)로. 휴대폰에선 '하루하루 · 대구 여행' 글은 빼서 한 줄에 들어가게. */
+.day-preview .tour-header{position:sticky;top:0;z-index:30;margin:0;border:0;border-radius:0;box-shadow:none;border-bottom:1px solid #ecdfca;background:#fffdf8;padding:6px 12px 6px 6px;min-height:52px;gap:8px}
+.day-preview .tour-header #tourBack{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;color:#5f5246;font-size:15px;font-weight:600;text-decoration:none}
+.day-preview .tour-header > span{flex:1;min-width:0;text-align:center;color:#8a7c6c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-preview .tour-lang{margin-left:0;flex:none}
+.day-preview .tour-heading h1{text-wrap:balance}
+@media (max-width:480px){.day-preview .tour-header > span{display:none}}
+/* ── 12/03 사용자: 랜딩 첫 화면 '여행 탑승권'과 동떨어져 보인다 → 같은 색·글꼴·탑승권 모양으로 잇는다 ──
+   랜딩 토큰: 남색 #273251 · 글자 #202a49 · 주황 #e98c19/#b86a0a · 종이 #f7f4ee · 선 #ece6da · 흐린 글 #5f6472.
+   한 화면에 탑승권 두 장: 위는 코스 표(이름 · 소개 | 절취선 | DAY), 아래는 정류장 표(남색 띠 | 장소 · 말풍선 · 고르기 | 절취선 | 지도 · 이전/다음). */
+.day-preview{background:#f7f4ee;color:#202a49;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+.day-preview .tour-main{padding:14px 16px 28px}
+/* 머리줄: 랜딩 머리줄과 같은 52px 흰 줄 · 왼쪽 '‹ 탑승권' 칩 · 코스 이름 · 언어 */
+.day-preview .tour-header{height:52px;min-height:0;padding:0 12px 0 10px;background:#fff;border-bottom:1px solid #ece6da;gap:10px;justify-content:flex-start}
+.day-preview .tour-header #tourBack{flex:none;display:inline-flex;align-items:center;gap:2px;height:34px;min-height:0;padding:0 12px 0 6px;border-radius:17px;background:#EEF0F6;color:#273251;font-size:14px;font-weight:600}
+.day-preview .tour-header #tourBack::before{content:"";width:18px;height:18px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 5-7 7 7 7'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 5-7 7 7 7'/%3E%3C/svg%3E") center/contain no-repeat}
+.day-preview .tour-header #tourBrand{flex:1;min-width:0;font-size:15px;font-weight:700;color:#202a49;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-preview .tour-lang{display:flex;gap:0;margin:0;border:1px solid #e2dccf;border-radius:14px;overflow:hidden;flex:none}
+.day-preview .tour-lang button{min-height:32px;border:0;border-radius:0;padding:4px 10px;background:#fff;color:#5f6472;font-size:13px}
+.day-preview .tour-lang button[aria-pressed="true"]{background:#fff1db;color:#b86a0a;font-weight:700}
+/* 탑승권 공통 */
+.day-preview .tk{position:relative;background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,50,.06),0 14px 30px -14px rgba(20,24,50,.25)}
+.day-preview .tk-band{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 18px;background:#273251;color:#fff;border-radius:20px 20px 0 0;font-size:13px}
+.day-preview .tk-band b{display:inline-flex;align-items:center;gap:7px;margin:0;font-size:15px;font-weight:700;color:#fff;white-space:nowrap}
+.day-preview .tk-band span{opacity:.85;font-variant-numeric:tabular-nums}
+.day-preview #tourKind::before{content:"";width:15px;height:15px;background:#E6B14C;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 3.5 2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 3.5 2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z'/%3E%3C/svg%3E") center/contain no-repeat}
+.day-preview .tk-body{padding:16px 20px 18px}
+.day-preview .perf{position:relative;height:0;border-top:1.5px dashed #E2E3EA;margin:0 16px}
+.day-preview .perf::before,.day-preview .perf::after{content:"";position:absolute;top:-12px;width:24px;height:24px;border-radius:50%;background:#f7f4ee}
+.day-preview .perf::before{left:-28px}.day-preview .perf::after{right:-28px}
+/* 위 탑승권: 코스 이름 · 한 줄 소개 | DAY */
+.day-preview .tour-heading.tk{margin:0 0 14px}
+.day-preview .tour-heading h1{margin:0;font-size:22px;line-height:1.35;font-weight:700;letter-spacing:-.01em;color:#202a49}
+.day-preview .tour-heading p{margin:6px 0 0;font-size:15px;line-height:1.6;color:#5f6472}
+.day-preview .tour-heading .tour-days{margin:0;padding:14px 16px 16px;gap:8px}
+.day-preview .tour-days button{min-height:44px;padding:0 20px;border-radius:22px;border:1.5px solid #D9DAE2;background:#fff;color:#202a49;font-size:15px;font-weight:700}
+.day-preview .tour-days button[aria-pressed=true]{background:#273251;border-color:#273251;color:#fff}
+/* 지도 · 정류장 줄 */
+.day-preview .tourist-map{border-radius:20px;overflow:hidden}
+.day-preview .tour-map-note{margin:8px 6px 0;color:#5f6472}
+.day-preview .tour-steps{margin:14px 0 0;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,50,.06),0 8px 20px -12px rgba(20,24,50,.2)}
+.day-preview .tour-caption b{color:#202a49}.day-preview .tour-caption small,.day-preview .tour-caption b span{color:#5f6472}
+/* 아래 탑승권: 정류장 */
+.day-preview .tour-scene.tk{margin:14px 0 0;padding:0}
+.day-preview .tour-scene .tour-when{font-size:15px;color:#fff}
+.day-preview .tour-scene .tour-when::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#e98c19);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.day-preview .tour-scene h2{margin:0 0 10px;font-size:22px;line-height:1.35;color:#202a49}
+.day-preview .tour-scene .tk-body>p{color:#3d4560}
+.day-preview .tour-bubble{margin:0}
+.day-preview .tour-bubble.yo{background:#EEF0F6;color:#273251}.day-preview .tour-bubble.po{background:#FFF8EA;color:#6b4a12}
+.day-preview .tour-dinner,.day-preview .tour-night{margin-top:14px}
+.day-preview .tour-card-pick{box-shadow:0 0 0 1px #ece6da}
+.day-preview .tour-card-pick[aria-pressed=true]{box-shadow:0 0 0 2px #e98c19;background:#FFF8EA}
+.day-preview .tour-card-pick .chk{color:#b86a0a;background:#FBF1DC}
+.day-preview .tour-free[aria-pressed=true]{color:#b86a0a}
+.day-preview .tk-stub{padding:14px 16px 16px}
+/* 지도 버튼: 글은 늘 '지도 앱에서 보기', 무엇을 여는지는 작은 글 */
+.day-preview .tour-directions{display:block;margin:0}
+.day-preview .tour-directions a.map-go{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border-radius:14px;border:1px solid #D9DAE2;background:#fff;color:#202a49;text-decoration:none;font-weight:400}
+.day-preview .map-go>svg{width:22px;height:22px;flex:none;color:#b86a0a}
+.day-preview .map-go>svg.out{width:18px;height:18px;margin-left:auto;color:#8a8fa0}
+.day-preview .map-go span{display:flex;flex-direction:column;min-width:0}
+.day-preview .map-go b{font-size:15px;font-weight:700;line-height:1.35}
+.day-preview .map-go small{font-size:13px;line-height:1.4;color:#5f6472;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-preview .map-go:active{background:#f7f4ee}
+.day-preview .tour-directions:empty{display:none}
+.day-preview .tour-directions:empty+.tour-nav{margin-top:0}
+.day-preview .tour-nav{margin-top:10px;gap:10px}
+.day-preview .tour-nav button{height:52px;border-radius:14px;font-size:16px;font-weight:700;background:#fff;color:#202a49;border:1px solid #D9DAE2}
+.day-preview .tour-nav button:disabled{opacity:.45}
+.day-preview .tour-nav #tourNext{background:#273251;border-color:#273251;color:#fff}
+.day-preview .tour-page a:focus-visible,.day-preview button:focus-visible{outline:3px solid #e98c19;outline-offset:3px}
+/* 공유 · 맨 아래 */
+.day-preview .tour-share{margin:14px 0 0;border-radius:20px;box-shadow:0 1px 2px rgba(20,24,50,.06),0 8px 20px -12px rgba(20,24,50,.2)}
+.day-preview .tour-share button{background:#fff;border:1px solid #D9DAE2;color:#202a49}
+.day-preview .tour-footnote{color:#5f6472}
+
+/* 12/03 치킨 이야기 한 장: 저녁 후보 바로 위. 랜딩 탑승권 '저녁 경유' 칸·랜딩 저녁 칸과 같은 모양(연한 노랑 바탕 + 닭다리 동그라미) */
+.day-preview .tour-story{margin:2px 0 14px;padding:14px 16px;border-radius:14px;background:#FFF8EA}
+.day-preview .tour-story-ic{width:34px;height:34px;border-radius:50%;background:#FBF1DC;color:#9A6A12;display:grid;place-items:center;flex:none}
+.day-preview .tour-story-ic svg{width:18px;height:18px}
+.day-preview .tour-story h3{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:18px;line-height:1.35;color:#202A49}
+.day-preview .tour-story p{margin:0 0 6px;font-size:15px;line-height:1.6;color:#3d4560}
+.day-preview .tour-story small{font-size:13px;color:#76643f}
+.day-preview .tour-story a{color:#8a5a0a;font-weight:700;text-underline-offset:3px}
+.day-preview #tourScene{scroll-margin-top:64px}
+
+/* =====================================================================
+   12/03 v2 디자인: 관광객 첫 화면(구매자 화면)과 같은 짙은 초록 · 크림으로 잇는다.
+   짙은 초록 머리줄 · 초록 띠 · 초록 '다음' 버튼 · 밝은 종이 바탕. 정류장 점의 낮·저녁·밤 색과 치킨(포롱이) 말풍선의 따뜻한 색은 그대로.
+   ===================================================================== */
+.day-preview{background:#F4F1E8;color:#1A1F1C}
+.day-preview .tour-header{background:#0F2F20;border-bottom:0}
+.day-preview .tour-header #tourBack{background:#ffffff1f;color:#fff}
+.day-preview .tour-header #tourBrand{color:#fff}
+.day-preview .tour-lang{border-color:#ffffff40;border-radius:8px}
+.day-preview .tour-lang button{background:transparent;color:#ffffffb8}
+.day-preview .tour-lang button[aria-pressed="true"]{background:#ffffff2b;color:#fff}
+.day-preview .tk{border-radius:10px;box-shadow:0 1px 2px #0f2f200d,0 12px 26px -16px #0f2f2040}
+.day-preview .tk-band{background:#174A31;border-radius:10px 10px 0 0}
+.day-preview #tourKind::before{background:#F8F3C9}
+.day-preview .perf::before,.day-preview .perf::after{background:#F4F1E8}
+.day-preview .tour-heading h1,.day-preview .tour-scene h2{color:#1A1F1C;font-weight:900;letter-spacing:-.03em}
+.day-preview .tour-heading p,.day-preview .tour-map-note,.day-preview .tour-footnote,.day-preview .map-go small{color:#5E6A63}
+.day-preview .tour-scene .tk-body>p{color:#38423C}
+.day-preview .tour-days button{border-radius:6px;border-color:#D5D9D2;color:#1A1F1C}
+.day-preview .tour-days button[aria-pressed=true]{background:#174A31;border-color:#174A31;color:#fff}
+.day-preview .tourist-map,.day-preview .tour-steps,.day-preview .tour-share{border-radius:10px}
+.day-preview .tour-caption b{color:#1A1F1C}
+.day-preview .tour-bubble.yo{background:#EAF2EC;color:#174A31}
+.day-preview .tour-card-pick{box-shadow:0 0 0 1px #E2DDD0}
+.day-preview .tour-card-pick[aria-pressed=true]{box-shadow:0 0 0 2px #174A31;background:#EAF2EC}
+.day-preview .tour-card-pick .chk{color:#fff;background:#174A31}
+.day-preview .tour-free[aria-pressed=true]{color:#174A31}
+.day-preview .tour-directions a.map-go{border-radius:8px;border-color:#D5D9D2;color:#1A1F1C}
+.day-preview .map-go>svg{color:#174A31}
+.day-preview .map-go:active{background:#EAF2EC}
+.day-preview .tour-nav button{border-radius:6px;border-color:#D5D9D2;color:#1A1F1C}
+.day-preview .tour-nav #tourNext{background:#174A31;border-color:#174A31;color:#fff}
+.day-preview .tour-share button{border-radius:6px;border-color:#D5D9D2;color:#1A1F1C}
+.day-preview .tour-page a:focus-visible,.day-preview button:focus-visible{outline-color:#E2B33C}

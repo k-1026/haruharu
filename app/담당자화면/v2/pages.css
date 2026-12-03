@@ -1,0 +1,157 @@
+/* =====================================================================
+   v2 디자인을 첫 화면 밖(조건·코스·지도·홍보·산출물)까지 잇는 층 (12/03)
+   - v2.css(팀원 첫 화면 디자인) 다음, deliver.css 앞에 읽는다.
+   - 브랜드 초록 · 크림만 쓰고, 낮·저녁·밤 색은 시간표·지도 표시에만 남긴다.
+   ===================================================================== */
+
+/* AI 생성 그림 안내는 그림이 있는 첫 화면에서만 */
+body:not([data-view=landing]) .v2-foot{display:none}
+
+/* ---------- 0. 공통 바탕: 크림·베이지 → 흰색·옅은 회색, 남색·주황 강조 → 초록 ---------- */
+:root{--gold-soft:var(--hh-mint);--night-soft:var(--hh-surface)}
+body h2,body h3{color:var(--hh-ink)}
+body .chip{background:var(--hh-surface);border-color:var(--hh-line);color:var(--hh-ink)}
+body .pill{background:#fff;border-color:var(--hh-line);color:var(--hh-ink)}
+body .pill:hover,body #order .pill:hover{background:var(--hh-mint);border-color:var(--hh-green);color:var(--hh-ink)}
+body .pill[aria-pressed=true],body #order .pill[aria-pressed=true]{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
+body .order input,body .order textarea,body .order select,body .course-editor select,body .course-editor textarea,body .course-editor input[type=number]{background:#fff;border-color:#CFD8D2;color:var(--hh-ink)}
+body .order input:focus,body .order textarea:focus,body .order select:focus{border-color:var(--hh-green);outline:0;box-shadow:0 0 0 3px #174A311f}
+body .btn:focus-visible,body .tab:focus-visible,body summary:focus-visible,body .pill:focus-visible,body .guide-btn:focus-visible,body .step-tab:focus-visible,
+body .seg-btn:focus-visible,body .ab-chip:focus-visible,body .ab-big:focus-visible,body .pick:focus-visible,body .link-btn:focus-visible{outline:3px solid #174A3166;outline-offset:2px}
+body .btn.primary,body .primary.btn{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
+body .btn.primary:hover:not(:disabled){background:var(--hh-green-hover);border-color:var(--hh-green-hover)}
+body .btn.link{background:none;border-color:transparent;color:var(--hh-green)}
+body .btn:disabled{opacity:.5}
+body .note{color:var(--hh-sub)}
+body .card{background:#fff;border:1px solid var(--hh-line);box-shadow:none}
+
+/* ---------- 1. 위쪽 단계 바(1 조건 → 4 홍보물) ---------- */
+body .guide-bar{background:#fff;border:1px solid var(--hh-line);border-radius:14px;box-shadow:none}
+body .guide-bar .guide li b,body .guide li b{background:var(--hh-surface);color:var(--hh-sub);border-color:transparent}
+body .guide-bar .guide li.on,body .guide li.on{background:var(--hh-green);color:#fff}
+body .guide-bar .guide li.on b,body .guide li.on b{background:var(--hh-cream);color:var(--hh-deep)}
+body .guide-bar .guide li.on span,body .guide-bar .guide li.on small,body .guide li.on .guide-btn{color:#fff}
+body .guide-bar .guide li::after,body .guide li::after{background:var(--hh-line)!important}
+body .guide-bar .guide li:not(.on) .guide-btn:hover,body .guide-aside:hover{background:var(--hh-surface)}
+body .guide-bar .guide li:has(~li.on) b{background:var(--hh-mint);color:var(--hh-green)}  /* 지난 단계 */
+body .guide-aside[aria-pressed=true]{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
+body .step-tab b{background:var(--hh-surface);color:var(--hh-sub)}
+body .step-tab:hover{background:var(--hh-surface)}
+body .step-tab[aria-selected=true]{color:var(--hh-green);border-color:var(--hh-green)}
+body .step-tab[aria-selected=true] b{background:var(--hh-green);color:#fff}
+body .tab.on{border-color:var(--hh-green);color:var(--hh-green)}
+
+/* ---------- 2. 새 코스 조건 ---------- */
+body #order .og-head h3,body .q>span{color:var(--hh-ink)}
+body #order .og-tag{background:var(--hh-surface);color:var(--hh-sub);border-color:transparent}
+body #order .og-tag.must{background:var(--hh-mint);color:var(--hh-green)}
+body #order .drop{background:var(--hh-surface);border-color:#C9D3CC}
+body #order .drop:hover,body #order .drop.over,body #order .drop:focus-within{background:var(--hh-mint);border-color:var(--hh-green)}
+body #order .drop.has-file{background:var(--hh-mint);border-color:var(--hh-green)}
+body #order .drop-ic{color:var(--hh-green)}
+body #order .drop-text b,body #dropName{color:var(--hh-ink)}
+body #order .drop-btn{background:var(--hh-green);color:#fff}
+body #order .drop-samples a{border-color:var(--hh-line);color:var(--hh-green)}
+body #order .drop-samples a:hover{background:var(--hh-mint)}
+body #order .drop-help summary,body #order summary{color:var(--hh-green)}
+body #order .q-multi.picked .q-hint{color:var(--hh-green)}
+body .agree{background:var(--hh-surface);border-color:var(--hh-line)}
+body .order-summary{background:var(--hh-surface);border-color:var(--hh-line);box-shadow:none}
+body .order-summary .sum-conds li{color:var(--hh-ink)}
+body .order-summary .go-notes li:first-child{color:var(--hh-ink)}
+body .order-summary .sum-day .s-home>i,body .order-summary .sum-day .s-day2>i,
+body .order-summary .sum-day.is-empty li>i,body .order-summary .sum-day.is-empty .chick-badge{background:#fff;border-color:#C9D3CC}
+body .order-summary .go #newGo{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
+body .order-summary .go #newGo:disabled{background:#E4E9E5;border-color:#E4E9E5;color:#8A948E;opacity:1}
+
+/* ---------- 3. AI가 만드는 중 ---------- */
+body .agent{background:#fff;border-color:var(--hh-line)}
+body .agent.now{background:var(--hh-mint);border-color:var(--hh-green)}
+body .agent.now .ic{color:var(--hh-green)}
+body .agent .tag{background:var(--hh-green);color:#fff}
+body .working,body .writing,body .progress .working{background:var(--hh-mint);border-color:#BFD7C7;color:var(--hh-green)}
+body .log li{background:#fff;border-color:var(--hh-line)}
+body .log li.now{background:var(--hh-mint);border-color:var(--hh-green)}
+body .run-dot.on{background:var(--hh-green)}
+body .course-run{background:var(--hh-mint);border-color:#BFD7C7}
+body .run-chip.on{background:var(--hh-mint);border-color:var(--hh-green);color:var(--hh-green)}
+body .live-board .lb-field,body .live-board .lb-slot{background:#fff;border-color:var(--hh-line)}
+body .live-board .lb-plan h4,body .live-board .lb-legend b,body .live-board .lb-lead{color:var(--hh-ink)}
+body .live-board .lb-num{background:var(--hh-green);color:#fff}
+body .live-board .lb-slot .lb-who.ai,body .live-board .lb-field .lb-who.ai,body .lb-who.ai{background:var(--hh-green);color:#fff}
+
+/* ---------- 4. 코스 검토(A·B 비교 · 일정 · 수정) ---------- */
+body .recommendation h2,body .ab-head h3,body .review-head h3,body .detail-title,body .edit-side-head h3,body .meal-review h3{color:var(--hh-ink)}
+body .recommendation .aibadge,body .ai{background:var(--hh-mint);color:var(--hh-green);border-color:transparent}
+body .plan-card,body .ab-compare{background:#fff;border-color:var(--hh-line)}
+body .plan-card.on,body .plan-choice.on{border-color:var(--hh-green);box-shadow:0 0 0 1px var(--hh-green)}
+body .plan-choice.on .choice-badge,body .ab-colhead .choice-badge,body .ab-plan .choice-badge{background:var(--hh-green);color:#fff;border-color:var(--hh-green)}
+body .ab-key,body .ab-diff>.ab-cell{background:var(--hh-surface)}
+body .ab-key .ab-diffkey{background:var(--hh-mint);color:var(--hh-green)}
+body .ab-plan-top>b,body .ab-maptools>b,body .ab-decide-q{color:var(--hh-ink)}
+body .ab-chip[aria-pressed=true],body .seg-btn[aria-pressed=true]{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
+body .ab-big,body .ab-pick .confirm-plan,body .ab-actions .confirm-plan{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
+body .ab-plan-edit{color:var(--hh-green);border-color:var(--hh-line);background:#fff}
+body .ab-plan-edit:hover{background:var(--hh-mint);border-color:var(--hh-green)}
+body .review-status{background:var(--hh-surface);border-color:var(--hh-line)}
+body .next-step{color:var(--hh-green)}
+body .freedom{background:var(--hh-surface);border-color:var(--hh-line)}
+body .day-schedule{background:#fff;border-color:var(--hh-line)}
+body .route-preview{background:var(--hh-surface);border-color:var(--hh-line)}
+body .w-일부 .tagw{background:var(--hh-mint);color:var(--hh-green)}
+body .map-launch{background:var(--hh-green);color:#fff}
+body .map-launch .primary{background:var(--hh-cream);border-color:var(--hh-cream);color:var(--hh-deep)}
+body .edit-side{background:#fff;border-color:var(--hh-line)}
+body .edit-side .icon-close{background:var(--hh-surface);color:var(--hh-ink)}
+body .meal-open{background:#fff;border-color:var(--hh-green);color:var(--hh-green)}
+body .meal-open span{color:var(--hh-green)}
+body .meal-savebar{background:var(--hh-surface);border-color:var(--hh-line)}
+body .meal-removed,body .meal-legend,body .meal-collapse,body .meal-side-big{background:var(--hh-surface);border-color:var(--hh-line)}
+body .meal-toast,body .toast{background:var(--hh-deep);color:#fff}
+body .meal-toast .undo{color:var(--hh-cream)}
+body .memo-more>summary,body .link-btn:hover{color:var(--hh-green)}
+
+/* ---------- 5. 지난 코스 · 고르기 · 확인 창 ---------- */
+body .saved .saved-open:hover,body .history-panel .saved .saved-open:hover,body .history-panel .saved .saved-open.on,
+body .history-panel .saved .saved-row.picked .saved-open{background:var(--hh-mint);border-color:var(--hh-green)}
+body .saved-open b{color:var(--hh-ink)}
+body .saved-tabs{background:var(--hh-surface)}
+body .saved-tabs [role=tab]:hover{color:var(--hh-green)}
+body .saved-tabs [role=tab][aria-selected=true]{background:#fff;color:var(--hh-green)}
+body .saved-tabs [aria-selected=true] .count{background:var(--hh-green);color:#fff}
+body .saved-state em.todo{background:var(--hh-surface);color:var(--hh-sub)}
+body .pick-bar,body .history-panel .history-head,body .saved-top{background:#fff;border-color:var(--hh-line)}
+body .pick[aria-checked=true] span{background:var(--hh-green);border-color:var(--hh-green)}
+body .pick-count b{color:var(--hh-green)}
+body .pick-actions .btn.primary{background:var(--hh-green);border-color:var(--hh-green)}
+body .pick-actions .btn:not(.primary):not(.danger){color:var(--hh-ink)}
+body .confirm-dialog{background:#fff;border-color:var(--hh-line);color:var(--hh-ink)}
+body .confirm-dialog h2{color:var(--hh-ink)}
+body .confirm-dialog::backdrop{background:#0F2F2099}
+
+/* ---------- 6. 홍보물 만들기(톤 고르기 · 만드는 중 · 목록) ---------- */
+body .promo-run:hover,body .promo-run:focus-visible{background:var(--hh-mint);border-color:var(--hh-green)}
+body .st-홍보완료{background:var(--hh-mint);color:var(--hh-green)}
+body .tone:has(input:checked){border-color:var(--hh-green);box-shadow:0 0 0 1px var(--hh-green);background:#fff}
+body .course-card,body .course-mini{background:#fff;border-color:var(--hh-line)}
+body .tags span{background:var(--hh-surface);border-color:transparent}
+body .tbl th{background:var(--hh-surface)}
+body .name-confirm,body .text-form,body .short-texts,body .insta-box,body .mail-form,body .old-design{background:var(--hh-surface);border-color:var(--hh-line)}
+body .pl-step-mark{background:var(--hh-green);color:#fff}
+body .pl-stage,body .tpl-view,body .tone-frame{background:var(--hh-surface);border-color:var(--hh-line)}
+body .tpl-card{background:#fff;border-color:var(--hh-line)}
+body .tpl-card[aria-checked=true]{border-color:var(--hh-green);box-shadow:0 0 0 1px var(--hh-green)}
+body .mail-chip:hover,body .mail-chip:focus-visible,body .mail-file:has(input:checked){background:var(--hh-mint);border-color:var(--hh-green)}
+body .kind-tab[aria-selected=true]{color:var(--hh-green);border-color:var(--hh-green)}
+body .tags span{color:var(--hh-sub)}
+body .tone-chip{background:var(--hh-green);color:#fff}
+/* A안 주황 · B안 파랑은 지도 선 색과 짝이라 그대로 둔다. 바탕 베이지만 걷어 낸다 */
+body .ab-head .seg{background:var(--hh-surface)}
+body .ab-plans .ab-plan{border-color:var(--hh-line)}
+
+/* AI가 만드는 중: 캐릭터가 걷는 띠도 첫 화면과 같은 초록 · 크림 점선 길 */
+body .progress-walk{background:linear-gradient(150deg,#1A5E40 0%,#134A32 50%,#0C3624 100%)}
+body .progress-walk .pw-path{border-top-color:#F8F3C9b3}
+body .progress .working{background:none;border:0;border-left:3px solid var(--hh-green);border-radius:0;color:var(--hh-ink)}
+body .agent.now .ic{background:var(--hh-green);color:#fff}
+body .agent.now .st,body .agent.now .st span{color:var(--hh-green)}

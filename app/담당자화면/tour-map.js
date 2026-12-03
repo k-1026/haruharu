@@ -82,6 +82,8 @@ function drawTrack(){
 // 11/30 사용자 승인 '짧게 걸어가는 점프': 정류장을 바꾸면 걷는 그림으로 다음 정류장까지 이동한다.
 // 12/02 사용자 요청: 걷는 길을 지도에 그린 선과 맞춘다. 지도가 준 선의 점(controller.walkPath)을 따라 걷고,
 // 선을 못 받으면(기본 입체 지도 등) 예전처럼 곧게 걷는다. 미리보기 그림일 뿐 실제 위치·길 안내가 아니다. 움직임 줄이기 설정이면 바로 이동한다.
+// 12/03 사용자: 걸을 때 둘이 마주 본다 → 옆모습 원본은 여울이(족제비)가 왼쪽, 포롱이(너구리)가 오른쪽을 본다.
+// 여울이만 뒤집어(.y) 둘 다 오른쪽을 보게 하고, 왼쪽으로 걸을 때(.left)는 둘을 함께 뒤집는다(tour-map.css).
 const WALK={p:'/plan/characters/transparent/raccoon-side.png',y:'/plan/characters/transparent/weasel-side.png'};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const metres=(a,b)=>{const k=Math.cos(a[0]*Math.PI/180);return Math.hypot((b[0]-a[0])*110540,(b[1]-a[1])*111320*k);};
@@ -93,7 +95,7 @@ function walkBetween(from,to,done,path){
   const start=()=>{const r=from.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+8};};let a=start();const at=()=>{const r=to.getBoundingClientRect();return {x:r.left+r.width/2,y:r.bottom};};
   let b=at();const dist=Math.hypot(b.x-a.x,b.y-a.y);if(dist<6){done();return;}
   const w=document.createElement('div');w.className='tour-walker';w.setAttribute('aria-hidden','true');
-  w.innerHTML=`<img src="${WALK.y}" alt=""><img src="${WALK.p}" alt="">`;document.body.append(w);
+  w.innerHTML=`<img class="y" src="${WALK.y}" alt=""><img class="p" src="${WALK.p}" alt="">`;document.body.append(w);
   const t0=performance.now(),D=Math.min(1400,Math.max(700,dist*6));   // 가까우면 짧게, 멀면 조금 길게
   (function step(now){
     if(!w.isConnected){done();return;}
@@ -114,7 +116,7 @@ function walkAlong(from,to,path,done){
   let px=0;for(let i=1;i<path.length;i++){const a=P(path[i-1]),b=P(path[i]);px+=Math.hypot(b.x-a.x,b.y-a.y);}
   if(px<6){done();return;}
   const w=document.createElement('div');w.className='tour-walker';w.setAttribute('aria-hidden','true');
-  w.innerHTML=`<img src="${WALK.y}" alt=""><img src="${WALK.p}" alt="">`;document.body.append(w);
+  w.innerHTML=`<img class="y" src="${WALK.y}" alt=""><img class="p" src="${WALK.p}" alt="">`;document.body.append(w);
   const t0=performance.now(),D=Math.min(2600,Math.max(900,px*4));let lastX=null;
   (function step(now){
     if(!w.isConnected||controller!==ctl){w.remove();done();return;}
@@ -164,7 +166,13 @@ function drawScene(hop){
   if(scene.dinner){
     const meal=mealOf(s),pick=choices[meal.id];
     const hasNight=rows.some(r=>r.시간칸==='밤');
-    $('tourDinner').innerHTML=`<p class="tour-pick-lead">${lunchPick?L('점심 먹을 곳을 골라 두세요. 걸어서 가까운 식당 후보예요.','お昼に食べるお店を選んでおきましょう。歩いて行ける近くのお店です。'):(hasNight?L('저녁 먹을 곳을 하나 골라 주세요. 고른 곳에서 밤 일정으로 이어져요.','夕食のお店をひとつ選んでください。選んだお店から夜の予定につながります。'):L('저녁 먹을 곳을 하나 골라 주세요. 먼 곳은 택시나 버스를 이용해 주세요.','夕食のお店をひとつ選んでください。遠いお店はタクシーやバスをご利用ください。'))}</p><div class="tour-cards">${scene.dinner.map(c=>`<button type="button" class="tour-card-pick" data-pick="${esc(c.id)}" aria-pressed="${pick===c.id}" ${c.available?'':'disabled'}><b>${c.chicken?`<span class="chk">${L('대구 치킨','大邱チキン')}</span>`:''}${esc(CN(c))}</b><span class="min">${c.walk!=null?L('걸어서 {n}분','徒歩{n}分',{n:c.walk}):''}</span><small>${!c.available?L('이 일정에서는 고를 수 없어요','この日程では選べません'):c.far?L('조금 멀어요 · 택시나 버스 추천','少し遠いです・タクシーやバスがおすすめ'):L('방문 전 영업시간을 확인해 주세요','営業時間は訪問前にご確認ください')}</small></button>`).join('')}</div>
+    // 12/03 사용자: 치킨 이야기를 고르는 순간에 한 장. 사실은 랜딩 치킨 카드(신민지 원고 · 12/1 검토)에서 그대로 가져온다.
+    // 영어·중국어는 원고가 없어 랜딩처럼 보이지 않는다. 치킨 후보가 없는 저녁·점심에는 넣지 않는다.
+    const story=!lunchPick&&s.시간칸==='저녁'&&scene.dinner.some(c=>c.chicken)&&['ko','ja'].includes(lang)
+      ?`<aside class="tour-story" aria-label="${L('치킨 이야기','チキンのお話')}"><h3><span class="tour-story-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M14.6 3.2c3.4 0 6.2 2.8 6.2 6.2 0 3.9-3.6 6.6-7.4 6.1l-3 3a2.1 2.1 0 1 1-2.9 2.9 2.1 2.1 0 1 1-2.9-2.9 2.1 2.1 0 1 1 2.9-2.9l3-3c-.5-3.8 2.2-7.4 6.1-7.4z"/></svg></span>${L('왜 대구에서 치킨일까?','なぜ大邱でチキン？')}</h3>
+        <p>${L("한국관광공사 'K-로컬 미식여행 33선' 지도에 대구 음식으로 치킨이 실려 있어요. 동성로에는 1978년에 문을 연 통닭집 기록도 있어요.",'韓国観光公社「K-ローカル美食旅行33選」の地図に、大邱の料理としてチキンが載っています。東城路には1978年に開業したトンダク店の記録もあります。')}</p>
+        <small>${L('출처: 한국관광공사','出典：韓国観光公社')}${backToken?` · <a href="/tour?c=${encodeURIComponent(backToken)}${lang!=='ko'?'&lang='+encodeURIComponent(lang):''}#chickenIntro">${L('이야기 더 읽기','お話をもっと読む')}</a>`:''}</small></aside>`:'';
+    $('tourDinner').innerHTML=`${story}<p class="tour-pick-lead">${lunchPick?L('점심 먹을 곳을 골라 두세요. 걸어서 가까운 식당 후보예요.','お昼に食べるお店を選んでおきましょう。歩いて行ける近くのお店です。'):(hasNight?L('저녁 먹을 곳을 하나 골라 주세요. 고른 곳에서 밤 일정으로 이어져요.','夕食のお店をひとつ選んでください。選んだお店から夜の予定につながります。'):L('저녁 먹을 곳을 하나 골라 주세요. 먼 곳은 택시나 버스를 이용해 주세요.','夕食のお店をひとつ選んでください。遠いお店はタクシーやバスをご利用ください。'))}</p><div class="tour-cards">${scene.dinner.map(c=>`<button type="button" class="tour-card-pick" data-pick="${esc(c.id)}" aria-pressed="${pick===c.id}" ${c.available?'':'disabled'}><b>${c.chicken?`<span class="chk">${L('대구 치킨','大邱チキン')}</span>`:''}${esc(CN(c))}</b><span class="min">${c.walk!=null?L('걸어서 {n}분','徒歩{n}分',{n:c.walk}):''}</span><small>${!c.available?L('이 일정에서는 고를 수 없어요','この日程では選べません'):c.far?L('조금 멀어요 · 택시나 버스 추천','少し遠いです・タクシーやバスがおすすめ'):L('방문 전 영업시간을 확인해 주세요','営業時間は訪問前にご確認ください')}</small></button>`).join('')}</div>
       <button type="button" class="tour-free" data-pick="free" aria-pressed="${pick==='free'}">${L('다른 곳에서 먹을게요','ほかのお店で食べます')}</button>
       <p class="tour-memo">${esc(lang!=='ko'?dinnerMemoL(meal,pick):model.dinnerMemo(meal,pick))} ${L('이 휴대폰에만 저장돼요.','この端末にだけ保存されます。')}</p>`;
     $('tourDinner').querySelectorAll('[data-pick]').forEach(btn=>btn.onclick=()=>{const before=pickedMeal(s);choices={...choices,[meal.id]:btn.dataset.pick};save();drawTrack();drawScene(false);if(before!==pickedMeal(s))redrawMap();});
@@ -182,21 +190,29 @@ function drawScene(hop){
   }
   $('tourRest').hidden=true;
   $('tourDirections').replaceChildren();
-  // 11/30: 네이버지도 앱(일본어 지원)을 먼저 열고, 앱이 없을 때를 위해 카카오 웹 지도를 작게 함께 둔다.
-  const link=(text,url,web)=>{if(!url)return;const a=document.createElement('a');a.textContent=text;a.href=url;a.rel='noopener';$('tourDirections').append(a);
-    if(web){const w=document.createElement('a');w.className='web-alt';w.textContent=L('앱이 없으면 웹 지도 ↗','アプリがなければWeb地図 ↗');w.href=web;w.target='_blank';w.rel='noopener';$('tourDirections').append(w);}};
+  // 11/30: 네이버지도 앱(일본어 지원)을 먼저 열고, 앱이 없을 때는 카카오 웹 지도로.
+  // 12/03 사용자: 정류장마다 버튼 글이 달라('…까지 길찾기' / '이 장소 지도 보기') 헷갈리고 '앱이 없으면 웹 지도' 글이 별로다
+  // → 버튼 글은 늘 '지도 앱에서 보기' 하나로 같게, 무엇을 여는지는 버튼 안 작은 글로(걷는 길 / 위치 / 고른 곳).
+  //   웹 지도 글은 없애고, 앱이 안 열려 화면이 그대로 남아 있으면 잠시 뒤 웹 지도를 대신 연다.
+  const link=(sub,url,web)=>{if(!url||$('tourDirections').childElementCount)return;
+    const a=document.createElement('a');a.className='map-go';a.href=url;a.rel='noopener';
+    a.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.4" fill="currentColor"/></svg><span><b>${esc(L('지도 앱에서 보기','地図アプリで見る'))}</b><small>${esc(sub)}</small></span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    if(web)a.onclick=()=>{let gone=false;const away=()=>{gone=true;};
+      addEventListener('pagehide',away,{once:true});document.addEventListener('visibilitychange',()=>{if(document.hidden)away();},{once:true});
+      setTimeout(()=>{if(!gone&&!document.hidden)location.href=web;},1600);};
+    $('tourDirections').append(a);};
   const to=rows[i+1];
-  if(to&&model.tourism(s)&&model.tourism(to)&&!to.이전연결없음)link(L('네이버지도 길찾기 ↗','NAVER地図でルート ↗'),model.naverRoute(s,to,'foot'),model.directions(s,to,'foot'));
   const point=s.시간칸==='점심'?s.자유권역?.중심:s.좌표;
   const 이름=s.시간칸==='점심'?s.자유권역?.이름:name(s);
-  // 11/30: 밤에 코스 장소가 아닌 다른 후보를 골랐으면 그 곳을 지도에서 찾게 한다(좌표가 없어 이름 검색).
+  // 1) 점심에 식당을 골랐으면 그 식당. 2) 밤에 코스 장소가 아닌 다른 후보를 골랐으면 그 곳(좌표가 없어 이름 검색).
+  // 12/03: 저녁 칸도 고른 식당이 있으면 그 식당을 연다(점심과 같게).
+  const lunchChosen=(lunchPick||s.시간칸==='저녁')&&mealOf(s)?.candidates.find(c=>c.id===choices[mealOf(s).id]);
+  if(lunchChosen&&model.valid(lunchChosen.point))link(L('고른 식당: {name}','選んだお店：{name}',{name:CN(lunchChosen)}),model.naverPlace(lunchChosen.name,lunchChosen.point),'https://map.kakao.com/link/map/'+encodeURIComponent(lunchChosen.name)+','+lunchChosen.point.join(','));
   const nightPick=night&&night.candidates.find(c=>c.id===nightChoices[night.id]&&c!==night.candidates[0]);
-  if(nightPick){const q=nightPick.q||nightPick.name;link(L('고른 곳 지도에서 보기 ↗','選んだ場所を地図で見る ↗'),model.naverSearch('대구 '+q),model.kakaoSearch(q));}
-  else if(model.valid(point))link(s.시간칸==='점심'?L('자유 권역 지도 보기 ↗','自由エリアを地図で見る ↗'):L('이 장소 지도 보기 ↗','この場所を地図で見る ↗'),model.naverPlace(s.시간칸==='점심'?이름:model.label(s),point),'https://map.kakao.com/link/map/'+encodeURIComponent(이름)+','+point.join(','));
-  // 점심에 후보를 골랐으면 그 식당을 지도에서 보게 한다. 공통 일정은 식당을 정하지 않으므로 근처 음식점 찾기도 함께 둔다.
-  const lunchChosen=lunchPick&&mealOf(s)?.candidates.find(c=>c.id===choices[mealOf(s).id]);
-  if(lunchChosen&&model.valid(lunchChosen.point))link(L('고른 식당 지도 보기 ↗','選んだお店を地図で見る ↗'),model.naverPlace(lunchChosen.name,lunchChosen.point),'https://map.kakao.com/link/map/'+encodeURIComponent(lunchChosen.name)+','+lunchChosen.point.join(','));
-  if(s.시간칸==='점심'&&s.자유권역?.이름){const q=s.자유권역.이름.replace(/\s*주변$/,'')+' 음식점';link(L('근처 음식점 찾기 ↗','近くの飲食店を探す ↗'),model.naverSearch(q),model.kakaoSearch(q));}
+  if(nightPick){const q=nightPick.q||nightPick.name;link(L('고른 곳: {name}','選んだ場所：{name}',{name:CN(nightPick)}),model.naverSearch('대구 '+q),model.kakaoSearch(q));}
+  // 3) 다음 관광 정류장이 있으면 그곳까지 걷는 길. 4) 없으면 지금 장소(점심은 자유 권역).
+  if(to&&model.tourism(s)&&model.tourism(to)&&!to.이전연결없음)link(L('{to}까지 걷는 길','{to}までの徒歩ルート',{to:name(to)}),model.naverRoute(s,to,'foot'),model.directions(s,to,'foot'));
+  if(model.valid(point))link(s.시간칸==='점심'?L('{name} 자유 권역','{name} 自由エリア',{name:이름}):s.시간칸==='저녁'?L('저녁 후보가 모인 곳','夕食候補のエリア'):L('{name} 위치','{name}の場所',{name:name(s)}),model.naverPlace(s.시간칸==='점심'?이름:model.label(s),point),'https://map.kakao.com/link/map/'+encodeURIComponent(이름)+','+point.join(','));
   const prev=rows[i-1],next=rows[i+1];
   $('tourPrev').disabled=!prev;$('tourPrev').textContent=L('‹ 이전','‹ 前へ');$('tourPrev').onclick=()=>prev&&selectStep(prev.순번);
   $('tourNext').disabled=!next;$('tourNext').textContent=next?(next.시간칸==='저녁'?L('저녁 고르기 ›','夕食を選ぶ ›'):L('다음 ›','次へ ›')):L('오늘 끝','今日はここまで');$('tourNext').onclick=()=>next&&selectStep(next.순번);
@@ -208,7 +224,9 @@ function 정류장기록(number){
   const hash='#s'+number,h=globalThis.history;if(!h?.pushState||location.hash===hash)return;
   if(정류장복원||!current)h.replaceState(null,'',hash);else h.pushState(null,'',hash);  // 처음 여는 정류장은 기록을 덮어써 첫 장으로 바로 돌아가게 한다
 }
-function 주소정류장(){const n=Number((location.hash||'').match(/^#s(\d+)$/)?.[1]);return steps.some(s=>s.순번===n)?n:steps[0]?.순번;}
+// 12/03: 랜딩 후보 칸의 '캐릭터와 고르기'는 #k<칸ID>로 그 식사·밤 칸을 바로 연다.
+function 주소정류장(){const h=location.hash||'',k=h.match(/^#k(.+)$/)?.[1];if(k){let id=k;try{id=decodeURIComponent(k);}catch{}const hit=steps.find(s=>s.칸ID===id);if(hit)return hit.순번;}
+  const n=Number(h.match(/^#s(\d+)$/)?.[1]);return steps.some(s=>s.순번===n)?n:steps[0]?.순번;}
 globalThis.addEventListener?.('popstate',()=>{const n=주소정류장();if(n==null||n===current?.순번)return;정류장복원=true;try{selectStep(n);}finally{정류장복원=false;}});
 async function selectStep(number){
   const step=steps.find(s=>s.순번===number);if(!step)return;
@@ -224,9 +242,12 @@ async function selectStep(number){
   }
   controller?.selectStop(current.순번,{notify:false,from:moved?prevStop:null});drawTrack();drawScene(moved);prevStop=current.순번;
 }
+let 칸에서옴=false;
 async function mountDay(token){
   const created=await mount($('mapbox'),mapRows(),{tourist:true,mealTag:L('식사','食事'),onSelect(n,event){if(!event?.playback&&n!==current?.순번)selectStep(n);}});
   if(token!==mountToken){created?.destroy();return;}controller=created;
+  // 랜딩 '캐릭터와 고르기'로 왔으면 지도가 다 그려져 높이가 정해진 뒤 한 번 더 그 정류장 표로 내린다.
+  if(칸에서옴){칸에서옴=false;requestAnimationFrame(()=>$('tourScene')?.scrollIntoView({block:'start'}));}
   // 지도 출처 줄의 '지도 수정 제보' 링크 글자도 화면 언어로(출처·라이선스 이름은 그대로).
   $('mapbox').querySelectorAll('a[href*="fixthemap"]').forEach(a=>{a.textContent=L('지도 수정 제보','地図の修正を報告');});
 }
@@ -239,7 +260,7 @@ async function redrawMap(){
 for(const d of days){const b=document.createElement('button');b.type='button';b.textContent='DAY '+d;b.dataset.day=d;b.onclick=()=>selectStep(steps.find(s=>s.일차===d).순번);$('tourDays').append(b);}
 $('tourShare').onclick=async()=>{
   const url=backToken?location.origin+'/tour?c='+encodeURIComponent(backToken):'';
-  const text=lang!=='ko'?shareTextL(url):model.shareText(steps.filter(s=>s.일차===(days[0]??1)),data.저녁,choices,url);
+  const text=shareTextL(url);
   $('tourShareOut').textContent=text;$('tourShareOut').hidden=false;
   try{if(navigator.share){await navigator.share({text});$('tourShareMsg').textContent=L('공유 창을 열었어요.','共有画面を開きました。');}
     else{await navigator.clipboard.writeText(text);$('tourShareMsg').textContent=L('글을 복사했어요. 카카오톡 등에 붙여 넣어 보내 주세요.','テキストをコピーしました。LINEなどに貼り付けて送ってください。');}}
@@ -258,12 +279,20 @@ function nightTextL(rows,i){
   return c&&Number.isFinite(c.night)?L('{name}에서 걸어서 {n}분이에요.','{name}から徒歩{n}分です。',{name:CN(c),n:c.night})+(c.night>20?' '+L('버스·지하철도 지도 앱에서 확인해 보세요.','バス・地下鉄も地図アプリでご確認ください。'):'')
     :L('저녁 구역에서 출발한다고 보고 보여 드려요.','夕食エリアから出発するとして表示しています。');
 }
+// 12/03 사용자: 공유 글에 점심도 넣고, 첫날만이 아니라 날마다(DAY 1·DAY 2) 고른 것을 적는다. 모든 언어가 이 글을 쓴다.
 function shareTextL(url){
-  const meal=(data.저녁||[])[0],p=meal&&choices[meal.id],c=p&&p!=='free'?meal.candidates.find(x=>x.id===p):null;
-  const n=(data.밤||[])[0],np=n&&nightChoices[n.id],nc=n&&n.candidates.find(x=>x.id===np);
   const none=L('아직 고르지 않음','まだ選んでいません');
-  const lines=[L('📍 대구 하루 여행 — 내가 고른 것','📍 大邱1日旅行 — わたしが選んだもの'),L('🍗 저녁: {x}','🍗 夕食：{x}',{x:c?CN(c):p==='free'?L('다른 곳에서 자유롭게','ほかのお店で自由に'):none})];
-  if(n)lines.push(L('🌙 밤: {x}','🌙 夜：{x}',{x:nc?nc.name:np==='free'?L('다른 곳에서','ほかの場所で'):none}));
+  const mealPick=m=>{const p=choices[m.id],c=p&&p!=='free'?m.candidates.find(x=>x.id===p):null;return c?CN(c):p==='free'?L('다른 곳에서 자유롭게','ほかのお店で自由に'):none;};
+  const lines=[L('📍 대구 하루 여행 — 내가 고른 것','📍 大邱1日旅行 — わたしが選んだもの')];
+  for(const d of days){
+    const row=[];
+    for(const m of (data.점심||[]).filter(m=>m.day===d&&(m.candidates||[]).length))row.push(L('🍚 점심: {x}','🍚 お昼：{x}',{x:mealPick(m)}));
+    for(const m of (data.저녁||[]).filter(m=>m.day===d))row.push(L('🍗 저녁: {x}','🍗 夕食：{x}',{x:mealPick(m)}));
+    for(const n of (data.밤||[]).filter(n=>n.day===d)){const np=nightChoices[n.id],nc=n.candidates.find(x=>x.id===np);row.push(L('🌙 밤: {x}','🌙 夜：{x}',{x:nc?CN(nc):np==='free'?L('다른 곳에서','ほかの場所で'):none}));}
+    if(!row.length)continue;
+    if(days.length>1)lines.push('DAY '+d);
+    lines.push(...row);
+  }
   if(url)lines.push(L('여행 안내 보기 → {url}','旅行案内を見る → {url}',{url}));return lines.join(String.fromCharCode(10));
 }
 // 밤 비 올 때 안내: 서버가 언어별로 준 rainText에서 고른다(예전 rain·rainJa도 읽음).
@@ -272,14 +301,17 @@ const rainOf=n=>(n.rainText&&n.rainText[lang])||(J()?n.rainJa:lang==='ko'?n.rain
 function applyLang(){
   document.documentElement.lang=lang;
   const set=(sel,ko,ja)=>{const el=document.querySelector(sel);if(el)el.innerHTML=L(ko,ja);};
-  set('#tourBack','← 여행 안내','← 旅行案内');set('.tour-header > span','하루하루 · 대구 여행','ハルハル・大邱旅行');
-  set('.tour-heading h1','하루 미리보기','1日プレビュー');
-  set('.tour-heading p','정류장을 넘기며 오늘 하루를 둘러봐요. <b>점심·저녁과 밤은 여기서 한 곳씩 골라 두세요.</b> 고른 곳이 정류장에 표시되고, 저녁은 밤까지 걷는 시간도 알려 드려요. 실제 길은 지도 앱이 안내해요.',
-    '停留所をめくりながら今日の1日を見てみましょう。<b>お昼・夕食と夜はここでひとつずつ選んでおきましょう。</b>選んだ場所が停留所に表示され、夕食から夜までの徒歩時間もわかります。実際の道は地図アプリが案内します。');
+  if(backToken)set('#tourBack','탑승권','搭乗券');else set('#tourBack','돌아가기','戻る');set('#tourKind','하루 미리보기','1日プレビュー');
+  // 12/03 사용자: 제목은 코스 이름(서버가 언어별로 줌). 없으면 예전처럼 '하루 미리보기'.
+  const 제목=data.제목||{},코스이름=제목[lang]||제목.ko||'';
+  const h1=document.querySelector('.tour-heading h1');if(h1)h1.textContent=코스이름||L('하루 미리보기','1日プレビュー');
+  // 12/03: 머리줄 가운데는 랜딩 머리줄처럼 코스 이름(작은 '하루하루 · 대구 여행' 글은 뺌).
+  if($('tourBrand'))$('tourBrand').textContent=코스이름||L('하루 미리보기','1日プレビュー');
+  set('.tour-heading p','정류장을 넘기며 하루를 둘러봐요. 점심·저녁·밤은 여기서 골라 두세요.','停留所をめくって1日を見てみましょう。お昼・夕食・夜はここで選んでおきましょう。');
   set('.tour-map-note','번호는 방문 순서예요. 캐릭터는 미리보기이고 현재 위치가 아니에요.','番号は訪問順です。キャラクターはプレビューで、現在地ではありません。');
   set('#tourShare','내 선택 공유하기','わたしの選択を共有');
   set('.tour-footnote','식사는 자유 선택·개별 결제예요. 선택은 이 휴대폰에만 메모로 남아요. 이 화면은 현재 위치를 추적하지 않아요.','食事は自由に選び、お支払いは各自です。選択はこの端末にだけメモとして残ります。この画面は現在地を追跡しません。');
-  document.title=L('하루 미리보기 · 하루하루','1日プレビュー・ハルハル');
+  document.title=(코스이름?코스이름+' · ':'')+L('하루 미리보기 · 하루하루','1日プレビュー・ハルハル');
   if(backToken)$('tourBack').href='/tour?c='+encodeURIComponent(backToken)+(lang!=='ko'?'&lang='+encodeURIComponent(lang):'');
   const box=$('tourLang');if(box)box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
 }
@@ -294,4 +326,4 @@ if(LANGS.length>1){
 applyLang();
 
 globalThis.__하루미리보기={selectStep};
-if(steps.length)selectStep(주소정류장());else{$('tourTitle').textContent='여행 일정을 준비하고 있어요.';$('tourNext').disabled=true;$('tourPrev').disabled=true;}
+if(steps.length){칸에서옴=/^#k/.test(location.hash||'');selectStep(주소정류장());if(칸에서옴)requestAnimationFrame(()=>$('tourScene')?.scrollIntoView({block:'start'}));}else{$('tourTitle').textContent='여행 일정을 준비하고 있어요.';$('tourNext').disabled=true;$('tourPrev').disabled=true;}

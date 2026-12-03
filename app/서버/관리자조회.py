@@ -303,13 +303,14 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     origin = f'http://127.0.0.1:{self.server.server_port}'
                     if 경로.path.endswith('.zip'):
                         return self.응답(200, 홍보서비스.디자인묶음(hid, origin), 'application/zip', 다운로드='haruharu-promotion.zip')
-                    return self.응답(200, 홍보서비스.디자인문서(hid, origin, 인자.get('lang', ['한국어'])[0], 인자.get('kind', [''])[0]), 'text/html; charset=utf-8',
+                    # 12/03 view=grid(화면 안 한눈에 보기) · view=cover(버전 비교용 첫 장) · 없으면 크게 보기·인쇄용 원래 문서
+                    return self.응답(200, 홍보서비스.디자인문서(hid, origin, 인자.get('lang', ['한국어'])[0], 인자.get('kind', [''])[0], 인자.get('view', [''])[0]), 'text/html; charset=utf-8',
                         "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'")
                 if 경로.path in ['/plan/walk','/tour/walk']:
                     from app.서버.코스산책 import 문서
                     from app.단계4_홍보검토.여행자식사 import 저녁목록, 점심목록
                     저녁,메모키,밤,밤메모키,일본어,언어키,점심=[],'',[],'',{},'',[]
-                    언어들,번역,글자=['ko'],{},{}
+                    언어들,번역,글자,제목=['ko'],{},{},{}
                     if 경로.path == '/tour/walk':
                         hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])
                         b,state=홍보서비스._디자인자료(hid)
@@ -331,6 +332,10 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                         번역={code:미리보기번역(b,code) for code in 언어들 if code!='ko'}
                         글자={code:{k:v[code] for k,v in 낱말표().get('캐릭터지도',{}).items() if v.get(code)} for code in 언어들 if code not in ('ko','ja')}
                         일본어,언어키=번역.get('ja',{}),'haruharu:landing:'+hid+':lang'
+                        # 12/03 사용자: 캐릭터 화면 제목은 '하루 미리보기'가 아니라 코스 이름. 외국어는 낱말로만 바꾸고 없으면 국문 그대로(지어내지 않음).
+                        from app.단계4_홍보검토.디자인 import _코스명
+                        from app.단계4_홍보검토.낱말 import 코스이름 as 낱말코스이름
+                        제목={code:낱말코스이름(_코스명(b),code) for code in 언어들} if _코스명(b)!='코스 이름 미정' else {}
                     else:
                         rid,aid,ver=인자.get('id',[''])[0],인자.get('안',['A'])[0],인자.get('버전',[None])[0]
                         rec=기획서비스.기록보기(rid,aid,ver)
@@ -339,7 +344,7 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                             저녁,메모키=저녁목록(course,cond),f'haruharu:dinner:preview:{rid}:{aid}:{ver}'
                             점심=점심목록(course,cond)
                         except (OSError,ValueError,KeyError,StopIteration,AttributeError):pass
-                    return self.응답(200,문서(rec['요약']['일정'],저녁=저녁,메모키=메모키,밤=밤,밤메모키=밤메모키,일본어=일본어,언어키=언어키,점심=점심,언어들=언어들,번역=번역,글자=글자),'text/html; charset=utf-8',
+                    return self.응답(200,문서(rec['요약']['일정'],저녁=저녁,메모키=메모키,밤=밤,밤메모키=밤메모키,일본어=일본어,언어키=언어키,점심=점심,언어들=언어들,번역=번역,글자=글자,제목=제목),'text/html; charset=utf-8',
                         f"default-src 'self'; script-src 'self' 'unsafe-inline' {self.카카오허용['script']}; style-src 'self' 'unsafe-inline'; img-src 'self' data: {self.카카오허용['img']}; connect-src 'self' {self.카카오허용['connect']}; frame-ancestors 'self'")
                 if 경로.path == '/product':
                     hid=홍보서비스.랜딩기록(인자.get('c',[''])[0])
@@ -401,6 +406,13 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     '/plan/road-routes.json':('road-routes.json','application/json; charset=utf-8'),
                     '/plan/promo.js':('promo.js','text/javascript; charset=utf-8'),
                     '/plan/promo.css':('promo.css','text/css; charset=utf-8'),
+                    '/plan/deliver.css':('deliver.css','text/css; charset=utf-8'),
+                    # 12/03 팀원 v2 디자인(첫 화면·공통 머리글): 글꼴·그림은 정해진 파일만 내준다
+                    '/plan/v2/v2.css':('v2/v2.css','text/css; charset=utf-8'),
+                    '/plan/v2/pages.css':('v2/pages.css','text/css; charset=utf-8'),
+                    '/plan/v2/fonts/PretendardVariable.woff2':('v2/fonts/PretendardVariable.woff2','font/woff2'),
+                    **{f'/plan/v2/img/{n}':(f'v2/img/{n}',t) for n,t in (('day.jpg','image/jpeg'),('eve.jpg','image/jpeg'),('night.jpg','image/jpeg'),
+                        ('hero-map.svg','image/svg+xml'),('hero-pattern.svg','image/svg+xml'),('thumb-day.svg','image/svg+xml'),('thumb-night.svg','image/svg+xml'))},
                     '/plan/characters/promo/raccoon-front.png':('characters/promo/raccoon-front.png','image/png'),
                     '/plan/characters/promo/weasel-front.png':('characters/promo/weasel-front.png','image/png'),
                     '/plan/vendor/three/three.module.js':('vendor/three/three.module.js','text/javascript; charset=utf-8'),
