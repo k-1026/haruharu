@@ -314,6 +314,10 @@ def 주문서_검사(주문서, 후보표, 입력, 한안=False):
     if b is None:
         if not str(주문서.get('대안불가이유') or '').strip():
             문제.append('B: 대안불가이유 필요')
+        else:   # 12/03: 바꿀 낮 관광 후보가 있으면 비울 수 없다 → B안만 빼고 보완 단계가 다시 요청
+            남은 = 안쓴낮후보(안['칸'], 후보표)
+            if len(남은) >= 2:
+                문제.append(f'B: 후보표에 A안이 안 쓴 낮 관광 후보가 {len(남은)}곳 있어 다른 볼거리 B안을 비울 수 없음')
         return 문제
     if not isinstance(b, dict):
         return 문제 + ['B: 형식 오류']
@@ -328,7 +332,46 @@ def 주문서_검사(주문서, 후보표, 입력, 한안=False):
         if not (입력.get('부분수정') or {}).get('재방문허용'):
             문제 += _같은장소('B', b안, {r.get('칸ID') for r in 바꾼 if isinstance(r, dict)})
         문제 += _식사반복('B', b안, 입력)
+        문제 += 다른볼거리_문제(안['칸'], b안, 후보표)
     return 문제
+
+
+# 12/03 사용자 결정: B안은 '다른 볼거리 코스'. 낮 관광 칸(낮·낮오후·둘째 날 오전)의 장소 절반 이상이 A안에 없는 곳이어야 한다.
+# 전에는 "이동·운영 부담을 줄이는 방향"이라 A안이 이미 짧으면 AI가 B안을 비웠다(같은 조건에서 나왔다 안 나왔다 함).
+낮시간칸 = {'낮', '낮오후', '2일차오전'}
+
+
+def 휴게곳(v):
+    """12/03 사용자 결정: 쉬는 곳(장소유형에 '휴게', 예: 더현대 공용 휴게공간·도서관 열람실)은 '다른 볼거리'로 세지 않는다."""
+    return isinstance(v, dict) and '휴게' in str(v.get('장소유형') or '')
+
+
+def 안쓴낮후보(a칸, 후보표):
+    """후보표에서 낮 관광 칸에 쓸 수 있는 볼거리인데 A안에는 없는 장소 P번호(쉬는 곳 제외)."""
+    a장소 = {r.get('장소') for r in a칸 or [] if isinstance(r, dict)}
+    return [p for p, v in (후보표.get('장소') or {}).items()
+            if isinstance(v, dict) and any(k in str(v.get('코스칸') or '') for k in ('낮', '대체')) and p not in a장소   # 실내 대체도 낮 칸에 쓴다
+            and not 휴게곳(v)]
+
+
+def 다른볼거리_셈(a칸, b칸, 후보표):
+    """(B안 낮 칸 중 A안에 없는 볼거리 수, B안 낮 칸 수). 쉬는 곳으로 바꾼 건 세지 않는다."""
+    a장소 = {r.get('장소') for r in a칸 or [] if isinstance(r, dict)}
+    b낮 = [r.get('장소') for r in b칸 or [] if isinstance(r, dict) and r.get('시간칸') in 낮시간칸 and r.get('장소')]
+    새 = sum(1 for p in b낮 if p not in a장소 and not 휴게곳((후보표.get('장소') or {}).get(p)))
+    return 새, len(b낮)
+
+
+def 다른볼거리_문제(a칸, b칸, 후보표):
+    """B안 낮 관광 장소의 절반 이상이 A안에 없는 곳인지. 바꿀 후보가 2곳 미만이면 검사하지 않는다."""
+    남은 = 안쓴낮후보(a칸, 후보표)
+    if len(남은) < 2:
+        return []
+    새, 전체 = 다른볼거리_셈(a칸, b칸, 후보표)
+    if not 전체 or 새 * 2 < 전체:
+        return [f'B: 다른 볼거리 코스는 낮 관광 장소의 절반 이상을 A안에 없는 곳으로 바꿔야 함'
+                f'(지금 {전체}곳 중 {새}곳 · A안이 안 쓴 낮 관광 후보 {len(남은)}곳)']
+    return []
 
 
 미정 = {'값': '', '종류': '미정'}
