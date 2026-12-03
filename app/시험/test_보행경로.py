@@ -44,6 +44,45 @@ class 보행경로시험(unittest.TestCase):
             with self.assertRaises(ValueError):
                 보행경로.좌표읽기(글)
 
+    def test_파일에_없는_길은_supabase_표에서_찾는다(self):
+        행 = {'route_key': '35.867700,128.587900;35.868400,128.589000', 'from_lat': 35.8677, 'from_lng': 128.5879,
+              'to_lat': 35.8684, 'to_lng': 128.589, 'points': [[35.8677, 128.5879], [35.8684, 128.589]],
+              'distance_m': 120, 'duration_s': 95, 'source': 'TMAP 보행자 경로안내', 'fetched_at': '2026-12-01T15:00:00+09:00'}
+        설정 = {'HARUHARU_STORE': 'supabase', 'SUPABASE_URL': 'https://x.supabase.co', 'SUPABASE_SECRET_KEY': 'k'}
+        with TemporaryDirectory() as d, \
+             mock.patch.object(보행경로, '저장파일_기본', Path(d) / '없음.json'), \
+             mock.patch.object(보행경로, '설정_읽기', return_value=설정), \
+             mock.patch.dict(보행경로._원격, {'시각': 0.0, '길': {}}), \
+             mock.patch.object(보행경로, '_원격요청', return_value=[행]) as 요청:
+            첫째 = 보행경로.저장된길((35.8677, 128.5879), (35.8684, 128.589))
+            둘째 = 보행경로.저장된길((35.8677, 128.5879), (35.8684, 128.589))
+        self.assertEqual(첫째['points'], 행['points'])
+        self.assertEqual((첫째['distance'], 첫째['durationSeconds']), (120, 95))
+        self.assertEqual(요청.call_count, 1)  # 10분 동안은 다시 읽지 않는다
+        self.assertEqual(둘째, 첫째)
+
+    def test_새로_물은_길은_supabase에도_올린다(self):
+        설정 = {'HARUHARU_STORE': 'supabase', 'SUPABASE_URL': 'https://x.supabase.co', 'SUPABASE_SECRET_KEY': 'k'}
+        올림 = []
+        with TemporaryDirectory() as d, \
+             mock.patch.object(보행경로, '저장파일_기본', Path(d) / 'tmap.json'), \
+             mock.patch.object(보행경로, '설정_읽기', return_value=설정), \
+             mock.patch.dict(보행경로._원격, {'시각': 9e18, '길': {}}), \
+             mock.patch.object(보행경로, '_원격올리기', side_effect=lambda rows, conf=None: 올림.extend(rows) or len(rows)), \
+             mock.patch.object(보행경로.threading, 'Thread', side_effect=lambda target, **k: mock.Mock(start=target)):
+            보행경로.보행경로((35.8677, 128.5879), (35.8684, 128.589), lambda a, b: 응답())
+        self.assertEqual(len(올림), 1)
+        self.assertEqual(올림[0]['route_key'], '35.867700,128.587900;35.868400,128.589000')
+        self.assertEqual((올림[0]['from_lat'], 올림[0]['to_lng'], 올림[0]['duration_s']), (35.8677, 128.589, 95))
+
+    def test_supabase_설정이_없으면_원격을_보지_않는다(self):
+        with TemporaryDirectory() as d, \
+             mock.patch.object(보행경로, '저장파일_기본', Path(d) / '없음.json'), \
+             mock.patch.object(보행경로, '설정_읽기', return_value={'HARUHARU_STORE': '파일'}), \
+             mock.patch.object(보행경로, '_원격요청') as 요청:
+            self.assertIsNone(보행경로.저장된길((35.8677, 128.5879), (35.8684, 128.589)))
+        요청.assert_not_called()
+
     def test_키가_없으면_분명히_알린다(self):
         with mock.patch.object(보행경로, '설정_읽기', return_value={}):
             with self.assertRaisesRegex(ValueError, 'TMAP_APP_KEY'):
