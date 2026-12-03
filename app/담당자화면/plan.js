@@ -1338,12 +1338,13 @@ function openMap(stops,context={}){
     const route=t.노선&&t.출처&&t.확인일?`<small>보유 노선 · ${esc(t.노선)}<br>${esc(t.출처)} · 확인 ${esc(t.확인일)}</small>`:'';
     const links=url?`${route}<a href="${esc(url)}" target="_blank" rel="noopener">대중교통 길찾기 ↗</a><small>정류장·방향·배차는 출발할 때 지도에서 확인</small>`:'';
     const free=next&&[s,next].some(x=>x.시간칸==='점심');
-    const segment=next&&next.일차===s.일차?`<div class="stop-transfer">${free?'<small class="free-transfer">점심 자유식 연결 · 실제 경로 아님</small>':`<span data-route-time="${s.순번}">경로 확인 중</span>${links}`}</div>`:'';
+    // 12/04 ⑬-2: 구간마다 칩 하나만 보이고, 경고 구간만 그 아래 '이 구간 고치기'. 다른 이동 방법·노선 출처·길찾기는 '자세히' 안에 접는다.
+    const segment=next&&next.일차===s.일차?`<div class="stop-transfer" id="leg-${s.순번}">${free?'<span class="leg-chip free">점심 자유시간 · 실제 경로 아님</span>':`<span class="leg-chip" data-route-time="${s.순번}">경로 확인 중</span><div class="leg-flag" data-leg-flag="${s.순번}" hidden></div><details class="leg-more"><summary>자세히</summary><p class="leg-alt" data-leg-alt="${s.순번}"></p>${links}</details>`}</div>`:'';
     return heading+`<button type="button" class="explorer-stop slot-${칸색(s)}" data-stop="${s.순번}" aria-pressed="false"><span class="stop-order">${s.순번}</span><span><small>${esc(s.시간표시||s.시간칸||'자유시간')}${(s.저장후보||[]).length?' · 후보 '+s.저장후보.length+'곳 저장':''}</small><b>${기획표시.치킨장소(stopName(s))?기획표시.닭:''}${esc(stopName(s))}</b></span></button>${segment}`;
   }).join('');
   view.innerHTML=`<header class="explorer-header"><button type="button" class="btn" id="backCompare">← 코스 비교</button><h1>${current?esc(current)+'안':'저장 코스'} · 지도 탐색</h1><nav aria-label="비교할 코스">${tabs}</nav>${plans.length&&!plans.some(a=>a.안id==='B')?'<span class="note">B안 아직 없음</span>':''}</header>
     <div class="explorer-body"><nav class="explorer-list" aria-label="방문 순서"><h2>방문 순서</h2><p class="walk-caution-summary" id="walkCautionSummary" hidden></p>${list}</nav>
-    <div class="explorer-map"><div id="mapbox"></div><div class="meal-legend" id="mealLegend" hidden></div><button type="button" class="meal-open" id="mealOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>저녁 후보 <span id="mealOpenCount"></span></button><p class="map-reference-note">시설·권역의 대표 위치 기준 · 코스 이해용으로 정리한 동선(실제 보행 안내와 다를 수 있음) · 이동시간은 원본 자료 기준 · 대중교통 경로 미연결</p></div>
+    <div class="explorer-map"><div id="mapbox"></div><div class="meal-legend" id="mealLegend" hidden></div><button type="button" class="meal-open" id="mealOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>저녁 후보 <span id="mealOpenCount"></span></button><details class="map-help" id="mapHelp"><summary><span aria-hidden="true">ⓘ</span> 지도 읽는 법</summary><div class="map-help-body"><ul><li>장소 점은 시설·권역의 대표 위치예요. 입구와 다를 수 있어요.</li><li>선은 코스를 이해하기 쉽게 정리한 동선이라 실제 걷는 길과 다를 수 있어요.</li><li>이동 시간은 원본 자료 기준이에요. 실제 길찾기는 구간의 '자세히'에서 지도 앱으로 열어요.</li><li>구간 칩 색: 초록 15분 이하 · 주황 20분까지 주의 · 빨강 20분 넘음(대중교통 확인).</li></ul><div id="mapHelpExtra"></div></div></details></div>
     <aside class="place-panel" id="placePanel" aria-label="선택한 장소 설명" aria-live="polite" hidden></aside></div>`;
   view.hidden=false;view.classList.remove('place-open');document.body.classList.add('map-open');setView('map');
   주소기록(`#course/${encodeURIComponent(context.id||viewingId||'')}/map`);
@@ -1361,13 +1362,73 @@ function openMap(stops,context={}){
     }catch{button.disabled=false;button.textContent='불러오기 재시도';}
   });
   if(context.id&&current){const a=document.createElement('a');a.className='btn';a.textContent='관광객 걷기 화면 미리보기 ↗';a.target='_blank';a.rel='noopener';a.href='/plan/walk?'+new URLSearchParams({id:context.id,안:current,버전:context.rec.버전});view.querySelector('.explorer-header').append(a);}
+  if(지도수정가능(context))view.querySelector('.explorer-header').insertAdjacentHTML('beforeend',`<button type="button" class="btn primary map-edit-open" id="mapEditOpen" aria-expanded="false">${esc(current)}안 고치기</button>`);
+  const editOpen=$('mapEditOpen');if(editOpen)editOpen.onclick=()=>view.classList.contains('edit-mode')?closeMapEdit():openMapEdit();
   $('backCompare').focus();draw(explorerStops);
+}
+// 12/04 ⑬-2: 큰 지도 안에서 바로 고치기. 오른쪽 칸을 '장소 설명' ↔ '고치기'로 바꿔 쓴다(코스 화면과 같은 양식, id 접두 'map-').
+function 지도수정가능(context){
+  const rec=context?.rec;if(!rec?.수정대상||!context.id)return false;
+  const 안=(rec.정리?.안||[]).find(a=>a.안id===rec.안id);
+  if(안&&rec.버전!==안.버전)return false;  // 이전 버전은 고치지 않는다
+  return !(기획표시.먼저보기(last)&&last.시험id===context.id);  // AI 검사가 끝나기 전에는 고치지 않는다
+}
+let mapEditJob=0;
+function openMapEdit(prefill={}){
+  const view=$('mapView'),panel=$('placePanel'),context=mealContext,rec=context.rec;if(!view||!panel||!rec)return;
+  mealRequest++;if(mealPreview){mealPreview=null;draw(explorerStops);}
+  selectedStop=null;view.querySelectorAll('[data-stop]').forEach(b=>b.setAttribute('aria-pressed','false'));mealLegend(null);
+  view.classList.remove('meal-mode','meal-folded');view.classList.add('place-open','edit-mode');panel.classList.remove('meal-wide');panel.hidden=false;
+  panel.setAttribute('aria-label',`${rec.안id}안 고치기`);
+  panel.innerHTML=`<button type="button" class="panel-close" data-place-close aria-label="고치기 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="eyebrow">${esc(rec.안id)}안 · v${esc(rec.버전)}</p><h2>${esc(rec.안id)}안 고치기</h2><p class="map-edit-lead">고칠 곳을 고르고 바꿀 내용을 적으면, AI가 새 버전을 만들어 이 지도에 다시 그려요.</p><div id="mapEditRun" class="map-edit-run" role="status" hidden></div><div id="mapEditBody">${코스편집.화면(rec,false,'map-')}</div>`;
+  panel.querySelector('[data-place-close]').onclick=closeMapEdit;
+  코스편집.연결(panel,rec,payload=>submitMapEdit(payload,context));
+  const form=panel.querySelector('form.course-editor');
+  if(form&&prefill.칸ID){form.querySelectorAll('input[name="editStop"]').forEach(x=>{x.checked=!x.disabled&&prefill.칸ID.includes(x.value);});}
+  const text=$('map-editText');if(text&&prefill.글)text.value=prefill.글;
+  form?.dispatchEvent(new Event('change',{bubbles:true}));
+  if(prefill.고칠점)panel.querySelector('.map-edit-lead').innerHTML=`<b>고칠 점</b> ${esc(prefill.고칠점)}`;
+  $('mapEditOpen')?.setAttribute('aria-expanded','true');panel.scrollTop=0;text?.focus();
+}
+function closeMapEdit(){
+  const view=$('mapView'),panel=$('placePanel');if(!view||!panel)return;
+  panel.hidden=true;view.classList.remove('place-open','edit-mode');
+  const open=$('mapEditOpen');open?.setAttribute('aria-expanded','false');open?.focus();
+}
+// 보낸 뒤: 오른쪽 칸에 진행 줄 → 3초마다 확인 → 끝나면 새 버전으로 지도를 다시 그리고 바뀐 점 한 줄. 멈추면 이유와 양식을 다시 보여 준다.
+async function submitMapEdit(payload,context){
+  const r=await post('/api/plan/revise',payload);
+  const job=++mapEditJob;runClosed=null;showProgress(r);
+  const paint=p=>{const run=$('mapEditRun'),body=$('mapEditBody');if(!run)return;
+    run.hidden=false;run.className='map-edit-run '+(p.상태==='진행중'?'on':'stop');run.innerHTML=기획표시.작업줄(p);run.querySelector('.run-acts')?.remove();
+    run.querySelectorAll('[data-since]').forEach(x=>x.textContent=걸린(x.dataset.since));
+    if(body)body.hidden=p.상태==='진행중';};
+  paint(r);
+  for(;;){
+    await 잠깐(3000);
+    if(job!==mapEditJob)return;
+    if($('mapView')?.hidden){watch(r.기획id);return;}  // 지도를 닫았으면 코스 화면의 진행 표시가 이어받는다
+    let p;try{p=await get('/api/plan/status?id='+encodeURIComponent(r.기획id));}catch{continue;}
+    if(job!==mapEditJob||$('mapView')?.hidden)continue;
+    showProgress(p);paint(p);
+    if(p.상태==='진행중')continue;
+    if(p.상태!=='완료'){const b=$('map-editSubmit');if(b)b.disabled=false;$('mapEditOpen')?.classList.remove('working');return;}
+    let next;try{next=await get('/api/plan/record?id='+encodeURIComponent(context.id)+'&안='+encodeURIComponent(context.rec.안id));}
+    catch(e){const run=$('mapEditRun');if(run)run.textContent='새 버전을 불러오지 못했어요. 코스 비교로 돌아가 다시 열어 주세요.';return;}
+    if(job!==mapEditJob||$('mapView')?.hidden)return;
+    const 줄=기획표시.바뀐점({일정:context.rec.요약?.일정},{일정:next.요약?.일정,안id:next.안id});
+    showRecord(context.id,context.cond||{},next);openMap(next.요약.일정,{...context,rec:next});openMapEdit();
+    const run=$('mapEditRun');
+    if(run){run.hidden=false;run.className='map-edit-run done';run.innerHTML=`<b>새 버전 v${esc(next.버전)}으로 고쳤어요</b>${줄.map(t=>`<p>${esc(t)}</p>`).join('')}<p class="note">지도와 방문 순서가 새 코스로 바뀌었어요. 마음에 안 들면 코스 화면에서 이전 초안으로 되돌릴 수 있어요.</p>`;}
+    return;
+  }
 }
 function selectStop(number,fromMap=false){
   if(mealPreview){mealRequest++;mealPreview=null;draw(explorerStops);}
   const stop=explorerStops.find(s=>s.순번===number);if(!stop)return;
   selectedStop=number;
-  const view=$('mapView'),panel=$('placePanel');view.classList.add('place-open');panel.hidden=false;
+  const view=$('mapView'),panel=$('placePanel');view.classList.add('place-open');view.classList.remove('edit-mode');panel.hidden=false;
+  panel.setAttribute?.('aria-label','선택한 장소 설명');view.querySelector?.('#mapEditOpen')?.setAttribute?.('aria-expanded','false');
   const draftKey=mealContext.id+'|'+(mealContext.rec?.안id||'')+'|'+stop.칸ID;
   if(mealDraft[draftKey])stop.임시선택=mealDraft[draftKey];else delete stop.임시선택;
   const idx=explorerStops.indexOf(stop),next=explorerStops[idx+1];
@@ -1398,7 +1459,7 @@ function activeMeals(stop){
 }
 function closePlacePanel(number){
   return ()=>{const view=$('mapView'),panel=$('placePanel');mealRequest++;if(mealPreview){mealPreview=null;draw(explorerStops);}
-    panel.hidden=true;view.classList.remove('place-open','meal-mode','meal-folded');mealLegend(null);view.querySelector(`[data-stop="${number}"]`)?.focus();};
+    panel.hidden=true;view.classList.remove('place-open','meal-mode','meal-folded','edit-mode');mealLegend(null);view.querySelector(`[data-stop="${number}"]`)?.focus();};
 }
 // 2단계 저녁 후보 검토: 직원은 빼기·순서 바꾸기·다시 넣기만 한다. 임시 순서는 mealDraft에 두고 저장 때만 서버에 보낸다.
 // 12/03: 같은 수정 칸을 큰 지도(오른쪽 패널)와 비교표 저녁 줄(펼침 칸) 두 곳에서 쓴다. 다른 점은 ui로만 넘긴다.
@@ -1467,17 +1528,21 @@ function bindMealReview(stop,number,draftKey,ui=mapMealUI(stop,number)){
 }
 // 일정 문제는 식당이 아니라 시각을 바꿔야 풀린다: 기존 코스 수정 요청 양식을 저녁 칸으로 미리 채워 연다.
 function openRetime(stop){
+  const 글=`저녁 후보 식당에서 앞뒤 일정까지 이동이 길거나 다음 일정(${stop.다음일정표시||'다음 일정'})까지 시간이 부족해요. 저녁 시간을 앞당기거나 다음 일정 시작을 늦춰 이동 시간을 확보하고, 가능하면 저녁을 앞뒤 일정 사이 지역으로 옮겨 걷는 시간이 20분 안에 들도록 조정해 주세요.`;
+  if($('mapEditOpen')&&!$('mapView')?.hidden){openMapEdit({칸ID:[stop.칸ID],글,고칠점:'저녁 앞뒤 이동 시간이 부족해요.'});return;}
   closeMap();
   const form=$('courseEdit');if(!form)return;
   const box=form.closest('details');if(box)box.open=true;
   const target=form.querySelector(`input[name="editStop"][value="${CSS.escape(stop.칸ID||'')}"]`);
   if(target&&!target.disabled){target.checked=true;target.dispatchEvent(new Event('change',{bubbles:true}));}
   const text=$('editText');
-  if(text){text.value=`저녁 후보 식당에서 앞뒤 일정까지 이동이 길거나 다음 일정(${stop.다음일정표시||'다음 일정'})까지 시간이 부족해요. 저녁 시간을 앞당기거나 다음 일정 시작을 늦춰 이동 시간을 확보하고, 가능하면 저녁을 앞뒤 일정 사이 지역으로 옮겨 걷는 시간이 20분 안에 들도록 조정해 주세요.`;text.dispatchEvent(new Event('input',{bubbles:true}));}
+  if(text){text.value=글;text.dispatchEvent(new Event('input',{bubbles:true}));}
   (box||form).scrollIntoView({behavior:'smooth',block:'start'});text?.focus({preventScroll:true});
 }
 // 지도에서 '걷기 긴 구간'의 '이 구간 고치기': 수정 칸을 열고 두 장소와 요청 글을 미리 채운다. AI 수정은 직원이 '수정하기'를 눌러야 시작한다.
 function openWalkFix(from,to,stage,button){
+  const 글=`${stopName(from||{})} → ${stopName(to||{})} 사이를 걸으면 약 ${stage.분}분이라 길어요. 걷는 시간이 20분 안에 들도록 가까운 곳으로 바꾸거나 순서를 조정해 주세요.`;
+  if($('mapEditOpen')){openMapEdit({칸ID:[from?.칸ID,to?.칸ID].filter(Boolean),글,고칠점:`${stopName(from||{})} → ${stopName(to||{})} 도보 약 ${stage.분}분`});return;}
   if(!$('courseEdit')){if(button){button.disabled=true;button.textContent='AI 검사가 끝나면 고칠 수 있어요';}return;}
   const 안=$('mapView')?.querySelector('.explorer-plan.active')?.dataset.explorerPlan;
   closeMap();
@@ -1490,7 +1555,7 @@ function openWalkFix(from,to,stage,button){
     if(target&&!target.disabled)target.checked=true;
   }
   const text=$('editText');
-  if(text)text.value=`${stopName(from||{})} → ${stopName(to||{})} 사이를 걸으면 약 ${stage.분}분이라 길어요. 걷는 시간이 20분 안에 들도록 가까운 곳으로 바꾸거나 순서를 조정해 주세요.`;
+  if(text)text.value=글;
   form.dispatchEvent(new Event('change',{bubbles:true}));
   form.scrollIntoView({behavior:'smooth',block:'start'});text?.focus({preventScroll:true});
 }
@@ -1619,6 +1684,7 @@ function draw(stops){
   }).then(controller=>{
     if(!controller)return;if(version!==mapVersion){controller.destroy();return;}
     mapController=controller;if(selectedStop!==null)controller.selectStop?.(selectedStop,{notify:false});
+    const extra=$('mapHelpExtra');if(extra)extra.replaceChildren(...box.querySelectorAll('.free-route-legend,[data-map-status]'));
     const cautions=[];
     for(const node of $('mapView').querySelectorAll('[data-route-time]')){
       const leg=controller.routes?.find(leg=>leg.from===Number(node.dataset.routeTime));
@@ -1627,17 +1693,23 @@ function draw(stops){
       const alt=bus?코스지도모델.timeLabel(leg.walkSeconds):leg.transitSeconds?'대중교통 약 '+Math.round(leg.transitSeconds/60)+'분':'대중교통 자료 없음';
       const stage=코스지도모델.walkStage(leg);
       if(stage){const i=stops.findIndex(x=>x.순번===leg.from);cautions.push({stage,from:stops[i],to:stops[i+1]});}
-      node.innerHTML=`<b class="mode-primary ${bus?'transit':'foot'}">${esc(코스지도모델.legTimeLabel(leg))}</b>${stage?`<small class="walk-caution ${stage.단계==='주의'?'caution':'over'}">${esc(stage.문구)} — ${esc(stage.안내)}</small><button type="button" class="walk-fix" data-walk-fix="${leg.from}">이 구간 고치기</button>`:''}<small class="mode-alt">${esc(alt)}</small>`;
-      // 12/04: 경고만 보이고 고칠 길이 없던 것 → 버튼을 누르면 지도를 닫고 수정 칸을 이 두 곳·요청 글로 미리 채운다(수정하기는 직원이 누름).
-      const fix=node.querySelector('[data-walk-fix]');
+      const level=stage?(stage.단계==='주의'?'caution':'over'):'ok';
+      node.className=`leg-chip ${bus?'transit':'foot'} ${level}`;node.textContent=코스지도모델.legTimeLabel(leg);
+      const altBox=$('mapView').querySelector(`[data-leg-alt="${leg.from}"]`);if(altBox)altBox.textContent=(bus?'걸으면 ':'다른 방법 · ')+alt;
+      const flag=$('mapView').querySelector(`[data-leg-flag="${leg.from}"]`);
+      if(flag){flag.hidden=!stage;flag.className='leg-flag '+level;flag.innerHTML=stage?`<small>${esc(stage.단계==='주의'?'15~20분 · 주의':'20분 넘음 · 대중교통 확인')}</small><button type="button" class="walk-fix" data-walk-fix="${leg.from}">이 구간 고치기</button>`:'';}
+      // 12/04 ⑬-2: 버튼을 누르면 지도 안 오른쪽 '고치기' 칸이 이 두 곳·요청 글로 미리 채워져 열린다(수정하기는 직원이 누름).
+      const fix=flag?.querySelector('[data-walk-fix]');
       if(fix){const i=stops.findIndex(x=>x.순번===leg.from);fix.onclick=e=>{e.stopPropagation();openWalkFix(stops[i],stops[i+1],stage,fix);};}
       const t=leg.transport||{};node.title=[t.노선,t.출처,t.기준요일,t.기준출발시각,t.확인일,t.비고].filter(Boolean).join(' · ');
     }
     const summary=$('walkCautionSummary');
     if(summary&&cautions.length){
       // 원인(어느 구간이 몇 분)과 다음 행동을 함께 보여 준다.
-      summary.innerHTML=`<b>걷기 긴 구간 ${cautions.length}곳</b>`+cautions.map(c=>`<span>${esc(stopName(c.from||{}))} → ${esc(stopName(c.to||{}))} · 도보 약 ${c.stage.분}분 (${esc(c.stage.단계)})</span>`).join('')+'<small>지도 앱으로 길을 확인하고, 20분을 넘으면 대중교통이나 순서 조정을 검토하세요.</small>';
+      // 12/04 ⑬-2: 요약은 한 줄 + 구간 이름 버튼(누르면 그 구간으로). 자세한 말은 구간 쪽에만 둔다.
+      summary.innerHTML=`<b>걷기 긴 구간 ${cautions.length}곳</b>`+cautions.map(c=>`<button type="button" class="caution-jump ${c.stage.단계==='주의'?'caution':'over'}" data-jump-leg="${c.from?.순번}">${esc(stopName(c.from||{}))} → ${esc(stopName(c.to||{}))} · ${c.stage.분}분</button>`).join('');
       summary.hidden=false;
+      summary.querySelectorAll('[data-jump-leg]').forEach(b=>b.onclick=()=>{const leg=$('leg-'+b.dataset.jumpLeg);leg?.scrollIntoView({behavior:'smooth',block:'center'});leg?.querySelector('[data-walk-fix]')?.focus({preventScroll:true});});
     }
     for(const button of $('mapView').querySelectorAll('[data-play-segment]')){
       const leg=controller.routes?.find(leg=>leg.from===Number(button.dataset.playSegment));button.disabled=!leg;

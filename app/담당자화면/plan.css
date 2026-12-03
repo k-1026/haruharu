@@ -1552,3 +1552,73 @@ body[data-view=course] #progress .guide-bar{display:none}
 /* 12/04 지도 '걷기 긴 구간' 경고 옆 '이 구간 고치기'(누르면 수정 칸을 미리 채워 연다) */
 .walk-fix{display:inline-block;margin:6px 0 4px;padding:5px 10px;border:1px solid #184E35;border-radius:8px;background:#fff;color:#184E35;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .walk-fix:hover{background:#EBF4EE}.walk-fix:disabled{border-color:#C2D0C7;color:#8f8272;cursor:default;background:#fff}
+
+/* 12/04 ⑬-3 큰 지도 다시 짜기: 떠 있는 칸 → 붙박이 칸(왼쪽 방문 순서·오른쪽 설명/고치기), 구간은 칩 하나, 안내는 'ⓘ 지도 읽는 법'에 모음 */
+@media(min-width:901px){
+.map-explorer .explorer-list{left:0;top:0;bottom:0;width:300px;max-height:none;border-radius:0;border:0;border-right:1px solid #D9E2DC;box-shadow:none;background:#fff;padding:20px 14px 28px}
+.map-explorer .explorer-map{left:300px;transition:right .28s cubic-bezier(.3,.7,.2,1)}
+.map-explorer.place-open .explorer-map{right:380px}
+.map-explorer .place-panel,.map-explorer.place-open .place-panel{right:0;top:0;bottom:0;width:380px;max-height:none;border-radius:0;border:0;border-left:1px solid #D9E2DC;box-shadow:none;background:#fff;padding:24px 24px 28px}
+.map-explorer.meal-mode .explorer-map{right:500px}
+.map-explorer.meal-mode.meal-folded .explorer-map{right:0}
+.map-explorer.meal-mode .place-panel.meal-wide{width:500px}
+}
+@media(min-width:901px) and (max-width:1100px){.map-explorer.meal-mode .explorer-map{right:0}.map-explorer.meal-mode .place-panel.meal-wide{width:100%}}
+/* 구간 줄: 왼쪽 점선 세로줄 + 칩 하나 */
+.map-explorer .stop-transfer{display:block;margin:0 4px 4px 20px;padding:4px 0 8px 22px;border-left:2px dotted #CBD6CF;font-size:13px;color:#56635B}
+.map-explorer .stop-transfer>span,.map-explorer .stop-transfer>a,.map-explorer .stop-transfer>small{flex:none}
+.map-explorer .stop-transfer>.leg-chip{display:inline-flex;width:auto}
+.leg-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.5;background:#EEF1EF;color:#56635B}
+.leg-chip.ok{background:#E6F3EB;color:#16653F}
+.leg-chip.caution{background:#FDF0DF;color:#9A5510}
+.leg-chip.over{background:#FBE4E1;color:#A3291F}
+.leg-chip.transit.ok{background:#F1ECF7;color:#6B4F87}
+.leg-chip.free{background:transparent;border:1px dashed #C2CEC6;color:#6B7570;font-weight:500}
+.leg-flag{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:6px 0 0}
+.leg-flag[hidden]{display:none}
+.leg-flag small{font-size:13px;font-weight:600}
+.leg-flag.caution small{color:#9A5510}.leg-flag.over small{color:#A3291F}
+.map-explorer .leg-flag .walk-fix{margin:0;padding:4px 10px;border:1px solid #184E35;border-radius:8px;background:#fff;color:#184E35;font-weight:700}
+.map-explorer .leg-flag .walk-fix:hover{background:#EBF4EE}
+.leg-more{margin:4px 0 0}
+.leg-more summary{display:inline-block;list-style:none;cursor:pointer;font-size:13px;color:#6B7570;text-decoration:underline;text-underline-offset:3px;padding:2px 0}
+.leg-more summary::-webkit-details-marker{display:none}
+.leg-more summary:hover{color:#1C5C3E}
+.leg-more summary:focus-visible{outline:2px solid #D97718;outline-offset:2px;border-radius:3px}
+.leg-more[open] summary{color:#1C5C3E}
+.leg-more>p,.leg-more>small,.leg-more>a{display:block;margin:4px 0 0;font-size:13px;line-height:1.5;color:#6B7570;overflow-wrap:anywhere}
+.leg-more>a{color:#1C5C3E;font-weight:600;padding:2px 0}
+/* 위 요약: 한 줄 제목 + 구간 버튼 */
+.map-explorer .walk-caution-summary{display:flex;flex-wrap:wrap;gap:6px;background:#FFF8EF;border-color:#F0DCC2}
+.map-explorer .walk-caution-summary[hidden]{display:none}
+.map-explorer .walk-caution-summary b{flex:1 1 100%;color:#7A4A12}
+.caution-jump{border:0;border-radius:999px;padding:3px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.caution-jump.caution{background:#FDF0DF;color:#9A5510}.caution-jump.over{background:#FBE4E1;color:#A3291F}
+.caution-jump:hover{filter:brightness(.96)}.caution-jump:focus-visible{outline:2px solid #D97718;outline-offset:2px}
+/* 'ⓘ 지도 읽는 법': 지도 왼쪽 아래 흰 알약 + 위로 뜨는 상자 */
+.map-help{position:absolute;left:18px;bottom:30px;z-index:5}
+.map-help summary{display:inline-flex;align-items:center;gap:6px;list-style:none;cursor:pointer;padding:8px 14px;border-radius:999px;background:#fff;color:#252D4A;font-size:13px;font-weight:600;box-shadow:0 3px 12px #253b2f1f,0 0 0 1px #D9E2DC}
+.map-help summary::-webkit-details-marker{display:none}
+.map-help summary:focus-visible{outline:3px solid #D97718;outline-offset:2px}
+.map-help[open] summary{background:#252D4A;color:#fff}
+.map-help-body{position:absolute;left:0;bottom:calc(100% + 8px);width:340px;max-width:calc(100vw - 40px);max-height:60vh;overflow:auto;background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 8px 28px #253b2f26,0 0 0 1px #D9E2DC;font-size:13px;line-height:1.6;color:#3D4A42}
+.map-help-body ul{margin:0;padding-left:18px}.map-help-body li{margin:0 0 4px}
+.map-explorer .map-help [data-map-status],.map-explorer .map-help [data-flat-status],.map-help .free-route-legend{position:static;max-width:none;margin:8px 0 0!important;padding:8px 0 0;border-top:1px solid #E6ECE8;border-radius:0;background:none;font-size:13px!important;color:#56635B;pointer-events:auto}
+/* 머리줄 'A안 고치기' 주 버튼 */
+.explorer-header .btn.map-edit-open{background:#1C5C3E;color:#fff;font-weight:700}
+.explorer-header .btn.map-edit-open:hover{background:#174A32}
+.explorer-header .btn.map-edit-open[aria-expanded=true]{background:#252D4A}
+.explorer-header .btn.map-edit-open:focus-visible{outline:3px solid #D97718;outline-offset:2px}
+/* 지도 안 고치기 칸 */
+.place-panel.edit-mode,.edit-mode .place-panel{padding-top:24px}
+.map-edit-lead{color:#56635B;margin:0 0 14px}.map-edit-lead b{color:#9A5510;margin-right:4px}
+.map-edit-run{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#F3F6F4;font-size:13px;line-height:1.6}
+.map-edit-run[hidden]{display:none}
+.map-edit-run.done{background:#E8F2EB}.map-edit-run.done b{display:block;color:#16653F;font-size:14px;margin-bottom:4px}
+.map-edit-run.stop{background:#FBE4E1}
+.map-edit-run p{margin:2px 0}
+.course-editor textarea#map-editText{min-height:84px;margin:0 0 8px;padding:11px 13px;font-size:15px;line-height:1.55;border-radius:12px;resize:vertical}
+.course-editor textarea#map-editText:focus{outline:none;border-color:#174A31;box-shadow:0 0 0 3px #174A3122}
+/* 900px 이하: 칸은 지도 위에 덮는다 */
+@media(max-width:900px){.map-explorer.place-open .explorer-map{right:0}.map-help{bottom:24px}}
+@media(max-width:520px){.map-help{left:10px;bottom:205px}.map-help-body{width:min(320px,calc(100vw - 20px))}}

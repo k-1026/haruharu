@@ -17,23 +17,25 @@
   const 예시=[['빈 시간 채우기',빈구간예시],['걷는 시간 줄이기','걷는 시간을 줄여 주세요.'],['실내 위주로','실내 관광 위주로 바꿔 주세요.'],['다른 곳으로','다른 장소로 바꿔 주세요.']];
   const 짧은이름=v=>String(v||'').split(/\s+[—–]\s+/)[0].replace(/^대구광역시\s*(중구|동구)\s*/,'');
   const 을를=w=>{const c=String(w||'').trim().slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3?((c-0xAC00)%28?'을':'를'):'을(를)';};
-  function 화면(rec,이전=false){
+  function 화면(rec,이전=false,접두=''){
+    // 12/04: 큰 지도 안 수정 칸에서도 같은 양식을 쓴다. 코스 화면 양식과 id가 겹치지 않게 접두(예 'map-')를 붙인다.
+    const I=x=>esc(접두+x);
     if(!rec.수정대상)return '<p class="note">새 수정 화면을 불러오려면 서비스 서버를 다시 시작한 뒤 코스를 다시 열어 주세요.</p>';
     const days=[...new Set(rec.수정대상.map(r=>r.일차))];
     const 시간=new Map();days.forEach(d=>{let 점심뒤=false;rec.수정대상.filter(r=>r.일차===d).forEach(r=>{const t=r.시간칸||'';if(t==='점심')점심뒤=true;시간.set(r,['낮','낮오후','2일차오전'].includes(t)?(점심뒤||t==='낮오후'?'오후':'오전'):t);});});
     // 12/03 밤 2차(사용자: 한눈에 안 보이고 길고 많다): 한 화면에 ①어디를(작은 버튼) ②어떻게(짧은 글 칸) → 수정하기만.
     // 장소 지정·머무는 분·재방문 칸은 없앴다. 글로 적으면 AI가 반영한다(예: "약령시로 바꿔 주세요", "90분으로").
     const 줄=r=>`<label class="edit-target${r.수정가능?'':' edit-locked'}"${r.수정가능?'':' title="이 칸은 그대로 둬요"'}><input type="checkbox" name="editStop" value="${esc(r.칸ID)}" ${r.수정가능?'':'disabled'}><span class="et-slot" data-t="${esc(시간.get(r)||'')}">${esc(시간.get(r)||'')}</span><span class="et-name">${esc(짧은이름(r.장소명))}</span></label>`;
-    return `<form id="courseEdit" class="course-editor"><fieldset ${이전?'disabled':''}><legend class="sr-only">코스 수정 요청</legend>
+    return `<form id="${I('courseEdit')}" class="course-editor" data-pre="${esc(접두)}"><fieldset ${이전?'disabled':''}><legend class="sr-only">코스 수정 요청</legend>
       ${이전?'<p class="err">이전 버전은 수정할 수 없어요. 최신 코스로 돌아가 주세요.</p>':''}
-      <div class="edit-step" role="group" aria-labelledby="editPickTitle"><p class="edit-q" id="editPickTitle"><i>1</i>어디를 고칠까요?</p>
-      <div id="editTargets" class="edit-targets">${days.map(d=>`<div class="edit-day">${days.length>1?`<h4>${esc(d)}일차</h4>`:''}${rec.수정대상.filter(r=>r.일차===d).map(줄).join('')}</div>`).join('')}</div>
-      <p id="editKeep" class="edit-keep" aria-live="polite"></p></div>
-      <div class="edit-step"><label for="editText" class="edit-q"><i>2</i>어떻게 바꿀까요?</label>
-      <textarea id="editText" maxlength="1000" rows="3" placeholder="예: 실내 위주로, 걷는 시간은 줄여 주세요."></textarea>
+      <div class="edit-step" role="group" aria-labelledby="${I('editPickTitle')}"><p class="edit-q" id="${I('editPickTitle')}"><i>1</i>어디를 고칠까요?</p>
+      <div id="${I('editTargets')}" class="edit-targets">${days.map(d=>`<div class="edit-day">${days.length>1?`<h4>${esc(d)}일차</h4>`:''}${rec.수정대상.filter(r=>r.일차===d).map(줄).join('')}</div>`).join('')}</div>
+      <p id="${I('editKeep')}" class="edit-keep" aria-live="polite"></p></div>
+      <div class="edit-step"><label for="${I('editText')}" class="edit-q"><i>2</i>어떻게 바꿀까요?</label>
+      <textarea id="${I('editText')}" maxlength="1000" rows="3" placeholder="예: 실내 위주로, 걷는 시간은 줄여 주세요."></textarea>
       <div class="edit-examples" aria-label="자주 쓰는 요청 (누르면 글 칸에 들어가요)">${예시.map(([짧게,t])=>`<button type="button" class="pill" data-edit-example="${esc(t)}">${esc(짧게)}</button>`).join('')}</div></div>
-      <p id="editHint" class="note edit-hint" aria-live="polite"></p>
-      <button class="btn primary edit-submit" id="editSubmit" type="submit">수정하기</button><p id="editError" class="err" role="alert"></p>
+      <p id="${I('editHint')}" class="note edit-hint" aria-live="polite"></p>
+      <button class="btn primary edit-submit" id="${I('editSubmit')}" type="submit">수정하기</button><p id="${I('editError')}" class="err" role="alert"></p>
       <p class="note edit-foot">마음에 안 들면 이전 초안으로 되돌릴 수 있어요.</p>
       </fieldset></form>`;
   }
@@ -42,8 +44,8 @@
   //  범위: 안 고름=전체 · 고른 날의 수정 가능한 곳을 모두 고름=하루 · 아니면 일정. 빈 구간·관광 늘리기 글이면 새 일정이 필요해 고른 날 하루(여러 날이면 전체)로 넓힘.
   //  방식: 장소를 정하면 교체 · 분을 적으면 머무는 시간 · 아니면 자유 요청(AI가 글을 보고 바꾸기·빼기·더하기·순서를 정함).
   function 연결(container,rec,onSubmit){
-    const form=container.querySelector('#courseEdit');if(!form)return;
-    const $=id=>form.querySelector('#'+id);
+    const form=container.querySelector('form.course-editor');if(!form)return;
+    const pre=form.dataset?.pre||'',$=id=>form.querySelector('#'+pre+id);
     const 가능=rec.수정대상.filter(r=>r.수정가능);
     const 고른=()=>[...form.querySelectorAll('[name=editStop]:checked')].map(x=>x.value);
     function 값(){
