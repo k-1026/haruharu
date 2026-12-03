@@ -280,8 +280,9 @@ class 기획실행:
 
     # ---------- 실행 ----------
     def _부르기(self, 에이전트, 입력):
-        결과 = self.단계함수(에이전트, 입력)
-        return asyncio.run(결과) if inspect.isawaitable(결과) else 결과
+        # 12/04: AI가 붐빈다고(503 등) 거절하면 바로 멈추지 않고 잠깐 쉬었다 다시 묻는다(에이전트실행의 혼잡 재시도 공용).
+        from app.공통.에이전트실행 import _부르기 as 혼잡재시도
+        return 혼잡재시도(self.단계함수, 에이전트, 입력, [])
 
     def _단계(self, 폴더, 진행, i, 상태, 안내=None):
         단계 = 진행['단계'][i]
@@ -368,11 +369,10 @@ class 기획실행:
         from app.단계2_수요근거.근거추출 import 결과문서
         from app.공통.에이전트실행 import JSON_꺼내기
         if '오류' in 요약결과:
-            from app.공통.오류기록 import 저장, 안전문장
+            from app.공통.오류기록 import 저장, 안전문장, 멈춤안내
             오류 = 요약결과['오류']
             진행['오류상세'] = 저장(폴더, 오류, 단계=단계이름[1])
-            return 안전문장(str(오류) if isinstance(오류, (TimeoutError, ValueError)) and str(오류) else
-                         f'{단계이름[1]} 중 오류가 났습니다 ({type(오류).__name__}). AI 연결·로그인을 확인하고 다시 시작하세요.')
+            return 안전문장(멈춤안내(단계이름[1], 오류))
         응답2 = 요약결과.get('응답')
         _쓰기(폴더, '2단계_AI요약_원문.md', 응답2 if isinstance(응답2, str) else '')
         요약값 = JSON_꺼내기(응답2) if isinstance(응답2, str) else None
@@ -555,11 +555,9 @@ class 기획실행:
             self._총괄(폴더, 진행, 기록, '검사 결과를 나눠 고칠 것은 고치고, 필요하면 대안(B안)을 만들고 있습니다.')
             yield
         except Exception as 오류:
-            from app.공통.오류기록 import 저장, 안전문장
+            from app.공통.오류기록 import 저장, 안전문장, 멈춤안내
             진행['오류상세']=저장(폴더,오류,단계=단계이름[i])
-            이유 = str(오류) if isinstance(오류, (TimeoutError, ValueError)) and str(오류) else \
-                f'{단계이름[i]} 중 오류가 났습니다 ({type(오류).__name__}). AI 연결·로그인을 확인하고 다시 시작하세요.'
-            self._멈춤(폴더, 진행, i, 안전문장(이유))
+            self._멈춤(폴더, 진행, i, 안전문장(멈춤안내(단계이름[i], 오류)))
 
     # ---------- 총괄 단계 (처음 만들 때와 부분 수정 때 같이 씀) ----------
     def _총괄(self, 폴더, 진행, 기록, 안내):

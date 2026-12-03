@@ -51,13 +51,13 @@ class 오류기록시험(unittest.TestCase):
         from app.서버.관리자조회 import 결과저장소
         from app.서버.관리자실행 import 코스시험
         from app.공통.기획실행 import 기획실행
-        def fail(*args):raise RuntimeError('API unavailable')
+        def fail(*args):raise RuntimeError('API key invalid')  # 붐빔(unavailable)이면 혼잡 재시도 대상이라 다른 오류로 시험
         with TemporaryDirectory() as folder,patch('app.공통.run_stage.단계_실행',side_effect=AssertionError('실제 AI 금지')):
             service=기획실행(코스시험(결과저장소(folder)),단계함수=fail)
             p=service.시작({'계절':'가을','언어권':['일본어'],'지역':['중구'],'체류기간':'1박2일','자동진행동의':True})
             service.작업.join(3)
             report=json.loads((Path(folder)/p['기획id']/'AI_오류.json').read_text(encoding='utf-8'))
-        self.assertEqual(report['오류'][0]['메시지'],'API unavailable')
+        self.assertEqual(report['오류'][0]['메시지'],'API key invalid')
         self.assertEqual(p['상태'],'멈춤')
 
     def test_진단파일을_로그에서_읽을수있다(self):

@@ -206,3 +206,64 @@ class 끝까지시험(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class 혼잡재시도시험(unittest.TestCase):
+    """12/04: 배포 서버에서 Gemini 503(붐빔) 한 번에 수요 근거 단계가 바로 멈췄다. 기획·홍보 AI 호출도 공용 혼잡 재시도를 거친다."""
+
+    class 붐빔(Exception):
+        code = 503
+
+    def setUp(self):
+        p = mock.patch('app.공통.에이전트실행.time.sleep')
+        self.잠 = p.start()
+        self.addCleanup(p.stop)
+        d = TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.폴더 = d.name
+
+    def test_기획실행은_503이면_쉬었다_다시_묻는다(self):
+        횟수 = []
+
+        def 단계(에이전트, 입력):
+            횟수.append(1)
+            if len(횟수) < 3:
+                raise self.붐빔("503 UNAVAILABLE. This model is currently experiencing high demand.")
+            return '{"요약":"됨"}'
+        서비스 = 모듈.기획실행(코스시험(결과저장소(self.폴더)), 단계함수=단계)
+        self.assertEqual(서비스._부르기('.claude/agents/수요요약.md', '{}'), '{"요약":"됨"}')
+        self.assertEqual(len(횟수), 3)
+        self.assertEqual(self.잠.call_count, 2)
+
+    def test_붐빔이_아닌_오류는_다시_묻지_않는다(self):
+        횟수 = []
+
+        def 단계(에이전트, 입력):
+            횟수.append(1)
+            raise RuntimeError('API key not valid')
+        서비스 = 모듈.기획실행(코스시험(결과저장소(self.폴더)), 단계함수=단계)
+        with self.assertRaises(RuntimeError):
+            서비스._부르기('.claude/agents/수요요약.md', '{}')
+        self.assertEqual(len(횟수), 1)
+
+    def test_홍보실행도_503이면_다시_묻는다(self):
+        from app.단계4_홍보검토.홍보실행 import 홍보실행
+        횟수 = []
+
+        def 단계(에이전트, 입력):
+            횟수.append(1)
+            if len(횟수) < 2:
+                raise self.붐빔('503 UNAVAILABLE')
+            return '됨'
+        홍보 = 홍보실행(모듈.기획실행(코스시험(결과저장소(self.폴더))))
+        홍보.단계함수 = 단계
+        self.assertEqual(홍보._부르기('.claude/agents/홍보검토.md', '{}'), '됨')
+        self.assertEqual(len(횟수), 2)
+
+    def test_멈춤안내는_붐빔과_다른_오류를_구분한다(self):
+        from app.공통.오류기록 import 멈춤안내
+        붐빔글 = 멈춤안내('수요 근거 정리', self.붐빔('503 UNAVAILABLE'))
+        self.assertIn('붐벼서', 붐빔글)
+        self.assertNotIn('로그인', 붐빔글)
+        self.assertIn('로그인', 멈춤안내('수요 근거 정리', RuntimeError('x')))
+        self.assertEqual(멈춤안내('수요 근거 정리', ValueError('입력이 잘못됨')), '입력이 잘못됨')

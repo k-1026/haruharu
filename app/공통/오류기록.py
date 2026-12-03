@@ -29,6 +29,17 @@ def 오류문장(error):
     return f'{type(error).__name__}: 설명 없는 오류가 났습니다. 오류 기록(AI_오류.json)을 확인하세요.'
 
 
+def 멈춤안내(단계,error,기본=None):
+    """직원 화면에 띄울 멈춘 이유. 12/04: Gemini 503(붐빔)인데 'AI 연결·로그인을 확인'이라 안내해 헷갈렸다."""
+    from app.공통.에이전트실행 import 혼잡오류인가
+    if 혼잡오류인가(error):
+        return (f'{단계} 중 AI 서버가 붐벼서 응답을 받지 못했습니다. 잠깐씩 기다리며 다시 물었지만 계속 붐볐어요. '
+                '1~2분 뒤 다시 시작하세요.')
+    if isinstance(error,(TimeoutError,ValueError)) and str(error):
+        return 안전문장(str(error))
+    return 기본 or f'{단계} 중 오류가 났습니다 ({type(error).__name__}). AI 연결·로그인을 확인하고 다시 시작하세요.'
+
+
 def 진단(error,**context):
     result={'시각':datetime.now().astimezone().isoformat(),'종류':type(error).__name__,
             '메시지':오류문장(error)}
