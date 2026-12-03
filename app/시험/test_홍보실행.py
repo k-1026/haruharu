@@ -123,7 +123,8 @@ class 홍보시험(unittest.TestCase):
         first=data['places'][0]
         self.assertEqual(first['ko']['name'],'김광석 다시그리기길')
         self.assertEqual(first['ja']['name'],'金光石の路')
-        self.assertEqual(first['ko']['stay'],'약 60분')
+        self.assertEqual(first['ko']['stay'],'')  # 12/03: 머무는 분은 관광객 화면에 안 보임
+        self.assertEqual(first['ja']['stay'],'')
         self.assertEqual(first['ko']['hl'],[])
         self.assertEqual(first['short']['ko'],'김광석길')
         self.assertEqual(first['ko']['time'],'오후')
@@ -816,6 +817,10 @@ def 나눠쓰는가짜(지연=0.3, 실패일차=None, 깨진일차=None):
                 for 이름 in ['대응표', '문구목록', '번역목록', '표현필터']:
                     out[이름] = [r for r in out[이름] if r['장면ID'] in 담당]
                 out['시안']['장면별'] = [r for r in out['시안']['장면별'] if r['장면ID'] in 담당]
+                if '코스카드는 빈 객체 {}' in req:  # 12/03: 공통값은 마지막 날 요청만 쓴다(1일차 일 줄이기)
+                    out['코스카드'] = {}
+                    out['홍보물문구'] = []
+                    out['시안'] = {'장면별': out['시안']['장면별']}
             return '```json\n' + json.dumps(out, ensure_ascii=False) + '\n```'
         finally:
             with 잠금:
@@ -856,6 +861,19 @@ class 홍보나눠쓰기시험(unittest.TestCase):
         self.assertTrue((폴더 / '4단계_결과_1회.md').is_file())  # 합친 결과도 같은 이름으로 남김
         입력 = json.loads((폴더 / '4단계_입력.json').read_text(encoding='utf-8'))
         self.assertNotIn('담당장면ID', 입력)
+
+    def test_표지_홍보물문구는_마지막날_요청만_써서_1일차가_가볍다(self):
+        fn = 나눠쓰는가짜(지연=0.05)
+        s = self.서비스(fn)
+        hid = s.시작(self.값())['홍보id']
+        self.assertEqual(self.기다리기(s, hid)['상태'], '홍보완료')
+        r = s.결과(hid)
+        self.assertTrue(r['홍보']['코스카드'])  # 합친 결과에는 마지막 날이 쓴 표지 값이 남는다
+        self.assertEqual(r['검사']['검사결과'], ['통과'])
+        폴더 = self.runs / hid
+        첫날 = __import__('app.단계4_홍보검토.홍보실행', fromlist=['x']).JSON_찾기((폴더 / '4단계_결과_1회_1일차.md').read_text(encoding='utf-8'))
+        self.assertEqual(첫날['코스카드'], {})
+        self.assertEqual(첫날['홍보물문구'], [])
 
     def test_한쪽이_멈추면_실패로_남기고_5단계로_넘기지않는다(self):
         fn = 나눠쓰는가짜(실패일차=2)

@@ -340,7 +340,7 @@ def _장면쪽(kind, scene, row, number, tone, language, url):
 # ── SNS 카드뉴스 v3 (예진 11/30 시안: 정리본/홍보물/SNS카드뉴스_원고코스/, 12/1 앱 연결) ──────────────
 # 1080×1350 한 장에 한 칸. 색은 남색·크림·노랑만, 안전 여백 64px, 말풍선 34px, 출처 24px.
 # 문구는 새로 만들지 않는다: 장소 카드 = 4단계 장면 문구·말풍선, 저녁 카드 = 관광객 화면과 같은 저녁 후보, 나머지는 시안의 고정 안내.
-_V3 = dict(W=1080, H=1350, M=64, NAVY='#273251', CREAM='#fff8ea', YELLOW='#ffc93c', INK='#161d38', ORANGE='#e98c19', LINE='#ece6da')
+_V3 = dict(W=1080, H=1350, M=64, NAVY='#273251', CREAM='#fff8ea', YELLOW='#fed665', INK='#161d38', ORANGE='#e98c19', LINE='#ece6da')
 # 12/1: 관광객 랜딩(정보형 화면)과 같은 주황 #e98c19 · 선 #ece6da를 정보 표시(일차·시간대·번호)에만 쓴다.
 _V3F = "font-family:'Malgun Gothic','Noto Sans JP','Noto Sans KR','Noto Sans SC','Noto Sans TC','Microsoft YaHei','Microsoft JhengHei',sans-serif"
 # 예진이 고른 장소 사진(홍보물/사진_원본, 출처는 만들기_장소카드.py 주석). 없으면 랜딩 사진, 그것도 없으면 남색 바탕.
@@ -1143,9 +1143,7 @@ def _장소자료(b, scene, language, row, 여러날, 다음):
     slot = L(slot, {'오전': '午前', '오후': '午後', '낮': '昼', '저녁': '夕方', '밤': '夜'}.get(slot, slot))
     when = (L('{day}일차 · ', day=day) if 여러날 else '') + slot
     chips = []
-    stay = (row or {}).get('머무는시간')
-    if isinstance(stay, (int, float)) and stay > 0:
-        chips.append((L('머무는 시간', '滞在'), L('약 {stay}분', stay=f'{stay:g}')))
+    # 12/03 사용자 결정: 장소별 머무는 분은 AI 가정값이라 홍보물·관광객 화면에 넣지 않는다.
     if 다음:
         chips.append((L('다음', '次'), 다음))
     who, text = _d말풍선글(scene, language, ja)
@@ -2023,8 +2021,6 @@ def _외국어칸(code, s, row, name, common, duration):
     칸 = {**common, 'name': 이름, 'desc': ' · '.join(x for x in (str(title or '').strip(), str(desc or '').strip()) if x) if 번역있음 else '', 'time': time,
          'slot': f"DAY {row.get('일차') or 1}",
          'hl': [_랜딩말('식사는 각자 고르고 결제해 주세요.', code)] if row.get('식사') else []}
-    if isinstance(duration, (int, float)) and duration > 0:
-        칸['stay'] = _랜딩말('약 {n}분', code, n=duration)
     if s['시간칸'] == '점심' and row.get('점심권역'):
         칸['desc'] = (칸['desc'] + ' ' + _랜딩말('자유 점심 권역(참고): {권역}. 식당은 정하지 않았어요.', code,
                                                권역=_권역말(str(row['점심권역']), code))).strip()
@@ -2067,7 +2063,7 @@ def 랜딩(b, key, notice='', 저녁=None, 점심=None):
         name = _장소명(row['장소'])
         저녁고르기 = name.startswith('저녁 고르기')
         duration = row.get('머무는시간')
-        duration_text = f'약 {duration}분' if isinstance(duration, (int, float)) and duration>0 else str(duration or '')
+        duration_text = ''  # 12/03 사용자 결정: 머무는 분(AI 가정값)은 관광객 화면에 표시하지 않는다.
         common = {'time': _랜딩시각(row,s), 'slot': f"{row.get('일차') or 1}일차", 'stay': duration_text,
                   'hl': [str(row['식사'])] if row.get('식사') else []}
         칸들 = {code: _외국어칸(code, s, row, name, common, duration) for code in 외국}

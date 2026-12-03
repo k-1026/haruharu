@@ -63,28 +63,28 @@
 .promo-live{display:grid;gap:10px}
 .promo-live .guide{margin-bottom:0}.promo-live>.btn.link{margin:0;justify-self:start}
 .pl-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.pl-head h2{margin:0;font-size:21px;letter-spacing:-.01em}.pl-head .note{margin:2px 0 0}
+.pl-head h2{margin:0;font-size:23px;letter-spacing:-.01em}.pl-head .note{margin:2px 0 0}
 .pl-headtext{flex:1 1 240px;min-width:0}
-.pl-time{font-size:13px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-time{font-size:14px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
 .promo-live.done .lb-dot{background:var(--ok);animation:none}.promo-live.failed .lb-dot{background:var(--err)}
-.pl-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--sub)}
+.pl-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--sub)}
 .pl-steps li{display:flex;align-items:center;gap:6px}
 .pl-step-mark{width:9px;height:9px;border-radius:50%;border:2px solid #C0CEC5;background:#fff}
 .pl-steps li.done .pl-step-mark{background:var(--ok);border-color:var(--ok)}
 .pl-steps li.now{color:var(--ink);font-weight:700}.pl-steps li.now .pl-step-mark{border-color:var(--hh-green);background:var(--hh-green)}
 .pl-steps li.fail{color:var(--err)}.pl-steps li.fail .pl-step-mark{border-color:var(--err);background:var(--err)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.pl-check{margin:-6px 0 0;font-size:13px;color:var(--sub)}
+.pl-check{margin:-6px 0 0;font-size:14px;color:var(--sub)}
 .pl-check .pl-v:empty::before{content:'AI가 다 쓰면 앱이 장면·식당·표기·출처를 검사해요.'}
 .pl-check.issue{color:var(--err);font-weight:700}.pl-check.pass{color:var(--ok);font-weight:700}
 
 /* 표지 띠 */
 .pl-cover{position:relative;display:flex;align-items:center;gap:14px;padding:10px 18px;border-radius:14px;background:linear-gradient(110deg,#E9F2EC 0%,#E0E7E2 60%,#CFDAD3 100%)}
 .pl-cover-text{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
-.pl-name .pl-v{font-size:20px;font-weight:800;letter-spacing:-.02em}
-.pl-line .pl-v{font-size:15px;font-weight:700;color:var(--hh-green)}
+.pl-name .pl-v{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.pl-line .pl-v{font-size:16px;font-weight:700;color:var(--hh-green)}
 .pl-line .pl-v:empty::before{content:'표지 한 줄을 기다려요';font-weight:400;color:#b9aa95}
-.pl-tags{flex-basis:100%}.pl-tags .pl-v{font-size:13px;color:var(--hh-green);word-spacing:.35em}.pl-tags .pl-v:empty{display:none}
+.pl-tags{flex-basis:100%}.pl-tags .pl-v{font-size:14px;color:var(--hh-green);word-spacing:.35em}.pl-tags .pl-v:empty{display:none}
 .promo-live.done .pl-f .pl-v:empty::before{content:none}
 .pl-stamp{display:none;place-items:center;align-content:center;width:60px;height:60px;border-radius:50%;border:3px double var(--hh-green);color:var(--hh-green);transform:rotate(-12deg);flex:none}
 .pl-cover.passed .pl-stamp{display:grid}
@@ -100,24 +100,30 @@
 .pl-stage.typing .st-pair{animation:st-bob .9s ease-in-out infinite}
 @keyframes st-bob{50%{transform:translateY(-4px)}}
 .st-body{min-width:0;display:grid;gap:6px}
-.st-meta{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:700;color:var(--sub)}
+.st-meta{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:700;color:var(--sub)}
 .pl-stage.dark .st-meta{color:#c8c4d8}
 .st-when:empty+.st-place:empty::before{content:'AI가 장면을 쓰면 여기에 하나씩 크게 보여요'}
-.st-title{margin:0;color:var(--ink)}.pl-stage.dark .st-title{color:#fff}.st-title .pl-v{font-size:21px;font-weight:800;letter-spacing:-.01em;line-height:1.35}
-.st-title .pl-v:empty::before{content:'첫 장면을 기다리는 중';font-weight:600;font-size:16px;color:#b9aa95}
+.st-title{margin:0;color:var(--ink)}.pl-stage.dark .st-title{color:#fff}.st-title .pl-v{font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.35}
+.st-title .pl-v:empty::before{content:'첫 장면을 기다리는 중';font-weight:600;font-size:18px;color:#b9aa95}
 .pl-stage.on .st-title .pl-v:empty::before{content:none}
-.st-text{margin:0}.st-text .pl-v{font-size:14px;line-height:1.6}
+/* 12/03 첫 장면 전 '미리 둘러보기': 포롱이가 정류장을 차례로 들르고 무대에 그 장소를 보여 준다 */
+.pl-stage.look-ahead .st-title .pl-v:empty::before{content:'포롱이가 코스를 먼저 둘러보는 중이에요';color:var(--sub)}
+.pl-stage.look-ahead.dark .st-title .pl-v:empty::before{color:#c8c4d8}
+.pl-stage.look-ahead .st-text .pl-v:empty::before{content:'AI가 이 장소의 문구와 말풍선을 쓰고 있어요. 다 쓰면 1일차 첫 장면부터 보여 드려요.';font-size:15px;color:#a8977f}
+.pl-stop.look-ahead .sp-dot{transform:scale(1.2);border-color:#F2B14C}
+.pl-stop.look-ahead .tl-place{color:var(--ink)}
+.st-text{margin:0}.st-text .pl-v{font-size:16px;line-height:1.65}
 /* 무대 제목·본문은 깜빡이는 글자 막대만으로 '쓰는 중'을 보여 준다(코스 작성판의 노란 띠 규칙 .writing이 번지지 않게) */
 .pl-stage .st-title.writing,.pl-stage .st-text.writing{background:none;border-color:transparent}
 .pl-stage.dark .st-text{color:#e4e0ee}
 .st-bubbles{display:flex;flex-wrap:wrap;gap:8px}
-.st-bub{position:relative;margin:0 0 0 8px;font-size:14px;padding:7px 12px;border-radius:14px;background:var(--gold-soft);color:var(--ink);max-width:100%}
+.st-bub{position:relative;margin:0 0 0 8px;font-size:15px;padding:7px 12px;border-radius:14px;background:var(--gold-soft);color:var(--ink);max-width:100%}
 .st-bub::before{content:'';position:absolute;left:-7px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:0;border-right:8px solid var(--gold-soft)}
 .st-bub.w::before{border-right-color:#eef0f8}
-.st-bub.w{background:#eef0f8}.st-bub b{font-size:13px;margin-right:6px;color:var(--hh-green)}.st-bub.w b{color:var(--night)}
+.st-bub.w{background:#eef0f8}.st-bub b{font-size:14px;margin-right:6px;color:var(--hh-green)}.st-bub.w b{color:var(--night)}
 .st-bub:has(.pl-v:empty){display:none}
 .pl-f.writing .pl-v::after{content:'';display:inline-block;width:2px;height:1.05em;margin-left:2px;background:currentColor;vertical-align:-2px;animation:lb-caret .7s steps(1) infinite}
-.pl-tag{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.pl-tag{font-size:14px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .pl-tag:empty{display:none}
 .pl-tag.ai{background:var(--night);color:#fff}.pl-tag.code{background:#fff;color:var(--sub);border:1px solid var(--line)}
 .pl-stage.dark .pl-tag.ai{background:#267A53;color:var(--night)}
@@ -126,9 +132,9 @@
 /* 하루 길: 장면은 길 위의 정류장 점. 지금 정류장에만 이름이 보이고 포롱이가 그 자리로 걸어간다 */
 .pl-strip{display:grid;gap:6px}
 .pl-day{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px}
-.pl-day h3{margin:0;font-size:13px;color:var(--sub);font-weight:700}
-.pl-route{position:relative;list-style:none;margin:0;padding:44px 0 4px;display:flex}
-.pl-stop{position:relative;flex:0 0 calc(100% / var(--n,8));display:grid;justify-items:center;gap:3px;font-size:13px}
+.pl-day h3{margin:0;font-size:15px;color:var(--sub);font-weight:700}
+.pl-route{position:relative;list-style:none;margin:0;padding:60px 0 4px;display:flex}
+.pl-stop{position:relative;flex:0 0 calc(100% / var(--n,8));display:grid;justify-items:center;gap:3px;font-size:14px}
 .pl-stop:not(:last-child)::after{content:'';position:absolute;top:6.5px;left:50%;width:100%;border-top:3px dotted #e3cfae}
 .pl-stop.has:not(:last-child)::after{border-top-color:#efc98a}
 .sp-dot{position:relative;z-index:1;width:16px;height:16px;border-radius:50%;background:#fff;border:2.5px solid #C1D0C6;transition:background .3s,border-color .3s,transform .3s}
@@ -136,17 +142,19 @@
 .pl-stop.has.slot-eve .sp-dot{background:var(--sauce);border-color:var(--sauce)}
 .pl-stop.has.slot-night .sp-dot{background:var(--night);border-color:var(--night)}
 .pl-stop.now .sp-dot{transform:scale(1.25);box-shadow:0 0 0 5px #f2b14c40}
-.pl-stop .tl-when{color:#a8977f;font-size:13px;white-space:nowrap}
-.pl-stop .tl-place{max-width:calc(100% - 6px);font-size:13px;font-weight:600;line-height:1.3;text-align:center;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.pl-stop .tl-when{color:#a8977f;font-size:14px;white-space:nowrap}
+.pl-stop .tl-place{max-width:calc(100% - 6px);font-size:15px;font-weight:600;line-height:1.3;text-align:center;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
 .pl-stop.has .tl-place{color:var(--ink)}
 .pl-stop.now .tl-place{color:var(--ink);font-weight:800}
-.sp-walker{position:absolute;bottom:calc(100% - 8px);left:50%;width:50px;height:50px;object-fit:contain;transform:translateX(-50%);pointer-events:none}
+.sp-walker{position:absolute;bottom:calc(100% - 8px);left:50%;width:66px;height:66px;object-fit:contain;transform:translateX(-50%);pointer-events:none}
 .sp-walker.hop{animation:sp-hop .5s ease-out}
 @keyframes sp-hop{0%{transform:translate(-90%,-6px);opacity:.3}100%{transform:translateX(-50%);opacity:1}}
+/* 12/03 저녁 정류장·무대에 작은 치킨 그림: 저녁은 치킨 포함 선택형 후보라는 표시(특정 가게 아님) */
+.pl-stop.slot-eve .tl-when::before{content:'';display:inline-block;width:18px;height:18px;margin-right:3px;vertical-align:-4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(-40 12 12)'%3E%3Crect x='10.7' y='13' width='2.6' height='6' fill='%23FBF3E4' stroke='%23B79A6E' stroke-width='.7'/%3E%3Ccircle cx='10.6' cy='20.2' r='1.9' fill='%23FBF3E4' stroke='%23B79A6E' stroke-width='.7'/%3E%3Ccircle cx='13.4' cy='20.2' r='1.9' fill='%23FBF3E4' stroke='%23B79A6E' stroke-width='.7'/%3E%3Cellipse cx='12' cy='8.2' rx='6.2' ry='7' fill='%23D9862A' stroke='%23A35A14' stroke-width='.8'/%3E%3Cellipse cx='10' cy='6' rx='1.8' ry='2.6' fill='%23F2B866'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+.pl-stage.eve .st-place::before{content:'';display:inline-block;width:20px;height:20px;margin-right:4px;vertical-align:-4px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(-40 12 12)'%3E%3Crect x='10.7' y='13' width='2.6' height='6' fill='%23FBF3E4' stroke='%23B79A6E' stroke-width='.7'/%3E%3Ccircle cx='10.6' cy='20.2' r='1.9' fill='%23FBF3E4' stroke='%23B79A6E' stroke-width='.7'/%3E%3Ccircle cx='13.4' cy='20.2' r='1.9' fill='%23FBF3E4' stroke='%23B79A6E' stroke-width='.7'/%3E%3Cellipse cx='12' cy='8.2' rx='6.2' ry='7' fill='%23D9862A' stroke='%23A35A14' stroke-width='.8'/%3E%3Cellipse cx='10' cy='6' rx='1.8' ry='2.6' fill='%23F2B866'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
 .promo-live.done .sp-walker{display:none}.promo-live.done .pl-stop.now .tl-place{font-weight:600}.promo-live.done .pl-stop.now .sp-dot{transform:none;box-shadow:none}
-.pl-legend{margin:0;font-size:13px}
 
-@media(max-width:760px){.pl-stage{grid-template-columns:1fr;padding:14px}.st-chars{justify-content:flex-start}.st-pair{width:130px;height:98px}.pl-stop .tl-place{font-size:13px}.pl-day{grid-template-columns:1fr}.pl-stop .tl-when{font-size:13px}.pl-cover>.pl-tag{position:static}}
+@media(max-width:760px){.pl-stage{grid-template-columns:1fr;padding:14px}.st-chars{justify-content:flex-start}.st-pair{width:130px;height:98px}.pl-stop .tl-place{font-size:14px}.pl-day{grid-template-columns:1fr}.pl-stop .tl-when{font-size:14px}.pl-cover>.pl-tag{position:static}}
 @media(prefers-reduced-motion:reduce){.pl-f.writing .pl-v::after,.pl-cover.stamped .pl-stamp,.pl-stage.typing .st-pair,.sp-walker.hop{animation:none}}
 /* 12/02 홍보물 바로 위 언어 버튼(번역본 확인) */
 .design-lang{align-items:center}.design-lang .note{margin:0 4px 0 0}

@@ -21,7 +21,7 @@ function 어두움(톤,시간칸){return 톤==='B'||(톤==='A+B'&&['저녁','밤
 // 12/02: 시안틀영역을 Node 시험에서도 그리도록 esc·톤설명을 내보내기 앞에 둔다.
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const 톤설명={A:['따뜻한 귀향 탐험','갈색·크림 계열 · 반가움과 호기심 · 낮 장면에 어울려요'],B:['별빛 밤 탐험','어두운 배경과 별빛 포인트 · 저녁·밤 체류를 강조해요'],
-  C:['정보 안내형','흰 배경 · 읽기 쉬운 안내 · 지도·코스 카드에 어울려요'],'A+B':['낮은 귀향 · 밤은 별빛','시간 칸에 따라 낮은 A, 저녁·밤·숙박은 B로 나눠요'],탑승권:['여행 탑승권','남색 표와 노란 노선 줄 · 1박 2일을 한 장의 여행표처럼 (SNS 카드뉴스)'],에디토리얼:['에디토리얼','남색 표지 · 노란 형광펜 제목 · 흰 테두리 덩어리 사진 창 · 반짝 선 (SNS 카드뉴스)'],여행계정:['여행 계정','화면 가득한 실제 사진 · 파란 꼬리표와 큰 흰 제목 · 기울인 사진 카드 (SNS 카드뉴스)']};
+  C:['정보 안내형','초록 틀 · 노란 면(SNS), 흰 바탕(인쇄물) · 지도·코스 카드에 어울려요'],'A+B':['낮은 귀향 · 밤은 별빛','시간 칸에 따라 낮은 A, 저녁·밤은 B로 나눠요'],탑승권:['여행 탑승권','남색 표와 노란 노선 줄 · 1박 2일을 한 장의 여행표처럼 (SNS 카드뉴스)'],에디토리얼:['에디토리얼','남색 표지 · 노란 형광펜 제목 · 흰 테두리 덩어리 사진 창 · 반짝 선 (SNS 카드뉴스)'],여행계정:['여행 계정','화면 가득한 실제 사진 · 파란 꼬리표와 큰 흰 제목 · 기울인 사진 카드 (SNS 카드뉴스)']};
 if(typeof module!=='undefined')module.exports={캐릭터,그림,재생성설정,확정요약,칸묶음,어두움,시안틀영역};
 if(typeof document==='undefined')return;
 const $=id=>document.getElementById(id);
@@ -243,11 +243,40 @@ function 진행화면(r,ctx){
         <p class="pl-f st-text" data-k="본문"><span class="pl-v"></span></p>
         <div class="st-bubbles"><p class="pl-f st-bub w" data-k="여울이"><b>여울이</b><span class="pl-v"></span></p><p class="pl-f st-bub r" data-k="포롱이"><b>포롱이</b><span class="pl-v"></span></p></div>
       </div></div>
-    <div class="pl-strip" id="plStrip" aria-label="장면 순서"></div>
-    <p class="note pl-legend">이미 저장된 값만 보여서 새로고침해도 같아요. 장소는 코드 도구가 확정 코스에서, 문구·말풍선은 AI 에이전트가 썼어요. 번역 초안은 결과 화면에서 볼 수 있어요.</p></section>`;
+    <div class="pl-strip" id="plStrip" aria-label="장면 순서"></div></section>`;
   $('backCourse').onclick=()=>{멈추기();ctx.돌아가기();};
-  판머리(p);판맞추기(p);
+  판머리(p);판맞추기(p);둘러보기(p.홍보id);
   clearInterval(초시계);초시계=setInterval(()=>시계(),1000);
+}
+// 12/03: AI가 첫 장면을 다 쓰기까지(약 1분) 무대가 비어 지루했다. 장소·시간칸은 코드가 바로 알므로
+// 포롱이가 1일차 첫 정류장부터 차례로 '미리 둘러보기'를 한다. 첫 장면이 무대에 오르면(무대()) 멈춘다.
+let 둘러보기틀=null;
+function 둘러보기(홍보id){
+  clearInterval(둘러보기틀);둘러보기틀=null;
+  const st=$('plStage');if(!st||st.dataset.scene||덜움직임())return;
+  st.classList.add('look-ahead','typing');let i=0;
+  const 한걸음=()=>{
+    const b=판보드(홍보id),s=$('plStage');
+    if(!b||!s||s.dataset.scene||b.classList.contains('done')){둘러보기끝();return;}
+    const 칸들=[...b.querySelectorAll('.pl-stop')];if(!칸들.length)return;
+    const t=칸들[i++%칸들.length];
+    b.querySelectorAll('.pl-stop.look-ahead').forEach(x=>x.classList.remove('look-ahead'));t.classList.add('look-ahead');
+    s.classList.toggle('dark',t.classList.contains('dark'));
+    s.classList.toggle('eve',t.dataset.when==='저녁');
+    s.querySelector('.st-pair').src=['저녁','밤','숙박'].includes(t.dataset.when)?'/랜딩_이미지/캐릭터_밤_크로스백_별랜턴.webp':'/랜딩_이미지/캐릭터_낮_크로스백.webp';
+    const 일차=t.closest('.pl-day')?.dataset.day;
+    const 때=t.querySelector('.tl-when').textContent;s.querySelector('.st-when').textContent=[일차&&!/날/.test(때)&&`${일차}일차`,때].filter(Boolean).join(' ');
+    s.querySelector('.st-place').textContent=t.querySelector('.tl-place').textContent;
+    let w=b.querySelector('.sp-walker');
+    if(!w){w=document.createElement('img');w.className='sp-walker';w.src='/plan/characters/transparent/raccoon-side.png';w.alt='';w.setAttribute('aria-hidden','true');}
+    t.append(w);w.classList.remove('hop');void w.offsetWidth;w.classList.add('hop');
+  };
+  한걸음();둘러보기틀=setInterval(한걸음,1600);
+}
+function 둘러보기끝(){
+  clearInterval(둘러보기틀);둘러보기틀=null;
+  document.querySelectorAll('#promoBoard .pl-stop.look-ahead').forEach(x=>x.classList.remove('look-ahead'));
+  $('plStage')?.classList.remove('look-ahead');
 }
 function 시계(){
   const b=$('promoBoard'),t=$('plTime');if(!b||!t)return;
@@ -258,7 +287,7 @@ function 시계(){
 function 판머리(p){
   const b=판보드(p?.홍보id);if(!b)return;
   // 서버가 끝났어도 화면이 아직 글자를 재생 중이면 '끝' 표시(걷는 포롱이 숨김 등)는 재생이 끝난 뒤(홍보결과 알림)로 미룬다
-  const 진행=p.상태==='진행중';b.classList.toggle('done',!진행&&!재생줄.length&&!재생중);b.classList.toggle('failed',['실패','중단됨'].includes(p.상태));
+  const 진행=p.상태==='진행중';b.dataset.state=p.상태||'';b.classList.toggle('done',!진행&&!재생줄.length&&!재생중);b.classList.toggle('failed',['실패','중단됨'].includes(p.상태));
   $('plTitle').textContent=진행?'AI가 홍보물을 쓰고 있어요':p.상태==='실패'||p.상태==='중단됨'?'홍보물 작업이 멈췄어요':'홍보물 초안이 나왔어요';
   $('plNote').textContent=p.안내||'';
   b.dataset.since=p.일하는중?.시작||'';시계();
@@ -291,8 +320,10 @@ function 타일모양(t,칸){
 function 무대(id,홍보id){
   const st=$('plStage'),t=타일(id);if(!st||!t)return null;
   if(st.dataset.scene!==id){
+    if(!st.dataset.scene){둘러보기끝();st.classList.remove('typing');}
     st.dataset.scene=id;st.classList.add('on');
     st.classList.toggle('dark',t.classList.contains('dark'));
+    st.classList.toggle('eve',t.dataset.when==='저녁');
     const 밤=['저녁','밤','숙박'].includes(t.dataset.when);
     st.querySelector('.st-pair').src=밤?'/랜딩_이미지/캐릭터_밤_크로스백_별랜턴.webp':'/랜딩_이미지/캐릭터_낮_크로스백.webp';
     st.querySelector('.st-when').textContent=t.querySelector('.tl-when').textContent;
@@ -376,14 +407,45 @@ async function 옮기기(v){
     if(판보드(v.홍보id)&&지금ctx){await 결과화면(v.홍보id,지금ctx,true);window.scrollTo?.({top:0,behavior:덜움직임()?'auto':'smooth'});}
   }
 }
+// 12/03: 1박2일은 AI 두 개가 일차별로 동시에 써서, 짧은 2일차가 먼저 도착해 무대에 먼저 올랐다.
+// 장면 글(제목·본문·말풍선)은 앞 일차 장면이 다 도착할 때까지 줄에서 기다리게 하고, 일차가 작은 것부터 꺼낸다.
+// AI가 끝났거나(상태≠진행중) 너무 오래(45초) 기다리면 그냥 내보낸다.
+const 보류최대=45000;let 보류시작=null;
+function 장면일차(e){
+  if(e.종류!=='ui.patch')return null;
+  const m=String(e.값?.대상||'').match(/^장면\.(.+)\.(제목|본문|포롱이|여울이)$/);if(!m)return null;
+  const t=판보드(e.값.홍보id)?.querySelector(`.pl-tile[data-scene="${CSS.escape(m[1])}"]`);
+  return Number(t?.closest('.pl-day')?.dataset.day||e.값.칸?.일차||1);
+}
+function 앞날덜옴(홍보id,일차){
+  const b=판보드(홍보id);if(!b||b.dataset.state&&b.dataset.state!=='진행중')return false;
+  const 값=판.값[홍보id]||{},줄=new Set(재생줄.map(e=>e.값?.대상));
+  return [...b.querySelectorAll('.pl-day')].filter(d=>Number(d.dataset.day)<일차)
+    .some(d=>[...d.querySelectorAll('.pl-tile')].some(t=>{const k=`장면.${t.dataset.scene}.제목`;return !값[k]&&!줄.has(k);}));
+}
+function 차례(){
+  const 일=재생줄.map(장면일차),남은=일.filter(x=>x!=null);
+  const 최소=남은.length?Math.min(...남은):null;
+  let 막힘=false;
+  for(let i=0;i<재생줄.length;i++){
+    const d=일[i],e=재생줄[i];
+    if(d==null){if(e.종류==='ui.navigate'&&최소!=null)continue;return i;}   // 결과 화면 이동은 장면을 다 보여 준 뒤
+    if(d!==최소)continue;
+    if(d>1&&앞날덜옴(e.값.홍보id,d)){보류시작??=Date.now();if(Date.now()-보류시작<보류최대){막힘=true;continue;}}
+    return i;
+  }
+  if(!막힘)보류시작=null;
+  return -1;
+}
 async function 재생(){
   if(재생중)return;재생중=true;
   try{while(재생줄.length){const e=재생줄[0];
     // 화면이 아직 뜨는 중이면 글자 알림을 잠시 보관했다가 화면이 준비되면 넘긴다
     if(e.종류!=='ui.navigate'&&탑재대기&&탑재대기.홍보id===e.값.홍보id&&!판보드(e.값.홍보id)&&Date.now()<탑재대기.까지){await 잠깐(120);continue;}
-    재생줄.shift();
-    try{if(e.종류==='ui.navigate')await 옮기기(e.값);else if(e.종류==='ui.patch')await 판쓰기(e.값,true);
-      else if(e.종류==='agent.item'&&판보드(e.값.홍보id))await 줄쓰기(e.값,true);}catch{}}}
+    const i=차례();if(i<0){await 잠깐(200);continue;}
+    const [e2]=재생줄.splice(i,1);
+    try{if(e2.종류==='ui.navigate')await 옮기기(e2.값);else if(e2.종류==='ui.patch')await 판쓰기(e2.값,true);
+      else if(e2.종류==='agent.item'&&판보드(e2.값.홍보id))await 줄쓰기(e2.값,true);}catch{}}}
   finally{재생중=false;}
 }
 // plan.js가 /api/events 연결 하나로 받은 홍보 알림을 여기로 넘긴다(관리자 화면 전체가 같은 통로를 씀)
