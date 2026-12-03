@@ -43,6 +43,11 @@ from app.단계4_홍보검토.홍보검사 import 칸글자안내, 상호표기�
 ]
 
 
+def _표기문제(문제):
+    """AI를 다시 부르지 않고 담당자 확인으로 넘길 검사 결과: 번역 용어집 이름 표기만 다른 것."""
+    return str(문제).startswith('번역 용어집 표기 불일치')
+
+
 def _지금():
     return datetime.now().astimezone().isoformat(timespec='seconds')
 
@@ -1137,11 +1142,15 @@ class 홍보실행:
                     후보, 문제 = None, [f'JSON 읽기 실패: {오류}']
                 if 후보 is not None and not _필드(후보, ['코스카드', '시안'], ['대응표', '문구목록', '번역목록', '표현필터', '코스변경']):
                     홍보 = 후보
+                # 12/03: 용어집 이름 표기만 걸리면(예: 'Modern Cultural Alley'를 'the alley'로 줄임) 두 날을 통째로 다시 쓰지 않는다.
+                # 단어 하나 때문에 약 3분이 더 걸렸다. 담당자 확인 목록(4단계_검사)에 남겨 직원이 보고 고친다.
+                표기만 = bool(문제) and all(_표기문제(x) for x in 문제)
                 self._화면(폴더, 진행, [('검사.결과', '통과' if not 문제 else
-                                      (f'{len(문제)}건 걸림 · 고쳐 쓰기 요청' if 시도 == 1 else f'{len(문제)}건 남음 · 담당자 확인'), None)],
+                                      (f'{len(문제)}건 용어집 표기 · 담당자 확인' if 표기만 else
+                                       f'{len(문제)}건 걸림 · 고쳐 쓰기 요청' if 시도 == 1 else f'{len(문제)}건 남음 · 담당자 확인'), None)],
                           '표현·형식 검사', False, 최대=1.0)
                 self._단계(폴더, 진행, 2, '완료')
-                if not 문제:
+                if not 문제 or 표기만:
                     break
             if 홍보 is None:
                 진행.update({'상태': '실패', '안내': 'AI 결과를 홍보물 형식으로 읽지 못했습니다. 다시 만들어 주세요. 원문은 운영 로그에 남았습니다.',
