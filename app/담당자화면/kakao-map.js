@@ -80,7 +80,7 @@ export async function mount(host,stops,options={}){
   }));
   if(host.routeMount!==ticket)return {select(){},selectStop(){},destroy(){}};
   host.__지도점검={model,routed,legs,pairs};  // 화면 점검용(어떤 구간에 어떤 길 선이 있는지)
-  host.innerHTML=`<div class="map3d-tools"><button type="button" data-home hidden>전체 동선 다시 보기</button></div>
+  host.innerHTML=`<div class="map3d-tools"><button type="button" data-home hidden>코스 전체 보기</button></div>
     <div class="map3d-stage kmap-stage" data-camera="overview"><div class="kmap-canvas" aria-label="장소 순서와 이동 선을 표시한 카카오 지도"></div><div class="map3d-clock" data-course-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></div></div>
     <p class="note" data-map-status role="status"></p>${options.planner?'<p class="note free-route-legend">황토색 영역: 점심 권역(이 주변 식당 후보를 골라요) · 황토색 점선: 앞뒤 관광 연결 관계(실제 경로·소요시간 아님)</p>':''}<div class="map3d-detail" data-map-detail></div>${CREDIT}`;
   const canvas=host.querySelector('.kmap-canvas'),status=host.querySelector('[data-map-status]'),detail=host.querySelector('[data-map-detail]'),clock=host.querySelector('[data-course-clock]');
@@ -94,7 +94,7 @@ export async function mount(host,stops,options={}){
   const bounds=points=>{const b=new kakao.maps.LatLngBounds();for(const p of points)b.extend(L(p));return b;};
   // 직원 지도는 왼쪽 '방문 순서'·오른쪽 위 버튼·장소 설명 칸이 지도를 덮으므로 그만큼 비켜서 맞춘다(좁은 화면은 고르게).
   const pads=()=>options.tourist?[50,50,50,50]:canvas.clientWidth>760?[80,350,60,290]:[70,40,180,40];
-  // 12/02: '전체 동선 다시 보기'는 장소를 눌러 확대했거나 지도를 끌어 옮겼을 때만 보인다(이미 전체면 필요 없음).
+  // 12/02: '코스 전체 보기'는 장소를 눌러 확대했거나 지도를 끌어 옮겼을 때만 보인다(이미 전체면 필요 없음).
   const homeBtn=()=>host.querySelector('[data-home]');
   const moved=on=>{const b=homeBtn();if(b)b.hidden=!on;};
   function overview(){if(all.length>1)map.setBounds(bounds(all),...pads());else if(all.length)map.setCenter(L(all[0]));moved(false);}

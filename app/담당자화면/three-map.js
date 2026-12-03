@@ -46,7 +46,7 @@ async function roadFallback(host,model,routed,options={}){
   const freeStroke=(model.freeAreas||[]).map(s=>{const p=project(s.point);return `<circle cx="${p[0]}" cy="${p[1]}" r="${s.자유권역.반경m||500}" fill="#e6ae56" fill-opacity=".16" stroke="#b77a29" stroke-dasharray="8 7"/>`;}).join('')+
     `<g fill="none" stroke="#b77a29" stroke-width="3" stroke-dasharray="6 8">${(model.freeLinks||[]).map(l=>`<path vector-effect="non-scaling-stroke" d="M ${project(l.from.point).join(' ')} L ${project(l.to.point).join(' ')}"/>`).join('')}</g>`;
   const routeStroke=(color,width,progress=false)=>`<g fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${routePaths.map((path,i)=>path?`<path ${progress?`data-flat-progress="${i}" pathLength="100" stroke-dasharray="100 100"`:''} vector-effect="non-scaling-stroke" d="M ${path}"/>`:'').join('')}</g>`;
-  host.innerHTML=`<div class="map3d-tools"><button type="button" data-flat-play>전체 동선 재생</button><button type="button" data-flat-pause disabled>잠시 멈춤</button><button type="button" data-flat-transit-next hidden>도착지로 넘어가기</button><button type="button" data-flat-speed title="지도 미리보기 속도">속도 1×</button><button type="button" data-flat-home hidden>전체 동선 다시 보기</button><button type="button" data-flat-follow>따라보기</button><span data-flat-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></span></div><p class="note" data-flat-status>청록은 걷기 · 보라는 버스·지하철(선은 도로 경로, 실제 노선과 다를 수 있음). 이 환경에서는 평면 지도로 표시합니다.</p>
+  host.innerHTML=`<div class="map3d-tools"><button type="button" data-flat-play>전체 동선 재생</button><button type="button" data-flat-pause disabled>잠시 멈춤</button><button type="button" data-flat-transit-next hidden>도착지로 넘어가기</button><button type="button" data-flat-speed title="지도 미리보기 속도">속도 1×</button><button type="button" data-flat-home hidden>코스 전체 보기</button><button type="button" data-flat-follow>따라보기</button><span data-flat-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></span></div><p class="note" data-flat-status>청록은 걷기 · 보라는 버스·지하철(선은 도로 경로, 실제 노선과 다를 수 있음). 이 환경에서는 평면 지도로 표시합니다.</p>
     <svg class="map-road-fallback" viewBox="${left} ${top} ${width} ${height}" role="img" aria-label="코스 도로 지도">
     <rect data-flat-ground x="${left}" y="${top}" width="${width}" height="${height}" fill="#F1E8D9"/>
     ${roads(geo.minor,'#CBBEAB',2.5)}${roads(geo.minor,'#FFFCF5',1.3)}${roads(geo.walk,'#E8BB7A',1.5)}
@@ -83,7 +83,7 @@ async function roadFallback(host,model,routed,options={}){
   function showTime(){const mood=atmosphere(sceneMinutes);host.querySelector('[data-flat-clock]').textContent=mood.label;
     host.querySelector('[data-flat-ground]').style.fill='#'+mood.ground.getHexString();svg.style.backgroundColor='#'+mood.ground.getHexString();}
   showTime();
-  // 12/02: '전체 동선 다시 보기'는 한 곳으로 다가갔을 때만 보인다(이미 전체면 필요 없음).
+  // 12/02: '코스 전체 보기'는 한 곳으로 다가갔을 때만 보인다(이미 전체면 필요 없음).
   const flatMoved=on=>{const b=host.querySelector('[data-flat-home]');if(b)b.hidden=!on;};
   function focus(point){const [x,y]=project(point);svg.setAttribute('viewBox',`${x-600} ${y-450} 1200 900`);flatMoved(true);}
   function selectStop(number,{notify=true}={}){
@@ -153,7 +153,7 @@ export async function mount(host,stops,options={}){
   const ticket={};host.routeMount=ticket;
   const routed=await loadRoutes(model);
   if(host.routeMount!==ticket)return {select(){},destroy(){}};
-  host.innerHTML=`<div class="map3d-tools"><button type="button" data-play>전체 동선 재생</button><button type="button" data-pause disabled>잠시 멈춤</button><button type="button" data-transit-next hidden>도착지로 넘어가기</button><button type="button" data-speed title="지도 미리보기 속도 · 실제 소요시간과 별개">속도 1×</button><div class="camera-controls" aria-label="카메라 시점"><button type="button" data-home data-view="overview" aria-pressed="true"${options.tourist?'':' hidden'}>${options.tourist?'전체 지도':'전체 동선 다시 보기'}</button><button type="button" data-view="follow" aria-pressed="false">따라보기</button><button type="button" data-view="front" aria-pressed="false">정면 가까이</button></div></div>
+  host.innerHTML=`<div class="map3d-tools"><button type="button" data-play>전체 동선 재생</button><button type="button" data-pause disabled>잠시 멈춤</button><button type="button" data-transit-next hidden>도착지로 넘어가기</button><button type="button" data-speed title="지도 미리보기 속도 · 실제 소요시간과 별개">속도 1×</button><div class="camera-controls" aria-label="카메라 시점"><button type="button" data-home data-view="overview" aria-pressed="true"${options.tourist?'':' hidden'}>${options.tourist?'전체 지도':'코스 전체 보기'}</button><button type="button" data-view="follow" aria-pressed="false">따라보기</button><button type="button" data-view="front" aria-pressed="false">정면 가까이</button></div></div>
     <div class="map3d-stage"><canvas aria-label="도로와 식사 권역을 표시한 입체 지도"></canvas><div class="map3d-labels"></div><div class="map3d-clock" data-course-clock title="코스 일정 시각 기준 분위기 · 실제 일몰 예측 아님"></div><div class="map3d-hud" data-walk-hud role="status"></div></div>
     <p class="note" data-map-status role="status">도로 자료를 불러오는 중…</p>${options.planner?'<p class="note free-route-legend">황토색 영역: 점심 권역(이 주변 식당 후보를 골라요) · 황토색 점선: 앞뒤 관광 연결 관계(실제 경로·소요시간 아님)</p>':''}<div class="map3d-detail" data-map-detail></div>
     <p class="note map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">지도 수정 제보</a></p>
@@ -346,7 +346,7 @@ export async function mount(host,stops,options={}){
     transitNext.hidden=!player.state.waiting||shownLeg!==player.state.index;
     host.querySelectorAll('[data-view]').forEach(button=>button.disabled=player.state.waiting&&button.dataset.view!=='overview');
   }
-  // 12/02: 직원 지도의 '전체 동선 다시 보기'는 장소를 눌러 다가갔거나 지도를 돌리거나 확대했을 때만 보인다.
+  // 12/02: 직원 지도의 '코스 전체 보기'는 장소를 눌러 다가갔거나 지도를 돌리거나 확대했을 때만 보인다.
   // (예전에는 장소로 다가간 뒤에도 '전체 지도'가 눌린 채 남아 지금 어떤 보기인지 헷갈렸다.) 관광객 지도는 그대로 둔다.
   function moved3(on){const b=host.querySelector('[data-home]');if(b&&!options.tourist)b.hidden=!on;}
   function setView(mode){
