@@ -681,16 +681,40 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .place-report{margin-top:14px;border-top:1px solid #DDE5E0;padding-top:10px}.place-report summary{cursor:pointer;color:#174A32;font-size:13px}.place-report form{display:grid;gap:8px;margin-top:8px}.place-report label{font-size:13px;color:#6b625a}.place-report textarea{font:inherit;min-height:64px;border:1px solid #C9D5CD;border-radius:8px;padding:8px}
 .map-ride-badge{position:absolute;transform:translate(-50%,-100%);background:#80619D;color:#fff;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(37,45,74,.25);pointer-events:none;white-space:nowrap;z-index:3}
 /* 담당자 방문별 코스 수정 */
-.course-editor fieldset{border:0;padding:0;margin:18px 0 0;min-width:0}
+.course-editor fieldset{border:0;padding:0;margin:4px 0 0;min-width:0}
 .course-editor label{display:block;font-size:14px;font-weight:600}
 .course-editor select,.course-editor textarea,.course-editor input[type=number]{display:block;width:100%;box-sizing:border-box;margin:7px 0 14px;padding:11px 12px;border:1px solid #d9d2c6;border-radius:10px;background:#FBFCFB;color:#252d4a;font:inherit}
-.edit-controls{display:flex;gap:16px;flex-wrap:wrap}.edit-controls>label{flex:1;min-width:140px}
-.edit-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin:10px 0 14px}
-.edit-targets h4{margin:0 0 8px}.course-editor .edit-target{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #D6DFD9;border-radius:10px;margin-bottom:7px;font-weight:500;cursor:pointer}
-.edit-target:has(input:checked){background:#E7F1EA;border-color:#1C5A3D}.edit-target input{width:18px;height:18px;accent-color:#195338;flex-shrink:0}.edit-target small{display:block;font-size:13px;color:#71695f}.edit-locked{opacity:.6;cursor:default!important}
-.edit-examples{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}.course-editor .edit-repeat{display:flex;gap:8px;align-items:center;font-weight:400;margin:10px 0}
+/* 12/03 밤 2차: 한 화면에 ①어디를(작은 버튼) ②어떻게(짧은 글 칸) → 수정하기 */
+.course-editor .edit-step{margin:0 0 18px}
+.course-editor .edit-q{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#1F2A24;margin:0 0 10px}
+.course-editor .edit-q i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#174A31;color:#fff;font-style:normal;font-size:12px;font-weight:700}
+.course-editor .edit-q small{font-size:13px;font-weight:500;color:#6B7570}
+.course-editor textarea#editText{min-height:84px;margin:0 0 8px;padding:11px 13px;font-size:15px;line-height:1.55;border-radius:12px;resize:vertical}
+.course-editor textarea#editText:focus{outline:none;border-color:#174A31;box-shadow:0 0 0 3px #174A3122}
+.edit-examples{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.edit-targets{display:flex;flex-direction:column;gap:8px;margin:0}
+.edit-day{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.edit-day h4{grid-column:1/-1;margin:2px 0 0;font-size:13px;font-weight:700;color:#355445}
+.course-editor .edit-target{position:relative;display:inline-flex;min-width:0;align-items:center;gap:6px;padding:6px 11px 6px 7px;border:1px solid #D6DFD9;border-radius:999px;background:#fff;cursor:pointer;transition:background .15s,border-color .15s}
+.edit-target>input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.edit-target .et-slot{flex:none;padding:2px 7px;border-radius:999px;font-size:12px;font-weight:700;background:#EEF3F0;color:#355445}.edit-target .et-slot:empty{display:none}
+.edit-target .et-name{font-size:14px;font-weight:600;color:#1F2A24;line-height:1.3}
+.course-editor .edit-target:not(.edit-locked):hover{border-color:#8FA89A;background:#F7FAF8}
+.course-editor .edit-target:has(input:checked){background:#174A31;border-color:#174A31}
+.edit-target:has(input:checked) .et-name{color:#fff}.edit-target:has(input:checked) .et-slot{background:#ffffff26;color:#fff}
+.edit-target:has(input:focus-visible){outline:2px solid #174A31;outline-offset:2px}
+.course-editor .edit-locked{cursor:default;background:#F6F8F7;border-style:dashed}.edit-locked .et-name{color:#8A938E;font-weight:500}.edit-locked .et-slot{background:#E9EDEB;color:#8A938E}
+.edit-target .et-slot[data-t=점심]{background:#F6F1E4;color:#6E5A2E}.edit-target .et-slot[data-t=저녁],.edit-target .et-slot[data-t=밤]{background:#E6EBF3;color:#2F4466}
+/* 고칠 범위 안내: 버튼을 누른 결과를 보여 주는 줄이라 버튼 이름과 같은 14px로, 옅은 바탕 띠에 담아 눈에 띄게 */
+.edit-keep{display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;padding:9px 12px;border-radius:10px;background:#F1F4F2;font-size:14px;font-weight:600;line-height:1.45;color:#2E4A3B}
+.edit-keep::before{content:"";flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;border:2px solid #7F988A}
+.edit-keep[data-picked="1"]{background:#E3F0E7;color:#174A31}.edit-keep[data-picked="1"]::before{border-color:#174A31;background:#174A31}
+.edit-keep:empty{display:none}
+.edit-hint:empty{display:none}.edit-hint{color:#8A5A12}
+.course-editor .edit-submit{display:block;width:100%;min-height:48px;font-size:16px;border-radius:12px}
+.edit-foot{margin-top:8px;text-align:center}
 .edit-result{margin-top:14px;padding:14px;border-radius:12px;background:#EEF6F1}.edit-result h3{margin-top:0}.edit-result li{margin:7px 0;overflow-wrap:anywhere}
-.course-editor [hidden]{display:none!important}.course-editor textarea{resize:vertical}
+.course-editor [hidden]{display:none!important}
 .meal-comparison{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;margin:12px 0}.meal-comparison th,.meal-comparison td{padding:9px 5px;border-bottom:1px solid #D6DFD9;overflow-wrap:anywhere;text-align:left}.meal-comparison th:first-child{width:50%}.meal-error{color:#8c2929;background:#F3F9F5;border-radius:8px;padding:9px}.meal-ack{display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:12px 0}.meal-ack input{width:18px;height:18px;flex-shrink:0}.candidate-choice small{display:block}.place-panel #candidatePreview{overflow-wrap:anywhere}
 .meal-option{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:12px 0;align-items:center}
 .meal-option label{display:flex;gap:8px;align-items:center;overflow-wrap:anywhere}
@@ -822,8 +846,8 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
   .edit-side{position:fixed;left:8px;right:8px;bottom:0;top:auto;z-index:60;max-height:58dvh;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px #252d4a33}
 }
 /* 12/01 수정 예시 버튼: 긴 문장이 둥근 알약 안에서 여러 줄로 넘치지 않게, 왼쪽 정렬된 둥근 사각 칩으로 */
-.edit-examples .pill{border-radius:12px;text-align:left;white-space:normal;line-height:1.45;font-size:14px;padding:7px 12px;max-width:100%}
-.edit-side .edit-examples{flex-direction:column;align-items:stretch}
+.edit-examples .pill{border-radius:999px;text-align:left;white-space:normal;line-height:1.45;font-size:14px;padding:7px 12px;max-width:100%}
+.edit-side .edit-examples{flex-direction:row;flex-wrap:wrap}
 /* 12/01 A·B 카드: 고르기 · 차이 3줄 · 이 안으로 확정 */
 .plan-choices{align-items:stretch}
 .plan-card{flex:1 1 280px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:16px;padding:8px;background:#FBFCFB}
@@ -949,9 +973,12 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .ab-plan{position:relative;padding:0;opacity:.72;transition:opacity .15s,box-shadow .15s}
 .ab-plan:hover,.ab-plan.is-current{opacity:1}
 .ab-plan.is-current{box-shadow:0 0 0 2px #1D5D3F inset}.ab-plan.ab-c1.is-current{box-shadow:0 0 0 2px #2F6FD0 inset}
-.ab-plan-pick{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:inherit;padding:10px 64px 10px 12px;cursor:pointer}
+.ab-plan-pick{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:inherit;padding:10px 12px 8px;cursor:pointer}
 .ab-plan-pick:focus-visible,.ab-plan-edit:focus-visible,.ab-opt:focus-visible{outline:3px solid #1C5C3E88;outline-offset:2px}
-.ab-plan-edit{position:absolute;top:8px;right:8px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 10px;font:inherit;font-size:13px;font-weight:700;color:var(--night);cursor:pointer}
+.ab-plan-edit{display:inline-flex;align-items:center;gap:6px;margin:2px 12px 12px;border:1.5px solid currentColor;background:#fff;border-radius:999px;padding:6px 14px 6px 12px;font:inherit;font-size:14px;font-weight:700;color:var(--night);cursor:pointer;transition:background .15s,color .15s}
+.ab-plan-edit svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* 12/03: 예전 '수정' 작은 글자 버튼을 못 찾는다는 의견 → 카드 아래 넓은 버튼 'A안 코스 수정하기' */
+.restore-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .ab-plan-edit:hover{border-color:var(--night)}
 .ab-plan .ab-badge{font-size:13px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:2px 8px;white-space:nowrap}
 .ab-plan .ab-facts{display:block;margin:4px 0 0;font-size:13px;line-height:1.5}

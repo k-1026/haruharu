@@ -94,6 +94,7 @@ async function 확인화면(ctx){
       <div class="go"><span class="err" id="promoErr"></span><button class="btn primary big" id="promoStart" type="submit">홍보물 · 번역 만들기</button></div>
     </form><p class="note">홍보 검토 에이전트(AI)가 3~6분쯤 걸려요. 창을 닫아도 이어서 볼 수 있어요.</p></section>`;
   $('backCourse').onclick=()=>ctx.돌아가기();
+  window.scrollTo?.({top:0});  // 12/03: 코스 화면 아래쪽 버튼에서 와도 제목부터 보이게
   const f=$('promoForm');
   f.querySelectorAll('.pills').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;
     if(!g.dataset.multi)g.querySelectorAll('.pill').forEach(x=>x!==b&&x.setAttribute('aria-pressed','false'));

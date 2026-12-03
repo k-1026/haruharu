@@ -268,7 +268,7 @@
     return lines;
   }
   // 12/01 A·B 나란히 비교표: 같은 날·같은 시간대(오전·점심·오후·저녁·밤·숙박)의 n번째 칸끼리 한 줄에 놓고, 서로 다른 칸을 색칠한다.
-  // 12/01 ①안: 요약·정하기·수정 버튼은 표 위, 표는 하루씩(1일차/2일차), 오른쪽에 A·B 지도. 한 칸은 한 줄('근대골목 · 60분').
+  // 12/01 ①안: 요약·정하기·수정 버튼은 표 위, 표는 하루씩(1일차/2일차), 오른쪽에 A·B 지도. 한 칸은 한 줄('근대골목'). 12/03: 머무는 분은 표시하지 않음.
   // 이동 시간: 확인된 값(출처·확인일 있는 자료)은 진하게, 없으면 저장된 TMAP 걷는 길의 '지도 추정'을 흐리게 따로, 장소가 정해지지 않은 칸은 '장소 미정'.
   function 비교표(cols,{day=null,결정='',크게=false,빠진B=null}={}){
     const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -293,7 +293,7 @@
     // 12/03: AI 검사 중(수정 불가)에도 버튼을 숨기지 않고 흐리게(누를 수 없게) 보여 준다. 사라지면 고장으로 보이기 때문.
     const 저녁수정=(c,i)=>c.시간칸==='저녁'&&c.저녁후보수&&c.칸ID&&cols[i]&&!cols[i].수정?`<button type="button" class="ab-meal-edit" disabled title="AI 검사가 끝나면 고칠 수 있어요">저녁 후보 확인·수정</button>`
       :c.시간칸==='저녁'&&c.저녁후보수&&c.칸ID&&cols[i]?.수정?`<button type="button" class="ab-meal-edit" data-meal-edit="${safe(cols[i].안id)}" data-meal-slot="${safe(c.칸ID)}" data-meal-day="${safe(c.일차??1)}" aria-expanded="false" title="저녁 후보 ${safe(c.저녁후보수)}곳">저녁 후보 확인·수정</button>`:'';
-    const 칸=(c,i)=>c?`<div class="ab-cell ab-c${i}" role="cell"><span class="ab-name" title="${safe(c.이름)}"><b>${safe(짧은(c.이름))}</b>${Number(c.머무는시간)?` · ${safe(c.머무는시간)}분`:''}</span>${이동(c)}${저녁수정(c,i)}</div>`
+    const 칸=(c,i)=>c?`<div class="ab-cell ab-c${i}" role="cell"><span class="ab-name" title="${safe(c.이름)}"><b>${safe(짧은(c.이름))}</b></span>${이동(c)}${저녁수정(c,i)}</div>`
       :`<div class="ab-cell ab-c${i} ab-none" role="cell"><span>없음</span></div>`;
     let body='';
     for(const key of keys){const [d,label]=key.split('|');const rows=groups.map(g=>g.get(key)||[]);const len=Math.max(...rows.map(r=>r.length));
@@ -304,7 +304,7 @@
     const 카드=(c,i)=>{const 없는=장소들[i].filter(x=>!장소들.some((y,j)=>j!==i&&y.includes(x))).length;const z=c.자료||{};
       return `<div class="ab-plan ab-c${i}${c.보는중?' is-current':''}"><button type="button" class="ab-plan-pick" data-pick-plan="${safe(c.안id)}" aria-pressed="${!!c.보는중}" title="${safe(c.이유)}"><span class="ab-plan-top"><b>${safe(c.이름)}</b>${c.확정표?`<span class="ab-badge">${safe(c.확정표)}</span>`:''}</span>`
         +`<span class="ab-facts">관광 <b>${z.관광수||0}곳</b>${n>1?`(다른 안에 없는 곳 ${없는}곳)`:''} · 확인된 걷기 <b>${z.도보구간?`약 ${safe(z.도보분)}분`:'없음'}</b>${z.도보구간?`(${z.도보구간}구간)`:''} · 확인할 점 <b>${z.확인수||0}개</b></span></button>`
-        +`${c.수정?`<button type="button" class="ab-plan-edit" data-edit-plan="${safe(c.안id)}" aria-label="${safe(c.안id)}안 수정">수정</button>`:''}</div>`;};
+        +`${c.수정?`<button type="button" class="ab-plan-edit" data-edit-plan="${safe(c.안id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>${safe(c.안id)}안 코스 수정하기</button>`:''}</div>`;};
     const dayTabs=days.length>1?`<div class="seg" role="group" aria-label="비교할 날">${days.map(d=>`<button type="button" class="seg-btn" data-ab-day="${safe(d)}" aria-pressed="${d===오늘}">${safe(d)}일차</button>`).join('')}</div>`:'';
     const mapTabs=`<div class="ab-chips" role="group" aria-label="지도에 보일 안">${[...cols.map((c,i)=>[c.안id,`${c.안id}안`,i]),['all','둘 다',-1]].map(([k,t,i])=>`<button type="button" class="ab-chip${i>=0?` lg-${i}`:''}" data-ab-show="${safe(k)}" aria-pressed="${k==='all'}">${safe(t)}</button>`).join('')}</div>`;
     // 12/03: B안이 없어도 예전 세로 목록 대신 같은 표 모양으로 보여 준다. B 자리에는 '미생성' 카드와 이유.
@@ -1023,9 +1023,7 @@ async function show(id,cond,안,버전){
   ${s.코스있음?`<section class="card map-launch"><div><h3>동선 · 시간표</h3><p class="note">큰 지도에서 방문 순서와 장소 설명을 살펴보세요.</p></div><button class="btn primary" id="openMap">지도 크게 보기 ↗</button></section>`:''}`;
   if(s.코스있음)$('openMap').onclick=()=>openMap(s.일정,{id,cond});
 }
-const 분류이름={AI수정:['AI가 고칠 것','시간 겹침·형식 오류처럼 코스가 틀린 것. 총괄이 코스 에이전트에게 고치게 해요. 남아 있으면 고치지 못한 것이에요.'],
-  자료보완:['자료 보완','자료가 없어 생긴 것. 수집 에이전트가 저장소 자료에서 찾아요. 남아 있으면 못 찾은 것이에요.'],
-  사람결정:['담당자가 정할 것','시작·종료, 2일차 오전, 식사 방식, 지키지 못한 희망처럼 사람이 정할 것이에요.']};
+// 12/03 사용자 결정: 검사 원문(AI가 고칠 것·자료 보완·담당자가 정할 것 세 칸)은 직원 화면에서 뺐다. 서비스 운영 로그(/admin)에서 본다.
 const 칸이름={낮:'낮',낮오후:'오후',점심:'점심',저녁:'저녁',밤:'밤',숙박:'숙박','2일차오전':'둘째 날 오전'};
 function 시간표(일정){
   if(!일정.length)return '<div class="day-schedule"><p class="empty">아직 일정이 없어요.</p></div>';
@@ -1033,9 +1031,9 @@ function 시간표(일정){
   const rows=일정.map(x=>{const n=stopName(x),c=칸색(x);const head=days>1&&x.일차!==day?`<li class="ds-day">${esc(x.일차)}일차</li>`:'';day=x.일차;
     const 끝일차=Number.isInteger(x.종료일차)&&x.종료일차!==x.일차?`${x.종료일차}일차 `:'';
     const 범위=x.시간표시||x.시간칸||'자유시간';
-    const 체류=Number.isFinite(x.머무는시간)&&x.머무는시간>0?`${x.머무는시간}분`:'체류시간 미정';
+    // 12/03 사용자 결정: 장소별 머무는 분(AI 가정값)은 화면에 보이지 않는다. 시간대·순서만 보여 주고 계산에만 쓴다.
     const detail=x.시각&&!x.시각고정?`<details><summary>계산 시각</summary><small>${esc(x.시각)}~${esc(끝일차+(x.종료시각||'미정'))} · 내부 예상값</small></details>`:'';
-    return head+`<li class="ds-row slot-${c}"><span class="ds-time">${esc(범위+' · 예상 '+체류)}${detail}</span><span class="ds-dot" aria-hidden="true"></span><span class="ds-name">${기획표시.치킨장소(n)?`<em class="chick-stop" title="치킨·닭요리 요소">${기획표시.닭}${esc(n)}</em>`:esc(n)}<small>${esc(칸이름[x.시간칸]||x.시간칸||'')}</small></span></li>`;}).join('');
+    return head+`<li class="ds-row slot-${c}"><span class="ds-time">${esc(범위)}${detail}</span><span class="ds-dot" aria-hidden="true"></span><span class="ds-name">${기획표시.치킨장소(n)?`<em class="chick-stop" title="치킨·닭요리 요소">${기획표시.닭}${esc(n)}</em>`:esc(n)}<small>${esc(칸이름[x.시간칸]||x.시간칸||'')}</small></span></li>`;}).join('');
   return `<div class="day-schedule"><h3>하루 동선 <span class="note">시간대·권장 순서</span></h3><ol>${rows}</ol></div>`;
 }
 function showRecord(id,cond,rec){
@@ -1090,8 +1088,6 @@ function showRecord(id,cond,rec){
   }).join('')}</ul></section>`:'';
   const 필수=rec.필수조건반영||안.필수조건반영||[];
   const required=필수.length?`<details class="condition-detail"><summary>선택 조건 반영 내용</summary><ul>${필수.map(x=>`<li><b>${plain(x.조건)} · ${plain(x.반영)}</b><p>${plain(x.이유||'이유를 다시 확인해야 합니다.')}</p></li>`).join('')}</ul></details>`:'';
-  const 분=rec.분류||{};
-  const 검사=`<h3>검사 원문</h3><p class="note">아래는 팀 검토용 기록이에요. 같은 확인 항목이 여러 검사에서 반복될 수 있어요.</p><div class="three">${Object.keys(분류이름).map(k=>`<div class="col c-${k}"><b>${분류이름[k][0]} <span class="cnt">${(분[k]||[]).length}</span><span class="sr-only"> · ${esc(rec.안id)}안 ${rec.버전}버전</span></b><ul>${(분[k]||[]).map(x=>`<li>${esc(x.문구)}<small> · ${esc(x.출처)}</small></li>`).join('')||'<li class="none">없음</li>'}</ul></div>`).join('')}</div>`;
   const 기=rec.부분수정기록;
   const 식사기록=rec.식사선택기록?.버전===rec.버전?rec.식사선택기록:null;
   const 묶음기록=rec.식사후보묶음기록?.버전===rec.버전?rec.식사후보묶음기록:null;
@@ -1099,9 +1095,13 @@ function showRecord(id,cond,rec){
   const 부분=식사기록?`<section class="edit-result"><h3>이번 식사 후보 반영</h3><p>${plain(식사기록.이전장소)} → ${plain(식사기록.장소명)}</p><p>${plain(식사기록.안내)}</p><p class="note">${(식사기록.확인필요||[]).map(plain).join(' · ')}</p></section>`:기?`<section class="edit-result"><h3>이번 수정 내역</h3><p>${plain(기.요청)}</p>${기.변경목록?.length?`<ul>${기.변경목록.map(t=>`<li>${plain(t)}</li>`).join('')}</ul>`:''}<p class="note">${plain(기.안내||'변경된 일정과 남은 확인 사항을 검토해 주세요.')}</p></section>`:'';
   // 12/02 검토 메모 정리: 문제가 있을 때만 뜨는 안내(이동·짧은 관광·수정 내역)와 출발 요일은 그대로 보이고,
   // 위 카드·비교표와 겹치는 설명(오전·오후 구성, 대안 설명, 조건 반영)은 '자세히 보기'로 접는다.
-  const 낮구성=s.낮구성점검?.length?`<section class="day-density"><h3>오전·오후 구성</h3>${s.낮구성점검.map(x=>`<p>${esc(x.일차)}일차 ${esc(x.시간대)} · ${Number(x.방문수)?`관광 ${esc(x.방문수)}곳 · 관람 약 ${esc(x.관람분)}분`:'일정 없음'}<br><small>${esc(x.설명)}</small></p>`).join('')}${!검사중&&s.낮구성점검.some(x=>x.보완필요)&&!s.낮구성보완안내?`<p class="note">${s.낮구성점검.some(x=>x.보완필요&&!Number(x.방문수))?'일정이 없거나 ':''}짧은 방문만 있는 구간이 있습니다. 저장 코스는 그대로 두고 아래 코스 수정에서 가까운 관광·산책을 보완할 수 있습니다.</p>`:''}${!검사중&&s.낮구성보완안내&&s.낮구성점검.some(x=>x.보완필요)?`<p class="note">${s.낮구성점검.some(x=>x.보완필요&&!Number(x.방문수))?'일정이 없거나 ':''}짧은 방문만 있는 구간이 있어요. AI 자동 보완을 한 번 시도했지만 채우지 못했어요.${s.낮구성보완안내.AI이유?` AI가 밝힌 이유: ${esc(s.낮구성보완안내.AI이유)}`:''} 이 안을 쓰려면 아래 코스 수정에서 짧은 구간을 고쳐 주세요.</p>`:''}</section>`:'';
+  const 낮구성=s.낮구성점검?.length?`<section class="day-density"><h3>오전·오후 구성</h3>${s.낮구성점검.map(x=>`<p>${esc(x.일차)}일차 ${esc(x.시간대)} · ${Number(x.방문수)?`관광 ${esc(x.방문수)}곳`:'일정 없음'}<br><small>${esc(x.설명)}</small></p>`).join('')}${!검사중&&s.낮구성점검.some(x=>x.보완필요)&&!s.낮구성보완안내?`<p class="note">${s.낮구성점검.some(x=>x.보완필요&&!Number(x.방문수))?'일정이 없거나 ':''}짧은 방문만 있는 구간이 있습니다. 저장 코스는 그대로 두고 아래 코스 수정에서 가까운 관광·산책을 보완할 수 있습니다.</p>`:''}${!검사중&&s.낮구성보완안내&&s.낮구성점검.some(x=>x.보완필요)?`<p class="note">${s.낮구성점검.some(x=>x.보완필요&&!Number(x.방문수))?'일정이 없거나 ':''}짧은 방문만 있는 구간이 있어요. AI 자동 보완을 한 번 시도했지만 채우지 못했어요.${s.낮구성보완안내.AI이유?` AI가 밝힌 이유: ${esc(s.낮구성보완안내.AI이유)}`:''} 이 안을 쓰려면 아래 코스 수정에서 짧은 구간을 고쳐 주세요.</p>`:''}</section>`:'';
   const 낮보완=!!s.낮구성점검?.some(x=>x.보완필요);
   const 더보기=(!낮보완&&낮구성)||alt||required?`<details class="memo-more"><summary>자세히 보기<small>오전·오후 구성 · 대안 설명 · 조건 반영</small></summary>${낮보완?'':낮구성}${alt}${required}</details>`:'';
+  // 12/03 사용자 결정: 검토 메모는 직원이 볼 일이 있을 때만 펼친다(보완할 점·남은 확인·먼 이동·짧은 구간·검사 중·이전 초안·이번 수정 내역).
+  // 문제가 없으면 '검토 마쳤어요'는 위 카드의 '확인할 점 0개'와 같은 말이라 숨기고, 출발 요일 한 줄만 남긴다. 접힌 설명은 팀 검토용 상세로 옮긴다.
+  const 메모필요=검사중||이전||상태.종류!=='확인'||주요확인.length>0||!!s.이동주의?.length||낮보완||!!묶음변경||!!부분;
+  const 출발요일=s.출발가능요일?.length?`<p class="departure"><b>${여러안?`${esc(rec.안id)}안 `:''}출발 요일 참고</b> ${esc(s.출발가능요일.join(' · '))}<span class="note">정기휴무 기준이에요. 운영 변경 여부는 출발 전 확인해 주세요.</span></p>`:'';
   // 12/01 화면 나누기: 한 화면에 한 가지 일. ① 코스 비교 ② 코스 수정 ③ 확정·홍보물 + 만든 과정(팀 검토)
   if(tabFor!==id){courseTab='비교';tabFor=id;}
   viewing={id,cond,안id:rec.안id};
@@ -1124,26 +1124,30 @@ function showRecord(id,cond,rec){
     <div class="course-work" id="courseWork" data-editing="${courseTab==='수정'}">${panelOpen('비교')}
     <section class="card ai recommendation"><div class="aihead"><span class="aibadge">코스 초안</span><h2>코스 제안</h2><span class="draft-badge">${확정유효&&확정.안id===rec.안id&&확정.버전===rec.버전?'홍보에 쓸 안으로 확정됨':'확정 전 초안'}</span>${검사중||여러안?'':`<button type="button" class="btn open-edit" data-open-edit>${esc(rec.안id)}안 수정</button>`}${s.코스있음&&!여러안?`<button class="btn primary compare-map-button" id="openMap" title="동선 · 시간표">지도 크게 보기 ↗</button>`:''}</div>
       <p class="lead">${정리.안.length>1?'두 안을 같은 시간대끼리 비교해 보고, 홍보에 쓸 안을 정해 주세요. 고칠 안이 있으면 그 안의 수정 버튼을 눌러요.':'요청을 바탕으로 만든 코스예요. 동선과 일정을 먼저 살펴보세요.'}</p>
-      <div class="plan-choices${여러안?' is-compare':' tabs'}">${tabs}</div>${여러안?`<div class="review-head" id="planReview"><h3>${esc(rec.안id)}안 검토 메모</h3><small>${이전?`${esc(rec.버전)}번째 초안(이전 수정본)`:'최신 초안'}${정리.안.length>1?' · 다른 안은 위 카드를 눌러 봐요':''}</small></div>`:''}
+      <div class="plan-choices${여러안?' is-compare':' tabs'}">${tabs}</div>${여러안&&!메모필요?출발요일.replace('class="departure"','class="departure departure-lite"'):''}${여러안&&메모필요?`<div class="review-head" id="planReview"><h3>${esc(rec.안id)}안 검토 메모</h3><small>${이전?`${esc(rec.버전)}번째 초안(이전 수정본)`:'최신 초안'}${정리.안.length>1?' · 다른 안은 위 카드를 눌러 봐요':''}</small></div>`:''}
       ${rec.기관업로드?`<details class="upload-result"><summary>함께 참고한 자료: ${esc(rec.기관업로드.파일명)} · 적용 ${esc(rec.기관업로드.적용행수)}행${rec.기관업로드.가상자료?' (시연용 가상 자료 · 실제 조사 아님)':''}</summary>${(rec.기관업로드.경고||[]).map(w=>`<p class="note">${esc(w)}</p>`).join('')}</details>`:''}
-      ${여러안?'<div class="plan-review"><div class="rec-side review-grid">':`<div class="rec-split">${시간표(s.일정||[])}<div class="rec-side">`}
+      ${여러안&&!메모필요?'':`${여러안?'<div class="plan-review"><div class="rec-side review-grid">':`<div class="rec-split">${시간표(s.일정||[])}<div class="rec-side">`}
       ${검사중?'<div class="review-status state-대기 checking-now" role="status"><b>AI가 아직 다듬고 검사하고 있어요</b><p>먼저 보는 첫 코스예요. 오전·오후가 짧거나 저녁 앞뒤가 먼 곳은 AI가 이어서 다듬고, 운영·이동도 검사해요. 끝나면 ‘최종 코스 보기’ 버튼과 바뀐 점이 나타나요. 화면은 저절로 바뀌지 않아요. 코스 수정·홍보물 만들기는 최종 코스에서 할 수 있어요.</p></div>':''}
-      ${이전?'<div class="review-status state-대기"><b>이전 수정본을 보고 있어요</b><p>최신 코스로 돌아가서 현재 검토 내용을 확인해 주세요.</p><button class="btn" id="latestPlan">최신 코스 보기</button></div>':''}
+      ${이전?`<div class="review-status state-대기"><b>이전 수정본을 보고 있어요</b><p>최신 코스로 돌아가서 현재 검토 내용을 확인해 주세요.</p><div class="restore-row"><button class="btn" id="latestPlan">최신 코스 보기</button>${검사중?'':`<button class="btn primary" id="restorePlan">이 초안으로 되돌리기</button>`}</div><p class="note">되돌리면 이 초안이 새 최신 초안으로 저장돼요. 지금까지의 초안은 수정 이력에 그대로 남아요.</p><span class="err" id="restoreErr" role="alert"></span></div>`:''}
       <div class="review-status state-${상태.종류}" role="status"><b>${esc(상태.제목)}</b><p>${esc(상태.설명)}</p>${주요확인.length?`<ul>${주요확인.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>
-      ${s.출발가능요일?.length?`<p class="departure"><b>출발 요일 참고</b> ${esc(s.출발가능요일.join(' · '))}<span class="note">정기휴무 기준이에요. 운영 변경 여부는 출발 전 확인해 주세요.</span></p>`:''}
+      ${출발요일}
       ${s.이동주의?.length?`<section class="day-density move-caution" role="note">${[['이동 멂','이동 멂 · 걸어서 20분 넘게 예상'],['이동 주의','이동 주의 · 걸어서 15~20분 예상']].map(([kind,title])=>{const rows=s.이동주의.filter(x=>(x.종류||'이동 주의')===kind);return rows.length?`<h3>${title}</h3>${rows.map(x=>`<p>${esc(x.내용)}</p>`).join('')}`:'';}).join('')}<p class="note">직선거리로 추정한 값이에요. 출발 전에 지도 앱으로 실제 도보 시간을 확인해 주세요.</p></section>`:''}
       ${낮보완?낮구성:''}
-      ${묶음변경||부분}${더보기}</div></div></section>
+      ${묶음변경||부분}${더보기}</div></div>`}</section>
     <section class="card freedom"><h3>어디까지 자유롭게 이용하나요?</h3><p>표시된 순서와 시각은 권장 일정이에요. 관광·식사는 장소의 운영시간 안에서 선택할 수 있도록 기획합니다.</p><p class="note">예약이나 이용권에 실제로 정해진 시간이 있다면 그 조건을 따라야 해요. 미정인 사용처·유효시간·포함 혜택은 아직 확정된 상품 조건이 아니에요. 집결·해산이나 숙소 예약을 먼저 입력할 필요는 없어요.</p></section>
     ${wish}</div>
-    <aside class="course-panel edit-side" role="region" aria-label="코스 수정" id="panel-수정" data-panel="수정"${보임('수정')?'':' hidden'}><div class="edit-side-head"><div><h3>${esc(rec.안id)}안 수정하기</h3><p class="note">${검사중?'AI 검사가 끝나면 여기서 코스를 고칠 수 있어요.':'바꾸고 싶은 부분이 있나요? 옆의 코스를 보면서 골라 주세요.'}</p></div><button type="button" class="icon-close" data-close-edit aria-label="코스 수정 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="editRun" class="course-run" role="status" hidden></div>${검사중?'':`<div class="edit-card" id="editBody">${코스편집.화면(rec,이전)}</div>`}</aside></div>
+    <aside class="course-panel edit-side" role="region" aria-label="코스 수정" id="panel-수정" data-panel="수정"${보임('수정')?'':' hidden'}><div class="edit-side-head"><div><h3>${esc(rec.안id)}안 수정하기</h3><p class="note">${검사중?'AI 검사가 끝나면 여기서 코스를 고칠 수 있어요.':'고칠 곳을 고르고, 바꿀 내용을 적어 주세요.'}</p></div><button type="button" class="icon-close" data-close-edit aria-label="코스 수정 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="editRun" class="course-run" role="status" hidden></div>${검사중?'':`<div class="edit-card" id="editBody">${코스편집.화면(rec,이전)}</div>`}</aside></div>
     ${panelOpen('홍보')}${홍보잠김?`<section class="card promo-locked"><h3>홍보물 · 제출 파일</h3><p class="note">${esc(홍보잠김)}</p>${검사중?'':'<button type="button" class="btn" data-go-compare>코스 검토로 가기</button>'}</section>`:''}</div>
-        <details class="card technical"><summary>팀 검토용 상세 · 수정 이력과 검사 기록</summary><p class="note">${esc(rec.안id)}안은 ${rec.안id==='A'?'원래 요청으로 만든 코스':'구성을 조정한 대안'}이고, ${rec.버전}버전은 같은 코스를 ${rec.버전}번째로 작성한 기록이에요. 서로 다른 여행 상품 ${rec.버전}개를 뜻하지 않아요.</p>${vers}${검사}<p><a href="/admin/">서비스 제공자용 로그 보기 ↗</a></p></details></div>`;
+        <details class="card technical"><summary>팀 검토용 상세 · 수정 이력</summary><p class="note">${esc(rec.안id)}안은 ${rec.안id==='A'?'원래 요청으로 만든 코스':'구성을 조정한 대안'}이고, ${rec.버전}버전은 같은 코스를 ${rec.버전}번째로 작성한 기록이에요. 서로 다른 여행 상품 ${rec.버전}개를 뜻하지 않아요.</p>${vers}${여러안&&!메모필요?더보기:''}<p class="note">검사 기록은 서비스 운영 로그에서 볼 수 있어요. <a href="/admin/">서비스 운영 로그 보기 ↗</a></p></details></div>`;
   // 지도 역할 나누기: 옆 비교 지도는 두 안 동선 비교, 큰 지도는 고른 안 하나를 자세히(입구는 한 곳)
   if(s.코스있음)[$('openMap'),...main.querySelectorAll('[data-open-big]')].filter(Boolean).forEach(b=>b.onclick=()=>openMap(s.일정,{id,cond,rec}));
   // 홍보물은 '보고 있는 안'이 아니라 '확정한 안·버전'으로 만든다(①에서 확정한 것을 그대로 이어받음)
   if(!검사중&&globalThis.홍보화면)globalThis.홍보화면.붙이기(main,{id,cond,rec:확정유효?{...rec,안id:확정.안id,버전:확정.버전}:rec,잠김:!확정유효,돌아가기:()=>show(id,cond,rec.안id,rec.버전)});  // ④ 홍보물 · ⑤ 산출물 (검사 중에는 확정하지 않게 붙이지 않음)
   if($('latestPlan'))$('latestPlan').onclick=()=>show(id,cond,rec.안id);
+  // 12/03 사용자 요청: 예전 초안을 새 최신 버전으로 다시 저장한다(예전 기록은 지우지 않음). AI는 부르지 않는다.
+  if($('restorePlan'))$('restorePlan').onclick=async()=>{const b=$('restorePlan');b.disabled=true;b.textContent='되돌리는 중…';$('restoreErr').textContent='';
+    try{await post('/api/plan/restore',{시험id:id,안id:rec.안id,기준버전:안.버전,되돌릴버전:rec.버전});show(id,cond,rec.안id);}
+    catch(e){$('restoreErr').textContent=e.message;b.disabled=false;b.textContent='이 초안으로 되돌리기';}};
   main.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{reviewScroll=true;show(id,cond,b.dataset.plan);});
   // 표 머리·검토 메모 버튼으로 다른 안을 고르면 다시 그린 뒤 검토 메모 자리로 데려간다(맨 위로 튀지 않게)
   if(reviewScroll){reviewScroll=false;const r=$('planReview');if(r)window.scrollTo({top:r.getBoundingClientRect().top+window.scrollY-100});}
@@ -1159,7 +1163,10 @@ function showRecord(id,cond,rec){
     b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();pick(tabsEl[(i+d+tabsEl.length)%tabsEl.length].dataset.tab,true);};});
   main.querySelectorAll('[data-run-open]').forEach(b=>b.onclick=openRun);
   main.querySelectorAll('[data-open-edit]').forEach(b=>b.onclick=()=>pick('수정'));
-  main.querySelectorAll('[data-go-promo]').forEach(b=>b.onclick=()=>{pick('홍보');window.scrollTo?.({top:0,behavior:'smooth'});});
+  // 12/03: 이미 정한 안이면 '홍보물 준비하기' 카드를 한 번 더 거치지 않고 바로 '디자인을 골라 주세요'로 간다.
+  // 준비 버튼이 없을 때(잠긴 화면·아직 못 그림)만 예전처럼 홍보 칸을 연다.
+  main.querySelectorAll('[data-go-promo]').forEach(b=>b.onclick=()=>{const go=$('promoGo');
+    if(go)go.click();else{pick('홍보');window.scrollTo?.({top:0,behavior:'smooth'});}});
   main.querySelectorAll('[data-go-compare]').forEach(b=>b.onclick=()=>pick('비교'));
   // '○안으로 정하기': 한 번 누르면 바로 정하고 그 자리에 '✓ 정함'과 '홍보물 만들기'를 보여 준다(12/02: 저절로 넘어가지 않음).
   main.querySelectorAll('[data-confirm-plan]').forEach(b=>b.onclick=async()=>{

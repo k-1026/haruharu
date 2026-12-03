@@ -164,9 +164,11 @@ test('빈 구간 보완은 개별 일정 범위로 보내지 않고 하루 범�
  assert.equal(edit.요청값(rec,{범위:'일정',칸ID:['l2'],작업:'체류시간',머무는분:90,요청:'관광 시간을 보완해 주세요'}).수정.작업,'체류시간');
  assert.equal(edit.요청값(rec,{범위:'일정',칸ID:['l2'],작업:'식사',요청:'식사 후보를 보완해 주세요'}).수정.작업,'식사');
 });
-test('하루·전체 범위와 추가·교체 후보를 제공하고 HTML을 이스케이프',()=>{
- const html=edit.화면({...rec,장소후보:[{장소명:'<img src=x>',시간칸:'점심'}]});
- for(const text of ['개별 일정','하루','전체 코스','일정 추가','방문 순서','머무는 시간','식사 구성','1일차','2일차'])assert.ok(html.includes(text),text);
+test('한 화면 두 단계: ①어디를(작은 버튼) ②어떻게(글 칸)만 두고 방식·범위·장소·분 칸은 없앤다, HTML 이스케이프',()=>{
+ const html=edit.화면({...rec,수정대상:[...rec.수정대상,{일차:2,시간칸:'오후',장소명:'<img src=x>',칸ID:'x1',수정가능:true}]});
+ for(const text of ['어디를 고칠까요?','어떻게 바꿀까요?','1일차','2일차','수정하기'])assert.ok(html.includes(text),text);
+ for(const id of ['editAction','editScope','editDay','editMinutes','editRepeat'])assert.ok(!html.includes(`id="${id}"`),id);  // 12/03 겹치거나 많은 칸 없앰
+ assert.ok(!html.includes('name="editPlace"'));
  assert.match(html,/value="l2"/);assert.ok(!html.includes('<img src=x>'));assert.match(html,/&lt;img/);
  assert.match(edit.화면(rec,true),/<fieldset disabled/);
 });

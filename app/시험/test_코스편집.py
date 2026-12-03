@@ -261,6 +261,32 @@ class 식사후보시험(unittest.TestCase):
             self.assertEqual(source.read_bytes(),before)
             with self.assertRaisesRegex(ValueError,'최신'):service.식사묶음반영(request)
 
+    def test_예전_초안_되돌리기는_새_최신버전으로_복사하고_예전기록은_남긴다(self):
+        import copy
+        from app.공통.기획실행 import 기획실행
+        with TemporaryDirectory() as folder:
+            root=Path(folder)
+            r=기획기록.새_기록({'지역':['중구']},'사람:시험',기록id='restore-test')
+            기획기록.추가(r,'코스안',{'안id':'A','버전':1,'코스':self.c},'코드:시험')
+            v2=copy.deepcopy(self.c);v2['칸목록'][0]['장소명']='바뀐곳'
+            기획기록.추가(r,'코스안',{'안id':'A','버전':2,'코스':v2},'코드:시험')
+            기획기록.저장(r,root)
+            service=기획실행(SimpleNamespace(저장소=SimpleNamespace(루트=root)))
+            service.코스._시험=lambda key:root
+            with self.assertRaisesRegex(ValueError,'바뀌었'):
+                service.버전되돌리기({'시험id':'x/y/restore-test','안id':'A','기준버전':1,'되돌릴버전':1})
+            with self.assertRaisesRegex(ValueError,'예전 초안'):
+                service.버전되돌리기({'시험id':'x/y/restore-test','안id':'A','기준버전':2,'되돌릴버전':2})
+            with patch('app.공통.기록도구.코스_점검'):
+                out=service.버전되돌리기({'시험id':'x/y/restore-test','안id':'A','기준버전':2,'되돌릴버전':1})
+            self.assertEqual(out['버전'],3)
+            stored=기획기록.읽기(root,'restore-test')
+            self.assertEqual([x['버전'] for x in stored['코스안']],[1,2,3])
+            self.assertEqual(stored['코스안'][0],r['코스안'][0])
+            self.assertEqual(stored['코스안'][1],r['코스안'][1])
+            self.assertEqual(stored['코스안'][2]['코스']['칸목록'],self.c['칸목록'])
+            self.assertEqual(stored['코스안'][2]['코스']['부분수정기록']['되돌린버전'],1)
+
     def test_서비스_비교는_저장없이_반영은_최신버전만_새로_추가(self):
         from app.공통.기획실행 import 기획실행
         with TemporaryDirectory() as folder:

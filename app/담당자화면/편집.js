@@ -1,6 +1,5 @@
 (function(root){
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const 작업={요청:'자유롭게 요청',교체:'장소 교체',제외:'일정 제외',추가:'일정 추가',순서:'방문 순서',체류시간:'머무는 시간',식사:'식사 구성'};
   const 빈구간예시='오전·오후의 빈 구간에 가까운 관광·산책을 보완하고 점심은 관광 동선 가까운 권역으로 잡아 주세요.';
   // 빈 구간을 채우려면 새 일정을 더해야 한다. '개별 일정'은 고른 칸만 바꿔서 AI가 수정불가로 멈춘다(12/01 실측).
   // '실내 관광을 늘려' 같은 말도 새 일정이 필요하다(12/01 실측: 점심 한 칸 범위로 보내 실패). '머무는 시간을 늘려'는 해당 없음.
@@ -15,55 +14,63 @@
     if(v.작업==='체류시간'&&(!Number.isInteger(v.머무는분)||v.머무는분<5||v.머무는분>480))throw new Error('머무는 시간은 5~480분으로 입력해 주세요.');
     return {기획id:rec.기획id,안id:rec.안id,기준버전:rec.버전,요청:v.요청.trim(),수정:{...v,요청:undefined}};
   }
+  const 예시=[['빈 시간 채우기',빈구간예시],['걷는 시간 줄이기','걷는 시간을 줄여 주세요.'],['실내 위주로','실내 관광 위주로 바꿔 주세요.'],['다른 곳으로','다른 장소로 바꿔 주세요.']];
+  const 짧은이름=v=>String(v||'').split(/\s+[—–]\s+/)[0].replace(/^대구광역시\s*(중구|동구)\s*/,'');
+  const 을를=w=>{const c=String(w||'').trim().slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3?((c-0xAC00)%28?'을':'를'):'을(를)';};
   function 화면(rec,이전=false){
     if(!rec.수정대상)return '<p class="note">새 수정 화면을 불러오려면 서비스 서버를 다시 시작한 뒤 코스를 다시 열어 주세요.</p>';
     const days=[...new Set(rec.수정대상.map(r=>r.일차))];
+    const 시간=new Map();days.forEach(d=>{let 점심뒤=false;rec.수정대상.filter(r=>r.일차===d).forEach(r=>{const t=r.시간칸||'';if(t==='점심')점심뒤=true;시간.set(r,['낮','낮오후','2일차오전'].includes(t)?(점심뒤||t==='낮오후'?'오후':'오전'):t);});});
+    // 12/03 밤 2차(사용자: 한눈에 안 보이고 길고 많다): 한 화면에 ①어디를(작은 버튼) ②어떻게(짧은 글 칸) → 수정하기만.
+    // 장소 지정·머무는 분·재방문 칸은 없앴다. 글로 적으면 AI가 반영한다(예: "약령시로 바꿔 주세요", "90분으로").
+    const 줄=r=>`<label class="edit-target${r.수정가능?'':' edit-locked'}"${r.수정가능?'':' title="이 칸은 그대로 둬요"'}><input type="checkbox" name="editStop" value="${esc(r.칸ID)}" ${r.수정가능?'':'disabled'}><span class="et-slot" data-t="${esc(시간.get(r)||'')}">${esc(시간.get(r)||'')}</span><span class="et-name">${esc(짧은이름(r.장소명))}</span></label>`;
     return `<form id="courseEdit" class="course-editor"><fieldset ${이전?'disabled':''}><legend class="sr-only">코스 수정 요청</legend>
-      <p class="note">어떤 장소든 바꿀 수 있어요. 변경 범위를 먼저 고르고 원하는 내용을 적어 주세요. 선택하지 않은 방문과 이전 초안은 보존해요.</p>
       ${이전?'<p class="err">이전 버전은 수정할 수 없어요. 최신 코스로 돌아가 주세요.</p>':''}
-      <div class="edit-controls"><label>수정 범위<select id="editScope"><option value="일정">개별 일정</option><option value="하루">하루</option><option value="전체">전체 코스</option></select></label>
-      <label id="editDayLabel" hidden>수정할 날짜<select id="editDay">${days.map(d=>`<option value="${esc(d)}">${esc(d)}일차</option>`).join('')}</select></label>
-      <label>수정 방식<select id="editAction">${Object.entries(작업).map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label></div>
-      <div id="editTargets" class="edit-targets">${days.map(d=>`<div><h4>${esc(d)}일차</h4>${rec.수정대상.filter(r=>r.일차===d).map(r=>`<label class="edit-target ${r.수정가능?'':'edit-locked'}"><input type="checkbox" name="editStop" value="${esc(r.칸ID)}" ${r.수정가능?'':'disabled'}><span><small>${esc(r.시간칸)}${r.수정가능?'':' · 기본 구간'}</small>${esc(r.장소명)}</span></label>`).join('')}</div>`).join('')}</div>
-      <p id="editKeep" class="note" aria-live="polite"></p>
-      <p id="editHint" class="note" aria-live="polite"></p>
-      <label id="editPlaceLabel" hidden>바꿀 장소 · 선택 사항<select id="editPlace"><option value="">요청과 동선에 맞춰 제안받기</option>${(rec.장소후보||[]).map(r=>`<option value="${esc(r.장소명)}">${esc(r.장소명)} · ${esc(r.시간칸)} · ${esc(r.상태)}</option>`).join('')}</select></label>
-      <label id="editMinutesLabel" hidden>머무는 시간(분)<input id="editMinutes" type="number" min="5" max="480" step="1" value="60"></label>
-      <label for="editText">원하는 변경 내용</label><textarea id="editText" maxlength="1000" rows="3" placeholder="예: 2일차는 실내 위주로, 점심은 전날과 다른 음식으로 바꿔 주세요. 유지할 장소나 원하는 순서도 적어 주세요."></textarea>
-      <div class="edit-examples" aria-label="요청 예시">${[빈구간예시,'같은 장소를 반복하지 않게 바꿔 주세요.','걷는 시간을 줄여 주세요.','실내 관광을 늘려 주세요.','식사 후보를 다양하게 제안해 주세요.'].map(t=>`<button type="button" class="pill" data-edit-example="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <label class="edit-repeat"><input type="checkbox" id="editRepeat"> 같은 장소 재방문을 허용해요</label>
-      <p class="note">선택 지역·기간은 유지해요. 기본 숙박·자유시간 구간은 보존하며, 운영·이동 자료가 부족하면 확인할 점으로 남겨요. 요청이 보존 대상에도 영향을 주면 수정 범위를 넓혀 주세요.</p>
-      <button class="btn primary" id="editSubmit" type="submit">요청대로 수정하기</button><p id="editError" class="err" role="alert"></p>
+      <div class="edit-step" role="group" aria-labelledby="editPickTitle"><p class="edit-q" id="editPickTitle"><i>1</i>어디를 고칠까요?</p>
+      <div id="editTargets" class="edit-targets">${days.map(d=>`<div class="edit-day">${days.length>1?`<h4>${esc(d)}일차</h4>`:''}${rec.수정대상.filter(r=>r.일차===d).map(줄).join('')}</div>`).join('')}</div>
+      <p id="editKeep" class="edit-keep" aria-live="polite"></p></div>
+      <div class="edit-step"><label for="editText" class="edit-q"><i>2</i>어떻게 바꿀까요?</label>
+      <textarea id="editText" maxlength="1000" rows="3" placeholder="예: 실내 위주로, 걷는 시간은 줄여 주세요."></textarea>
+      <div class="edit-examples" aria-label="자주 쓰는 요청 (누르면 글 칸에 들어가요)">${예시.map(([짧게,t])=>`<button type="button" class="pill" data-edit-example="${esc(t)}">${esc(짧게)}</button>`).join('')}</div></div>
+      <p id="editHint" class="note edit-hint" aria-live="polite"></p>
+      <button class="btn primary edit-submit" id="editSubmit" type="submit">수정하기</button><p id="editError" class="err" role="alert"></p>
+      <p class="note edit-foot">마음에 안 들면 이전 초안으로 되돌릴 수 있어요.</p>
       </fieldset></form>`;
   }
+  // 12/03 칸 줄이기(사용자: 누를 게 많고 겹친다, 고르기만으로는 원하는 방향이 없을 수 있다 → 글 칸이 주인공):
+  // 수정 방식·범위·날짜 칸을 없애고 고른 것에서 정한다.
+  //  범위: 안 고름=전체 · 고른 날의 수정 가능한 곳을 모두 고름=하루 · 아니면 일정. 빈 구간·관광 늘리기 글이면 새 일정이 필요해 고른 날 하루(여러 날이면 전체)로 넓힘.
+  //  방식: 장소를 정하면 교체 · 분을 적으면 머무는 시간 · 아니면 자유 요청(AI가 글을 보고 바꾸기·빼기·더하기·순서를 정함).
   function 연결(container,rec,onSubmit){
     const form=container.querySelector('#courseEdit');if(!form)return;
     const $=id=>form.querySelector('#'+id);
-    function 값(){return {범위:$('editScope').value,일차:Number($('editDay').value),작업:$('editAction').value,
-      칸ID:[...form.querySelectorAll('[name=editStop]:checked')].map(x=>x.value),요청:$('editText').value,
-      대체장소:$('editAction').value==='교체'?$('editPlace').value:'',머무는분:Number($('editMinutes').value),재방문허용:$('editRepeat').checked};}
-    function 갱신(){
-      const v=값(),선택=rec.수정대상.filter(r=>r.수정가능&&(v.범위==='전체'||v.범위==='하루'&&r.일차===v.일차||v.범위==='일정'&&v.칸ID.includes(r.칸ID)));
-      $('editTargets').hidden=v.범위!=='일정';$('editDayLabel').hidden=v.범위!=='하루';
-      $('editMinutesLabel').hidden=v.작업!=='체류시간';$('editPlaceLabel').hidden=v.작업!=='교체';
-      $('editKeep').textContent=`수정 대상 ${선택.length}개 · 나머지 ${rec.수정대상.length-선택.length}개 방문 보존${선택.length?' — '+선택.map(r=>`${r.일차}일차 ${r.장소명}`).join(', '):''}`;
+    const 가능=rec.수정대상.filter(r=>r.수정가능);
+    const 고른=()=>[...form.querySelectorAll('[name=editStop]:checked')].map(x=>x.value);
+    function 값(){
+      const 칸ID=고른(),요청=$('editText').value,장소=form.querySelector('[name=editPlace]:checked')?.value||'',분=($('editMinutes')?.value||'').trim();
+      const 날=[...new Set(가능.filter(r=>칸ID.includes(r.칸ID)).map(r=>r.일차))];
+      const 그날전부=날.length===1&&가능.filter(r=>r.일차===날[0]).every(r=>칸ID.includes(r.칸ID));
+      const 작업=칸ID.length&&장소?'교체':칸ID.length&&분?'체류시간':'요청';
+      let 범위=!칸ID.length?'전체':그날전부?'하루':'일정';
+      if(범위==='일정'&&작업==='요청'&&빈구간요청(요청))범위=날.length===1?'하루':'전체';
+      return {범위,일차:날[0]??가능[0]?.일차,작업,칸ID,요청,대체장소:작업==='교체'?장소:'',머무는분:분?Number(분):undefined,재방문허용:!!$('editRepeat')?.checked};
     }
-    form.addEventListener('change',갱신);
+    function 갱신(){
+      const v=값(),이름=가능.filter(r=>v.칸ID.includes(r.칸ID)).map(r=>`${rec.수정대상.some(x=>x.일차!==r.일차)?r.일차+'일차 ':''}${짧은이름(r.장소명)}`);
+      // 상태 한 줄: 무엇을 고치는지 같은 말투('~를 고쳐요')로. 안 고르면 전체라는 설명도 여기서만 한다.
+      $('editKeep').dataset.picked=v.칸ID.length?'1':'';
+      $('editKeep').textContent=!v.칸ID.length?'아무것도 안 고르면 코스 전체를 고쳐요.':v.범위==='일정'?`${이름.join(', ')}${을를(이름[이름.length-1])} 고쳐요.`
+        :v.범위==='하루'?`${v.일차}일차 전체를 고쳐요.${그날말(v)}`:'새 일정이 필요해서 코스 전체를 고쳐요.';
+      $('editText').placeholder=v.칸ID.length?`${이름.slice(0,2).join(', ')}${이름.length>2?' 등':을를(이름[Math.min(이름.length,2)-1])} 어떻게 바꿀까요? 예: 실내 관광지로 바꿔 주세요.`:'예: 실내 위주로, 걷는 시간은 줄여 주세요.';
+    }
+    const 그날말=v=>v.작업==='요청'&&빈구간요청(v.요청)&&v.칸ID.length<가능.filter(r=>r.일차===v.일차).length?' 빈 시간을 채우려면 새 일정이 필요해서요.':'';
+    form.addEventListener('change',갱신);form.addEventListener('input',갱신);
     form.querySelectorAll('[data-edit-example]').forEach(b=>b.onclick=()=>{
       $('editText').value=[$('editText').value.trim(),b.dataset.editExample].filter(Boolean).join('\n');
-      const v=값();
-      if(b.dataset.editExample===빈구간예시&&v.범위==='일정'&&v.작업!=='추가'){
-        // 고른 일정이 있으면 그 날짜로, 없으면 지금 고른 날짜로 넓힌다.
-        const 고른날=rec.수정대상.find(r=>v.칸ID.includes(r.칸ID));
-        $('editScope').value='하루';if(고른날)$('editDay').value=String(고른날.일차);
-        if(v.작업!=='요청')$('editAction').value='요청';
-        $('editError').textContent='';
-        $('editHint').textContent=`빈 구간을 채우려면 새 일정을 더해야 해서 수정 범위를 '하루'(${$('editDay').value}일차)로 바꿨어요. 다른 날이면 날짜를 바꿔 주세요.`;
-        갱신();
-      }
-      $('editText').focus();});
+      갱신();$('editText').focus();});
     form.onsubmit=async e=>{e.preventDefault();$('editError').textContent='';
-      try{const payload=요청값(rec,값());$('editSubmit').disabled=true;await onSubmit(payload);}
+      try{const v=값();
+        const payload=요청값(rec,v);$('editSubmit').disabled=true;await onSubmit(payload);}
       catch(err){$('editError').textContent=err.message;$('editSubmit').disabled=false;}};
     갱신();
   }

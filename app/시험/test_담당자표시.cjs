@@ -110,9 +110,9 @@ function render(overrides={}){
   return elements.get('main').innerHTML;
 }
 
-test('하루 시간표에서 저장된 시작·종료·체류시간을 함께 보여 준다',()=>{
+test('하루 시간표는 시간대와 계산 시각만 보여 주고 머무는 분은 숨긴다(12/03 결정)',()=>{
   const html=render({요약:{코스있음:true,확인할것:[],일정:[{일차:1,시간칸:'낮',표시명:'관광지',시각:'10:00',종료시각:'11:00',종료일차:1,머무는시간:60}]}});
-  assert.match(html,/낮 · 예상 60분/);
+  assert.doesNotMatch(html,/예상 60분|60분/);
   assert.match(html,/<details><summary>계산 시각<\/summary><small>10:00~11:00 · 내부 예상값/);
 });
 
@@ -121,7 +121,7 @@ test('미정 시각은 추정하지 않고 날짜를 넘기는 종료는 다음 
     {일차:1,시간칸:'밤',표시명:'밤 방문',시각:'23:30',종료시각:'00:30',종료일차:2,머무는시간:60},
     {일차:2,시간칸:'낮',표시명:'시각 미정 방문',시각:'',종료시각:'',머무는시간:45}]}});
   assert.match(html,/23:30~2일차 00:30 · 내부 예상값/);
-  assert.match(html,/낮 · 예상 45분/);
+  assert.doesNotMatch(html,/예상 45분/);
   assert.doesNotMatch(html,/undefined|NaN/);
 });
 
@@ -380,7 +380,7 @@ test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸�
   assert.match(표,/data-day="1"><div class="ab-label" role="rowheader"><b>오전<\/b>/);assert.match(표,/<b>오후<\/b>/);
   assert.match(표,/<div class="ab-row ab-first" role="row" data-day="1">[^]*?근대골목/);           // 오전 첫 칸은 같은 곳 → 색칠 안 함
   assert.match(표,/<div class="ab-row ab-diff" role="row" data-day="1">[^]*?ab-none[^]*?향촌문화관/); // 오전 둘째 칸: A 없음 · B 향촌문화관
-  assert.match(표,/<b>근대골목<\/b> · 90분/);                                                          // 한 칸은 한 줄
+  assert.match(표,/<b>근대골목<\/b><\/span>/);assert.doesNotMatch(표,/90분/);                          // 한 칸은 이름 한 줄(머무는 분 숨김, 12/03)
   assert.match(표,/data-day="2" hidden>/);assert.match(표,/data-ab-day="2" aria-pressed="false">2일차/);  // 표는 하루씩
   assert.match(ui.비교표([{안id:'A',이름:'A',자료:비교.A},{안id:'B',이름:'B',자료:비교.B}],{day:2}),/data-day="1" hidden>/);
   assert.match(표,/class="ab-move">↓ 도보 12분/);assert.doesNotMatch(표,/도보 0분|도보 undefined/);
@@ -391,7 +391,7 @@ test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸�
   assert.match(표,/data-pick-plan="A" aria-pressed="true"/);assert.match(표,/data-pick-plan="B" aria-pressed="false"/);  // 카드는 고르기만
   assert.match(표,/class="ab-badge">✓ 홍보에 쓸 안/);
   assert.match(표,/<div class="ab-decide">결정<\/div><\/section>/);                                  // 결정 줄은 비교 칸 맨 아래 하나
-  assert.match(표,/data-edit-plan="B" aria-label="B안 수정">수정<\/button>/);assert.doesNotMatch(표,/data-edit-plan="A"/);  // 수정은 카드 귀퉁이(줄 때만)
+  assert.match(표,/data-edit-plan="B"><svg[^]*?<\/svg>B안 코스 수정하기<\/button>/);assert.doesNotMatch(표,/data-edit-plan="A"/);  // 12/03: 카드 아래 넓은 'B안 코스 수정하기'(줄 때만)
   assert.match(표,/다른 안에 없는 곳 1곳/);
   assert.match(표,/id="abMap"/);assert.match(표,/data-ab-show="all" aria-pressed="true">둘 다/);
   assert.ok(표.indexOf('data-edit-plan')<표.indexOf('class="ab-table"'));                              // 수정은 표 위 카드에
@@ -404,7 +404,7 @@ test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸�
   assert.match(전,/data-confirm-plan="A" data-confirm-version="2">A안으로 정하기<small>최신 2번째 초안/);
   assert.match(전,/data-confirm-plan="B" data-confirm-version="1">B안으로 정하기/);
   assert.doesNotMatch(전,/id="openMap"/);assert.match(전,/data-open-big[^>]*>고른 안 크게 보기/);  // 두 안이면 큰 지도 입구는 비교 지도 머리 한 곳   // 결정은 두 안을 늘 함께(고른 카드와 무관)
-  assert.match(전,/data-edit-plan="A"[^>]*>수정</);assert.match(전,/data-edit-plan="B"[^>]*>수정</);assert.doesNotMatch(전,/data-open-edit/);
+  assert.match(전,/data-edit-plan="A"[^>]*>[^]*?A안 코스 수정하기</);assert.match(전,/data-edit-plan="B"[^>]*>[^]*?B안 코스 수정하기</);assert.doesNotMatch(전,/data-open-edit/);
   assert.doesNotMatch(전,/A안으로 정하기[^]*A안으로 정하기/);                       // 같은 결정 버튼이 두 번 나오지 않음
   assert.doesNotMatch(전,/코스 제목|코스이름/);    // 정할 때 제목은 묻지 않음(홍보물 단계에서 추천)
   assert.match(전,/<li class="locked"><button type="button" class="guide-btn" id="tab-홍보"/);assert.match(전,/<nav class="guide-bar" aria-label="작업 순서">/);

@@ -91,8 +91,8 @@ body .ab-key .ab-diffkey{background:var(--hh-mint);color:var(--hh-green)}
 body .ab-plan-top>b,body .ab-maptools>b,body .ab-decide-q{color:var(--hh-ink)}
 body .ab-chip[aria-pressed=true],body .seg-btn[aria-pressed=true]{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
 body .ab-big,body .ab-pick .confirm-plan,body .ab-actions .confirm-plan{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
-body .ab-plan-edit{color:var(--hh-green);border-color:var(--hh-line);background:#fff}
-body .ab-plan-edit:hover{background:var(--hh-mint);border-color:var(--hh-green)}
+body .ab-plan-edit{color:var(--ab-a);background:#fff}body .ab-plan.ab-c1 .ab-plan-edit{color:var(--ab-b)}
+body .ab-plan-edit:hover{background:var(--ab-a);border-color:var(--ab-a);color:#fff}body .ab-plan.ab-c1 .ab-plan-edit:hover{background:var(--ab-b);border-color:var(--ab-b);color:#fff}
 body .review-status{background:var(--hh-surface);border-color:var(--hh-line)}
 body .next-step{color:var(--hh-green)}
 body .freedom{background:var(--hh-surface);border-color:var(--hh-line)}

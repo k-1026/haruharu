@@ -509,6 +509,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(201, 기획서비스.식사반영(값))
                 if self.path == '/api/plan/meal/bundle':
                     return self.응답(201, 기획서비스.식사묶음반영(값))
+                if self.path == '/api/plan/restore':
+                    return self.응답(201, 기획서비스.버전되돌리기(값))
                 if self.path == '/api/promo/start':
                     return self.응답(202, 홍보서비스.시작(값))
                 if self.path == '/api/plan/confirm':
