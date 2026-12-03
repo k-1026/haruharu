@@ -232,7 +232,7 @@ export async function mount(host,stops,options={}){
 // 한 안에만 있는 장소는 그 안 색의 큰 번호 핀, 두 안에 다 있는 장소는 작은 회색 핀.
 // 걷는 길 선은 이미 저장된 TMAP 길만 쓴다(/api/walk-route?saved=1, 밖에 새로 묻지 않음). 없으면 두 곳을 점선 직선으로 잇는다.
 // 점심 자유시간·숙소 미정처럼 장소가 정해지지 않은 칸은 핀·선을 그리지 않는다.
-const PLAN_COLORS=['#174A31','#2F6FD0'];
+const PLAN_COLORS=['#16884C','#2F6FD0'];  // 12/03 A안 선: 지도 위에서 잘 보이는 밝은 초록(표의 A안 색과 같음)
 export async function mountCompare(host,plans,{show='all'}={}){
   const ticket={};host.routeMount=ticket;
   const 짧은=n=>String(n||'').replace(/^(대구광역시\s*)?(중구|동구)\s+/,'');
@@ -267,11 +267,15 @@ export async function mountCompare(host,plans,{show='all'}={}){
     else add(new kakao.maps.Polyline({path,strokeWeight:3.5,strokeColor:leg.plan.color,strokeOpacity:.85,strokeStyle:'shortdash'}),own);
   }
   const placed=new Map();
+  // 12/03 두 안이 함께 가는 곳도 표의 순서 번호(A2·B5처럼)를 그대로 단다. 전에는 번호 없는 회색 점이라 표의 A2가 지도에 없는 것처럼 보였다
+  const 번호=new Map();
+  for(const p of rows){let n=0;for(const s of p.stops){if(!s.좌표)continue;n++;if(!번호.has(s.key))번호.set(s.key,[]);번호.get(s.key).push({id:p.id,n,color:p.color});}}
   for(const p of rows){let n=0;for(const s of p.stops){if(!s.좌표)continue;n++;
     const who=누가.get(s.key)||new Set([p.id]),same=who.size>1;
     const el=document.createElement('div');
     if(same){if(placed.has(s.key))continue;placed.set(s.key,true);
-      el.className='cmp-pin same';el.title=s.key+' · 두 안 모두';el.innerHTML=`<span class="dot"></span><span class="nm">${esc(핀이름(s.key))}</span>`;}
+      const nos=(번호.get(s.key)||[]).map(x=>`<span class="no" style="--c:${x.color}">${esc(x.id)}${x.n}</span>`).join('');
+      el.className='cmp-pin same';el.title=s.key+' · 두 안 모두';el.innerHTML=`<span class="nos">${nos}</span><span class="nm">${esc(핀이름(s.key))}</span>`;}
     else{el.className='cmp-pin own';el.style.setProperty('--c',p.color);el.title=`${p.id}안 ${n}번째 · ${s.key}`;
       el.innerHTML=`<span class="no">${esc(p.id)}${n}</span><span class="nm">${esc(핀이름(s.key))}</span>`;}
     add(new kakao.maps.CustomOverlay({position:L(s.좌표),content:el,xAnchor:.5,yAnchor:.5,zIndex:same?2:3}),who);}}

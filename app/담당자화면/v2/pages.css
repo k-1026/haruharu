@@ -156,3 +156,80 @@ body .progress .working{background:var(--hh-mint);border:0;border-radius:10px;co
 body .agent.now .ic{background:var(--hh-green);color:#fff}
 body .agent.now .st,body .agent.now .st span{color:var(--hh-green)}
 body .agent.now{box-shadow:0 0 0 4px #174A311f}
+
+/* 12/03 '만들어질 코스' 미리보기: 주황 아이콘·선 → 초록. 저녁(치킨 후보가 있는 칸)만 꽉 찬 초록으로 눈에 띄게, 밤은 아주 진한 초록 */
+body .order-summary .sum-conds svg{stroke:var(--hh-green)}
+body .order-summary .sum-conds li.empty{color:#8A968F}
+body .order-summary .sum-conds li.empty svg{stroke:#C5CFC8}
+body .order-summary .sum-conds li span small{color:var(--hh-sub)}
+body .order-summary .sum-day::before{background:#D3DDD6}
+body .order-summary .sum-day li>i{background:#fff;border-color:#B9CBBF;color:var(--hh-green)}
+body .order-summary .sum-day li>span{color:var(--hh-sub)}
+body .order-summary .sum-day .s-eve>i{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
+body .order-summary .sum-day .s-eve>span{color:var(--hh-green);font-weight:800}
+body .order-summary .sum-day .s-night>i{background:var(--hh-deep);border-color:var(--hh-deep);color:var(--hh-cream)}
+body .order-summary .sum-day .s-home>i,body .order-summary .sum-day .s-day2>i{border-color:#C9D3CC;color:var(--hh-sub)}
+body .order-summary .sum-day.is-empty li>i{border-color:#C9D3CC;color:#A3B0A8;background:#fff}
+body .order-summary .sum-day .chick-badge{border-color:var(--hh-green)}
+body .order-summary .sum-day.is-empty .chick-badge{border-color:#C9D3CC}
+body .order-summary .sum-day-note,body .order-summary .go-later{color:var(--hh-sub)}
+body .order-summary .go-notes li:first-child{color:var(--hh-ink)}
+
+/* ---------- 12/03 저녁: 단색 느낌 줄이기 — 연두(라임) 한 가지를 '살아 있는·지금' 표시로 더한다 ----------
+   연두 #9BE35C(형광 테두리) · 옅은 연두 #EEF7E3(바탕) · 숲 초록 #174A31 · 밤 #0F2F20 */
+:root{--hh-lime:#9BE35C;--hh-lime-soft:#EEF7E3;--hh-lime-ink:#2F6B2A}
+
+/* AI가 일하는 동안 캐릭터가 걷는 띠: 옅은 연두에서 짙은 초록으로 */
+body .progress-walk{background:linear-gradient(110deg,#DCF0BE 0%,#A9D98A 22%,#5FA36B 52%,#25603F 78%,#174A31 100%)}
+body .progress-walk .pw-path{border-top-color:#ffffffd9}
+
+/* 지금 일하는 에이전트 카드: 형광 연두 안쪽 테두리 + 은은한 빛 */
+body .agent.now{border-color:var(--hh-lime);background:var(--hh-lime-soft);box-shadow:inset 0 0 0 1.5px var(--hh-lime),0 6px 18px -10px #6CBF3A99}
+body .agent.now .ic{background:var(--hh-green);color:var(--hh-lime)}
+body .agent.now .st{background:#fff;color:var(--hh-lime-ink)}
+body .agent.now .st,body .agent.now .st span{color:var(--hh-lime-ink)}
+body .agent.done .st{background:var(--hh-lime-soft);color:var(--hh-lime-ink)}
+body .agent.done .ic{background:var(--hh-lime-soft);color:var(--hh-green)}
+
+/* AI가 쓴 코스 기록: 숫자 칸을 알약 모양으로, 숫자 둘레 여백 넉넉히 */
+body .live-board .lb-num{display:inline-flex;align-items:baseline;align-self:flex-start;gap:4px;padding:8px 22px 8px 20px;border-radius:999px;background:var(--hh-green);color:#fff;line-height:1.05}
+body .live-board .lb-num small{margin:0;color:#ffffffcc}
+
+/* 'AI' 표시 동그라미: 초록 위 초록 글씨로 안 보이던 것 → 옅은 연두 바탕 + 초록 글씨 */
+body .live-board .lb-slot .lb-who.ai,body .live-board .lb-summary>.lb-who,body .live-board .lb-field .lb-who.ai,body .lb-who.ai,body .live-board .lb-legend b{background:var(--hh-lime-soft);color:var(--hh-green);box-shadow:inset 0 0 0 1px #CBE8B0}
+body .live-board .lb-slot .lb-who.ai::after,body .live-board .lb-summary>.lb-who::after{color:var(--hh-green)}
+
+/* 일정 줄의 점: 낮(연두) → 저녁(숲 초록) → 밤(아주 짙은 초록). 하루가 갈수록 어두워진다 */
+body .live-board .lb-slot::before{background:#DCE6DF}
+body .live-board .lb-slot::after{background:#A3D65C;box-shadow:0 0 0 3px #fff,0 0 0 4px #CFE8B5}
+body .live-board .lb-slot.slot-eve::after{background:#2F7D55;box-shadow:0 0 0 3px #fff}
+body .live-board .lb-slot.slot-night::after{background:#0F2F20;box-shadow:0 0 0 3px #fff}
+body .live-board .lb-slot.gone::after{background:#fff;box-shadow:0 0 0 2px #C9D3CC inset,0 0 0 3px #fff}
+/* 방금 새로 쓴 줄(B안 등): 주황빛 대신 옅은 연두 */
+body .live-board .lb-slot.fresh{background:var(--hh-lime-soft)}
+
+/* ---------- 12/03 A·B 한눈에 비교: 산뜻하게, 표와 지도가 같은 색·번호로 맞게 ----------
+   A안 = 밝은 숲 초록 #16884C(지도 선·번호와 같음) · B안 = 파랑 #2F6FD0 */
+:root{--ab-a:#16884C;--ab-a-soft:#EAF6EC;--ab-b:#2F6FD0;--ab-b-soft:#EBF2FD}
+/* 안 카드: 고르지 않은 안도 흐리게(미생성처럼) 두지 않고 그 안의 옅은 색 바탕으로 */
+body .ab-plans .ab-plan{opacity:1;background:var(--ab-a-soft);border:1px solid #CFE6D5;border-top:4px solid var(--ab-a)}
+body .ab-plans .ab-plan.ab-c1{background:var(--ab-b-soft);border-color:#D3E0F6;border-top-color:var(--ab-b)}
+body .ab-plans .ab-plan.is-current{background:#fff;box-shadow:0 0 0 2px var(--ab-a) inset,0 8px 20px -14px #16884C80}
+body .ab-plans .ab-plan.ab-c1.is-current{box-shadow:0 0 0 2px var(--ab-b) inset,0 8px 20px -14px #2F6FD080}
+body .ab-plans .ab-plan:not(.is-current):hover{box-shadow:0 0 0 1.5px var(--ab-a) inset}
+body .ab-plans .ab-plan.ab-c1:not(.is-current):hover{box-shadow:0 0 0 1.5px var(--ab-b) inset}
+body .ab-plans .ab-plan.ab-missing{background:#fff;border-style:dashed}
+/* 표 머리 A안·B안 글자 = 지도 색 */
+body .ab-c0.ab-colhead b{color:var(--ab-a)}body .ab-c1.ab-colhead b{color:var(--ab-b)}
+/* 두 안이 다른 줄만 그 안 색으로 옅게 칠하고, 같은 줄(점심·밤 등)은 흰 칸 */
+body .ab-diff>.ab-cell.ab-c0{background:var(--ab-a-soft)}
+body .ab-diff>.ab-cell.ab-c1{background:var(--ab-b-soft)}
+body .ab-diff>.ab-none{background:repeating-linear-gradient(135deg,#F3F5F4 0 6px,#fff 6px 12px)}
+body .ab-key .ab-diffkey{background:linear-gradient(90deg,var(--ab-a-soft) 50%,var(--ab-b-soft) 50%);color:var(--hh-ink);border-radius:6px;padding:1px 8px;box-shadow:inset 0 0 0 1px #D6E3DA}
+/* 지도 범례 줄(— A안 / — B안)과 핀 */
+body .ab-chip.lg-0::before{background:var(--ab-a)}
+body .ab-maplegend .lg-0{background:var(--ab-a)}
+body .cmp-pin.same .nos{display:flex;gap:2px}
+body .cmp-pin.same .no{display:grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:999px;background:var(--c);color:#fff;font-size:13px;font-weight:800;border:2px solid #fff;box-shadow:0 2px 6px #0004}
+body .cmp-pin.same .nm{color:#2b2b2b;font-weight:700}
+body .ab-maplegend .lg-same{width:auto;height:auto;background:none}
