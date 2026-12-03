@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#273251">
+<meta name="theme-color" content="#0F2F20">
 <title>포롱이와 여울이의 대구 탐험</title>
 <meta name="description" content="대구 중구·동구 1박 2일 코스 · 역사 · 먹거리 · 음악 · 야경">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
   /*
     QR 전용 랜딩페이지 v1 (시안) — 12/02 휴대폰용 정리(사용자 요청: 길고 조잡 · 글·토글이 많음 · 중복 제거)
@@ -184,10 +184,69 @@
   .opt-row button[aria-pressed="true"] b::after{content:" ✓";color:var(--navy)}
   .opt-row .go{min-height:auto;border-radius:12px;padding:0 10px;flex:none;font-size:12px}
   .opt-row .other{display:flex;justify-content:center;min-height:44px;background:#fff;font-size:14px;font-weight:700;color:var(--muted)}
+  /* 12/03 사용자: 고르기는 캐릭터 지도 한 곳에서만 → 랜딩 후보는 '보는 목록'. 예전 카드 3장(화면 2/3)이 버튼처럼 보여 헷갈림 →
+     카드 없이 한 줄씩(색 점 · 이름 · 걸리는 시간 · 지도 핀), 줄 사이는 가는 선. 점 색 = 탑승권 경유 칸과 같은 말(주황 치킨 · 남색 그 밖) */
+  .cand-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:14px 0 2px}
+  .cand-h .pick-h{margin:0}
+  .cand-key{display:flex;gap:10px;font-size:12px;color:var(--muted);white-space:nowrap}
+  .cand-key .dot{margin-right:4px;vertical-align:1px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--navy);flex:none}
+  .dot.c{background:var(--orange)}
+  .cands{list-style:none;margin:0;padding:0}
+  .cands li{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .cands li:last-child{border-bottom:0}
+  .cands li>.dot{align-self:flex-start;margin-top:13px}
+  .cands li>div{flex:1;min-width:0;display:flex;flex-direction:column}
+  .cands b{font-size:15px;line-height:1.35;display:inline-flex;align-items:center;gap:5px}
+  .cands small{font-size:13px;color:var(--muted);line-height:1.4}
+  .cands li.on b{color:var(--navy)}
+  .cands li.on b svg{width:16px;height:16px;flex:none}
+  .cands .pin{flex:none;width:44px;height:44px;margin-right:-8px;display:grid;place-items:center;border-radius:50%;color:var(--orange-d)}
+  .cands .pin svg{width:20px;height:20px}
+  .cands .pin:active{background:var(--cream)}
+  /* 고른 곳 한 줄 + 작은 테두리 버튼: 첫 화면의 남색 큰 버튼과 겨루지 않게 한 단계 낮춘다 */
+  .pick-foot{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px dashed #e2d8c6}
+  .pick-now{margin:0;font-size:14px;color:var(--muted);min-width:0}
+  .pick-now b{color:var(--ink)}
+  .pick-go{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 12px 0 16px;margin-left:auto;border-radius:22px;
+    border:1.5px solid var(--navy);background:#fff;color:var(--navy);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+  .pick-go svg{width:18px;height:18px}
+  .pick-go:active{background:#eef1f8}
+  /* 저녁 칸 치킨 이야기 한 장: 첫 화면 탑승권 '저녁 경유' 칸과 같은 바탕 · 닭다리 동그라미. 고르기 바로 위에서 '왜 대구에서 치킨?'을 읽게 */
+  /* 12/03 사용자: 같은 질문이 랜딩에 두 번 → 저녁 칸은 아래 '치킨 이야기' 탑승권으로 가는 한 줄만 */
+  .ck-link{display:flex;align-items:center;gap:10px;min-height:52px;margin:12px 0 2px;padding:8px 10px 8px 10px;background:#FFF8EA;border-radius:14px;text-decoration:none;color:var(--ink)}
+  .ck-link .ck-ic{width:31px;height:31px;border-radius:50%;background:#FBF1DC;color:#9A6A12;display:grid;place-items:center;flex:none}
+  .ck-link .ck-ic svg{width:17px;height:17px}
+  .ck-link .q{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.35}
+  .ck-link .more{display:inline-flex;align-items:center;font-size:13px;font-weight:700;color:#8a5a0a;white-space:nowrap}
+  .ck-link .more svg{width:16px;height:16px}
+  .ck-one{margin:12px 0 2px;padding:12px 14px 12px;background:#FFF8EA;border-radius:14px}
+  .ck-one .ck-ic{width:31px;height:31px;border-radius:50%;background:#FBF1DC;color:#9A6A12;display:grid;place-items:center;flex:none}
+  .ck-one .ck-ic svg{width:17px;height:17px}
+  .ck-one h4{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:16px;line-height:1.4;color:var(--ink)}
+  .ck-one p{margin:0 0 6px;font-size:14px;line-height:1.6;color:#3d4560}
+  .ck-one small{font-size:12.5px;color:#76643f}
+  .ck-one a{color:#8a5a0a;font-weight:700;text-underline-offset:3px}
   .tg{font-size:11px;font-weight:700;color:#fff;background:var(--navy);border-radius:9px;padding:1px 7px;white-space:nowrap;margin-bottom:2px}
   .tg.c{background:var(--orange-d)}
 
   /* 치킨 이야기: 옆으로 넘기는 짧은 카드(접는 칸 없음) */
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* 치킨 이야기 탑승권: 첫 화면 탑승권과 같은 띠·노선·절취선. 노선 점은 연도(기록이 생긴 순서)라 숫자를 쓴다 */
+  .ck-pass h3.ck-q{display:flex;align-items:center;gap:10px;margin:0;padding:18px 20px 0;font-size:19px;line-height:1.35;letter-spacing:-.01em}
+  .ck-pass .ck-q .ic{width:31px;height:31px;border-radius:50%;background:#FBF1DC;color:#9A6A12;display:grid;place-items:center;flex:none}
+  .ck-pass .ck-q .ic svg{width:17px;height:17px}
+  .ck-pass .ck-lead{margin:8px 20px 0;font-size:15px;line-height:1.65;color:#3d4560}
+  .ck-route,.ck-pass .ck-route{padding:16px 20px 20px;gap:14px}
+  .ck-route .yr{font-size:13px;font-weight:700;color:#9A6A12;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+  .ck-route .now .nd{background:#D9822B;border-color:#D9822B}
+  .ck-route small{line-height:1.6;margin-top:2px}
+  .ck-talk{display:flex;flex-direction:column;gap:10px;margin:14px 20px 0;padding:12px;background:#FFF8EA;border-radius:14px}
+  .ck-say{display:flex;align-items:flex-start;gap:10px}
+  .ck-say img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#FBF1DC;flex:none}
+  .ck-say p{margin:0;font-size:14px;line-height:1.5;color:var(--ink);min-width:0}
+  .ck-say b{display:block;font-size:12px;color:#9A6A12}
+  .ck-route .note{font-size:12.5px;color:#7d8291}
   .swipe{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
   .swipe::-webkit-scrollbar{display:none}
   .ck{flex:0 0 78%;scroll-snap-align:start;background:var(--cream);border-radius:var(--r);padding:16px}
@@ -227,10 +286,115 @@
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 5-7 7 7 7'/%3E%3C/svg%3E") center/contain no-repeat}
   .hd.past .back{display:inline-flex}
   .hd.past b{flex:1;min-width:0;font-weight:500;color:var(--muted);font-size:14px}
+  .to-top{position:fixed;right:max(16px,calc(50% - 224px));bottom:calc(20px + env(safe-area-inset-bottom));z-index:30;width:48px;height:48px;border-radius:50%;
+    display:grid;place-items:center;background:#fff;color:var(--navy);border:1px solid #D9DAE2;text-decoration:none;
+    box-shadow:0 1px 2px rgba(20,24,50,.06),0 10px 22px -10px rgba(20,24,50,.35)}
+  .to-top svg{width:22px;height:22px}
+  .to-top:active{background:#eef1f8}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;
     font-size:14px;padding:10px 18px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
   .toast.on{opacity:1}
   @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+  /* =====================================================================
+     12/03 v2 디자인(팀원 시안 그림): 짙은 초록 머리줄 → 사진 배경 첫 화면(큰 제목 · 크림/초록 버튼 · 초록 우표 티켓)
+     → 밝은 바탕 일정(초록 DAY 탭, 카드 없이 큰 장소 이름 · 설명 · 큰 사진). 위 예전 규칙을 덮어쓴다.
+     낮 출발 · 저녁 경유 · 밤 도착, 사진 출처, 캐릭터 화면 버튼 같은 내용은 그대로 둔다.
+     ===================================================================== */
+  :root{--navy:#174A31;--ink:#1A1F1C;--paper:#F4F1E8;--line:#E2DDD0;--muted:#5E6A63;--cream:#F8F3C9;
+    --g:#174A31;--g-deep:#0F2F20;--g-ticket:#2D5A3E;--g-edge:#4F7F60;--night-c:#2B3A67}
+  :focus-visible{outline-color:#E2B33C}
+  .hd{background:var(--g-deep);border-bottom:0;color:#fff}
+  .hd b{color:#fff;font-weight:700;letter-spacing:-.01em}
+  .lang{border-color:#ffffff40;border-radius:8px;background:transparent}
+  .lang button{background:transparent;color:#ffffffb8}
+  .lang button[aria-pressed=true]{background:#ffffff2b;color:#fff;font-weight:700}
+  .hd .back{background:#ffffff1f;color:#fff}
+  .hd.past b{color:#ffffffcc}
+
+  /* 첫 화면 */
+  .hero{position:relative;isolation:isolate;min-height:0;justify-content:flex-start;gap:20px;padding:44px 20px 22px;background:var(--g-deep);color:#fff}
+  .hero-bg{position:absolute;inset:0;z-index:-1;overflow:hidden}
+  .hero-bg img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+  .hero-bg::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,#0b1f15a6 0%,#0b1f1559 30%,#0b1f15cc 58%,#0b1f15f2 80%,var(--g-deep) 100%)}
+  .hero-t{margin:0;font-size:40px;line-height:1.2;font-weight:900;letter-spacing:-.035em;color:#fff;text-shadow:0 2px 14px #0007;text-wrap:balance}
+  html[lang=ja] .hero-t{font-size:34px}
+  .hero .cta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+  .hero .cta .btn{min-height:52px;border-radius:6px;font-size:16px;font-weight:700;border:1px solid transparent}
+  .hero .cta a[data-t="go"],.hero .cta:not(:has(a[href*="/tour/walk"])) a[data-t="go"]{order:1;flex-basis:auto;min-height:52px;background:var(--cream);border-color:var(--cream);color:var(--g-deep)}
+  .hero .cta a[data-t="openMap"]{order:2;background:var(--g);border-color:#ffffff59;color:#fff}
+  .hero .cta a[data-t="go"]::before,.hero .cta a[data-t="openMap"]::before{display:none}
+  /* 캐릭터 화면(저녁·밤 고르기)은 버튼 아래 글자 링크 한 줄 */
+  .hero .cta a[href*="/tour/walk"]{order:3;grid-column:1/-1;justify-content:flex-start;min-height:44px;padding:0 2px;background:none;border:0;border-radius:0;color:#fff;font-size:15px;font-weight:600}
+  .hero .cta a[href*="/tour/walk"]::after{content:"";width:15px;height:15px;margin-left:4px;background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center/contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center/contain no-repeat}
+  .hero-credit{margin:-8px 2px 0;text-align:right;font-size:11px;line-height:1.4;color:#ffffffa6}
+  .hero-credit:empty{display:none}
+
+  /* 초록 우표 티켓: 가장자리 물결(우표 톱니)은 뒤 판, 안쪽은 진한 초록 판 */
+  .hero .pass{position:relative;isolation:isolate;background:none;border-radius:0;box-shadow:none;color:#fff;padding:14px;margin-top:6px}
+  .hero .pass::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--g-edge);
+    -webkit-mask:radial-gradient(circle 4.5px,#0000 96%,#000) -6px -6px/12px 12px;mask:radial-gradient(circle 4.5px,#0000 96%,#000) -6px -6px/12px 12px}
+  .hero .pass::after{content:"";position:absolute;inset:6px;z-index:-1;background:var(--g-ticket)}
+  .hero .pass-photo{height:150px;border-radius:2px;background:#ffffff1a}
+  .hero .pass-photo img{object-position:center 45%}
+  .pp{position:absolute;inset:0;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr auto;gap:8px;padding:14px 14px 12px;
+    background:linear-gradient(180deg,#0b1f1599 0%,#0b1f1500 42%,#0b1f1500 55%,#0b1f15b3 100%)}
+  .pp b{grid-column:1;align-self:start;max-width:5.5em;font-size:22px;line-height:1.2;font-weight:900;letter-spacing:-.02em;text-shadow:0 1px 6px #0008}
+  .pp-badge{grid-column:2;grid-row:1;align-self:start;display:grid;place-items:center;width:50px;height:50px;border:1.5px solid #fff;border-radius:50%;
+    font-size:12px;font-weight:700;text-align:center;line-height:1.15;background:#0f2f2066}
+  .pp-line{grid-column:1/-1;grid-row:2;font-size:14px;font-weight:600;text-shadow:0 1px 4px #0009}
+  .hero .pass-photo figcaption{top:6px;bottom:auto;right:70px;left:auto;max-width:50%;text-align:right;font-size:9.5px;opacity:.85}
+  .hero .pass-band{background:none;border-radius:0;min-height:0;padding:14px 6px 0;color:#ffffffcc;font-size:13px}
+  .hero .pass-band b{font-size:13px;font-weight:500}
+  .hero .pass-band b svg{display:none}
+  .ticket-t{margin:6px 0 0;padding:0 6px 12px;border-bottom:1px solid #ffffff59;font-size:22px;font-weight:900;letter-spacing:.03em;line-height:1.2}
+  .hero .route{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;padding:0;margin:0}
+  .hero .route::before{display:none}
+  .hero .route li{padding:10px 8px 6px;gap:3px}
+  .hero .route li+li{border-left:1px solid #ffffff40}
+  .hero .route .nd,.hero .route .seal{display:none}
+  .hero .route .lab,.hero .route .via .lab{color:#ffffffb3;font-size:12px}
+  .hero .route .lab svg{display:none}
+  .hero .route .pl{color:#fff;font-size:15px;font-weight:700;line-height:1.3}
+  .hero .route .via,.hero .route .via.plain{padding:10px 8px 6px;margin:0;background:none;border-radius:0;min-height:0}
+  .hero .route small{font-size:11.5px;color:#ffffffa6;line-height:1.35}
+  .hero .perf,.hero .stub{display:none}
+  @media (max-width:360px){ .hero-t{font-size:34px} .hero .route .pl{font-size:14px} }
+
+  /* 일정: 밝은 바탕, 카드 없이 큰 이름 · 설명 · 큰 사진 */
+  section{padding-top:24px}
+  .tabs{background:var(--paper);border-bottom-color:var(--line);margin-bottom:24px}
+  .tabs button{height:52px;font-size:17px;color:#7d8680}
+  .tabs button[aria-selected=true]{color:var(--g);border-color:var(--g)}
+  .stops::before{display:none}
+  .stops>li+li{margin-top:8px}
+  .place{display:flex;flex-direction:column;margin:0 0 32px;padding:0;background:none;border-radius:0;box-shadow:none}
+  .place .no{display:none}
+  .place .top{display:contents}
+  .place .top>div{order:1}
+  .meta{color:var(--g);font-size:14px;font-weight:700;letter-spacing:.01em}
+  .night .meta{color:var(--night-c)}
+  .place h3{margin:4px 0 0;font-size:28px;line-height:1.25;font-weight:900;letter-spacing:-.03em}
+  .place .sub{font-size:13px;margin-top:2px}
+  .desc{order:2;margin-top:10px;font-size:16px;line-height:1.65;color:#38423C;-webkit-line-clamp:3}
+  .thumb{order:3;width:100%;height:auto;aspect-ratio:16/10;margin-top:16px;border-radius:10px;background:#E4E0D3}
+  .place>.ck-link,.place>.cand-h,.place>.pick,.place>ul,.place>.pick-foot,.place>.ck-one,.place>.acts,.place>div:not(.top){order:4}
+  .leg{margin:-18px 0 22px;padding:0}
+  .end{margin:4px 0 0}
+  .go{border-color:#CFCabd;border-radius:6px}
+  .go::before{background:var(--g)}
+  .opt-row button[aria-pressed="true"]{background:#EAF2EC}
+  .pick-go{border-radius:6px}
+  .pick-go:active,.to-top:active{background:#EAF2EC}
+  .tg{background:var(--g)}
+  .card{border-radius:10px}
+  .btn{border-radius:6px}
+  footer{background:var(--g-deep)}
+  .cands .pin{color:var(--g)}
+  .cands .pin:active{background:#EAF2EC}
 </style>
 </head>
 <body>
@@ -253,18 +417,24 @@
 
   <!-- ① 첫 화면(12/03): 여행 탑승권 한 장 + 할 일 버튼. 표 안 글은 renderPass()가 코스 값으로 채운다 -->
   <div class="hero" id="top">
-    <article class="pass" aria-labelledby="passTitle">
-      <div class="pass-band"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z" fill="currentColor"/></svg><span id="passName"></span></b><span id="passKind"></span></div>
-      <figure class="pass-photo" id="passPhoto" hidden><img id="passImg" alt=""><figcaption id="passCredit"></figcaption></figure>
-      <h1 id="passTitle"><span data-t="h1a"></span> <span data-t="h1b"></span></h1>
-      <ol class="route" id="passRoute"></ol>
-      <div class="perf" aria-hidden="true"></div>
-      <div class="stub"><img id="passChar" alt=""><div><span class="lab" data-t="passWith"></span><b data-t="passDuo"></b><small id="passHint"></small></div></div>
-    </article>
+    <div class="hero-bg" id="heroBg" aria-hidden="true" hidden><img id="heroImg" alt=""></div>
+    <h2 class="hero-t"><span data-t="heroA"></span><br><span data-t="heroB"></span></h2>
     <div class="cta">
       <a class="btn" href="#map" data-t="openMap"></a>
       <a class="btn" href="#schedule" data-t="go"></a>
     </div>
+    <article class="pass" aria-labelledby="passTitle">
+      <figure class="pass-photo" id="passPhoto" hidden><img id="passImg" alt="">
+        <div class="pp" aria-hidden="true"><b id="ppName"></b><span class="pp-badge" id="ppBadge"></span><span class="pp-line" id="ppLine"></span></div>
+        <figcaption id="passCredit"></figcaption></figure>
+      <div class="pass-band"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z" fill="currentColor"/></svg><span id="passName"></span></b><span id="passKind"></span></div>
+      <h1 id="passTitle" class="sr"><span data-t="h1a"></span> <span data-t="h1b"></span></h1>
+      <p class="ticket-t" data-t="ticketLabel"></p>
+      <ol class="route" id="passRoute"></ol>
+      <div class="perf" aria-hidden="true"></div>
+      <div class="stub"><img id="passChar" alt=""><div><span class="lab" data-t="passWith"></span><b data-t="passDuo"></b><small id="passHint"></small></div></div>
+    </article>
+    <p class="hero-credit" id="heroCredit"></p>
   </div>
 
   <!-- ② 일정: DAY 탭 + 한 줄 카드 (예전 '한눈에 보기' · '장소별 탐험' · '전체 탐험 동선'을 하나로) -->
@@ -279,7 +449,13 @@
   </section>
 
   <!-- ③ 치킨 이야기 (이야기가 있는 언어만) -->
-  <section id="chickenIntro" hidden><h2 data-t="chickenTitle"></h2><div class="swipe" id="chickenCards"></div></section>
+  <!-- 12/03 사용자: 치킨 이야기가 위 탑승권과 동떨어져 보임 → 같은 탑승권 한 장으로. 남색 띠 · 질문 · 연도 노선(기록 순서) · 절취선 · 포롱이 질문 -->
+  <section id="chickenIntro" hidden><h2 class="sr" data-t="chickenTitle"></h2>
+    <article class="pass ck-pass" aria-labelledby="ckQ">
+      <div class="pass-band"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z" fill="currentColor"/></svg><span data-t="chickenTitle"></span></b><span data-t="chickenBand"></span></div>
+      <div id="chickenCards"></div>
+    </article>
+  </section>
 
   <!-- ④ 내 여행 기록: 낮 '다녀온 곳' + 밤 '별 기록'. 이 휴대폰 메모일 뿐 인증 · 혜택이 아니다 -->
   <section id="stamp">
@@ -305,6 +481,8 @@
   </footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- 12/03 사용자: 페이지가 길어 맨 위로 가는 버튼. 한 화면 넘게 내려가면 오른쪽 아래에 나타난다 -->
+<a class="to-top" id="toTopFab" href="#top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr" data-t="toTopLabel"></span></a>
 <script>
 /* ---------- 이미지 경로 (확보되면 채우기) ---------- */
 const IMG = {
@@ -323,7 +501,7 @@ const T = {
     h1a:'포롱이와 여울이의', h1b:'대구 탐험',
     tagline:'저녁과 밤을 골라 나만의 하루 동선을 완성해 보세요',
     chip1:'1박 2일', chip2:'저녁 · 밤 골라요', chip3:'중구', optTag:'선택 · 동구',
-    go:'일정 보기', chickenTitle:'치킨 이야기', srcTitle:'출처', legWalk:'도보 약 {walk}분', legTransit:'대중교통', about:'약 {n}분', recTitle:'내 여행 기록', recNote:'이 휴대폰에만 남는 내 메모예요. 인증이나 혜택과는 상관없어요.', tip:'운영시간과 휴무일은 방문 전 확인하세요.', openMap:'지도 열기', glance:'코스 한눈에 보기', detail:'장소별 탐험',
+    go:'일정 보기', toTopLabel:'맨 위로', chickenSee:'이야기 보기', chickenTitle:'치킨 이야기', chickenBand:'연도순 기록', chickenNow:'지금', chickenSrc:'출처: 한국관광공사', chickenMore:'이야기 더 보기', srcTitle:'출처', legWalk:'도보 약 {walk}분', legTransit:'대중교통', about:'약 {n}분', recTitle:'내 여행 기록', recNote:'이 휴대폰에만 남는 내 메모예요. 인증이나 혜택과는 상관없어요.', tip:'운영시간과 휴무일은 방문 전 확인하세요.', openMap:'지도 열기', glance:'코스 한눈에 보기', detail:'장소별 탐험',
     stay:'체류', next:'다음 장소', mapTitle:'전체 탐험 동선', mapNote:'방문 순서를 한 줄로 보여 줘요. 실제 위치·거리·길 안내와 달라요. 번호를 누르면 설명으로 이동해요.',
     mapAll:'지도 앱에서 전체 코스 열기', stampTitle:'야간 스탬프',
     visitTitle:'다녀온 곳 체크', visitNote:'낮에 들른 곳을 표시하는 내 메모예요 · 스탬프나 인증이 아니에요 · 이 휴대폰에만 저장돼요',
@@ -349,6 +527,7 @@ const T = {
     seeHere:'후보를 여기서 보기', lantern:'별랜턴', lodge:'숙박', chickenRead:'동성로 치킨 이야기 읽기',
     mapKakao:'카카오맵', mapNaver:'네이버지도', mapGoogle:'Google Maps',
     /* 12/03 첫 화면 여행 탑승권 */
+    heroA:'낮부터 밤까지,', heroB:'대구를 걷다', ticketLabel:'TRAVEL TICKET', heroPhoto:'표지 사진',
     backPass:'탑승권', passName:'대구 하룻밤', passNameDay:'대구 하루', passKind:'여행 탑승권', passFrom:'낮 출발', passVia:'저녁 경유', passViaChicken:'치킨도 골라 볼 수 있어요', passViaFree:'다른 대구 음식도 자유롭게', passViaPlain:'저녁은 골라요', passTo:'밤 도착', passToEnd:'도착', passWith:'동행', passDuo:'포롱이·여울이', passPickHint:'저녁·밤은 함께 골라요', passPickHintMeal:'식사·밤은 함께 골라요', stampRing:'DAEGU ★ 대구 하룻밤 ★ 저녁 경유 ★', stampAlt:'대구 치킨 경유 도장'
   },
   ja:{
@@ -356,7 +535,7 @@ const T = {
     h1a:'ポロンとヨウリの', h1b:'大邱探検',
     tagline:'夕食と夜を選んで、自分だけの一日のルートを完成させましょう',
     chip1:'1泊2日', chip2:'夕食・夜を選べる', chip3:'中区', optTag:'オプション・東区',
-    go:'日程を見る', chickenTitle:'チキンのお話', srcTitle:'出典', legWalk:'徒歩約{walk}分', legTransit:'公共交通', about:'約{n}分', recTitle:'旅の記録', recNote:'この端末にだけ残るメモです。認証や特典とは関係ありません。', tip:'営業時間と休業日は訪問前にご確認ください。', openMap:'地図を開く', glance:'コースを一目で', detail:'スポット別の探検',
+    go:'日程を見る', toTopLabel:'ページの先頭へ', chickenSee:'お話を見る', chickenTitle:'チキンのお話', chickenBand:'年代順の記録', chickenNow:'いま', chickenSrc:'出典：韓国観光公社', chickenMore:'お話をもっと読む', srcTitle:'出典', legWalk:'徒歩約{walk}分', legTransit:'公共交通', about:'約{n}分', recTitle:'旅の記録', recNote:'この端末にだけ残るメモです。認証や特典とは関係ありません。', tip:'営業時間と休業日は訪問前にご確認ください。', openMap:'地図を開く', glance:'コースを一目で', detail:'スポット別の探検',
     stay:'滞在', next:'次のスポット', mapTitle:'全体の探検ルート', mapNote:'訪問順を一列で表示します。実際の位置・距離・道案内とは異なります。番号を押すと説明に移動します。',
     mapAll:'地図アプリでコース全体を開く', stampTitle:'夜のスタンプ',
     visitTitle:'訪れた場所チェック', visitNote:'昼に立ち寄った場所の記録メモです・スタンプや認証ではありません・この端末にのみ保存されます',
@@ -382,6 +561,7 @@ const T = {
     seeHere:'候補をここで見る', lantern:'ランタン', lodge:'宿泊', chickenRead:'東城路のチキンのお話を読む',
     mapKakao:'カカオマップ', mapNaver:'NAVER地図', mapGoogle:'Google マップ',
     aiNote:'一部の外国語表記はAI翻訳の草案です（確認中）。',
+    heroA:'昼から夜まで、', heroB:'大邱を歩く', ticketLabel:'TRAVEL TICKET', heroPhoto:'表紙写真',
     backPass:'搭乗券', passName:'大邱ひと晩', passNameDay:'大邱いちにち', passKind:'旅の搭乗券', passFrom:'昼 出発', passVia:'夕食 経由', passViaChicken:'チキンも選べます', passViaFree:'ほかの大邱グルメも自由に', passViaPlain:'夕食は選べます', passTo:'夜 到着', passToEnd:'到着', passWith:'同行', passDuo:'ポロン・ヨウリ', passPickHint:'夕食と夜はいっしょに選ぼう', passPickHintMeal:'食事と夜はいっしょに選ぼう', stampRing:'DAEGU ★ 大邱ひと晩 ★ 夕食経由 ★', stampAlt:'大邱チキン経由スタンプ'
   }
 };
@@ -523,24 +703,27 @@ const chickenNow = () => HAS_CHICKEN ? (lang==='ko' ? CHICKEN : lang==='ja' ? CH
    일본어는 CHICKEN_DEFAULT_JA를 같은 방식으로 줄인 AI 초안. 영어 · 중국어는 원고가 없어 보이지 않는다(예전과 같음). */
 const CHICKEN_CARDS = {
   ko:[
-    {h:'왜 대구에서 치킨일까?', p:"한국관광공사 'K-로컬 미식여행 33선' 지도에 대구 음식으로 치킨이 실려 있어요. 먹을지는 자유롭게 골라요.", who:['포롱이','익숙한 치킨도, 이 도시에서는 다른 이야기가 있을까?']},
-    {h:'1978년, 동성로의 통닭집', p:'한국관광공사는 원주통닭을 1978년 동성로에서 문을 연 닭요리 전문점으로 소개해요.'},
-    {h:'동성로에 남은 브랜드 기록', p:'페리카나 공식 연혁에는 1985년 동성로에 대구지사를 세웠다는 기록이 있어요. 옛 지사 자리는 확인되지 않았고, 코스 방문지가 아니에요.'},
-    {h:'대구에서 시작한 브랜드', p:'호식이두마리치킨은 1999년 대구에서, 땅땅치킨은 2004년 비산1호점에서 시작했다고 소개해요. 대구 전체의 이야기예요.'},
-    {h:'대구의 치킨 명소', p:'한식진흥원 K-치킨벨트 지도에 평화시장 닭똥집골목과 대구치맥페스티벌이 실려 있어요. 이번 코스의 지정이나 인증은 아니에요.'}
+    {h:'왜 대구에서 치킨일까?', p:"한국관광공사 'K-로컬 미식여행 33선' 지도에 대구 음식으로 치킨이 실려 있어요. 먹을지는 자유롭게 골라요.", who:['포롱이','익숙한 치킨도, 이 도시에서는 다른 이야기가 있을까?'], who2:['여울이','먼저 동성로와 연결된 기록부터 살펴보자.'], y24:{h:'미식여행 지도에 실린 대구 치킨', s:"한국관광공사 'K-로컬 미식여행 33선' 지도에 대구 음식으로 치킨이 실려 있어요."}},
+    {s:'한국관광공사가 원주통닭을 1978년 동성로에서 문을 연 집으로 소개해요.', h:'1978년, 동성로의 통닭집', p:'한국관광공사는 원주통닭을 1978년 동성로에서 문을 연 닭요리 전문점으로 소개해요.'},
+    {s:'페리카나 공식 연혁에 동성로 대구지사 설립 기록이 있어요.', n:'옛 지사 자리는 확인되지 않았고, 코스 방문지가 아니에요.', h:'동성로에 남은 브랜드 기록', p:'페리카나 공식 연혁에는 1985년 동성로에 대구지사를 세웠다는 기록이 있어요. 옛 지사 자리는 확인되지 않았고, 코스 방문지가 아니에요.'},
+    {s:'멕시카나 공식 연혁에 대구 동구로 본사를 옮긴 기록이 있어요.', n:'처음 문을 연 곳은 연혁에 없어요.', h:'대구 동구에 본사를 둔 브랜드', p:'멕시카나 공식 연혁에는 1991년 대구 동구 방촌동, 1993년 신서동으로 본사를 옮긴 기록이 있어요. 처음 문을 연 곳은 연혁에 적혀 있지 않아요.'},
+    {s:'호식이두마리치킨은 대구에서, 땅땅치킨은 비산1호점에서 시작했다고 소개해요.', n:'대구 전체의 이야기예요.', h:'대구에서 시작한 브랜드', p:'호식이두마리치킨은 1999년 대구에서, 땅땅치킨은 2004년 비산1호점에서 시작했다고 소개해요. 대구 전체의 이야기예요.'},
+    {s:'K-치킨벨트 지도에 평화시장 닭똥집골목과 대구치맥페스티벌이 실려 있어요.', n:'이번 코스의 지정이나 인증은 아니에요.', h:'대구의 치킨 명소', p:'한식진흥원 K-치킨벨트 지도에 평화시장 닭똥집골목과 대구치맥페스티벌이 실려 있어요. 이번 코스의 지정이나 인증은 아니에요.'}
   ],
   ja:[
-    {h:'なぜ大邱でチキン？', p:'韓国観光公社「K-ローカル美食旅行33選」の地図に、大邱の料理としてチキンが載っています。食べるかどうかは自由に選べます。', who:['ポロン','よく知っているチキンも、この街では違うお話があるのかな？']},
-    {h:'1978年、東城路のトンダク店', p:'韓国観光公社は、원주통닭（ウォンジュトンダク）を1978年に東城路で開業した鶏料理の専門店として紹介しています。'},
-    {h:'東城路に残るブランドの記録', p:'페리카나（ペリカナ）の公式沿革には、1985年に東城路に大邱支社を設けたという記録があります。旧支社の場所は確認できておらず、コースの訪問先ではありません。'},
-    {h:'大邱で始まったブランド', p:'호식이두마리치킨（ホシギ・トゥマリチキン）は1999年に大邱で、땅땅치킨（タンタンチキン）は2004年に飛山1号店で始まったと紹介しています。大邱全体のお話です。'},
-    {h:'大邱のチキン名所', p:'韓食振興院「K-チキンベルト」の地図に、平和市場タクトンチプ屋通りと大邱チメクフェスティバルが載っています。今回のコースの指定や認証ではありません。'}
+    {h:'なぜ大邱でチキン？', p:'韓国観光公社「K-ローカル美食旅行33選」の地図に、大邱の料理としてチキンが載っています。食べるかどうかは自由に選べます。', who:['ポロン','よく知っているチキンも、この街では違うお話があるのかな？'], who2:['ヨウリ','まずは東城路につながる記録から見てみましょう。'], y24:{h:'美食旅行の地図に載った大邱チキン', s:'韓国観光公社「K-ローカル美食旅行33選」の地図に、大邱の料理としてチキンが載っています。'}},
+    {s:'韓国観光公社は원주통닭（ウォンジュトンダク）を1978年に東城路で開業した店として紹介しています。', h:'1978年、東城路のトンダク店', p:'韓国観光公社は、원주통닭（ウォンジュトンダク）を1978年に東城路で開業した鶏料理の専門店として紹介しています。'},
+    {s:'페리카나（ペリカナ）の公式沿革に、東城路の大邱支社設立の記録があります。', n:'旧支社の場所は確認できておらず、コースの訪問先ではありません。', h:'東城路に残るブランドの記録', p:'페리카나（ペリカナ）の公式沿革には、1985年に東城路に大邱支社を設けたという記録があります。旧支社の場所は確認できておらず、コースの訪問先ではありません。'},
+    {s:'멕시카나（メキシカナ）の公式沿革に、大邱東区へ本社を移した記録があります。', n:'最初の創業地は沿革に書かれていません。', h:'大邱・東区に本社を置いたブランド', p:'멕시카나（メキシカナ）の公式沿革には、1991年に大邱東区の芳村洞、1993年に新西洞へ本社を移した記録があります。最初の創業地は沿革に書かれていません。'},
+    {s:'호식이두마리치킨（ホシギ・トゥマリチキン）は大邱で、땅땅치킨（タンタンチキン）は飛山1号店で始まったと紹介しています。', n:'大邱全体のお話です。', h:'大邱で始まったブランド', p:'호식이두마리치킨（ホシギ・トゥマリチキン）は1999年に大邱で、땅땅치킨（タンタンチキン）は2004年に飛山1号店で始まったと紹介しています。大邱全体のお話です。'},
+    {s:'韓食振興院「K-チキンベルト」の地図に、平和市場タクトンチプ屋通りと大邱チメクフェスティバルが載っています。', n:'今回のコースの指定や認証ではありません。', h:'大邱のチキン名所', p:'韓食振興院「K-チキンベルト」の地図に、平和市場タクトンチプ屋通りと大邱チメクフェスティバルが載っています。今回のコースの指定や認証ではありません。'}
   ]
 };
 const CHICKEN_SRC = [
   `한국관광공사 K-로컬 미식여행 33선 지도(S45) · 문체부 2024-07-10 발표(S18) · <a href="https://www.mcst.go.kr/site/s_notice/press/pressView.jsp?pSeq=21211" target="_blank" rel="noopener">공식 발표</a> · 지도 표기는 2026-11-26 보관 이미지 재확인`,
   `<a href="https://korean.visitkorea.or.kr/detail/ms_detail.do?cotid=9234465b-cbc6-47b8-8969-ced03fc443cc" target="_blank" rel="noopener">한국관광공사 「원주통닭」</a>(S127) · <a href="https://www.pelicana.co.kr/brand/story" target="_blank" rel="noopener">페리카나 공식 연혁</a>(S128) · 확인 2026-11-26`,
   `<a href="https://www.ttangttang.co.kr/brand01" target="_blank" rel="noopener">땅땅치킨 공식 연혁</a>(S129) · <a href="https://www.daegufood.go.kr/kor/sub/biz.asp?Tgubun=2&amp;gotoPage=1&amp;idx=21&amp;snm=33" target="_blank" rel="noopener">대구푸드 업체 소개</a>(S130) · <a href="https://www.9922.co.kr/history" target="_blank" rel="noopener">호식이두마리치킨 공식 연혁</a>(S131) · <a href="https://www.ikfa.or.kr/bbs/board.php?bo_table=mem_news&amp;page=21&amp;wr_id=58" target="_blank" rel="noopener">한국프랜차이즈산업협회</a>(S132) · 확인 2026-11-26`,
+  `<a href="https://www.mexicana.co.kr/company/history.asp" target="_blank" rel="noopener">멕시카나 회사 연혁</a>(S133) · 1991·1993년 대구 동구 본사 이전 기록만, 창립 장소는 연혁에 없음 · 확인 2026-12-03`,
   `한식진흥원 K-치킨벨트 대구 · 전국 안내(S52 · S54) · <a href="https://www.hansik.or.kr/contents/kchickenbelt?menuSn=609" target="_blank" rel="noopener">K-치킨벨트 공식 안내</a> · 확인 2026-11-03`
 ];
 const CHICKEN_SRC_NOTE = {ko:'캐릭터 대사는 창작이에요.', ja:'キャラクターのセリフは創作です。日本語はAI翻訳の草案です（確認中）。リンク先は韓国語です。'};
@@ -550,6 +733,13 @@ const chickenCards = () => HAS_CHICKEN ? (CHICKEN_CARDS[lang] || null) : null;
    캐릭터 화면이 없는 내려받은 파일에서는 카드를 펼쳐 둔다. */
 // 일본어 화면 이름(nameJa, 용어집 2장): 구역 = 용어집 표기, 식당 = 국문 상호 + （가타카나 읽기）(12/1 사람1 · 사람2 합의, 뜻 번역 안 함)
 // 12/02: 영어·중국어 화면은 nameI18n(국문 상호 + 로마자 읽기, 앱이 규칙으로 만든 AI 초안). 없으면 국문 상호.
+/* 캐릭터 지도 주소: 서버가 첫 화면 버튼으로 넣어 준다. 내려받은 파일처럼 없으면 예전처럼 여기서 바로 고른다 */
+const SVG = {
+  pin:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
+  check:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  chev:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const WALK_URL = (()=>{ const a=document.querySelector('.cta a[href*="/tour/walk"]'); return a ? a.getAttribute('href') : ''; })();
 const pickName = o => (lang==='ja' && o.nameJa) || (o.nameI18n && o.nameI18n[lang]) || o.name;
 
 /* 12/01: 점심 고르기(1·2일차 두 칸)를 위해 칸(P)마다 후보·기기 메모를 따로 읽는다. P를 안 주면 예전처럼 그 종류의 첫 칸. */
@@ -558,6 +748,21 @@ function pickHtml(kind, P){
   if(!list.length) return '';
   const got = pickGet(kind, P);
   const title = t(kind==='dinner'?'pickTitleDinner':kind==='lunch'?'pickTitleLunch':'pickTitleNight');
+  if(WALK_URL){
+    // 12/03 사용자: 같은 것을 두 곳에서 고르면 헷갈린다 → 고르기는 캐릭터 지도(하루 미리보기)만. 여기서는 후보를 보여 주고 고른 곳만 알려 준다.
+    // 기기 메모는 캐릭터 지도와 같은 키라, 거기서 고른 곳이 여기에도 ✓로 보인다. 버튼은 그 칸(#k칸ID)으로 바로 연다.
+    const chosen = list.find(o=>o.id===got);
+    const now = chosen ? `${esc(t('picked'))}: <b>${esc(pickName(chosen))}</b>` : got==='other' ? `${esc(t('picked'))}: <b>${esc(t(OTHER[kind]))}</b>` : esc(t('pickNone'));
+    const href = WALK_URL + '#k' + encodeURIComponent((P && (P.mealId||P.id)) || '');
+    const tags = [...new Set(list.map(o=>o.tag))];
+    const dot = g => `<i class="dot${g==='tagChicken'?' c':''}" aria-hidden="true"></i>`;
+    const key = tags.length>1 ? `<span class="cand-key">${tags.map(g=>`<span>${dot(g)}${esc(t(g))}</span>`).join('')}</span>` : '';
+    return `<div class="cand-h"><p class="pick-h" id="pick-${kind}${kind==='lunch'&&P?'-'+esc(P.id):''}">${esc(title)}</p>${key}</div>
+    <div class="pick view" data-kind="${kind}" data-place="${P?esc(P.id):''}"><ul class="cands">${list.map(o=>`<li${got===o.id?' class="on"':''}>${dot(o.tag)}
+      <div><b>${esc(pickName(o))}${got===o.id?SVG.check:''}</b><small>${tags.length>1?'':esc(t(o.tag))+' · '}${esc(o[lang]||'')}</small></div>
+      <a class="pin" href="${esc(naverUrl(o.q))}" target="_blank" rel="noopener" aria-label="${esc(pickName(o))} · ${esc(t('mapNaver'))}">${SVG.pin}</a></li>`).join('')}</ul>
+      <div class="pick-foot"><p class="pick-now">${now}</p><a class="pick-go" href="${esc(href)}">${esc(t(got ? 'pickAgain' : 'pickGo'))}${SVG.chev}</a></div></div>`;
+  }
   // 12/02 사용자: 점심(1 · 2일차)도 저녁처럼 후보를 접지 않고 바로 보여 준다. 한 줄에 후보 하나 · 누르면 고름 · 다시 누르면 취소
   return `<p class="pick-h" id="pick-${kind}${kind==='lunch'&&P?'-'+esc(P.id):''}">${esc(title)}</p>
     <div class="pick" data-kind="${kind}" data-place="${P?esc(P.id):''}">${list.map(o=>`<div class="opt-row"><button type="button" data-pick="${esc(o.id)}" aria-pressed="${got===o.id}">
@@ -672,6 +877,18 @@ function renderPass(){
     $('#passImg').src = ph.photo;
     $('#passCredit').textContent = [nm(ph), c.author ? `${t('photo')} ${c.author}` : ''].filter(Boolean).join(' · ');
   }
+  // 12/03 v2: 티켓 사진 위에 이름 · 기간 동그라미 · '출발 → 도착' 한 줄
+  $('#ppName').textContent = t(DAYS.length>1 ? 'passName' : 'passNameDay');
+  $('#ppBadge').textContent = t('chip1');
+  $('#ppLine').textContent = [start && nm(start), end && nm(end)].filter(Boolean).join(' → ');
+  // 첫 화면 배경: 코스 안 밤 장소 사진이 있으면 그것, 없으면 티켓과 같은 사진. 출처는 티켓 아래 한 줄로
+  const hp = PLACES.find(p=>p.night && p.photo && p.fit!=='contain') || ph;
+  $('#heroBg').hidden = !hp;
+  if(hp){
+    const c2 = Object.assign({}, typeof hp.credit==='object' ? hp.credit : {}, (hp.creditI18n||{})[lang]||{});
+    $('#heroImg').src = hp.photo;
+    $('#heroCredit').textContent = [t('heroPhoto')+' '+nm(hp), c2.author ? `${t('photo')} ${c2.author}` : ''].filter(Boolean).join(' · ');
+  } else $('#heroCredit').textContent = '';
   // 점심 후보가 있는 코스는 캐릭터 화면에서 점심도 고른다(서버 버튼 이름 '캐릭터와 식사·밤 고르기'와 같은 말)
   $('#passHint').textContent = t((PICKS.lunch||[]).length ? 'passPickHintMeal' : 'passPickHint');
   const ch = $('#passChar'); ch.src = isNight ? IMG.charNight : IMG.charDay; ch.alt = `${t('porong')} · ${t('yeouri')}`;
@@ -698,8 +915,9 @@ function renderPlaces(){
           <h3>${esc(L.name)}${lang!=='ko'?`<span class="sub">${esc(p.ko.name)}</span>`:''}</h3></div>
           ${p.photo?`<img class="thumb" src="${esc(p.photo)}" alt="" loading="lazy">`:''}</div>
         ${L.desc?`<p class="desc" tabindex="0">${esc(L.desc)}</p>`:''}
+        ${C ? `<a class="ck-link" href="#chickenIntro"><span class="ck-ic">${ICON.leg}</span><span class="q">${esc(C[0].h)}</span><span class="more">${esc(t('chickenSee'))}${SVG.chev}</span></a>` : ''}
         ${p.pick ? pickHtml(p.pick, p) : ''}
-        ${(p.mapQ||C)?`<div class="acts">${p.mapQ?`<a class="go" href="${esc(naverUrl(p.mapQ))}" target="_blank" rel="noopener">${esc(t('mapNaver'))}</a>`:''}${C?`<a class="go" href="#chickenIntro">${esc(t('chickenTitle'))}</a>`:''}</div>`:''}
+        ${p.mapQ?`<div class="acts"><a class="go" href="${esc(naverUrl(p.mapQ))}" target="_blank" rel="noopener">${esc(t('mapNaver'))}</a></div>`:''}
       </article></li>`;
       prev = p;
     });
@@ -764,7 +982,18 @@ function renderSave(){ const b=$('#btnSave'); if(b) b.textContent = store.get('s
 
 function renderChicken(){
   const ci=$('#chickenIntro'), cards=chickenCards(); ci.hidden = !cards;
-  $('#chickenCards').innerHTML = (cards||[]).map(c=>`<article class="ck"><h3>${esc(c.h)}</h3><p>${esc(c.p)}</p>${c.who?`<p class="bub"><b>${esc(c.who[0])}</b>“${esc(c.who[1])}”</p>`:''}</article>`).join('');
+  // 첫 카드 = 질문과 소개, 나머지 = 기록이 생긴 순서(1978 → 1985 → 1999·2004 → 지금 지도). 연도는 각 카드 글에 적힌 해 그대로
+  const YEARS = ['1978', '1985', '1991 · 1993', '1999 · 2004', '2024', t('chickenNow')];
+  const [head, ...rest0] = cards || [];
+  // 33선(2024 문체부 발표, S18·S45)은 소개 문단 대신 노선의 한 칸으로(명소 지도 바로 앞)
+  const rest = head && head.y24 ? [...rest0.slice(0,-1), head.y24, ...rest0.slice(-1)] : rest0;
+  // 12/03 사용자: 너무 길다 → 칸마다 사실 한 줄(s) + 작은 주의(n). 원안의 포롱이 질문 · 여울이 대답이 노선(1978 동성로)으로 이끈다
+  // 12/03 사용자: 두 마리 붙은 그림 말고 원안처럼 캐릭터마다 얼굴 하나씩
+  const face = n => /포롱|ポロン/.test(n) ? IMG.faceP : IMG.faceY;
+  const bub = w => w ? `<div class="ck-say"><img src="${esc(face(w[0]))}" alt=""><p><b>${esc(w[0])}</b>${esc(w[1])}</p></div>` : '';
+  $('#chickenCards').innerHTML = head ? `<h3 class="ck-q" id="ckQ"><span class="ic">${ICON.leg}</span>${esc(head.h)}</h3>
+    ${head.who?`<div class="ck-talk">${bub(head.who)}${bub(head.who2)}</div>`:''}
+    <ol class="route ck-route">${rest.map((c,i)=>`<li class="${i===rest.length-1?'now':''}"><span class="nd"></span><span class="yr">${esc(YEARS[i]||'')}</span><span class="pl">${esc(c.h.replace(/^\d{4}[년年][,、]\s*/,''))}</span><small>${esc(c.s||c.p)}${c.n?` <span class="note">${esc(c.n)}</span>`:''}</small></li>`).join('')}</ol>` : '';
   // 출처는 맨 아래 '출처' 칸 하나에 모은다(사진 출처와 함께)
   $('#srcList').innerHTML = cards ? CHICKEN_SRC.map(x=>`<li>${x}</li>`).join('') + `<li>${esc(CHICKEN_SRC_NOTE[lang]||CHICKEN_SRC_NOTE.ko)}</li>` : '';
   $('footer details').hidden = !cards && !CREDITS.length;
@@ -813,6 +1042,9 @@ $('#btnShare').addEventListener('click',async()=>{
   else copyLink();
 });
 
+/* 맨 위로 버튼: 한 화면보다 더 내려가면 보인다(스크롤 때마다 계산하지 않고 화면 위쪽 표시를 지켜본다) */
+(()=>{ const fab=$('#toTopFab'), top=$('#top'); if(!fab||!top||!('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([e])=>{ fab.hidden = e.isIntersecting; }, {rootMargin:'0px 0px 0px 0px'}).observe(top); })();
 /* ---------- 시작 ---------- */
 applyLang();
 const JUMP = {leaflet:'schedule', stampbook:'stamp'};   // poster · sns · 그 밖은 맨 위 (stamp = 내 여행 기록)

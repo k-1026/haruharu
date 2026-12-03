@@ -155,3 +155,4 @@ body .progress-walk .pw-path{border-top-color:#F8F3C9b3}
 body .progress .working{background:none;border:0;border-left:3px solid var(--hh-green);border-radius:0;color:var(--hh-ink)}
 body .agent.now .ic{background:var(--hh-green);color:#fff}
 body .agent.now .st,body .agent.now .st span{color:var(--hh-green)}
+body .agent.now{box-shadow:0 0 0 4px #174A311f}
