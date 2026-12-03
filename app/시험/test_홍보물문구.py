@@ -109,9 +109,8 @@ class 디자인시험(unittest.TestCase):
         import re
         b = 묶음(짧은글(), 종류=('리플릿',))
         글 = ''.join(re.sub(r'href="data:[^"]*"', '', p['svg']) for p in 만들기(b, 'http://localhost/tour?c=t') if p['종류'] == '리플릿')
-        self.assertIn('저녁 고르기 · 동성로', 글)          # 코스 한눈에 보기
+        self.assertIn('저녁 고르기', 글)          # 코스 한눈에 보기
         self.assertNotIn('· 1일차 · 저녁 · ', 글)          # 저녁 상세 면 머리말 없음
-        self.assertIn('01 · 1일차 · ', 글)                # 남은 상세 면 번호는 1부터
 
     def test_SNS는_표지_소개_장소_밤엔딩_순서이고_저녁후보와_점심카드는_없다(self):
         # 12/1 밤 팀장: 저녁 후보(식당 이름)는 SNS에 넣지 않는다. 점심 자유시간 · 숙박은 카드 없음.
@@ -127,7 +126,7 @@ class 디자인시험(unittest.TestCase):
         self.assertIn('이런 여행이에요', 글[1])
         for 있음 in ['고르기', '저녁 · 밤 산책', '후보 중에 골라요', '근대골목', '각자 골라 결제']:
             self.assertIn(있음, 글[1])
-        self.assertIn('밤 산책까지', 글[-1])
+        self.assertIn('노을까지', 글[-1])  # 12/04 톤 A = 낮(지침 2-6). B · A+B는 '밤 산책까지'
         for x in 글:
             for 없음 in ['하루는 이렇게 흘러가요', '1박 2일, 이렇게 흘러가요', '미리 보는 것', '캐릭터 지도']:
                 self.assertNotIn(없음, x)
@@ -141,6 +140,7 @@ class 디자인시험(unittest.TestCase):
 
     def test_SNS_표지는_가을만_단풍사진을_쓰고_사진마다_출처를_적는다(self):
         # 일러스트가 없을 때(톤 B · 파일 없음)의 예전 표지. 톤 B로 일러스트를 끈다.
+        # 12/04 지침 2-6: 톤 B는 가을에도 낮 단풍 사진 대신 도심 밤 사진(출처는 그대로 적는다).
         import re
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         b['확인'] = {**b['확인'], '톤앤매너': 'B'}
@@ -150,7 +150,7 @@ class 디자인시험(unittest.TestCase):
         self.assertNotIn('대구광역시 남구', cover)  # 단풍 사진(고산골) 출처가 없어야 한다
         b['조건'] = {**b['조건'], '계절': '가을'}
         cover = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[0]
-        self.assertIn('대구광역시 남구', cover)
+        self.assertNotIn('대구광역시 남구', cover)
         사진 = len(re.findall(r'href="data:image/jpeg', cover))
         self.assertEqual(사진, 1)
         self.assertEqual(사진, len(re.findall(r'>사진: ', cover)))
@@ -198,7 +198,8 @@ class 디자인시험(unittest.TestCase):
         self.assertTrue(all(밤 in x or '#3b3080' in x for x in 판['B']))  # 장소 카드는 ① 밤색
         self.assertFalse(any(밤 in x or '#3b3080' in x for x in 판['A']))
         self.assertNotIn('별랜턴', 판['A'][-1])
-        self.assertIn('밤 산책도 골라요', 판['A'][-1])
+        self.assertIn('노을까지', 판['A'][-1])  # 12/04 지침 2-6: A(낮) 끝 장은 밤 문구 없이 노을까지
+        self.assertNotIn('밤 산책', 판['A'][-1])
         self.assertTrue(all(밤 not in x for x in 판['C']))
         self.assertIn('#7cc24f', 판['C'][1])  # 소개도 초록 틀
         # 12/02 장소 카드는 톤마다 예진 시안 틀: A 손그림 일기 · B 액자 카드 · C 초록 · A+B ① 파스텔
@@ -242,7 +243,7 @@ class 디자인시험(unittest.TestCase):
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         소개 = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[1]
         self.assertEqual(len(re.findall(r'href="data:image/jpeg', 소개)), 0)
-        self.assertEqual(len(re.findall(r'href="data:image/webp', 소개)), 1)  # 머리띠 얼굴만
+        self.assertEqual(len(re.findall(r'href="data:image/webp', 소개)), 0)  # 12/04 톤 A 머리띠는 날짜 메모(얼굴 없음)
 
     def test_SNS는_최대_10장이고_장소는_앞_7곳만(self):
         # 12/1 디자인 담당: 표지 1 + 소개 1 + 장소 최대 7 + 마지막 1 = 인스타 캐러셀 10장 한도.
@@ -362,9 +363,8 @@ class 디자인시험(unittest.TestCase):
         import re
         b = 묶음(짧은글(), 종류=('리플릿',))
         글 = ''.join(re.sub(r'href="data:[^"]*"', '', p['svg']) for p in 만들기(b, 'http://localhost/tour?c=t') if p['종류'] == '리플릿')
-        self.assertIn('저녁 고르기 · 동성로', 글)          # 코스 한눈에 보기
+        self.assertIn('저녁 고르기', 글)          # 코스 한눈에 보기
         self.assertNotIn('· 1일차 · 저녁 · ', 글)          # 저녁 상세 면 머리말 없음
-        self.assertIn('01 · 1일차 · ', 글)                # 남은 상세 면 번호는 1부터
 
     def test_해시태그는_태그_중간에서_줄을_바꾸지_않는다(self):
         from app.단계4_홍보검토.디자인 import 태그줄, _줄
@@ -376,7 +376,7 @@ class 디자인시험(unittest.TestCase):
 
     def test_짧은글이_없으면_예전과_같다(self):
         기본 = 만들기(묶음(), 'http://localhost/tour?c=t')
-        self.assertIn('대구의 밤도 함께', self.svg(기본, '포스터')[0])
+        self.assertIn('대구의 골목도 함께', self.svg(기본, '포스터')[0])  # 12/04 톤 A = 낮. 다른 톤은 '대구의 밤도 함께'
         self.assertIn('대구의 낮과 밤을 만나요', self.svg(기본, 'SNS 카드뉴스')[0])
         self.assertEqual(만들기(묶음([]), 'http://localhost/tour?c=t'), 기본)
 

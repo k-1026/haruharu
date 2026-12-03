@@ -20,12 +20,20 @@ from app.단계4_홍보검토 import 테마_공통 as 공통
     '탑승권': ('#0f1b33', '#f3d34a', '#0f1b33', '#f3d34a', '#ffffff'),
     '에디토리얼': ('#f6f0e4', '#1f3f86', '#ffffff', '#ffd24a', '#17181c'),
     '여행계정': ('#0d1424', '#2f6fe8', '#ffffff', '#5b93ff', '#ffffff'),
+    # 12/04 4톤도 한 벌로(톤별_홍보물_통일안 안 가): SNS 톤 틀 색을 그대로
+    'A': ('#fbefe6', '#ffd86b', '#3b3a3a', '#d4622a', '#3b3a3a'),       # 여행 일기장 · 낮
+    'B': ('#191846', '#FED665', '#273251', '#FED665', '#ffffff'),       # 밤 미술관 액자
+    'C': ('#5aa83c', '#ffe14d', '#273251', '#e98c19', '#273251'),       # 안내판
+    'A+B': ('#1c1c4c', '#f7d6e2', '#26305a', '#d9406e', '#ffffff'),     # 하루 시간줄
 }
+톤4 = ('A', 'B', 'C', 'A+B')
 PW, PH = 1080, 1527            # 포스터(A3 비율)
 LW, LH = 2970, 2100            # 리플릿 한 면(A4 가로), 3단 = 990 폭
 
 
 def 카드(tone, b, language, scenes, rows):
+    if tone in 톤4:
+        return D._SNS카드뉴스(b, language, scenes, rows)
     if tone == '탑승권':
         from app.단계4_홍보검토.테마_탑승권 import SNS
     elif tone == '에디토리얼':
@@ -82,14 +90,37 @@ def 포스터(tone, b, language, scenes, rows):
     L = c['L']
     cards = 카드(tone, b, language, scenes, rows)
     root = _판(PW, PH, bg)
-    _넣기(root, cards[0], 0, 0, 0, PW, 1350)
-    # 아래 띠: 하루 흐름 + 식사 안내(표지 카드의 색을 이어 받음)
-    D._추가(root, 'rect', x=0, y=1350, width=PW, height=PH - 1350, fill=띠)
+    top = 1350
+    if tone in 톤4:
+        # 12/04 4톤 포스터: 표지 카드를 조금 줄이고, 띠에 예전 기본 포스터의 글(코스 이름 · AI 큰/작은문장 · 첫 장면 제목 · 본문)을 남긴다
+        top = 1100
+        _넣기(root, cards[0], 0, (PW - 840) / 2, 24, 840, 1050)
+        D._추가(root, 'rect', x=0, y=top, width=PW, height=PH - top, fill=띠)
+        title = D.낱말코스이름(D._코스명(b), language)
+        D._d글(root, 60, top + 64, title, D._d맞춤(title, 44, PW - 120, 26), 띠글, '900')
+        기본 = L('대구의 골목도 함께') if tone == 'A' else L('대구의 밤도 함께')   # A = 낮(지침 2-6)
+        큰 = str(D._짧은글(b, '포스터', '큰문장', language, 기본))
+        D._d글(root, 60, top + 120, 큰, D._d맞춤(큰, 32, PW - 120, 20), 띠글, '800')
+        y = top + 160
+        for t in str(D._짧은글(b, '포스터', '작은문장', language, '')).split('\n')[:2]:
+            if t:
+                D._d글(root, 60, y, t, D._d맞춤(t, 24, PW - 120, 18), 띠글, '600')
+                y += 34
+        if scenes:
+            head, body = D._원문(scenes[0], language)
+            D._d글(root, 60, y + 14, head, D._d맞춤(head, 26, PW - 120, 18), 띠글, '800')
+            for t in D._단어줄(body, PW - 120, 22)[:1]:
+                D._d글(root, 60, y + 48, t, 22, 띠글, '500')
+        top = 1350   # 아래 두 줄(흐름 · 식사 안내)은 테마와 같은 자리
+    else:
+        _넣기(root, cards[0], 0, 0, 0, PW, 1350)
+        # 아래 띠: 하루 흐름 + 식사 안내(표지 카드의 색을 이어 받음)
+        D._추가(root, 'rect', x=0, y=1350, width=PW, height=PH - 1350, fill=띠)
     흐름 = ' → '.join(_흐름(c, scenes, rows))
     size = 34
     while size > 20 and D._폭(흐름, size) > PW - 120:
         size -= 1
-    D._d글(root, 60, 1420, 흐름, size, 띠글, '800')
+    D._d글(root, 60, top + 70, 흐름, size, 띠글, '800')
     if 공통.치킨후보(b):   # 12/03 검토: 치킨 한 줄을 앞에, 결제 안내는 한 번만 짧게
         D._d글(root, 60, 1482, L(공통.치킨줄), 34, 띠글, '900')
     else:
@@ -162,7 +193,10 @@ def _인쇄정리(면):
         defs = ET.Element(D._tag('defs')); 면.insert(0, defs)
     if 공통.흑체() and 'Black Han Sans' not in ''.join(t.text or '' for t in defs.iter(D._tag('style'))):
         공통.흑체넣기(defs, D._추가)
+    카드글 = {id(t) for sv in 면.iter(D._tag('svg')) if sv is not 면 for t in sv.iter(D._tag('text'))}
     for t in 면.iter(D._tag('text')):
+        if id(t) in 카드글:
+            continue
         m = re.search(r'font-size:([\d.]+)px', t.get('style') or '')
         if m and 20 < float(m[1]) < 최소글 and t.get('text-anchor') != 'middle':   # 가운데 맞춤 = 알약 · 칸 안 글(폭에 맞춰 둠)
             t.set('style', t.get('style').replace(m[0], f'font-size:{최소글}px'))
@@ -628,6 +662,105 @@ def _리플릿_T(b, c, 칸, 크레딧):
     return [o1, o2, o3], [i1, i2, i3]
 
 
+# ── 4톤(A · B · C · A+B): 면 바탕 = 그 톤의 SNS 판, 면 안 = 그 톤의 SNS 카드(일기 · 액자 · 안내판 · 시간줄) ──
+_톤하늘 = {'A': ('A종이',) * 3, 'B': ('밤',) * 3, 'C': ('C초록',) * 3, 'A+B': ('P낮', 'P노을', 'P밤')}   # A+B = 3단이 낮 · 저녁 · 밤
+
+
+def _톤면(tone, c, k):
+    """리플릿 한 면 바탕: 톤 하늘 + 톤 장식(일기 테두리 · 발자국 / 밤 별 / 초록 틀 노란 면 · 언덕 / 시간줄 점)."""
+    sky = _톤하늘[tone][k]
+    root = _늘이기(D._h판(c, sky), D._V3['H'])
+    for k2 in ('data-font', 'data-yellow', 'data-light'):
+        root.attrib.pop(k2, None)
+    if tone == 'A':
+        D._추가(root, 'rect', x=34, y=60, width=FW - 68, height=FH - 120, rx=34, fill='none', stroke='#3b3a3a', stroke_width=4)
+        D._추가(root, 'path', d=f'M90 {FH - 100} q120 -30 240 0 t240 0 t240 0', fill='none', stroke='#3b3a3a', stroke_width=4,
+                stroke_dasharray='16 14', stroke_linecap='round', opacity='.6')
+    elif tone == 'B':
+        for x, y, r in D._D별:
+            D._d별(root, x, y + 1000, r * 1.3, '#FED665', '.85')
+    elif tone == 'C':
+        D._추가(root, 'rect', x=22, y=60, width=FW - 44, height=FH - 82, rx=40, fill='#ffe14d')
+        for ex, ey, rx, ry in [(150, FH - 40, 320, 100), (620, FH - 20, 440, 110), (1000, FH - 50, 260, 90)]:
+            D._추가(root, 'ellipse', cx=ex, cy=ey, rx=rx, ry=ry, fill='#5aa83c')
+    else:
+        ink = '#26305a' if k < 2 else '#fff'
+        D._추가(root, 'line', x1=120, y1=FH - 90, x2=960, y2=FH - 90, stroke=ink, stroke_width=5, stroke_dasharray='1 13', opacity='.55', stroke_linecap='round')
+        for q in range(3):
+            D._추가(root, 'circle', cx=120 + q * 420, cy=FH - 90, r=19 if q == k else 13, fill=('#d9406e', '#ffc39a', '#FED665')[q] if q == k else '#fff', stroke=ink, stroke_width=4)
+    return root
+
+
+def _리플릿_톤(tone, b, c, 칸, cards):
+    """바깥 = [여행 전 확인 | 하루 코스 | 표지 카드], 안쪽 = 장소 카드(+ 소개 · 마지막 카드)를 면마다.
+    카드 = 그 톤 SNS 카드 그대로라 SNS · 리플릿 · 포스터가 같은 틀(톤별 한 벌, 지침 7_시안_캐릭터 1-4)."""
+    L = c['L']
+    _, 띠, 띠글, 강조, _ = 색[tone]
+    밝음 = tone in ('A', 'C')
+    ink = '#3b3a3a' if tone == 'A' else D._V3['NAVY'] if tone == 'C' else '#26305a' if tone == 'A+B' else '#fff'
+    면 = [_톤면(tone, c, k) for k in range(3)]
+
+    def 띠글씨(root, y, text):
+        w = D._폭(text, 46) + 100
+        D._추가(root, 'rect', x=FW / 2 - w / 2, y=y, width=w, height=86, rx=43, fill=띠)
+        D._d글(root, FW / 2, y + 60, text, 46, 띠글, '900', 'middle')
+
+    # 바깥 1: 여행 전 확인(톤 A+B는 낮 면이라 남색 글씨)
+    o1 = 면[0]
+    띠글씨(o1, 200, L('여행 전 확인해요'))
+    y = 420
+    for t in _안내줄(L):
+        D._추가(o1, 'circle', cx=110, cy=y - 13, r=12, fill=강조)
+        for q, line in enumerate(D._단어줄(t, 820, 40)[:2]):
+            D._d글(o1, 145, y + q * 58, line, 40, ink, '700')
+        y += 58 * min(2, len(D._단어줄(t, 820, 40))) + 70
+    # 바깥 2: 하루 코스(톤 표시: A 발자국 점선 · B 작은 액자 · C 번호 칩 표 · A+B 시간줄 점)
+    o2 = 면[1]
+    ink2 = '#26305a' if tone == 'A+B' else ink
+    띠글씨(o2, 200, L('하루 코스'))
+    줄 = _코스줄들(c, *칸)
+    y, h = 420, min(150, 1500 / max(1, len(줄)))
+    for i, (day, slot, name, 표) in enumerate(줄):
+        yy = y + i * h
+        if tone == 'B':
+            D._추가(o2, 'rect', x=80, y=yy, width=FW - 160, height=h - 20, rx=14, fill=D._V3['CREAM'], stroke='#FED665', stroke_width=6)
+            nc = D._V3['NAVY']
+        elif tone == 'C':
+            D._추가(o2, 'rect', x=80, y=yy, width=FW - 160, height=h - 20, rx=18, fill='#fffdf2', stroke='#5aa83c', stroke_width=4)
+            D._추가(o2, 'rect', x=80, y=yy, width=150, height=h - 20, rx=18, fill='#5aa83c')
+            nc = D._V3['NAVY']
+        else:
+            nc = ink2
+            if i < len(줄) - 1:
+                D._추가(o2, 'line', x1=150, y1=yy + h * .5, x2=150, y2=yy + h * 1.5, stroke=ink2, stroke_width=4, opacity='.6',
+                        stroke_dasharray='14 12' if tone == 'A' else '1 13', stroke_linecap='round')
+            D._추가(o2, 'circle', cx=150, cy=yy + h * .5 - 10, r=22, fill=강조 if 표 else '#fff', stroke=ink2, stroke_width=4)
+        칸글 = L('다음 날') if day > 1 else slot
+        if tone == 'C':
+            D._d글(o2, 155, yy + h * .5 + 2, 칸글, 30, '#fff', '800', 'middle')
+        else:
+            D._d글(o2, 200, yy + h * .5 + 2, 칸글, 30, nc, '700')
+        D._d글(o2, 260 if tone == 'C' else 300, yy + h * .5 + 4, name, D._d맞춤(name, 44, 640, 26), nc, '900')
+    # 바깥 3(표지): 그 톤의 SNS 표지 카드
+    o3 = 면[2]
+    _넣기(o3, cards[0], 900, 0, (FH - 1350) / 2 - 40, 1080, 1350)
+    if _치킨있음(b, 칸[2]):
+        띠글씨(o3, FH - 300, _치킨줄(L))
+    # 안쪽: 장소 카드(없으면 소개 · 마지막 카드로 채움). 면마다 카드 1장, 장소가 많으면 2장씩.
+    장소 = cards[2:-1]
+    # shortcut: 장소 카드는 6장까지만(3면 × 2장), 더 긴 코스의 나머지 장소는 SNS · 포스터 · 바깥 코스 줄에서 봄
+    속 = 장소[:6] if len(장소) >= 3 else ([cards[1]] + 장소 + [cards[-1]])[:3]
+    안 = [_톤면(tone, c, k) for k in range(3)]
+    per = 1 if len(속) <= 3 else 2
+    for k, card in enumerate(속[:3 * per]):
+        root = 안[k // per]
+        if per == 1:
+            _넣기(root, card, 910 + k, 0, (FH - 1350) / 2, 1080, 1350)
+        else:
+            _넣기(root, card, 910 + k, 90, 40 + (k % per) * 1110, 900, 1125)
+    return 면, 안
+
+
 def 리플릿(tone, b, language, scenes, rows):
     """A4 가로 3단 접이 리플릿(바깥 · 안쪽 두 면). 테마마다 자기 SNS 카드의 장식 함수로 면을 따로 그린다(12/03 사용자:
     '리플릿에서 테마가 사라졌다, 틀이 다 똑같다' → 카드 붙이기도, 공통 틀도 아닌 테마별 틀).
@@ -636,7 +769,10 @@ def 리플릿(tone, b, language, scenes, rows):
     c['language'] = language
     칸 = _칸들(c, scenes, rows)
     크레딧 = []
-    그리기 = {'에디토리얼': _리플릿_A, '여행계정': _리플릿_B}.get(tone, _리플릿_T)
-    바깥, 안쪽 = 그리기(b, c, 칸, 크레딧)
+    if tone in 톤4:
+        바깥, 안쪽 = _리플릿_톤(tone, b, c, 칸, 카드(tone, b, language, scenes, rows))
+    else:
+        그리기 = {'에디토리얼': _리플릿_A, '여행계정': _리플릿_B}.get(tone, _리플릿_T)
+        바깥, 안쪽 = 그리기(b, c, 칸, 크레딧)
     bg = 색[tone][0]
     return [_묶기(바깥, bg), _묶기(안쪽, bg)]
