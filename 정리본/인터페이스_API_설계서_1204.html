@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하루하루 · 인터페이스(API) 설계서</title>
+<style>
+  :root{--ink:#1d2330;--sub:#5b6474;--line:#e3e6ec;--bg:#f7f8fa;--card:#fff;--acc:#c2410c;--get:#0f766e;--post:#1d4ed8;--sse:#7c3aed;--warn:#b45309}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:14px}
+  header{background:var(--ink);color:#fff;padding:32px 40px}
+  header h1{margin:0 0 6px;font-size:26px}
+  header p{margin:0;color:#c9cfdb}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:#aeb6c5}
+  nav{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:10px 40px;z-index:5;display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
+  nav a{color:var(--sub);text-decoration:none}
+  nav a:hover{color:var(--acc)}
+  main{max-width:1180px;margin:0 auto;padding:28px 40px 80px}
+  h2{font-size:20px;margin:42px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+  h3{font-size:16px;margin:28px 0 10px}
+  p.lead{color:var(--sub);margin:0 0 14px}
+  table{width:100%;border-collapse:collapse;background:var(--card);margin:8px 0 18px;font-size:13px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#eef0f4;font-weight:600;white-space:nowrap}
+  td code{overflow-wrap:anywhere}
+  td code,p code,li code{font-family:Consolas,"D2Coding",monospace;font-size:12.5px;background:#f1f3f6;padding:1px 4px;border-radius:3px}
+  .m{display:inline-block;min-width:44px;text-align:center;font:600 11px Consolas,monospace;color:#fff;border-radius:3px;padding:2px 5px}
+  .GET{background:var(--get)}.POST{background:var(--post)}.SSE{background:var(--sse)}
+  .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:10px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+  .tag.ai{border-color:#f0b7a0;color:var(--acc)}
+  .tag.ext{border-color:#c7d2fe;color:#3730a3}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+  .box b{display:block;margin-bottom:4px}
+  .api{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:14px 0;overflow:hidden}
+  .api>.hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fafbfc;border-bottom:1px solid var(--line)}
+  .api>.hd code{font:600 14px Consolas,monospace}
+  .api>.hd span.d{color:var(--sub);margin-left:auto;font-size:13px}
+  .api>.bd{padding:6px 14px 12px}
+  .api .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  pre{background:#1d2330;color:#e6e9ef;padding:10px 12px;border-radius:6px;font:12.5px/1.55 Consolas,"D2Coding",monospace;overflow:auto;margin:6px 0}
+  .note{border-left:4px solid var(--warn);background:#fff8eb;padding:10px 14px;margin:12px 0;border-radius:0 6px 6px 0}
+  svg text{font-family:inherit}
+  @media(max-width:800px){main,header,nav{padding-left:16px;padding-right:16px}.api .cols{grid-template-columns:1fr}}
+  @media print{nav{display:none}.api{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1>인터페이스(API) 설계서</h1>
+  <p>하루하루 — 대구 체류관광 상품 기획 AI 에이전트 · 내외부 연계 목록과 요청·응답 명세</p>
+  <div class="meta"><span>문서 버전 v1.0</span><span>작성일 2026-12-04</span><span>기준 코드: <code style="background:#2c3445;color:#fff">app/서버/관리자조회.py</code> (브랜치 codex/faster-planning-1124)</span></div>
+</header>
+<nav>
+  <a href="#overview">1. 개요</a><a href="#arch">2. 연계 구성도</a><a href="#ext">3. 외부 연계 목록</a><a href="#int">4. 내부 연계 목록</a>
+  <a href="#common">5. 공통 규칙</a><a href="#spec">6. 요청·응답 명세</a><a href="#err">7. 오류 코드</a><a href="#todo">8. 미정 사항</a>
+</nav>
+<main>
+
+<section id="overview">
+<h2>1. 개요</h2>
+<p class="lead">이 문서는 하루하루 서비스가 <b>안에서 주고받는 요청(내부 연계)</b>과 <b>밖의 서비스와 주고받는 요청(외부 연계)</b>을 한곳에 정리한다. 실제 코드에 있는 주소·필드만 적었고, 미정인 운영 조건(예약·결제·시식권 등)은 연계 대상에 넣지 않았다.</p>
+<div class="grid">
+  <div class="box"><b>서버</b>Python 표준 HTTP 서버(ThreadingHTTPServer) 한 개. 로컬 기본 주소 <code>127.0.0.1:8765</code>, 배포(Railway)는 환경변수 <code>PORT</code> 사용.</div>
+  <div class="box"><b>화면</b>직원 화면 <code>/plan/</code>, 관리자 화면 <code>/admin/</code>, 관광객 화면 <code>/tour</code>·<code>/tour/walk</code>·<code>/product</code>.</div>
+  <div class="box"><b>데이터 형식</b>요청·응답 모두 JSON(UTF-8). 필드 이름은 한국어 키(예: <code>시험id</code>, <code>안id</code>)를 그대로 쓴다.</div>
+  <div class="box"><b>저장</b>실행 기록은 서버 폴더 <code>app/runs</code>에 파일로 저장하고, 설정 시 Supabase에 복사한다.</div>
+</div>
+</section>
+
+<section id="arch">
+<h2>2. 연계 구성도</h2>
+<svg viewBox="0 0 1100 470" width="100%" role="img" aria-label="연계 구성도">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#5b6474"/></marker></defs>
+  <g font-size="13">
+    <rect x="20" y="40" width="200" height="70" rx="8" fill="#fff" stroke="#1d2330"/><text x="120" y="70" text-anchor="middle" font-weight="600">관광부서 기획 직원</text><text x="120" y="92" text-anchor="middle" fill="#5b6474">/plan/ 직원 화면</text>
+    <rect x="20" y="150" width="200" height="70" rx="8" fill="#fff" stroke="#1d2330"/><text x="120" y="180" text-anchor="middle" font-weight="600">관리자(운영)</text><text x="120" y="202" text-anchor="middle" fill="#5b6474">/admin/ 기록 조회</text>
+    <rect x="20" y="260" width="200" height="70" rx="8" fill="#fff" stroke="#1d2330"/><text x="120" y="290" text-anchor="middle" font-weight="600">상품 구매 관광객</text><text x="120" y="312" text-anchor="middle" fill="#5b6474">/tour · /tour/walk (휴대폰)</text>
+
+    <rect x="380" y="40" width="300" height="300" rx="10" fill="#f1f3f6" stroke="#1d2330" stroke-width="1.5"/>
+    <text x="530" y="66" text-anchor="middle" font-weight="700" font-size="15">하루하루 서버</text>
+    <rect x="400" y="82" width="260" height="34" rx="5" fill="#fff" stroke="#e3e6ec"/><text x="530" y="104" text-anchor="middle">입구 잠금 · 토큰 확인</text>
+    <rect x="400" y="124" width="260" height="34" rx="5" fill="#fff" stroke="#e3e6ec"/><text x="530" y="146" text-anchor="middle">기획 서비스 (1~3단계)</text>
+    <rect x="400" y="166" width="260" height="34" rx="5" fill="#fff" stroke="#e3e6ec"/><text x="530" y="188" text-anchor="middle">홍보 서비스 (4~5단계)</text>
+    <rect x="400" y="208" width="260" height="34" rx="5" fill="#fff" stroke="#e3e6ec"/><text x="530" y="230" text-anchor="middle">장소·이동 서비스</text>
+    <rect x="400" y="250" width="260" height="34" rx="5" fill="#fff" stroke="#e3e6ec"/><text x="530" y="272" text-anchor="middle">화면 알림 (SSE)</text>
+    <rect x="400" y="292" width="260" height="34" rx="5" fill="#fff" stroke="#e3e6ec"/><text x="530" y="314" text-anchor="middle">실행 기록 저장 (app/runs)</text>
+
+    <g fill="#fff" stroke="#c7d2fe">
+      <rect x="840" y="20" width="240" height="44" rx="6"/><rect x="840" y="74" width="240" height="44" rx="6"/><rect x="840" y="128" width="240" height="44" rx="6"/>
+      <rect x="840" y="182" width="240" height="44" rx="6"/><rect x="840" y="236" width="240" height="44" rx="6"/><rect x="840" y="290" width="240" height="44" rx="6"/>
+      <rect x="840" y="344" width="240" height="44" rx="6"/><rect x="840" y="398" width="240" height="44" rx="6"/>
+    </g>
+    <text x="960" y="47" text-anchor="middle">AI 모델 (Claude · Gemini · Groq)</text>
+    <text x="960" y="101" text-anchor="middle">TMAP 보행 경로</text>
+    <text x="960" y="155" text-anchor="middle">ODsay 대중교통</text>
+    <text x="960" y="209" text-anchor="middle">카카오 지도 · 로컬 검색</text>
+    <text x="960" y="263" text-anchor="middle">OSRM 도로 경로 (미리보기)</text>
+    <text x="960" y="317" text-anchor="middle">Supabase (기록 복사)</text>
+    <text x="960" y="371" text-anchor="middle">Resend 메일</text>
+    <text x="960" y="425" text-anchor="middle">GitHub Actions → 인스타그램</text>
+  </g>
+  <g stroke="#5b6474" fill="none" marker-end="url(#ar)">
+    <path d="M220 75 H380"/><path d="M220 185 H380"/><path d="M220 295 H380"/>
+    <path d="M680 145 C760 145,760 42,838 42"/><path d="M680 230 C760 230,760 96,838 96"/><path d="M680 230 C760 230,760 150,838 150"/>
+    <path d="M680 230 C760 230,760 204,838 204"/><path d="M680 230 C760 230,760 258,838 258"/><path d="M680 309 C760 309,760 312,838 312"/>
+    <path d="M680 183 C770 183,770 366,838 366"/><path d="M680 183 C770 183,770 420,838 420"/>
+  </g>
+  <text x="300" y="66" text-anchor="middle" font-size="11" fill="#5b6474">HTTPS · JSON</text>
+  <text x="760" y="460" text-anchor="middle" font-size="11" fill="#5b6474">모든 외부 호출은 서버에서만 (비밀 키는 브라우저로 내보내지 않음 · 카카오 JS 키만 예외)</text>
+</svg>
+</section>
+
+<section id="ext">
+<h2>3. 외부 연계 목록</h2>
+<p class="lead">서버가 밖의 서비스에 보내는 요청이다. 키는 모두 서버의 <code>.env</code> 또는 환경변수에만 둔다.</p>
+<table>
+<tr><th>ID</th><th>연계 대상</th><th>목적</th><th>방식·주소</th><th>인증(설정 이름)</th><th>호출 시점</th><th>실패 시 처리</th><th>담당 코드</th></tr>
+<tr><td>EX-01</td><td>AI 모델<br><span class="tag ai">Claude / Gemini / Groq</span></td><td>단계별 에이전트(조건·수요 해석·코스 주문서·홍보 문구) 실행</td><td>Claude: Claude Code 실행기<br>Gemini: Google 생성형 언어 API<br>Groq: <code>POST api.groq.com/openai/v1/chat/completions</code></td><td><code>AI_PROVIDER</code>, <code>CLAUDE_MODEL</code>, <code>GEMINI_API_KEY(_2)</code>, <code>GEMINI_MODEL(_2)</code>, <code>GROQ_API_KEY</code>, <code>GROQ_MODEL</code></td><td>기획 시작·부분 수정·홍보 생성 때만</td><td>제한 시간(<code>AI_TIMEOUT_SECONDS</code>) 초과 시 끊고 이유 기록. 503(붐빔)은 다시 묻기. Gemini 실패 시 보조 키·Groq로 넘김</td><td><code>app/공통/run_stage.py</code></td></tr>
+<tr><td>EX-02</td><td>TMAP 보행 경로<br><span class="tag ext">SK open API</span></td><td>지도에 걷는 길 선·거리·시간 표시</td><td><code>POST apis.openapi.sk.com/tmap/routes/pedestrian?version=1</code> (좌표 WGS84)</td><td>머리말 <code>appKey</code> = <code>TMAP_APP_KEY</code></td><td>지도 선 그리기 요청, 서버 시작 때 길 모으기</td><td>502 응답, 화면은 점선으로 이음. 받은 길은 저장해 재사용</td><td><code>단계3_코스검토/보행경로.py</code></td></tr>
+<tr><td>EX-03</td><td>ODsay 대중교통</td><td>장소 사이 대중교통 경로·시간 확인</td><td><code>GET api.odsay.com/v1/api/searchPubTransPathT</code></td><td><code>ODSAY_API_KEY</code></td><td>이동 정보 자동 계산(설정 켰을 때)</td><td>"대중교통 확인 필요"로 표시, 노선을 지어내지 않음</td><td><code>단계3_코스검토/대중교통경로.py</code></td></tr>
+<tr><td>EX-04</td><td>카카오 로컬 검색</td><td>장소 주소·키워드로 좌표 후보 찾기</td><td><code>GET dapi.kakao.com/v2/local/search/address.json</code>, <code>…/keyword.json</code></td><td>머리말 <code>Authorization: KakaoAK</code> + <code>KAKAO_REST_API_KEY</code></td><td>장소 파일 변경 시 뒤에서</td><td>후보로만 저장, 직원 확인 전 확정하지 않음</td><td><code>단계3_코스검토/좌표받기.py</code></td></tr>
+<tr><td>EX-05</td><td>카카오 지도 JS SDK</td><td>직원·관광객 화면 지도 그리기</td><td>브라우저가 <code>dapi.kakao.com</code> 스크립트 로드</td><td><code>KAKAO_JS_KEY</code> (등록 도메인에서만 동작하는 공개용 키)</td><td>지도 화면 열 때</td><td>지도 없이 목록으로 보여 줌</td><td><code>담당자화면/kakao-map.js</code></td></tr>
+<tr><td>EX-06</td><td>카카오맵 링크</td><td>관광객이 실제 길찾기를 지도 앱에서</td><td><code>map.kakao.com/link/map/…</code>, <code>/link/search/…</code></td><td>없음</td><td>관광객이 누를 때</td><td>—</td><td>관광객 화면</td></tr>
+<tr><td>EX-07</td><td>OSRM 도로 경로<br><span class="tag">routing.openstreetmap.de</span></td><td>로컬 미리보기용 도로 선(보조)</td><td><code>GET routing.openstreetmap.de/routed-foot/route/v1/foot/{좌표}</code></td><td>없음</td><td>개발·미리보기 때</td><td>선 없이 표시</td><td><code>단계3_코스검토/도로경로.py</code></td></tr>
+<tr><td>EX-08</td><td>공식 관광 정보 확인</td><td>공식 좌표 대조(한국관광공사·대구음식관광)</td><td><code>GET</code> 허용 호스트만: <code>access.visitkorea.or.kr</code>, <code>daegufood.go.kr</code></td><td>없음</td><td>직원이 좌표 확인할 때</td><td>허용 밖 주소는 거절</td><td><code>단계3_코스검토/공식좌표.py</code></td></tr>
+<tr><td>EX-09</td><td>Supabase<br><span class="tag ext">PostgREST</span></td><td>실행 기록·이동 캐시·보행 길 복사 보관</td><td><code>{SUPABASE_URL}/rest/v1/{표이름}</code> (GET/POST/PATCH)</td><td><code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, <code>SUPABASE_SECRET_KEY</code></td><td>저장할 때마다 복사, 서버 시작 때 없는 기록 내려받기</td><td>꺼진 이유를 로그에 남기고 파일 저장만으로 계속</td><td><code>공통/원격보관.py</code>, <code>이동캐시.py</code></td></tr>
+<tr><td>EX-10</td><td>Resend 메일</td><td>최종 산출물 파일을 메일로 보내기</td><td><code>POST api.resend.com/emails</code></td><td><code>RESEND_API_KEY</code>, <code>RESEND_FROM</code></td><td>직원이 "메일 보내기" 누를 때</td><td>직원용 쉬운 오류 문구 + 관리자 확인용 원인</td><td><code>단계5_산출물/메일보내기.py</code></td></tr>
+<tr><td>EX-11</td><td>GitHub API → Actions → 인스타그램</td><td>카드뉴스 이미지 올리고 게시 작업 실행</td><td><code>api.github.com/repos/{repo}/contents/…</code>, <code>…/actions/workflows/{작업}/dispatches</code></td><td><code>INSTA_GITHUB_TOKEN</code>, <code>INSTA_GITHUB_REPO</code></td><td>직원이 "인스타 보내기" 누를 때</td><td>연결 안 됨 표시, 미리보기만 제공</td><td><code>단계4_홍보검토/인스타보내기.py</code></td></tr>
+<tr><td>EX-12</td><td>Google Fonts</td><td>홍보 시안·랜딩 글꼴</td><td><code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code></td><td>없음</td><td>시안·랜딩 열 때</td><td>기본 글꼴로 표시</td><td>시안 문서</td></tr>
+<tr><td>EX-13</td><td>Railway (배포)</td><td>서버 상태 확인</td><td>Railway → <code>GET /healthz</code></td><td>없음</td><td>배포 플랫폼이 주기적으로</td><td>—</td><td><code>관리자조회.py</code></td></tr>
+</table>
+<h3>Supabase 표 목록</h3>
+<p><code>plans</code> · <code>plan_options</code> · <code>agent_runs</code> · <code>stage_outputs</code> · <code>run_files</code> · <code>evidence</code> · <code>warnings</code> · <code>course_versions</code> · <code>course_stops</code> · <code>course_meals</code> · <code>course_confirmations</code> · <code>decision_log</code> · <code>promotions</code> · <code>tmap_routes</code> · <code>travel_auto</code></p>
+</section>
+
+<section id="int">
+<h2>4. 내부 연계 목록</h2>
+<p class="lead">브라우저 화면이 하루하루 서버에 보내는 요청이다. "AI"는 실제 AI를 부르는 요청, 나머지는 코드 검사·조회·파일 묶기다.</p>
+<table>
+<tr><th>ID</th><th>방식</th><th>주소</th><th>기능</th><th>호출 화면</th><th>성공 코드</th><th>비고</th></tr>
+<tr><th colspan="7">공통·로그인</th></tr>
+<tr><td>IF-01</td><td><span class="m GET">GET</span></td><td><code>/healthz</code></td><td>서버 살아 있음 확인</td><td>배포 플랫폼</td><td>200</td><td>로그인 불필요</td></tr>
+<tr><td>IF-02</td><td><span class="m GET">GET</span>/<span class="m POST">POST</span></td><td><code>/login</code></td><td>공용 비밀번호 로그인(폼)</td><td>로그인 화면</td><td>303</td><td>틀리면 1초 지연 후 401</td></tr>
+<tr><td>IF-03</td><td><span class="m GET">GET</span></td><td><code>/logout</code></td><td>로그인 쿠키 지우기</td><td>공통</td><td>303</td><td></td></tr>
+<tr><td>IF-04</td><td><span class="m GET">GET</span></td><td><code>/api/session</code></td><td>저장 요청용 화면 토큰 받기</td><td>직원·관리자</td><td>200</td><td>POST 때 <code>X-Admin-Token</code>으로 보냄</td></tr>
+<tr><td>IF-05</td><td><span class="m SSE">SSE</span></td><td><code>/api/events</code></td><td>진행 상황 실시간 알림</td><td>직원</td><td>200</td><td>15초마다 ping, 끊기면 2초 뒤 재연결</td></tr>
+<tr><th colspan="7">기획 (1~3단계)</th></tr>
+<tr><td>IF-10</td><td><span class="m POST">POST</span></td><td><code>/api/plan/upload</code></td><td>기관 자료(CSV·엑셀) 미리보기</td><td>조건 입력</td><td>201</td><td>최대 1MB</td></tr>
+<tr><td>IF-11</td><td><span class="m POST">POST</span></td><td><code>/api/plan/start</code></td><td>기획 시작(조건→수요→A/B 코스) <span class="tag ai">AI</span></td><td>조건 입력</td><td>202</td><td>한 번에 하나만 실행</td></tr>
+<tr><td>IF-12</td><td><span class="m GET">GET</span></td><td><code>/api/plan/status?id=</code></td><td>기획 진행 상태</td><td>진행 화면</td><td>200</td><td></td></tr>
+<tr><td>IF-13</td><td><span class="m GET">GET</span></td><td><code>/api/plan/latest</code></td><td>가장 최근 기획</td><td>첫 화면</td><td>200</td><td></td></tr>
+<tr><td>IF-14</td><td><span class="m GET">GET</span></td><td><code>/api/plan/record?id=&amp;안=&amp;버전=</code></td><td>안·버전별 코스 기록</td><td>A/B 비교·지도</td><td>200</td><td>조회만으로 코스 안 바뀜</td></tr>
+<tr><td>IF-15</td><td><span class="m GET">GET</span></td><td><code>/api/plan/course?id=</code></td><td>직원용 코스 요약</td><td>코스 화면</td><td>200</td><td></td></tr>
+<tr><td>IF-16</td><td><span class="m POST">POST</span></td><td><code>/api/plan/revise</code></td><td>중간 코스 부분 수정·재검증 <span class="tag ai">AI</span></td><td>코스 편집</td><td>202</td><td>1000자 이내</td></tr>
+<tr><td>IF-17</td><td><span class="m POST">POST</span></td><td><code>/api/plan/restore</code></td><td>예전 초안을 최신으로 되돌리기</td><td>버전 목록</td><td>201</td><td>새 버전으로 저장</td></tr>
+<tr><td>IF-18</td><td><span class="m GET">GET</span></td><td><code>/api/plan/meal/options?id=&amp;안=&amp;버전=</code></td><td>관광객용 식사 후보</td><td>지도</td><td>200</td><td></td></tr>
+<tr><td>IF-19</td><td><span class="m POST">POST</span></td><td><code>/api/plan/meal/preview</code></td><td>식사 후보 바꿨을 때 이동 비교</td><td>지도 저녁 칸</td><td>200</td><td>저장 안 함</td></tr>
+<tr><td>IF-20</td><td><span class="m POST">POST</span></td><td><code>/api/plan/meal/apply</code></td><td>식사 칸 한 곳 반영</td><td>지도</td><td>201</td><td>점심은 거절(자유시간)</td></tr>
+<tr><td>IF-21</td><td><span class="m POST">POST</span></td><td><code>/api/plan/meal/bundle</code></td><td>식사 후보 묶음 저장·다시 뽑기</td><td>지도</td><td>201</td><td>후보 12개 이하</td></tr>
+<tr><td>IF-22</td><td><span class="m POST">POST</span></td><td><code>/api/plan/confirm</code></td><td>사용할 코스·버전 확정</td><td>코스 화면</td><td>201</td><td>확인동의 필수</td></tr>
+<tr><td>IF-23</td><td><span class="m GET">GET</span></td><td><code>/api/walk-route?a=&amp;b=[&amp;saved=1]</code></td><td>두 좌표 사이 걷는 길</td><td>지도</td><td>200</td><td>EX-02 사용, saved=1이면 저장된 길만</td></tr>
+<tr><td>IF-24</td><td><span class="m GET">GET</span></td><td><code>/plan/map-config.json</code></td><td>카카오 JS 키 받기</td><td>지도</td><td>200</td><td>REST 키는 안 내보냄</td></tr>
+<tr><th colspan="7">홍보·산출물 (4~5단계)</th></tr>
+<tr><td>IF-30</td><td><span class="m GET">GET</span></td><td><code>/api/promo/prepare?id=&amp;안=&amp;버전=</code></td><td>홍보 생성 전 확정 코스 확인</td><td>홍보 시작</td><td>200</td><td></td></tr>
+<tr><td>IF-31</td><td><span class="m POST">POST</span></td><td><code>/api/promo/start</code></td><td>홍보 문구·번역·시안 생성 <span class="tag ai">AI</span></td><td>홍보 시작</td><td>202</td><td>일정 조건 다시 묻지 않음</td></tr>
+<tr><td>IF-32</td><td><span class="m GET">GET</span></td><td><code>/api/promo/list?id=</code></td><td>기획별 홍보 목록</td><td>홍보</td><td>200</td><td></td></tr>
+<tr><td>IF-33</td><td><span class="m GET">GET</span></td><td><code>/api/promo/result?id=</code></td><td>홍보 결과(장면·문구·검사)</td><td>홍보</td><td>200</td><td></td></tr>
+<tr><td>IF-34</td><td><span class="m POST">POST</span></td><td><code>/api/promo/template</code></td><td>시안 틀 고르기</td><td>시안</td><td>201</td><td></td></tr>
+<tr><td>IF-35</td><td><span class="m POST">POST</span></td><td><code>/api/promo/text</code></td><td>문구·번역 직접 고치기(재검사)</td><td>문구 편집</td><td>201</td><td>새 문제 함께 응답</td></tr>
+<tr><td>IF-36</td><td><span class="m POST">POST</span></td><td><code>/api/promo/deliver</code></td><td>제출 파일(결재·제안서·홍보물) 만들기·대조</td><td>산출물</td><td>201</td><td>새 수치·문구 만들지 않음</td></tr>
+<tr><td>IF-37</td><td><span class="m GET">GET</span></td><td><code>/plan/doc?id=&amp;kind=[&amp;format=docx]</code></td><td>결재파일·제안서 HTML/Word 내려받기</td><td>산출물</td><td>200</td><td>kind=결재|제안서|홍보물</td></tr>
+<tr><td>IF-38</td><td><span class="m GET">GET</span></td><td><code>/plan/design[.zip]?id=&amp;lang=&amp;kind=&amp;view=</code></td><td>홍보물 문서·묶음 ZIP</td><td>산출물</td><td>200</td><td></td></tr>
+<tr><td>IF-39</td><td><span class="m GET">GET</span></td><td><code>/api/promo/mail/preview?id=</code></td><td>메일 미리보기(첨부 목록·크기)</td><td>메일 창</td><td>200</td><td></td></tr>
+<tr><td>IF-40</td><td><span class="m POST">POST</span></td><td><code>/api/promo/mail</code></td><td>산출물 메일 보내기</td><td>메일 창</td><td>201</td><td>EX-10 사용</td></tr>
+<tr><td>IF-41</td><td><span class="m GET">GET</span></td><td><code>/api/promo/instagram/preview?id=</code></td><td>인스타 게시 미리보기</td><td>홍보</td><td>200</td><td></td></tr>
+<tr><td>IF-42</td><td><span class="m POST">POST</span></td><td><code>/api/promo/instagram</code></td><td>인스타 게시 요청</td><td>홍보</td><td>201</td><td>EX-11 사용</td></tr>
+<tr><th colspan="7">관광객 화면 (공개)</th></tr>
+<tr><td>IF-50</td><td><span class="m GET">GET</span></td><td><code>/tour?c=</code></td><td>구매자 여행 안내(랜딩)</td><td>휴대폰</td><td>200</td><td>내부 경고·출처 노출 안 함</td></tr>
+<tr><td>IF-51</td><td><span class="m GET">GET</span></td><td><code>/tour/walk?c=</code></td><td>캐릭터 지도 하루 미리보기</td><td>휴대폰</td><td>200</td><td>선택은 기기 메모(localStorage)만</td></tr>
+<tr><td>IF-52</td><td><span class="m GET">GET</span></td><td><code>/product?c=</code></td><td>여행사 판매 페이지 시안</td><td>휴대폰</td><td>200</td><td>결제 없음</td></tr>
+<tr><th colspan="7">관리자·장소 확인</th></tr>
+<tr><td>IF-60</td><td><span class="m GET">GET</span></td><td><code>/api/runs</code>, <code>/api/run?id=</code>, <code>/api/file?path=</code></td><td>실행 기록 목록·상세·파일 읽기</td><td>관리자</td><td>200</td><td>읽기 전용</td></tr>
+<tr><td>IF-61</td><td><span class="m GET">GET</span></td><td><code>/api/places</code>, <code>/api/place-review</code></td><td>장소 목록·좌표 확인 목록</td><td>관리자</td><td>200</td><td></td></tr>
+<tr><td>IF-62</td><td><span class="m POST">POST</span></td><td><code>/api/place-review/confirm</code>, <code>/report</code></td><td>장소 좌표 확인·문제 신고</td><td>관리자</td><td>201</td><td></td></tr>
+<tr><td>IF-63</td><td><span class="m GET">GET</span>/<span class="m POST">POST</span></td><td><code>/api/course/*</code> (recent·status·review·save·start·apply·archive·delete·review/save)</td><td>3단계 코스 시험 관리</td><td>관리자</td><td>200/201/202</td><td>delete는 완전 삭제</td></tr>
+</table>
+</section>
+
+<section id="common">
+<h2>5. 공통 규칙</h2>
+<table>
+<tr><th>항목</th><th>규칙</th></tr>
+<tr><td>주소 확인</td><td><code>Host</code> 머리말이 허용 목록(로컬 주소·배포 주소)이 아니면 403.</td></tr>
+<tr><td>로그인</td><td>잠금이 켜져 있으면 공개 화면(<code>/tour</code>, <code>/product</code> 등) 밖은 로그인 쿠키 필요. API는 401 JSON, 화면은 <code>/login</code>으로 303.</td></tr>
+<tr><td>POST 보안</td><td>① <code>Origin</code>이 같은 주소 ② <code>X-Admin-Token</code>이 <code>/api/session</code> 값과 같음 ③ <code>Content-Type: application/json</code> ④ 본문은 JSON 객체(dict).</td></tr>
+<tr><td>크기 제한</td><td>업로드(<code>/api/plan/upload</code>) 1,450,000바이트(원본 약 1MB), 그 밖 POST 64KB. 넘으면 413.</td></tr>
+<tr><td>응답 머리말</td><td><code>Cache-Control: no-store</code>, <code>X-Content-Type-Options: nosniff</code>, 화면별 <code>Content-Security-Policy</code>.</td></tr>
+<tr><td>오래 걸리는 작업</td><td>AI를 쓰는 요청(IF-11·16·31)은 바로 202를 돌려주고, 진행은 <code>/api/events</code>(SSE)와 상태 조회로 알린다. 같은 작업을 두 번 누르면 <code>"중복": true</code>로 같은 기획을 돌려준다.</td></tr>
+<tr><td>버전 충돌 방지</td><td>코스를 바꾸는 요청은 <code>기준버전</code>을 보낸다. 서버의 최신 버전과 다르면 400 "그사이 코스가 바뀌었어요".</td></tr>
+<tr><td>오류 응답 모양</td><td><code>{"오류": "쉬운 말 안내"}</code> 하나로 통일.</td></tr>
+<tr><td>기록 로그</td><td>서버 콘솔에 요청 원문·개인 입력을 남기지 않는다.</td></tr>
+</table>
+</section>
+
+<section id="spec">
+<h2>6. 요청·응답 명세 (주요 API)</h2>
+<p class="lead">값은 예시다. 응답은 코드에서 확인한 핵심 필드만 적고, 길거나 자주 바뀌는 부분은 <code>...</code>로 줄였다.</p>
+
+<div class="api"><div class="hd"><span class="m POST">POST</span><code>/api/plan/upload</code><span class="d">IF-10 · 기관 자료 미리보기</span></div><div class="bd">
+<table><tr><th>필드</th><th>형식</th><th>필수</th><th>설명</th></tr>
+<tr><td>파일명</td><td>string</td><td>Y</td><td>.csv 또는 .xlsx</td></tr>
+<tr><td>내용</td><td>string(Base64)</td><td>Y</td><td>파일 바이트를 Base64로</td></tr></table>
+<div class="cols"><div><b>요청 예</b><pre>{ "파일명": "설문_일본인_중구.csv",
+  "내용": "77u/7Lac7LKYLOq4sOqwhC4uLg==" }</pre></div>
+<div><b>응답 201</b><pre>{ "업로드id": "u_20261204_101530",
+  "파일명": "설문_일본인_중구.csv",
+  "시트": [ {"이름":"Sheet1","행":[...],"경고":[...]} ],
+  "안내": "출처·기간·지역·대상별 원래 수치를 따로
+          사용합니다. 서로 다른 조사 수치를 합산하지 않습니다." }</pre></div></div>
+<p>필요한 열: 출처·기간·지역·대상·항목·값·단위·표본수.</p></div></div>
+
+<div class="api"><div class="hd"><span class="m POST">POST</span><code>/api/plan/start</code><span class="d">IF-11 · 기획 시작 (AI)</span></div><div class="bd">
+<table><tr><th>필드</th><th>형식</th><th>필수</th><th>설명</th></tr>
+<tr><td>계절</td><td>string</td><td>Y</td><td>봄 · 여름 · 가을 · 겨울</td></tr>
+<tr><td>언어권</td><td>string[]</td><td>Y</td><td>영어권 · 일본어 · 중국어 간체 · 중국어 번체 (여러 개)</td></tr>
+<tr><td>지역</td><td>string[]</td><td>Y</td><td>중구 · 동구 (여러 개)</td></tr>
+<tr><td>체류기간</td><td>string</td><td>Y</td><td>당일 · 1박2일</td></tr>
+<tr><td>목표</td><td>string</td><td>N</td><td>기획 목표 한두 줄</td></tr>
+<tr><td>희망</td><td>string[]</td><td>N</td><td>꼭 넣고 싶은 조건(줄마다 하나)</td></tr>
+<tr><td>자동진행동의</td><td>boolean</td><td>Y</td><td>true여야 함. 코스 초안까지만 자동 진행(확정·홍보·문서는 하지 않음)</td></tr>
+<tr><td>기관업로드</td><td>object</td><td>N</td><td><code>{업로드id, 시트, 확인}</code> — IF-10 결과 중 적용할 것</td></tr></table>
+<div class="cols"><div><b>요청 예</b><pre>{ "계절": "가을", "언어권": ["일본어"],
+  "지역": ["중구"], "체류기간": "1박2일",
+  "목표": "저녁 이후 체류 늘리기",
+  "희망": ["실내 위주"],
+  "자동진행동의": true }</pre></div>
+<div><b>응답 202</b><pre>{ "기획id": "20261204_101600/01회차",
+  "상태": "진행중",
+  "단계": [ {"이름":"기획 조건","상태":"대기"}, ... ],
+  "일하는중": null,
+  "안내": "자료를 확인하고 있습니다.",
+  "시험id": null, "기록id": null }</pre></div></div>
+<p>이미 실행 중이면 같은 기획 상태에 <code>"중복": true</code>를 붙여 돌려준다. 상태 값: 진행중 · 완료 · 실패 · 중단됨.</p></div></div>
+
+<div class="api"><div class="hd"><span class="m GET">GET</span><code>/api/plan/record?id={기획id}&amp;안=A&amp;버전=3</code><span class="d">IF-14 · 안·버전 기록</span></div><div class="bd">
+<div class="cols"><div><b>요청 인자</b><pre>id   기록 id (필수)
+안   A | B (생략 시 최신 안)
+버전 정수 (생략 시 최신)</pre></div>
+<div><b>응답 200 (요약)</b><pre>{ "기획id": "...", "안id": "A", "버전": 3,
+  "요약": { "일정": [ {"칸ID":"낮-1","시간칸":"오전",
+            "장소명":"국채보상운동기념공원", ...} ] },
+  ... 검사 결과·버전 정보 ... }</pre></div></div></div></div>
+
+<div class="api"><div class="hd"><span class="m POST">POST</span><code>/api/plan/revise</code><span class="d">IF-16 · 부분 수정 (AI)</span></div><div class="bd">
+<table><tr><th>필드</th><th>형식</th><th>필수</th><th>설명</th></tr>
+<tr><td>기획id</td><td>string</td><td>Y</td><td>기획 기록이 있는 코스만</td></tr>
+<tr><td>안id</td><td>string</td><td>N</td><td>A(기본) · B</td></tr>
+<tr><td>기준버전</td><td>int</td><td>Y</td><td>지금 보고 있는 버전</td></tr>
+<tr><td>요청</td><td>string</td><td>Y</td><td>수정 요청(1000자 이내)</td></tr>
+<tr><td>수정.범위</td><td>string</td><td>Y</td><td>전체 · 일정</td></tr>
+<tr><td>수정.작업</td><td>string</td><td>N</td><td>요청 · 교체 · 순서 · 체류시간 · 식사구성</td></tr>
+<tr><td>수정.칸ID</td><td>string[]</td><td>범위=일정일 때</td><td>바꿀 칸</td></tr>
+<tr><td>수정.머무는분</td><td>int</td><td>작업=체류시간일 때</td><td>5~480</td></tr></table>
+<div class="cols"><div><b>요청 예</b><pre>{ "기획id": "20261204_101600/01회차",
+  "안id": "A", "기준버전": 3,
+  "요청": "걷는 시간을 줄여 주세요.",
+  "수정": { "범위": "일정", "작업": "요청",
+            "칸ID": ["낮-2"] } }</pre></div>
+<div><b>응답 202 (진행 상태)</b><pre>{ "기획id": "...", "상태": "진행중",
+  "안내": "A안 부분 수정: 걷는 시간을 줄여 주세요.",
+  "일하는중": {"에이전트":"코스 검토 에이전트",
+             "하는일":"A안 낮-2 다시 짜는 중"} }</pre>
+<p>끝나면 상태가 완료 또는 멈춤(실패 이유 포함)으로 바뀐다.</p></div></div></div></div>
+
+<div class="api"><div class="hd"><span class="m POST">POST</span><code>/api/plan/meal/bundle</code><span class="d">IF-21 · 식사 후보 묶음</span></div><div class="bd">
+<table><tr><th>필드</th><th>형식</th><th>필수</th><th>설명</th></tr>
+<tr><td>시험id · 안id · 기준버전 · 칸ID</td><td>string · string · int · string</td><td>Y</td><td>바꿀 식사 칸</td></tr>
+<tr><td>후보</td><td>string[]</td><td>다시뽑기 아니면 Y</td><td>장소명 목록, 12개 이하</td></tr>
+<tr><td>다시뽑기</td><td>boolean</td><td>N</td><td>true면 후보를 새로 뽑음</td></tr>
+<tr><td>미확인동의</td><td>boolean</td><td>N</td><td>운영 정보 미확인 후보도 넣을 때 true</td></tr></table>
+<div class="cols"><div><b>요청 예</b><pre>{ "시험id": "...", "안id": "A", "기준버전": 3,
+  "칸ID": "저녁-1",
+  "후보": ["후보식당1", "후보식당2"],
+  "미확인동의": false }</pre></div>
+<div><b>응답 201</b><pre>{ "버전": 4, "안id": "A",
+  ... 새로 저장된 코스 기록 ... }</pre></div></div>
+<p>저녁→밤 이동은 후보 중 가장 먼 곳 기준: 도보 15분 이하 통과 · 20분까지 주의 · 초과 시 대중교통 확인.</p></div></div>
+
+<div class="api"><div class="hd"><span class="m POST">POST</span><code>/api/plan/restore</code><span class="d">IF-17 · 버전 되돌리기</span></div><div class="bd">
+<div class="cols"><div><b>요청</b><pre>{ "시험id": "...", "안id": "A",
+  "기준버전": 5,      // 현재 최신이어야 함
+  "되돌릴버전": 2 }</pre></div>
+<div><b>응답 201</b><pre>{ "안id": "A", "버전": 6, "되돌린버전": 2,
+  "안내": "2번째 초안을 6번째 초안(최신)으로 저장했어요." }</pre></div></div></div></div>
+
+<div class="api"><div class="hd"><span class="m POST">POST</span><code>/api/plan/confirm</code><span class="d">IF-22 · 코스 확정</span></div><div class="bd">
+<div class="cols"><div><b>요청</b><pre>{ "시험id": "...", "안id": "A", "버전": 4,
+  "코스이름": "치킨의 수도, 하룻밤 머무는 도시로",
+  "확인동의": true }</pre></div>
+<div><b>응답 201</b><pre>{ "시험id": "...", "안id": "A", "버전": 4,
+  "조건": { ... }, "코스확정": { ... } }</pre></div></div></div></div>
+
+<div class="api"><div class="hd"><span class="m POST">POST</span><code>/api/promo/start</code><span class="d">IF-31 · 홍보 생성 (AI)</span></div><div class="bd">
+<table><tr><th>필드</th><th>형식</th><th>필수</th><th>설명</th></tr>
+<tr><td>시험id · 안id · 버전</td><td>string · string · int</td><td>Y</td><td>확정한 코스</td></tr>
+<tr><td>톤앤매너</td><td>string</td><td>Y</td><td>문구 분위기</td></tr>
+<tr><td>홍보물</td><td>string[]</td><td>Y</td><td>만들 매체(SNS 카드뉴스 · 포스터 · 리플릿 등)</td></tr></table>
+<div class="cols"><div><b>요청 예</b><pre>{ "시험id": "...", "안id": "A", "버전": 4,
+  "톤앤매너": "친근한",
+  "홍보물": ["카드뉴스", "포스터"] }</pre></div>
+<div><b>응답 202 (진행 상태)</b><pre>{ "홍보id": "...", "상태": "진행중",
+  "시작시각": "...", "시험id": "...",
+  "안id": "A", "버전": 4, ... }</pre>
+<p>저장 뒤 SSE로 <code>ui.navigate</code> 알림을 보내 홍보 작업 화면으로 옮긴다.</p></div></div>
+<p>일정 조건은 확정 코스에서 가져오므로 다시 묻지 않는다.</p></div></div>
+
+<div class="api"><div class="hd"><span class="m POST">POST</span><code>/api/promo/text</code><span class="d">IF-35 · 문구 고치기</span></div><div class="bd">
+<div class="cols"><div><b>요청 (장면 문구)</b><pre>{ "홍보id": "...", "종류": "장면",
+  "안": "A", "장면ID": "저녁-1", "언어": "en",
+  "제목": "...", "본문": "..." }</pre>
+<b>요청 (짧은 글)</b><pre>{ "홍보id": "...", "종류": "짧은글",
+  "홍보물": "포스터", "칸": "부제", "언어": "ko",
+  "글": "..." }</pre></div>
+<div><b>응답 201</b><pre>{ "결과": { ... 최신 홍보 결과 ... },
+  "새문제": [ {"장면ID":"저녁-1",
+     "내용":"확인 안 된 메뉴 이름"} ] }</pre></div></div></div></div>
+
+<div class="api"><div class="hd"><span class="m POST">POST</span><code>/api/promo/deliver</code><span class="d">IF-36 · 제출 파일 만들기</span></div><div class="bd">
+<div class="cols"><div><b>요청</b><pre>{ "홍보id": "...",
+  "홍보확인": true,
+  "표현처리": { ... },   // 걸린 표현별 처리 방식
+  "받는쪽": "관광재단" }  // 80자 이내, 생략 가능</pre></div>
+<div><b>응답 201</b><pre>{ ... 최신 홍보 결과(IF-33과 같은 모양) ...
+  산출물 파일·세 파일 대조·검사 문제 포함 }</pre>
+<p><code>홍보확인</code>이 true가 아니면 400.</p></div></div>
+<p>세 파일의 코스·수치·경고가 같은지 대조한다. 내부 경고·출처·검토 메모는 홍보물·구매자 화면에 넣지 않는다.</p></div></div>
+
+<div class="api"><div class="hd"><span class="m POST">POST</span><code>/api/promo/mail</code><span class="d">IF-40 · 메일 보내기</span></div><div class="bd">
+<div class="cols"><div><b>요청</b><pre>{ "홍보id": "...",
+  "받는사람": ["담당자@example.go.kr"],
+  "제목": "[대구 체류관광] 코스명 최종 산출물",
+  "메모": "검토 부탁드립니다.",
+  "첨부": ["결재", "제안서"] }</pre></div>
+<div><b>응답 201</b><pre>{ "받는사람": [...],
+  "첨부": ["..._결재파일.docx", ...],
+  "보낸시각": "2026-12-04T11:00:00",
+  "메일id": "re_..." }</pre></div></div>
+<p>첨부 합계 한도를 넘는 파일은 화면에서 미리 끈다. 메일 본문에는 코스 이름·첨부 목록·메모만 넣는다.</p></div></div>
+
+<div class="api"><div class="hd"><span class="m GET">GET</span><code>/api/walk-route?a=128.59,35.87&amp;b=128.60,35.86</code><span class="d">IF-23 · 걷는 길</span></div><div class="bd">
+<div class="cols"><div><b>요청 인자</b><pre>a, b   "경도,위도" 좌표
+saved  1이면 저장된 길만 (밖에 안 물음)</pre></div>
+<div><b>응답 200</b><pre>{ "points": [[128.59,35.87], ...],
+  "distance": 640,
+  "durationSeconds": 540,
+  "source": "TMAP" }</pre>
+<b>응답 404 / 502</b><pre>{ "오류": "저장된 걷는 길이 없어요." }</pre></div></div></div></div>
+
+<div class="api"><div class="hd"><span class="m SSE">SSE</span><code>/api/events</code><span class="d">IF-05 · 진행 알림</span></div><div class="bd">
+<pre>retry: 2000
+
+id: 41
+event: agent.status
+data: { ... 진행 상태 ... }
+
+: ping</pre>
+<p>알림 종류: <code>agent.status</code>(진행 상태) · <code>agent.item</code>(에이전트 한 건 결과) · <code>ui.navigate</code>(화면 이동) · <code>ui.patch</code>(화면 일부 갱신). 다시 붙을 때 <code>Last-Event-ID</code> 머리말로 놓친 알림부터 받는다.</p></div></div>
+</section>
+
+<section id="err">
+<h2>7. 오류 코드</h2>
+<table>
+<tr><th>코드</th><th>뜻</th><th>대표 안내 문구</th><th>다음 행동</th></tr>
+<tr><td>400</td><td>입력이 틀림 · 버전 충돌 · 다른 작업 진행 중</td><td>"그사이 코스가 바뀌었어요. 화면을 다시 열고 눌러 주세요."</td><td>화면 새로고침 뒤 다시 시도</td></tr>
+<tr><td>401</td><td>로그인 필요</td><td>"로그인이 필요해요. 화면을 새로고침해 주세요."</td><td>다시 로그인</td></tr>
+<tr><td>403</td><td>주소·Origin·토큰 불일치</td><td>"화면을 새로고침한 뒤 다시 저장하세요."</td><td>새로고침</td></tr>
+<tr><td>404</td><td>없는 주소 · 기록 없음</td><td>"기록을 읽을 수 없습니다."</td><td>id 확인</td></tr>
+<tr><td>405</td><td>PUT·DELETE 등 지원 안 함</td><td>"지원하지 않는 요청입니다."</td><td>—</td></tr>
+<tr><td>413</td><td>본문이 너무 큼</td><td>"업로드는 1MB까지 가능합니다."</td><td>파일 줄이기</td></tr>
+<tr><td>415</td><td>JSON 아님</td><td>"JSON 요청이 필요합니다."</td><td>—</td></tr>
+<tr><td>502</td><td>외부 서비스(TMAP 등) 응답 실패</td><td>"TMAP 길을 받지 못했어요"</td><td>화면은 점선 등 대체 표시</td></tr>
+</table>
+</section>
+
+<section id="todo">
+<h2>8. 미정 사항 (연계하지 않음)</h2>
+<div class="note">아래는 실제 계약·운영이 정해지지 않아 <b>API를 만들지 않았다</b>. 정해지면 이 문서에 추가한다.</div>
+<ul>
+  <li>여행사 판매·결제·예약 연동 (<code>/product</code>는 결제 없는 시안)</li>
+  <li>식당 제휴·실제 메뉴·시식권 발급/사용/정산</li>
+  <li>야간 활동 인증·보상(스탬프)과 성과 집계</li>
+  <li>숙소·가격·포함 혜택 연동</li>
+  <li>공공데이터(한국관광공사 TourAPI 등) 실시간 연동 — 지금은 저장소 자료와 직원 업로드로 처리</li>
+  <li>홍보 검증 AI(발표 뒤 추가 예정)</li>
+</ul>
+</section>
+
+</main>
+</body>
+</html>
