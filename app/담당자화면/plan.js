@@ -293,7 +293,11 @@
     // 12/03: AI 검사 중(수정 불가)에도 버튼을 숨기지 않고 흐리게(누를 수 없게) 보여 준다. 사라지면 고장으로 보이기 때문.
     const 저녁수정=(c,i)=>c.시간칸==='저녁'&&c.저녁후보수&&c.칸ID&&cols[i]&&!cols[i].수정?`<button type="button" class="ab-meal-edit" disabled title="AI 검사가 끝나면 고칠 수 있어요">저녁 후보 확인·수정</button>`
       :c.시간칸==='저녁'&&c.저녁후보수&&c.칸ID&&cols[i]?.수정?`<button type="button" class="ab-meal-edit" data-meal-edit="${safe(cols[i].안id)}" data-meal-slot="${safe(c.칸ID)}" data-meal-day="${safe(c.일차??1)}" aria-expanded="false" title="저녁 후보 ${safe(c.저녁후보수)}곳">저녁 후보 확인·수정</button>`:'';
-    const 칸=(c,i)=>c?`<div class="ab-cell ab-c${i}" role="cell"><span class="ab-name" title="${safe(c.이름)}"><b>${safe(짧은(c.이름))}</b></span>${이동(c)}${저녁수정(c,i)}</div>`
+    // 12/04 지도 번호(A1·B2)를 표 칸에도 같은 색으로 달아, 표와 지도를 바로 맞춰 보게 한다(지도와 같은 규칙: 그날 위치가 있는 곳만 차례로 셈)
+    const 지도번호=new Map();
+    cols.forEach((c,i)=>{const cnt=new Map();for(const r of c.자료?.일정||[]){if(!r.좌표)continue;const d=String(r.일차??1);cnt.set(d,(cnt.get(d)||0)+1);지도번호.set(r,{t:`${c.안id}${cnt.get(d)}`,color:['#16884C','#2F6FD0'][i]||'#555'});}});
+    const 번호표=c=>{const x=지도번호.get(c);return x?`<span class="ab-no" style="--c:${x.color}">${safe(x.t)}</span>`:'';};
+    const 칸=(c,i)=>c?`<div class="ab-cell ab-c${i}" role="cell"><span class="ab-name" title="${safe(c.이름)}">${번호표(c)}<b>${safe(짧은(c.이름))}</b></span>${이동(c)}${저녁수정(c,i)}</div>`
       :`<div class="ab-cell ab-c${i} ab-none" role="cell"><span>없음</span></div>`;
     let body='';
     for(const key of keys){const [d,label]=key.split('|');const rows=groups.map(g=>g.get(key)||[]);const len=Math.max(...rows.map(r=>r.length));
@@ -1055,17 +1059,19 @@ function showRecord(id,cond,rec){
     const 내확정=확정&&확정.안id===a.안id;const 최신버전=비교자료[a.안id]?.버전||a.버전;
     if(검사중)return '<p class="note">AI 검사가 끝나면 정할 수 있어요.</p>';
     if(내확정&&확정.유효)return `<div class="confirmed"><span>✓ 홍보에 쓸 안 · ${esc(확정.버전)}번째 초안</span><button type="button" class="btn link" data-go-promo>② 홍보물로 →</button></div>`;
-    return `${내확정?'<p class="note warn-soft">정한 뒤 이 안을 고쳐서 다시 정해야 해요.</p>':''}<button type="button" class="btn confirm-plan" data-confirm-plan="${esc(a.안id)}" data-confirm-version="${esc(최신버전)}">${esc(a.안id)}안으로 정하기</button><small class="note">최신 ${esc(최신버전)}번째 초안 · 다른 안으로 언제든 바꿀 수 있어요</small>`;
+    return `${내확정?'<p class="note warn-soft">정한 뒤 이 안을 고쳐서 다시 정해야 해요.</p>':''}<button type="button" class="btn confirm-plan" data-confirm-plan="${esc(a.안id)}" data-confirm-version="${esc(최신버전)}" data-and-promo>${esc(a.안id)}안으로 홍보물 만들기</button><small class="note">최신 ${esc(최신버전)}번째 초안 · 다른 안으로 언제든 바꿀 수 있어요</small>`;
   };
   // 12/01 다시 설계: '홍보에 쓸 안' 결정은 두 안을 늘 함께 보여 주는 고르기 줄(비교 칸 맨 아래, 고른 카드와 무관하게 그대로).
   // 수정은 각 카드 귀퉁이의 작은 '수정'. 카드를 누를 때 버튼 글자가 바뀌지 않게 한다.
   const 결정=(()=>{
     if(검사중)return '<div class="ab-decide"><span class="ab-decide-q">홍보에 쓸 안</span><p class="ab-decide-note">AI 검사가 끝나면 고를 수 있어요.</p></div>';
+    // 12/04 사용자 의견: '○안으로 정하기' → '홍보물 만들기'를 두 번 누르는 게 어색하다 → 버튼 하나로 합침.
+    // 누르면 그 안을 확정 기록으로 남기고(흐름 '확정 → 홍보' 유지) 바로 홍보물 디자인 고르기로 넘어간다.
     const 칸=a=>{const aid=a.안id,v=비교자료[aid]?.버전||a.버전,내=확정&&확정.안id===aid;
-      return 내&&확정.유효?`<span class="ab-opt is-on ab-c${정리.안.indexOf(a)}" aria-current="true">✓ ${esc(aid)}안으로 정함<small>${esc(확정.버전)}번째 초안</small></span>`
-        :`<button type="button" class="ab-opt ab-c${정리.안.indexOf(a)} confirm-plan" data-confirm-plan="${esc(aid)}" data-confirm-version="${esc(v)}">${esc(aid)}안으로 정하기<small>최신 ${esc(v)}번째 초안</small></button>`;};
-    const 상태=확정유효?`<span>홍보물은 ${esc(확정.안id)}안으로 만들어요. 다른 안으로 언제든 바꿀 수 있어요.</span><button type="button" class="btn primary" data-go-promo>홍보물 만들기</button>`
-      :확정?'<span class="warn-soft">정한 안을 고쳐서 다시 골라야 해요.</span>':정리.안.length>1?'<span>위에서 두 안을 다 비교했다면 하나를 골라 주세요. 제목은 홍보물 단계에서 정해요.</span>':'<span>코스를 살펴봤다면 홍보에 쓸 안으로 정해 주세요. 제목은 홍보물 단계에서 정해요.</span>';
+      return 내&&확정.유효?`<button type="button" class="ab-opt is-on ab-c${정리.안.indexOf(a)}" aria-current="true" data-go-promo>✓ ${esc(aid)}안으로 홍보물 만들기<small>정한 안 · ${esc(확정.버전)}번째 초안</small></button>`
+        :`<button type="button" class="ab-opt ab-c${정리.안.indexOf(a)} confirm-plan" data-confirm-plan="${esc(aid)}" data-confirm-version="${esc(v)}" data-and-promo>${esc(aid)}안으로 홍보물 만들기<small>최신 ${esc(v)}번째 초안</small></button>`;};
+    const 상태=확정유효?`<span>지금은 ${esc(확정.안id)}안으로 정해져 있어요. 다른 안 버튼을 누르면 그 안으로 바꿔서 만들어요.</span>`
+      :확정?'<span class="warn-soft">정한 안을 고쳤어요. 홍보물을 만들 안을 다시 눌러 주세요.</span>':정리.안.length>1?'<span>두 안을 비교했다면 홍보물로 만들 안을 눌러 주세요. 누른 안이 확정되고 바로 홍보물 단계로 넘어가요.</span>':'<span>코스를 살펴봤다면 눌러 주세요. 이 안이 확정되고 바로 홍보물 단계로 넘어가요.</span>';
     return `<div class="ab-decide" role="group" aria-label="홍보에 쓸 안 고르기"><span class="ab-decide-q">홍보에 쓸 안</span><div class="ab-decide-opts">${정리.안.map(칸).join('')}</div><p class="ab-decide-note">${상태}</p></div>`;})();
   const 확정표=a=>확정&&확정.안id===a.안id?(확정.유효?'✓ 홍보에 쓸 안':'정한 뒤 고침'):'';
   const tabs=여러안?기획표시.비교표(정리.안.map(a=>({안id:a.안id,이름:이름표(a),이유:이유표(a),보는중:a.안id===rec.안id,자료:비교자료[a.안id],확정표:확정표(a),수정:!검사중})),{day:abDay,결정,크게:!!s.코스있음,
@@ -1168,11 +1174,13 @@ function showRecord(id,cond,rec){
   main.querySelectorAll('[data-go-promo]').forEach(b=>b.onclick=()=>{const go=$('promoGo');
     if(go)go.click();else{pick('홍보');window.scrollTo?.({top:0,behavior:'smooth'});}});
   main.querySelectorAll('[data-go-compare]').forEach(b=>b.onclick=()=>pick('비교'));
-  // '○안으로 정하기': 한 번 누르면 바로 정하고 그 자리에 '✓ 정함'과 '홍보물 만들기'를 보여 준다(12/02: 저절로 넘어가지 않음).
+  // '○안으로 홍보물 만들기': 누르면 그 안을 확정하고 바로 홍보물 디자인 고르기로 간다(12/04 버튼 하나로 합침).
   main.querySelectorAll('[data-confirm-plan]').forEach(b=>b.onclick=async()=>{
-    const aid=b.dataset.confirmPlan,ver=Number(b.dataset.confirmVersion);b.disabled=true;b.textContent='정하는 중…';
-    try{await post('/api/plan/confirm',{시험id:id,안id:aid,버전:ver,코스이름:확정?.코스이름||'',확인동의:true});show(id,cond,rec.안id,이전?rec.버전:undefined);}
-    catch(err){b.disabled=false;b.textContent=`${aid}안으로 정하기`;b.insertAdjacentHTML('afterend',`<p class="err" role="alert">${esc(err.message)}</p>`);}
+    const aid=b.dataset.confirmPlan,ver=Number(b.dataset.confirmVersion),원래=b.innerHTML,홍보로='andPromo' in b.dataset;b.disabled=true;b.textContent=홍보로?'정하고 홍보물로 가는 중…':'정하는 중…';
+    try{await post('/api/plan/confirm',{시험id:id,안id:aid,버전:ver,코스이름:확정?.코스이름||'',확인동의:true});await show(id,cond,rec.안id,이전?rec.버전:undefined);
+      // 12/04: 버튼 하나로 합침 — 확정을 남긴 뒤 바로 홍보물 디자인 고르기로 간다(이미 확정이라 확정 화면은 건너뜀).
+      if(홍보로){const go=$('promoGo');if(go)go.click();}}
+    catch(err){b.disabled=false;b.innerHTML=원래;b.insertAdjacentHTML('afterend',`<p class="err" role="alert">${esc(err.message)}</p>`);}
   });
   // ①안 비교: 안마다 수정 버튼(보고 있지 않은 안이면 그 안으로 바꿔 그린 뒤 수정 서랍을 연다)
   main.querySelectorAll('[data-pick-plan]').forEach(b=>b.onclick=()=>{if(b.dataset.pickPlan!==rec.안id)show(id,cond,b.dataset.pickPlan);});

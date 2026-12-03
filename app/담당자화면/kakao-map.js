@@ -266,26 +266,52 @@ export async function mountCompare(host,plans,{show='all'}={}){
       add(new kakao.maps.Polyline({path,strokeWeight:4.5,strokeColor:leg.plan.color,strokeOpacity:.95}),own);}
     else add(new kakao.maps.Polyline({path,strokeWeight:3.5,strokeColor:leg.plan.color,strokeOpacity:.85,strokeStyle:'shortdash'}),own);
   }
-  const placed=new Map();
-  // 12/03 두 안이 함께 가는 곳도 표의 순서 번호(A2·B5처럼)를 그대로 단다. 전에는 번호 없는 회색 점이라 표의 A2가 지도에 없는 것처럼 보였다
-  const 번호=new Map();
-  for(const p of rows){let n=0;for(const s of p.stops){if(!s.좌표)continue;n++;if(!번호.has(s.key))번호.set(s.key,[]);번호.get(s.key).push({id:p.id,n,color:p.color});}}
+  // 12/04 번호 핀 다시 짜기: ①아주 가까운 곳(40m 안, 예: 이상화고택·서상돈고택)은 한 핀에 번호를 나란히(B1 B2) 달아 1번이 2번 밑에 숨지 않게,
+  // ②장소 이름은 번호와 다른 층(아래 층)에 따로 올려 이름이 다른 번호를 가리지 않게, ③이름끼리·번호와 겹치면 그 이름은 숨기고 번호에 마우스를 올리면 보인다.
+  const 묶음=[];
   for(const p of rows){let n=0;for(const s of p.stops){if(!s.좌표)continue;n++;
-    const who=누가.get(s.key)||new Set([p.id]),same=who.size>1;
-    const el=document.createElement('div');
-    if(same){if(placed.has(s.key))continue;placed.set(s.key,true);
-      const nos=(번호.get(s.key)||[]).map(x=>`<span class="no" style="--c:${x.color}">${esc(x.id)}${x.n}</span>`).join('');
-      el.className='cmp-pin same';el.title=s.key+' · 두 안 모두';el.innerHTML=`<span class="nos">${nos}</span><span class="nm">${esc(핀이름(s.key))}</span>`;}
-    else{el.className='cmp-pin own';el.style.setProperty('--c',p.color);el.title=`${p.id}안 ${n}번째 · ${s.key}`;
-      el.innerHTML=`<span class="no">${esc(p.id)}${n}</span><span class="nm">${esc(핀이름(s.key))}</span>`;}
-    add(new kakao.maps.CustomOverlay({position:L(s.좌표),content:el,xAnchor:.5,yAnchor:.5,zIndex:same?2:3}),who);}}
+    let g=묶음.find(g=>metres(g.좌표,s.좌표)<40);
+    if(!g){g={좌표:s.좌표,번호:[],이름:new Map(),plans:new Set()};묶음.push(g);}
+    g.번호.push({id:p.id,n,color:p.color,key:s.key});g.plans.add(p.id);
+    if(!g.이름.has(s.key))g.이름.set(s.key,new Set());g.이름.get(s.key).add(p.id);}}
+  const 이름층=[];
+  for(const g of 묶음){
+    const el=document.createElement('div');el.className='cmp-pin';
+    el.title=g.번호.map(x=>`${x.id}${x.n} ${x.key}`).join(' / ');
+    el.innerHTML=`<span class="nos">${g.번호.map(x=>`<span class="no" data-plan="${esc(x.id)}" style="--c:${x.color}">${esc(x.id)}${x.n}</span>`).join('')}</span>`;
+    const nm=document.createElement('div');nm.className='cmp-name';
+    nm.innerHTML=[...g.이름].map(([k,who])=>`<span data-plans="${esc([...who].join(' '))}">${esc(핀이름(k))}</span>`).join('<i>·</i>');
+    el.onmouseenter=()=>nm.classList.add('hover');el.onmouseleave=()=>nm.classList.remove('hover');
+    add(new kakao.maps.CustomOverlay({position:L(g.좌표),content:el,xAnchor:.5,yAnchor:.5,zIndex:4}),g.plans);
+    add(new kakao.maps.CustomOverlay({position:L(g.좌표),content:nm,xAnchor:0,yAnchor:.5,zIndex:1}),g.plans);
+    이름층.push({g,el,nm});}
+  let 보는안='all';
+  // 보이는 번호(핀)를 먼저 모두 자리로 잡고, 이름은 순서대로 놓되 이미 놓인 이름·다른 번호와 겹치면 숨긴다
+  const 이름정리=()=>{
+    const vis=이름층.filter(x=>보는안==='all'||x.g.plans.has(보는안));
+    for(const x of vis){x.nm.classList.remove('hide');
+      x.el.querySelectorAll('[data-plan]').forEach(b=>b.hidden=보는안!=='all'&&b.dataset.plan!==보는안);
+      x.nm.querySelectorAll('[data-plans]').forEach(b=>b.hidden=보는안!=='all'&&!b.dataset.plans.split(' ').includes(보는안));}
+    const 겹침=(a,b)=>a.left<b.right+2&&b.left<a.right+2&&a.top<b.bottom+1&&b.top<a.bottom+1;
+    // 번호 핀끼리 겹치면(예: 계산성당 A2 B3와 이상화·서상돈고택 B1 B2) 뒤 핀을 위아래로 조금(한 칸씩) 비켜 놓는다. 확대하면 제자리로 돌아온다.
+    const pins=[],옮김=(r,dy)=>({left:r.left,right:r.right,top:r.top+dy,bottom:r.bottom+dy});
+    for(const x of vis){x.el.style.transform='';x.nm.style.transform='';x.nm.style.marginLeft=(x.el.offsetWidth/2+4)+'px';}
+    for(const x of vis){const r=x.el.getBoundingClientRect();let dy=0;
+      for(const step of [0,1,-1,2,-2,3,-3]){dy=step*(r.height+2);if(!pins.some(p=>겹침(옮김(r,dy),p)))break;}
+      if(dy){x.el.style.transform=`translateY(${dy}px)`;x.nm.style.transform=`translateY(${dy}px)`;}
+      pins.push(옮김(r,dy));}
+    const kept=[];
+    vis.forEach((x,i)=>{const r=x.nm.getBoundingClientRect();
+      const hit=kept.some(k=>겹침(r,k))||pins.some((pr,j)=>j!==i&&겹침(r,pr));
+      if(hit)x.nm.classList.add('hide');else kept.push(r);});};
+  kakao.maps.event.addListener(map,'idle',()=>requestAnimationFrame(이름정리));
   const b=new kakao.maps.LatLngBounds();for(const p of all)b.extend(L(p));
   // 지도 칸 크기가 정해진 뒤(처음 그릴 때·칸 크기가 바뀔 때) 모든 핀·선이 보이게 다시 맞춘다
   const fitAll=()=>{map.relayout();if(all.length>1)map.setBounds(b,40,40,40,40);else if(all.length)map.setCenter(L(all[0]));};
   fitAll();requestAnimationFrame(fitAll);
   let mealPins=[];
   const api={
-    show(which){for(const it of items)it.obj.setMap(which==='all'||it.plans.has(which)?map:null);},
+    show(which){보는안=which;for(const it of items)it.obj.setMap(which==='all'||it.plans.has(which)?map:null);requestAnimationFrame(이름정리);},
     // 12/03 비교표에서 저녁을 고치는 동안: 그 안의 저녁 후보를 번호 핀으로 찍는다(null이면 지움)
     setMeals(list,index=0){for(const o of mealPins)o.setMap(null);mealPins=[];
       for(const [k,m] of (list||[]).entries()){if(!m.좌표)continue;const el=mealPin(m,k,PLAN_COLORS[index]||'#555');

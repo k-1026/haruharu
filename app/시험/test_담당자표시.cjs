@@ -401,18 +401,18 @@ test('12/01 A·B 나란히 비교표: 같은 시간대끼리 놓고 다른 칸�
   assert.match(전,/id="planReview"><h3>A안 검토 메모<\/h3>/);assert.doesNotMatch(전,/data-plan="A"/);   // 12/02: 위 카드와 같은 일을 하던 A/B 버튼은 없앰
   assert.match(전,/<div class="plan-review"><div class="rec-side review-grid">/);
   assert.doesNotMatch(전,/class="rec-split"/);   // 두 안이면 시간표를 비교표 아래에 다시 그리지 않음
-  assert.match(전,/data-confirm-plan="A" data-confirm-version="2">A안으로 정하기<small>최신 2번째 초안/);
-  assert.match(전,/data-confirm-plan="B" data-confirm-version="1">B안으로 정하기/);
+  assert.match(전,/data-confirm-plan="A" data-confirm-version="2" data-and-promo>A안으로 홍보물 만들기<small>최신 2번째 초안/);
+  assert.match(전,/data-confirm-plan="B" data-confirm-version="1" data-and-promo>B안으로 홍보물 만들기/);
   assert.doesNotMatch(전,/id="openMap"/);assert.match(전,/data-open-big[^>]*>고른 안 크게 보기/);  // 두 안이면 큰 지도 입구는 비교 지도 머리 한 곳   // 결정은 두 안을 늘 함께(고른 카드와 무관)
   assert.match(전,/data-edit-plan="A"[^>]*>[^]*?A안 코스 수정하기</);assert.match(전,/data-edit-plan="B"[^>]*>[^]*?B안 코스 수정하기</);assert.doesNotMatch(전,/data-open-edit/);
-  assert.doesNotMatch(전,/A안으로 정하기[^]*A안으로 정하기/);                       // 같은 결정 버튼이 두 번 나오지 않음
+  assert.doesNotMatch(전,/A안으로 홍보물 만들기[^]*A안으로 홍보물 만들기/);                       // 같은 결정 버튼이 두 번 나오지 않음
   assert.doesNotMatch(전,/코스 제목|코스이름/);    // 정할 때 제목은 묻지 않음(홍보물 단계에서 추천)
   assert.match(전,/<li class="locked"><button type="button" class="guide-btn" id="tab-홍보"/);assert.match(전,/<nav class="guide-bar" aria-label="작업 순서">/);
   const 후=render({버전:2,안비교:비교,코스확정:{안id:'B',버전:1,유효:true},정리:{안}});
-  assert.match(후,/class="ab-badge">✓ 홍보에 쓸 안</);assert.doesNotMatch(후,/data-confirm-plan="B"/);assert.match(후,/✓ B안으로 정함<small>1번째 초안/);assert.match(후,/홍보물은 B안으로 만들어요/);
+  assert.match(후,/class="ab-badge">✓ 홍보에 쓸 안</);assert.doesNotMatch(후,/data-confirm-plan="B"/);assert.match(후,/data-go-promo>✓ B안으로 홍보물 만들기<small>정한 안 · 1번째 초안/);assert.match(후,/지금은 B안으로 정해져 있어요/);
   assert.match(후,/B안 1번째 초안으로/);
   const 풀림=render({버전:2,안비교:비교,코스확정:{안id:'A',버전:1,유효:false},정리:{안}});
-  assert.match(풀림,/고쳐서 다시 골라야 해요/);assert.match(풀림,/<li class="locked"><button type="button" class="guide-btn" id="tab-홍보"/);
+  assert.match(풀림,/정한 안을 고쳤어요/);assert.match(풀림,/<li class="locked"><button type="button" class="guide-btn" id="tab-홍보"/);
 });
 
 test('화면 방식 C: 첫 코스와 최종 코스의 바뀐 점을 한두 줄로 만든다(점심은 뺌)',()=>{

@@ -936,7 +936,9 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .ab-actions .confirmed{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--ok);font-weight:700;font-size:14px;background:var(--ok-soft);border-radius:10px;padding:6px 10px}
 .ab-actions .confirmed .btn{padding:0 4px;font-size:13px}
 .ab-actions .warn-soft{flex-basis:100%;margin:0;font-size:13px}
-.ab-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:14px;align-items:stretch}
+/* 12/04 사용자 결정: 시간표와 지도를 옆에 두고 함께 본다. 지도 칸을 넓히고(표 : 지도 = 1 : 1.25) 표를 내려도 지도가 화면에 붙어 있게(sticky) */
+.ab-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+.ab-mapcol{position:sticky;top:84px}
 .ab-tablewrap{min-width:0}
 .ab-table{grid-template-columns:52px repeat(var(--cols,2),minmax(0,1fr));column-gap:8px}
 .ab-label,.ab-cell{padding:5px 8px}
@@ -944,6 +946,7 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .ab-c0.ab-colhead b{color:#174B33}.ab-c1.ab-colhead b{color:#2558A8}
 .ab-name{display:block;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ab-cell .ab-name b{display:inline;font-size:14px;color:var(--ink)}
+.ab-cell .ab-no{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 4px;margin-right:5px;border-radius:999px;background:var(--c);color:#fff;font-size:12px;font-weight:800;vertical-align:1px}
 .ab-cell small.ab-move{font-size:13px;color:#3d5a80;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ab-cell small.ab-move.est{color:#8d97a8;font-style:italic}
 .ab-cell small.ab-move.none{color:#b3a794}
@@ -953,18 +956,21 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .ab-mapcol{display:flex;flex-direction:column;min-width:0}
 .ab-maptools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.ab-maptools>b{font-size:14px;color:var(--night)}
 .ab-maptools .seg-btn{padding:4px 12px;font-size:13px}
-.ab-map{flex:1;min-height:300px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EBEEEC;position:relative}
+.ab-map{flex:none;height:clamp(380px,calc(100vh - 170px),680px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#EBEEEC;position:relative}
 .ab-map>.note{padding:12px}
 .ab-map .cmp-canvas{position:absolute;inset:0}
 .ab-maplegend{font-size:13px;margin:6px 0 0}
 .ab-maplegend .lg{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin:0 3px 0 6px;background:#1D5D3F}
 .ab-maplegend .lg-1{background:#2F6FD0}.ab-maplegend .lg-same{width:9px;height:9px;border-radius:50%;background:#9a9a9a}
-.cmp-pin{display:flex;align-items:center;gap:4px;transform:translateY(-2px);pointer-events:auto;cursor:default}
-.cmp-pin .nm{font-size:13px;font-weight:700;color:#2b2b2b;background:#fffffff0;border-radius:6px;padding:1px 5px;white-space:nowrap;box-shadow:0 1px 3px #0002}
-.cmp-pin.own .no{display:grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border-radius:999px;background:var(--c);color:#fff;font-size:13px;font-weight:800;border:2.5px solid #fff;box-shadow:0 2px 6px #0004}
-.cmp-pin.same .dot{width:11px;height:11px;border-radius:50%;background:#9a9a9a;border:2px solid #fff;box-shadow:0 1px 3px #0003}
-.cmp-pin.same .nm{font-weight:600;color:#666;font-size:13px}
-@media(max-width:900px){.ab-body{grid-template-columns:1fr}.ab-map{min-height:320px}}
+/* 12/04 번호 핀: 가까운 곳은 한 핀에 번호 나란히(B1 B2), 이름은 아래 층에 따로(번호를 가리지 않음). 겹치는 이름은 숨기고 번호에 마우스를 올리면 보임 */
+.cmp-pin{pointer-events:auto;cursor:default}
+.cmp-pin .nos{display:flex;gap:2px}
+.cmp-pin .no{display:grid;place-items:center;min-width:28px;height:28px;padding:0 4px;border-radius:999px;background:var(--c);color:#fff;font-size:13px;font-weight:800;border:2.5px solid #fff;box-shadow:0 2px 6px #0004}
+.cmp-pin .no[hidden]{display:none}
+.cmp-name{margin-left:18px;font-size:13px;font-weight:700;color:#2b2b2b;background:#fffffff0;border-radius:6px;padding:1px 5px;white-space:nowrap;box-shadow:0 1px 3px #0002;pointer-events:none}
+.cmp-name i{font-style:normal;color:#999;margin:0 3px}.cmp-name [hidden],.cmp-name [hidden]+i{display:none}
+.cmp-name.hide{visibility:hidden}.cmp-name.hover{visibility:visible;position:relative;z-index:10;outline:2px solid #174A32}
+@media(max-width:720px){.ab-body{grid-template-columns:1fr}.ab-mapcol{position:static}.ab-map{height:clamp(360px,50vh,520px)}}
 @media(max-width:700px){.ab-plans{grid-template-columns:1fr}.ab-table{grid-template-columns:44px repeat(var(--cols,2),minmax(0,1fr))}.ab-name,.ab-cell small.ab-move{white-space:normal}}
 .ab-row[hidden]{display:none}
 .ab-actions>*{order:1}.ab-actions .warn-soft{order:0}.ab-actions .ab-edit{order:2}.ab-actions small.note{order:3}
@@ -990,7 +996,7 @@ body>header .app-actions #historyBtn{display:inline-flex;align-items:center;gap:
 .ab-opt.ab-c1{border-color:#2F6FD0;color:#2558A8}
 .ab-opt small{font-weight:500;font-size:13px;color:var(--sub)}
 .ab-opt:hover{background:#EEF6F1}.ab-opt.ab-c1:hover{background:#EEF3FC}
-.ab-opt.is-on{background:#1D5D3F;color:#fff;cursor:default}.ab-opt.ab-c1.is-on{background:#2F6FD0}
+.ab-opt.is-on{background:#1D5D3F;color:#fff;cursor:pointer}.ab-opt.ab-c1.is-on{background:#2F6FD0}.ab-opt.is-on:hover{background:#174A32}.ab-opt.ab-c1.is-on:hover{background:#2558A8}
 .ab-opt.is-on small{color:#ffffffd0}
 .ab-decide-note{margin:0;font-size:13px;color:var(--sub);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ab-decide-note .btn{padding:6px 14px;font-size:14px}
