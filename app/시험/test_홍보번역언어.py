@@ -188,6 +188,29 @@ class 식당상호번역시험(unittest.TestCase):
         self.assertEqual(안내, '삼덕통닭 동성로점 → 영어권 ' + 식당이름들('삼덕통닭 동성로점')['en'])
 
 
+class 치킨용어집시험(unittest.TestCase):
+    """12/04 사용자 "SEASONED FRIED CHICKEN 문구가 왜 들어가 있어야 하는 거야?": 용어집 '치킨 (양념치킨)' 줄은
+    양념치킨 항목이라('치킨' 단독 항목 없음) 그냥 '치킨'에는 Seasoned Fried Chicken을 요구하지 않는다."""
+
+    def 문제(self, 본문, 번역):
+        from app.단계4_홍보검토.홍보검사 import 내용검사
+        promo = {'문구목록': [{'장면ID': '저녁-1', '제목': '저녁', '본문': 본문}],
+                 '번역목록': [{'장면ID': '저녁-1', '언어': '영어권', '번역': 번역}]}
+        return [p for p in 내용검사(promo, {}) if '용어집' in p]
+
+    def test_그냥_치킨은_Chicken으로_통과(self):
+        self.assertEqual(self.문제('저녁은 치킨으로 골라요.', 'Dinner Pick chicken for dinner.'), [])
+
+    def test_양념치킨이라고_쓰면_용어집_이름을_요구(self):
+        문제 = self.문제('저녁은 양념치킨으로 골라요.', 'Dinner Pick chicken for dinner.')
+        self.assertEqual(len(문제), 1, 문제)
+        self.assertIn('Seasoned Fried Chicken', 문제[0])
+
+    def test_막창은_그대로_돼지막창_이름을_요구(self):
+        문제 = self.문제('막창 골목을 걸어요.', 'Walk the alley.')
+        self.assertTrue(any('Grilled Pork Intestine' in p for p in 문제), 문제)
+
+
 class 식당상호로마자시험(unittest.TestCase):
     """12/02 사용자 결정: 영어·중국어 화면 식당 이름 = 국문 상호 + (로마자 읽기). 손으로 적지 않고 국어 로마자 표기법 규칙으로."""
 

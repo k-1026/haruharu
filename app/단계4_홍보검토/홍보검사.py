@@ -202,6 +202,11 @@ def 내용검사(promo,course,evidence=None):
         for header,term in glossary:
             if language not in header:continue
             name=term[0].split('(')[0].strip()
+            # 12/04 '치킨 (양념치킨)'처럼 메모에 '"치킨" 단독 항목은 없음'이라 적힌 줄은 괄호 속 이름(양념치킨)이
+            # 쓰였을 때만 본다. 그냥 '치킨'에 'Seasoned Fried Chicken'(양념)을 요구하면 없는 메뉴를 만들게 된다.
+            # '막창 (돼지막창구이)'는 막창=돼지막창으로 정한 줄이라 그대로 '막창'으로 본다.
+            full=re.search(r'\(([가-힣]+)\)',term[0])
+            if full and '단독 항목은 없음' in ' '.join(term):name=full.group(1)
             expected=term[header[language]].strip('` ')
             if not name or name not in original or expected in ['','—'] or expected.startswith('미확인'):continue
             choices=[re.sub(r'\s*\([^)]*\)\s*$','',x).strip('` ') for x in expected.split(' / ')]
