@@ -98,6 +98,15 @@ def 장소표(code):
         value = cells[_용어집열[code]]
         if value and value not in ['미확인', '—', '영어', '일본어', '중국어 간체', '중국어 번체']:
             result[re.sub(r'\s*\(.*\)', '', cells[0]).strip()] = value
+    # 일본어만: 공식 표기가 없는 장소는 2-1 제안표기(AI 초안)를 쓴다. 안 쓰면 일본어판에 한국어가 남는다.
+    if code == 'ja':
+        for line in text.split('### 2-1.', 1)[1].split(chr(10) + '## ', 1)[0].splitlines():
+            cells = [x.strip() for x in line.strip('|').split('|')]
+            name, _, lang = cells[0].partition(' · ')
+            if line.startswith('| ') and len(cells) >= 5 and lang == '일본어' and cells[3] not in ['', '—', '미확인']:
+                result.setdefault(name, cells[3])
+        if '국채보상운동기념공원' in result:
+            result.setdefault('국채보상공원', result['국채보상운동기념공원'])
     return result
 
 

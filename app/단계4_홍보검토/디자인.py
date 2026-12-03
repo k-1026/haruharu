@@ -181,7 +181,8 @@ def _일본어표기():
         cells = [x.strip() for x in line.strip('|').split('|')]
         if line.startswith('| ') and len(cells) >= 7 and cells[2] not in ['미확인', '일본어']:
             result[re.sub(r'\s*\(.*\)', '', cells[0]).strip()] = cells[2]
-    return result
+    from app.단계4_홍보검토.낱말 import 장소표
+    return {**장소표('ja'), **result}
 
 
 def _짧은이름(name):
