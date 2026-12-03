@@ -1,0 +1,4 @@
+# 배포 서버(Railway)에 설치할 바깥 부품. 내 컴퓨터에서 시험한 판과 같게 맞춘다.
+google-genai==3.6.1
+openpyxl==3.1.5
+qrcode==8.2

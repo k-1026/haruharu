@@ -1,13 +1,16 @@
 """로컬 실행 기록 조회·코스 조건 입력·3단계 시험 서버."""
 import argparse
 import json
+import os
 import re
 import secrets
 import socket
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from app.공통.실행경로 import 실행이름_형식
+from app.서버 import 입구잠금
 
 기준 = Path(__file__).resolve().parents[1]
 
@@ -177,7 +180,39 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
 
     class Handler(BaseHTTPRequestHandler):
         def 호스트확인(self):
-            return self.headers.get('Host') in [f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}']
+            return str(self.headers.get('Host') or '').lower() in 입구잠금.허용호스트(self.server.server_port)
+
+        def https(self):
+            return self.headers.get('X-Forwarded-Proto', '').split(',')[0].strip() == 'https'
+
+        def 이동(self, 주소, 쿠키=None):
+            # 12/03 배포: 로그인 화면으로 보내거나 로그인 뒤 원래 화면으로 돌려보낸다.
+            self.send_response(303)
+            self.send_header('Location', 주소)
+            if 쿠키:
+                self.send_header('Set-Cookie', 쿠키)
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+
+        def 입구(self, 경로):
+            """잠금이 켜져 있으면 직원 화면은 로그인한 사람만. 처리했으면 True."""
+            if 경로.path == '/healthz':
+                self.응답(200, {'ok': True}); return True
+            if 경로.path == '/logout':
+                self.이동('/login', 입구잠금.쿠키머리(self.https(), 지우기=True)); return True
+            if 경로.path == '/login':
+                if not 입구잠금.잠금켜짐():
+                    self.이동('/plan/'); return True
+                self.응답(200, 입구잠금.로그인화면(parse_qs(경로.query).get('next', ['/plan/'])[0]), 'text/html; charset=utf-8',
+                        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"); return True
+            if not 입구잠금.잠금켜짐() or 입구잠금.공개(경로.path) or 입구잠금.로그인됨(self.headers.get('Cookie')):
+                return False
+            if 경로.path.startswith('/api/'):
+                self.응답(401, {'오류': '로그인이 필요해요. 화면을 새로고침해 주세요.'})
+            else:
+                self.이동(입구잠금.로그인주소(self.path))
+            return True
 
         # 12/01 카카오 지도: SDK 스크립트(dapi.kakao.com → t1.kakaocdn.net)와 지도 그림(*.daumcdn.net·*.kakaocdn.net)을 허용한다.
         # 카카오 SDK는 페이지 주소(http)를 따라 http로도 부르므로 주소 앞 방식(https://)을 적지 않는다(같은 방식·https 둘 다 허용).
@@ -204,10 +239,14 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
             self.wfile.write(데이터)
 
         def do_GET(self):
+            if self.path == '/healthz':  # Railway 상태 확인(주소 이름이 healthcheck.railway.app으로 옴). 기록은 보여 주지 않는다.
+                return self.응답(200, {'ok': True})
             if not self.호스트확인():
                 return self.응답(403, {'오류': '로컬 주소로 접속하세요.'})
             경로 = urlsplit(self.path)
             인자 = parse_qs(경로.query)
+            if self.입구(경로):
+                return
             try:
                 if 경로.path == '/api/session':
                     return self.응답(200, {'token': 토큰})
@@ -424,8 +463,17 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                 if 크기>한도:return self.응답(413,{'오류':'입력 크기를 확인하세요. 업로드는 1MB까지 가능합니다.'})
             except (ValueError,OSError):
                 return self.응답(400,{'오류':'입력 본문을 읽지 못했습니다.'})
-            if not self.호스트확인() or self.headers.get('Origin') != 'http://' + self.headers.get('Host', ''):
+            if not self.호스트확인() or self.headers.get('Origin') not in ('http://' + self.headers.get('Host', ''), 'https://' + self.headers.get('Host', '')):
                 return self.응답(403, {'오류': '이 관리자 화면에서 요청하세요.'})
+            if self.path == '/login':  # 12/03 배포: 공용 비밀번호 확인(폼 전송)
+                입력, 다음 = 입구잠금.폼읽기(본문)
+                if 입구잠금.비밀번호맞음(입력):
+                    return self.이동(다음, 입구잠금.쿠키머리(self.https()))
+                time.sleep(1)  # 마구 넣어 보기를 늦춘다
+                return self.응답(401, 입구잠금.로그인화면(다음, 틀림=True), 'text/html; charset=utf-8',
+                               "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+            if not 입구잠금.공개(urlsplit(self.path).path) and not 입구잠금.로그인됨(self.headers.get('Cookie')):
+                return self.응답(401, {'오류': '로그인이 필요해요. 화면을 새로고침해 주세요.'})
             받은토큰 = self.headers.get('X-Admin-Token', '')
             if not 받은토큰.isascii() or not secrets.compare_digest(받은토큰, 토큰):
                 return self.응답(403, {'오류': '화면을 새로고침한 뒤 다시 저장하세요.'})
@@ -525,7 +573,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
 
 def main():
     parser = argparse.ArgumentParser(description='실행 기록 조회·코스 조건 입력·3단계 시험')
-    parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--port', type=int, default=int(os.environ.get('PORT') or 8765))
+    parser.add_argument('--host', default='0.0.0.0' if os.environ.get('PORT') else '127.0.0.1', help='배포 서버(PORT가 있음)는 0.0.0.0')
     parser.add_argument('--runs', type=Path, default=기준 / 'runs')
     parser.add_argument('--자동수집끄기', action='store_true', help='서버 시작 때 좌표 후보 찾기·지도 길 모으기를 하지 않음(개발·점검용)')
     args = parser.parse_args()
@@ -534,7 +583,7 @@ def main():
         print(f"기록 복사: Supabase 켜짐 (되살린 파일 {원격보관.상태()['되살림']}개)", flush=True)
     from app.단계3_코스검토.장소위치 import 장소서비스
     장소 = 장소서비스()
-    server = 로컬HTTP서버(('127.0.0.1', args.port), 핸들러(결과저장소(args.runs), 장소서비스=장소))
+    server = 로컬HTTP서버((args.host, args.port), 핸들러(결과저장소(args.runs), 장소서비스=장소))
     if not args.자동수집끄기:
         장소.작업.감시()  # 켤 때 한 번, 그 뒤 장소 파일이 바뀔 때마다 좌표 후보 찾기·지도 길 모으기를 뒤에서 돌린다
     print(f'관리자 결과 조회: http://127.0.0.1:{args.port}/admin/', flush=True)
