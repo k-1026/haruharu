@@ -1470,7 +1470,7 @@ def _SNS카드뉴스(b, language, scenes, rows):
     days = [(r or {}).get('일차') or 1 for r in rows]
     여러날 = len(meals) > 1 or len(set(days)) > 1
     칸 = _SNS장소칸(scenes)
-    pages = [_SNS표지v3(b, language, _짧은글(b, kind, '표지한줄', language, '대구의 낮과 밤을 만나요'), scenes, rows),
+    pages = [_SNS표지v3(b, language, _짧은글(b, kind, '표지한줄', language, c['L']('대구의 낮과 밤을 만나요')), scenes, rows),
              _SNS소개(b, language, scenes, rows, 칸, 여러날)]
     # 12/03 사용자 결정: 확인된 사진이 없는 장소(이상화고택 · 실내 대체 장소 등)는 장소 카드를 만들지 않는다.
     # 사진 칸을 캐릭터로 채우던 모양은 쓰지 않음. 장소 이름은 02 소개 목록에 그대로 남는다. 사진을 구하면 카드가 다시 생긴다.

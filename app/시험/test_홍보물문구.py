@@ -380,6 +380,12 @@ class 디자인시험(unittest.TestCase):
         self.assertIn('대구의 낮과 밤을 만나요', self.svg(기본, 'SNS 카드뉴스')[0])
         self.assertEqual(만들기(묶음([]), 'http://localhost/tour?c=t'), 기본)
 
+    def test_짧은글이_없으면_일본어판_표지도_일본어(self):
+        일본어 = 만들기(묶음(), 'http://localhost/tour?c=t', '일본어')
+        표지 = self.svg(일본어, 'SNS 카드뉴스')[0]
+        self.assertNotIn('대구의 낮과 밤을 만나요', 표지)
+        self.assertIn('大邱の昼と夜に出会う', 표지)
+
 
 class 요청시험(unittest.TestCase):
     확인 = {'톤앤매너': 'A', '홍보물': ['SNS 카드뉴스', '포스터'], '코스이름': '골목 여행'}
