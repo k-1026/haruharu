@@ -349,7 +349,16 @@ def 목록(b, 홍보물, 홍보id):
     course, notes = 코스자료(b)
     n = len(course['stops'])
     out = []
+    톤 = (b.get('확인') or {}).get('톤앤매너') or 'A+B'
     for kind in 홍보물:
+        if kind == 'SNS 카드뉴스':
+            # 12/02 예진 요청: SNS 카드뉴스는 톤마다 틀 하나(디자인.py). 고를 카드 없이 고른 톤의 틀만 보여 준다.
+            from app.단계4_홍보검토.디자인 import SNS톤틀
+            이름, 설명 = SNS톤틀.get(톤, SNS톤틀['A+B'])
+            out.append({'종류': kind, '안내': [], '시안': [], '톤틀': {
+                '톤': 톤, '이름': 이름, '설명': 설명,
+                '주소': '/plan/design?' + urlencode({'id': 홍보id, 'kind': kind})}})
+            continue
         items = 시안목록().get(kind)
         if not items:
             continue

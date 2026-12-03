@@ -228,6 +228,38 @@ class 코스시험:
             표시.unlink()
         return {'시험id': 시험id, '보관': bool(보관함으로)}
 
+    def 완전삭제(self, 시험id):
+        """12/02 보관함에 있는 코스만 완전히 지운다(되돌릴 수 없음). 목록에서 바로 지우지 못하게 두 단계로 둔다.
+        지우는 것: 3단계 시험 폴더, 그 코스의 기획 기록 폴더, 그 시험으로 만든 홍보 폴더(홍보물·제출 파일).
+        2단계 자료(회차 폴더)와 다른 코스는 그대로 둔다."""
+        import shutil
+        폴더 = self._시험(시험id)
+        기록id = str(시험id).split('/')[-1]
+        if not re.fullmatch(r'[0-9A-Za-z가-힣_\-]+', 기록id):
+            raise ValueError('코스를 선택하세요.')
+        기획폴더 = self.저장소.루트 / '기획' / 기록id
+        if not (기획폴더 / '보관.json').is_file():
+            raise ValueError('보관함에 있는 코스만 완전히 지울 수 있어요. 먼저 보관함으로 옮기세요.')
+        if self.상태(시험id).get('상태') == '실행중':
+            raise ValueError('AI가 아직 이 코스를 만들고 있어요. 끝난 뒤에 지우세요.')
+        홍보폴더 = []
+        for p in 폴더.parent.glob('홍보_*/홍보_진행.json'):
+            try:
+                값 = json.loads(p.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                continue
+            if isinstance(값, dict) and 값.get('시험id') == 시험id:
+                홍보폴더.append(p.parent)
+        루트 = self.저장소.루트.resolve()
+        for 대상 in [*홍보폴더, 기획폴더, 폴더]:
+            진짜 = 대상.resolve()
+            if 진짜 == 루트 or 루트 not in 진짜.parents or 대상.is_symlink():  # 저장 폴더 밖은 절대 지우지 않는다
+                raise ValueError('지울 수 없는 위치입니다.')
+        for 대상 in [*홍보폴더, 기획폴더, 폴더]:
+            if 대상.is_dir():
+                shutil.rmtree(대상)
+        return {'시험id': 시험id, '삭제': True, '홍보폴더': len(홍보폴더)}
+
     def 저장(self, 키, 조건):
         입력 = copy.deepcopy(self._전달(키))
         입력['코스작성조건'] = 조건_검사(조건, 입력['확정체류기간'])

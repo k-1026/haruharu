@@ -264,7 +264,7 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     origin = f'http://127.0.0.1:{self.server.server_port}'
                     if 경로.path.endswith('.zip'):
                         return self.응답(200, 홍보서비스.디자인묶음(hid, origin), 'application/zip', 다운로드='haruharu-promotion.zip')
-                    return self.응답(200, 홍보서비스.디자인문서(hid, origin, 인자.get('lang', ['한국어'])[0]), 'text/html; charset=utf-8',
+                    return self.응답(200, 홍보서비스.디자인문서(hid, origin, 인자.get('lang', ['한국어'])[0], 인자.get('kind', [''])[0]), 'text/html; charset=utf-8',
                         "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'")
                 if 경로.path in ['/plan/walk','/tour/walk']:
                     from app.서버.코스산책 import 문서
@@ -473,6 +473,8 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                     return self.응답(201, 실행서비스.수정반영(값.get('시험id'), 값.get('조건')))
                 if self.path == '/api/course/archive':
                     return self.응답(201, 실행서비스.보관(값.get('시험id'), 값.get('보관') is True))
+                if self.path == '/api/course/delete':
+                    return self.응답(201, 실행서비스.완전삭제(값.get('시험id')))
                 if self.path == '/api/course/review/save':
                     return self.응답(201, 실행서비스.검토반영(값.get('시험id'),값.get('확인내용')))
                 return self.응답(404, {'오류': '없는 요청입니다.'})

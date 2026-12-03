@@ -376,22 +376,98 @@ async function loadList(select){
     return items;
   }catch(e){box.innerHTML=`<p class="empty">${esc(e.message)}</p>`;return [];}
 }
-// 12/02 지난 코스 한 줄: 코스 이름 · 진행 상태 · 주요 장소. 삭제 대신 보관함(관광객 화면 주소·홍보물이 이 기록을 쓰므로 지우지 않는다)
-function savedRow(it,보관함){
-  const c=it.조건||{};const 조건글=[c.계절,c.체류기간,(c.언어권||[]).join('·'),(c.지역||[]).join('·')].filter(Boolean).join(' · ');
+// 12/02 지난 코스: 위쪽 탭(진행 중 | 보관함) + 카드 왼쪽 동그라미로 고르기 + 고르면 아래에 할 일 띠.
+// 하나든 여러 개든 고르는 방법은 같다. 카드 본문을 누르면 코스가 열리고, 하나라도 골라 둔 동안에는 카드를 눌러도 고르기가 된다.
+// 완전 삭제는 보관함 안에서만, 확인 창을 거친다(서버도 보관함에 있는 코스만 지운다). 보관은 알림의 '되돌리기'로 바로 취소할 수 있다.
+let savedTab='지금',savedPicked=new Set(),allSaved=[];
+const 조건글=it=>{const c=it.조건||{};return [c.계절,c.체류기간,(c.언어권||[]).join('·'),(c.지역||[]).join('·')].filter(Boolean).join(' · ');};
+const 코스이름=it=>it.코스이름||조건글(it)||'조건 미기록';
+function savedRow(it){
+  const picked=savedPicked.has(it.id);
   const 상태=[it.확정?`${it.확정} 확정`:'확정 전',it.홍보물?'홍보물 있음':'',it.제출파일?'제출 파일 있음':''].filter(Boolean);
-  return `<div class="saved-row${보관함?' archived':''}"><button type="button" class="saved-open" data-id="${esc(it.id)}"><b>${esc(it.코스이름||조건글||'조건 미기록')}</b>${it.코스이름?`<span class="saved-cond">${esc(조건글)}</span>`:''}${it.장소?.length?`<span class="saved-places">${esc(it.장소.join(' → '))}</span>`:''}<span class="saved-state">${상태.map(t=>`<em class="${t==='확정 전'?'todo':''}">${esc(t)}</em>`).join('')}</span><small>${esc(it.시각.replace('T',' ').slice(0,16))}</small></button><button type="button" class="link-btn saved-archive" data-archive="${esc(it.id)}" data-to="${보관함?'0':'1'}">${보관함?'목록으로 꺼내기':'보관함으로'}</button></div>`;
+  return `<div class="saved-row${picked?' picked':''}" data-row="${esc(it.id)}">`
+    +`<button type="button" class="pick" role="checkbox" aria-checked="${picked}" aria-label="${esc(코스이름(it))} 고르기" data-pick="${esc(it.id)}"><span aria-hidden="true"></span></button>`
+    +`<button type="button" class="saved-open${it.id===viewingId?' on':''}" data-id="${esc(it.id)}">`
+    // 12/02 촘촘하게: 날짜는 조건 줄 끝에 짧게(12/02 10:41) 붙여 카드 한 줄을 아낀다
+    +`<b>${esc(코스이름(it))}</b><span class="saved-cond">${it.코스이름?`${esc(조건글(it))} · `:''}<time>${esc(it.시각.slice(5,16).replace('-','/').replace('T',' '))}</time></span>${it.장소?.length?`<span class="saved-places">${esc(it.장소.join(' → '))}</span>`:''}<span class="saved-state">${상태.map(t=>`<em class="${t==='확정 전'?'todo':''}">${esc(t)}</em>`).join('')}</span></button>`
+    +`</div>`;
 }
 function renderSaved(items){
-  const box=$('saved');const 지금=items.filter(x=>!x.보관),보관=items.filter(x=>x.보관);
-  box.innerHTML=(지금.length?지금.map(it=>savedRow(it,false)).join(''):'<p class="empty">아직 만든 코스가 없어요.</p>')
-    +(보관.length?`<details class="saved-box"><summary>보관함 ${보관.length}개</summary><p class="note">보관한 코스도 지워지지 않아요. 관광객 화면 주소와 홍보물은 그대로 열려요.</p>${보관.map(it=>savedRow(it,true)).join('')}</details>`:'');
-  box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const it=items.find(x=>x.id===b.dataset.id);hideHistory();show(it.id,it.조건||{});});
-  box.querySelectorAll('[data-archive]').forEach(b=>b.onclick=async()=>{
-    b.disabled=true;
-    try{await post('/api/course/archive',{시험id:b.dataset.archive,보관:b.dataset.to==='1'});await loadList();if(viewingId)mark(viewingId);}
-    catch(e){b.disabled=false;b.textContent=e.message;}
+  if(items)allSaved=items;
+  const box=$('saved');const 지금=allSaved.filter(x=>!x.보관),보관=allSaved.filter(x=>x.보관);
+  const 목록=savedTab==='보관'?보관:지금;
+  savedPicked=new Set([...savedPicked].filter(id=>목록.some(x=>x.id===id)));
+  const 탭=(k,이름,n)=>`<button type="button" role="tab" id="savedTab-${k}" aria-selected="${savedTab===k}" aria-controls="savedList" data-tab="${k}">${이름}<span class="count">${n}</span></button>`;
+  const 빈칸=savedTab==='보관'?'<p class="empty">다 본 코스를 보관해 두면 여기에 모여요.</p>':'<p class="empty">진행 중인 코스가 없어요.</p>';
+  const n=savedPicked.size,전부=n===목록.length;
+  const 띠=n?`<div class="pick-bar" role="region" aria-label="고른 코스"><div class="pick-count"><span><b>${n}개</b> 골랐어요</span><button type="button" class="pick-all" data-pick-all aria-pressed="${전부}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/>${전부?'':'<path d="M8.2 12.3l2.6 2.6 5-5.4"/>'}</svg>${전부?'전체 해제':'전체 선택'}</button><button type="button" class="pick-clear" data-pick-cancel aria-label="고른 것 모두 풀기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div><div class="pick-actions">`
+    +(savedTab==='보관'?`<button type="button" class="btn" data-pick-act="restore">꺼내기</button><button type="button" class="btn danger" data-pick-act="delete">완전히 삭제</button>`
+      :`<button type="button" class="btn primary" data-pick-act="archive">보관함으로</button>`)+`</div></div>`:'';
+  box.innerHTML=`<div class="saved-top"><div class="saved-tabs" role="tablist" aria-label="지난 코스 나누기">${탭('지금','진행 중',지금.length)}${탭('보관','보관함',보관.length)}</div></div>`
+    +`<div class="saved-list${n?' picking':''}" id="savedList" role="tabpanel" aria-labelledby="savedTab-${savedTab}">${목록.length?목록.map(savedRow).join(''):빈칸}</div>`+띠;
+  const 탭바꾸기=k=>{savedTab=k;savedPicked.clear();renderSaved();box.querySelector(`#savedTab-${k}`)?.focus();};
+  box.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{if(savedTab!==b.dataset.tab)탭바꾸기(b.dataset.tab);});
+  box.querySelector('[role=tablist]').onkeydown=e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();탭바꾸기(savedTab==='지금'?'보관':'지금');};
+  const 고르기=(id,초점)=>{savedPicked.has(id)?savedPicked.delete(id):savedPicked.add(id);renderSaved();box.querySelector(`${초점}[data-${초점==='.pick'?'pick':'id'}="${CSS.escape(id)}"]`)?.focus();};
+  box.querySelectorAll('.pick').forEach(b=>b.onclick=()=>고르기(b.dataset.pick,'.pick'));
+  box.querySelectorAll('.saved-open').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id;
+    if(savedPicked.size)return 고르기(id,'.saved-open');  // 고르는 중에는 카드를 눌러도 고르기
+    const it=allSaved.find(x=>x.id===id);hideHistory();show(it.id,it.조건||{});});
+  const c=box.querySelector('[data-pick-cancel]');if(c)c.onclick=()=>{savedPicked.clear();renderSaved();};
+  const a=box.querySelector('[data-pick-all]');if(a)a.onclick=()=>{savedPicked=전부?new Set():new Set(목록.map(x=>x.id));renderSaved();box.querySelector('[data-pick-all]')?.focus();};
+  box.querySelectorAll('[data-pick-act]').forEach(b=>b.onclick=()=>courseAction(b.dataset.pickAct,[...savedPicked]));
+}
+// 보관·꺼내기·완전 삭제를 한 곳에서. 여러 개를 골랐어도 같은 길을 쓴다.
+async function courseAction(act,ids){
+  if(!ids.length)return;
+  const 이름들=ids.map(id=>allSaved.find(x=>x.id===id)).filter(Boolean);
+  if(act==='delete'&&!(await confirmDelete(이름들)))return;
+  const 실패=[];
+  for(const id of ids){
+    try{act==='delete'?await post('/api/course/delete',{시험id:id}):await post('/api/course/archive',{시험id:id,보관:act==='archive'});}
+    catch(e){실패.push(e.message);}
+  }
+  const 된수=ids.length-실패.length;
+  savedPicked.clear();
+  if(act==='delete'&&ids.includes(viewingId)&&된수)showLanding();
+  await loadList();if(viewingId)mark(viewingId);
+  if(실패.length){toast(`${된수?`${된수}개는 처리했지만 `:''}${실패.length}개는 못 했어요. ${실패[0]}`);return;}
+  const 몇=ids.length>1?`코스 ${ids.length}개를`:'코스를';
+  if(act==='archive')toast(`${몇} 보관함으로 옮겼어요.`,{sub:'첫 화면에서는 빠져요. 보관함 탭에서 다시 꺼낼 수 있어요.',undo:()=>courseAction('restore',ids)});
+  else if(act==='restore')toast(`${몇} 진행 중 목록으로 꺼냈어요.`);
+  else toast(`${몇} 완전히 지웠어요.`);
+}
+// 완전 삭제 확인 창: 홍보물·제출 파일이 있는 코스는 무엇이 같이 사라지는지 먼저 보여 준다. 기본 초점은 '취소'.
+function confirmDelete(items){
+  return new Promise(resolve=>{
+    let d=$('deleteDialog');
+    if(!d){d=document.createElement('dialog');d.id='deleteDialog';d.className='confirm-dialog';document.body.append(d);}
+    const 홍보=items.filter(x=>x.홍보물||x.제출파일);
+    d.innerHTML=`<h2>${items.length>1?`코스 ${items.length}개를`:'이 코스를'} 완전히 지울까요?</h2>`
+      +`<ul class="confirm-list">${items.slice(0,5).map(x=>`<li><b>${esc(코스이름(x))}</b>${x.홍보물||x.제출파일?`<span>${[x.홍보물?'홍보물':'',x.제출파일?'제출 파일':''].filter(Boolean).join('·')} 있음</span>`:''}</li>`).join('')}${items.length>5?`<li class="more">외 ${items.length-5}개</li>`:''}</ul>`
+      +(홍보.length?`<p class="confirm-warn">홍보물을 만든 코스가 ${홍보.length}개 있어요. 지우면 그 홍보물·제출 파일·관광객 화면 주소도 더 열리지 않아요.</p>`:'')
+      +`<p class="confirm-note">지운 코스는 되돌릴 수 없어요.</p>`
+      +`<div class="confirm-actions"><button type="button" class="btn" value="no">취소</button><button type="button" class="btn danger" value="yes">완전히 삭제</button></div>`;
+    const 끝=v=>{d.close();resolve(v);};
+    d.querySelector('[value=no]').onclick=()=>끝(false);
+    d.querySelector('[value=yes]').onclick=()=>끝(true);
+    d.oncancel=e=>{e.preventDefault();끝(false);};
+    d.onclick=e=>{if(e.target===d)끝(false);};  // 창 바깥(어두운 곳)을 누르면 취소
+    d.showModal();d.querySelector('[value=no]').focus();
   });
+}
+// 화면 아래 짧은 알림. 되돌리기가 있으면 7초 동안 보여 준다.
+let toastTimer=null;
+function toast(msg,{sub='',undo=null}={}){
+  let t=$('toast');
+  if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.append(t);}
+  t.innerHTML=`<div><b>${esc(msg)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div>${undo?'<button type="button" class="toast-undo">되돌리기</button>':''}<button type="button" class="toast-close" aria-label="알림 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`;
+  t.hidden=false;t.classList.remove('show');void t.offsetWidth;t.classList.add('show');
+  const 닫기=()=>{t.classList.remove('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},200);};
+  t.querySelector('.toast-close').onclick=닫기;
+  if(undo)t.querySelector('.toast-undo').onclick=()=>{닫기();undo();};
+  clearTimeout(toastTimer);toastTimer=setTimeout(닫기,undo?7000:4000);
 }
 function renderRecent(){
   const box=$('recentList');if(!box||!savedItems)return;
@@ -408,61 +484,137 @@ function fitBackdrop(){
 function setView(v){
   globalThis.홍보화면?.멈추기?.();  // 홍보물을 만드는 중에 다른 코스·화면으로 옮기면 그 화면이 덮어쓰지 않게 멈춘다
   currentView=v;document.body?.setAttribute?.('data-view',v);syncRun();}
+// 12/02: 화면을 바꿀 때 주소 끝(#)에 표시를 남긴다. 그래야 브라우저 뒤로가기가 첫 화면이 아니라 바로 전 화면으로 가고, 새로고침해도 보던 화면이 남는다.
+// 첫 화면: (표시 없음) · 새 코스 조건: #new · 만드는 중: #run · 코스: #course/<시험id> · 코스 지도: #course/<시험id>/map
+let 경로복원=false;  // 뒤로가기로 화면을 되살리는 동안에는 기록을 또 쌓지 않는다
+const 지금주소=()=>globalThis.location?.hash||'';
+const 기본주소=()=>(globalThis.location?.pathname||'')+(globalThis.location?.search||'');
+function 주소기록(hash){
+  if(경로복원||지금주소()===hash)return;
+  globalThis.history?.pushState?.({하루:true},'',hash||기본주소());
+}
+async function 주소따라가기(){
+  경로복원=true;
+  try{
+    const [화면,raw,지도]=지금주소().slice(1).split('/');
+    const id=raw?decodeURIComponent(raw):'';
+    if(!(화면==='course'&&지도==='map'&&viewingId===id))closeMap();
+    if(화면==='new')newForm();
+    else if(화면==='run'&&last)openRun();
+    else if(화면==='course'&&id){
+      if(!(viewingId===id&&(currentView==='course'||currentView==='map'))){
+        if(!allSaved.length&&!savedItems)await loadList();
+        const it=[...allSaved,...(savedItems||[])].find(x=>x.id===id);
+        await show(id,it?.조건||{});
+      }
+      if(지도==='map'&&currentView!=='map')($('openMap')||document.querySelector('[data-open-big]'))?.click();
+    }else{showLanding();if(지금주소())globalThis.history?.replaceState?.(null,'',기본주소());}
+  }finally{경로복원=false;}
+}
+globalThis.addEventListener?.('popstate',주소따라가기);
 function mark(id){$('saved').querySelectorAll('.saved-open').forEach(x=>x.classList.toggle('on',x.dataset.id===id));}
 function hideHistory(){const panel=$('historyPanel');if(panel)panel.hidden=true;$('historyBtn')?.setAttribute('aria-expanded','false');}
 function showHistory(){const panel=$('historyPanel');if(!panel)return;panel.hidden=false;$('historyBtn').setAttribute('aria-expanded','true');$('historyClose').focus();}
-function showLanding(){hideHistory();mark(null);viewingId=null;setView('landing');$('main').innerHTML=기획표시.입장화면();$('entryNew').onclick=()=>newForm();$('entrySaved').onclick=showHistory;$('toDay').onclick=()=>$('dayTitle').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});renderRecent();fitBackdrop();addEventListener('resize',fitBackdrop);}
+function showLanding(){주소기록('');hideHistory();mark(null);viewingId=null;setView('landing');$('main').innerHTML=기획표시.입장화면();$('entryNew').onclick=()=>newForm();$('entrySaved').onclick=showHistory;$('toDay').onclick=()=>$('dayTitle').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});renderRecent();fitBackdrop();addEventListener('resize',fitBackdrop);}
 
 // ---------- ① 조건 고르기 (주문서) ----------
 const 선택지={계절:['봄','여름','가을','겨울'],언어권:['영어권','일본어','중국어 간체','중국어 번체'],지역:['중구','동구'],체류기간:['당일','1박2일']};
 const 여러개={언어권:1,지역:1};
-function newForm(){viewingId=null;globalThis.scrollTo?.(0,0);  // 12/02: 첫 화면에서 내려와 있던 위치를 이어받으면 작업 순서 띠가 가려져서 맨 위에서 시작
+function newForm(){주소기록('#new');viewingId=null;globalThis.scrollTo?.(0,0);  // 12/02: 첫 화면에서 내려와 있던 위치를 이어받으면 작업 순서 띠가 가려져서 맨 위에서 시작
   
   hideHistory();
   mark(null);setView('form');
-  const q=(name,label,help)=>`<div class="q"><span>${label}${help?`<small>${help}</small>`:''}</span><div class="pills" data-name="${name}">${선택지[name].map(v=>`<button type="button" class="pill" aria-pressed="false" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`;
+  // 12/02 여러 개 고르는 줄: 고른 버튼에만 ✓(CSS), 줄 이름 아래 '여러 개 선택' → 고르면 'N개 골랐어요'
+  const q=(name,label,help)=>{const 여럿=!!여러개[name];
+    return `<div class="q${여럿?' q-multi':''}"><span>${label}${여럿?`<small class="q-hint">여러 개 선택</small>`:''}</span><div class="pills${여럿?' multi':''}" data-name="${name}">${선택지[name].map(v=>`<button type="button" class="pill" aria-pressed="false" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></div>`;};
   $('main').innerHTML=`${guide(1)}<section class="card">
     <h2>어떤 코스를 만들까요?</h2>
-    <p class="lead">꼭 지킬 조건을 고르고, 바라는 점이 있으면 적어 주세요. AI 에이전트들이 자료 확인부터 코스 초안까지 이어서 만들어요.</p>
-    <p class="note">고른 지역과 여행 조건 안에서 코스를 제안해요. 시작·종료 장소나 식사 방식이 미정이어도 초안부터 볼 수 있어요.</p>
+    <p class="lead">꼭 지킬 조건을 고르면 AI가 자료 확인부터 코스 초안까지 이어서 만들어요. 시작·종료 장소나 식사 방식은 정하지 않아도 돼요.</p>
     <form class="order order-layout" id="order"><div class="order-fields">
-      ${q('계절','계절')}${q('언어권','대상 언어권','여러 개 고를 수 있어요')}${q('지역','지역','여러 개 고를 수 있어요')}${q('체류기간','체류 기간')}
-      <div class="sec">바라는 점 <span class="note">(선택 · 지키기 어려우면 AI가 이유를 남기고 조정할 수 있어요)</span></div>
-      <label class="q"><span>목표</span><input name="목표" maxlength="300" placeholder="예: 필수 대상은 일본인 커플, 중구에서 저녁과 숙박으로 연결"></label>
-      <label class="q"><span>희망 사항<small>한 줄에 하나</small></span><textarea name="희망" rows="3" placeholder="예: 저녁 이후 야경을 넣고 싶어요&#10;이동을 줄이고 여유롭게 식사하고 싶어요"></textarea></label>
-      <section class="upload-data"><h3>가지고 있는 자료 함께 쓰기 <small>(선택)</small></h3>
-        <p class="note">CSV·엑셀(XLSX) 표를 읽어 수요 근거에 더해요. 1MB 이하, 시트당 100행까지예요. 출처·기간·지역·대상·항목·값·단위·표본수 열이 필요해요.</p>
-        <p><a href="/plan/examples/demo.csv" download>시연용 가상 CSV 받기</a> · <a href="/plan/examples/demo.xlsx" download>시연용 가상 엑셀 받기</a></p>
-        <label class="q"><span>자료 파일</span><input type="file" id="dataFile" accept=".csv,.xlsx"></label>
-        <div id="uploadPreview" aria-live="polite"></div><p class="note" id="uploadState">올리지 않으면 기존 자료만 사용해요.</p>
-        <button type="button" class="btn" id="uploadRemove" hidden>자료 빼기</button>
+      <section class="og" aria-labelledby="og-cond"><div class="og-head"><h3 id="og-cond">여행 조건</h3><span class="og-tag must">꼭 골라요</span></div>
+        <p class="og-help">고른 지역과 조건 안에서만 코스를 제안해요.</p>
+        <div class="og-rows">${q('계절','계절')}${q('언어권','대상 언어권','여러 개 고를 수 있어요')}${q('지역','지역','여러 개 고를 수 있어요')}${q('체류기간','체류 기간')}</div>
       </section>
-      </div><aside class="order-summary" aria-label="만들어질 코스 미리보기"><div class="peek" aria-hidden="true"><img src="/plan/characters/promo/raccoon-front.png" alt=""></div><h3>만들어질 코스</h3><div class="sum-chips" id="sumChips"></div><ol class="sum-day" id="sumDay"></ol>
-      <p class="agree">시작하면 중간 알림·경고는 기록에 남기고 <b>코스 초안까지 자동으로 진행</b>해요. 위에서 적용한 자료를 함께 쓰며, 홍보물과 최종 문서는 코스를 확인한 뒤 따로 만들어요.</p>
+      <section class="og" aria-labelledby="og-wish"><div class="og-head"><h3 id="og-wish">바라는 점</h3><span class="og-tag">선택</span></div>
+        <p class="og-help">지키기 어려우면 AI가 이유를 남기고 조정해요.</p>
+        <div class="og-rows">
+        <label class="q"><span>목표</span><input name="목표" maxlength="300" placeholder="예: 필수 대상은 일본인 커플, 중구에서 저녁과 숙박으로 연결"></label>
+        <label class="q"><span>희망 사항</span><textarea name="희망" rows="3" placeholder="한 줄에 하나씩 적어 주세요&#10;예: 저녁 이후 야경을 넣고 싶어요&#10;이동을 줄이고 여유롭게 식사하고 싶어요"></textarea></label>
+        </div>
+      </section>
+      <section class="og upload-data" aria-labelledby="og-data"><div class="og-head"><h3 id="og-data">가지고 있는 자료</h3><span class="og-tag">선택</span></div>
+        <p class="og-help">기관 조사표(CSV·엑셀)를 올리면 수요 근거에 더해요.</p>
+        <label class="drop" id="dropZone"><input type="file" id="dataFile" class="sr-only" accept=".csv,.xlsx">
+          <svg class="drop-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5v12a.5.5 0 0 1-.5.5H7a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5Z"/><path d="M14 3.5V8h4.5M12 17v-5.5M9.5 14l2.5-2.5 2.5 2.5"/></svg>
+          <span class="drop-text"><b id="dropName">파일을 끌어다 놓거나 눌러서 고르세요</b><span>CSV·엑셀 · 1MB 이하 · 시트당 100행까지</span></span>
+          <span class="drop-btn" aria-hidden="true">파일 고르기</span>
+        </label>
+        <p class="upload-state" id="uploadState" aria-live="polite">올리지 않으면 기존 자료만 써요.</p>
+        <div id="uploadPreview" aria-live="polite"></div>
+        <button type="button" class="btn" id="uploadRemove" hidden>자료 빼기</button>
+        <details class="drop-help"><summary>필요한 열 · 예시 파일</summary><p>출처·기간·지역·대상·항목·값·단위·표본수 열이 있어야 해요.</p><p class="drop-samples">시연용 가상 자료 <a href="/plan/examples/demo.csv" download>CSV 받기</a><a href="/plan/examples/demo.xlsx" download>엑셀 받기</a></p></details>
+      </section>
+      </div><aside class="order-summary" aria-label="만들어질 코스 미리보기"><div class="peek" aria-hidden="true"><img src="/plan/characters/promo/raccoon-front.png" alt=""></div><h3>만들어질 코스</h3><div class="sum-chips" id="sumChips"></div><ol class="sum-day" id="sumDay" aria-label="하루 순서"></ol><p class="sum-day-note" id="sumDayNote"></p>
+      <p class="go-later">홍보물·문서는 코스 확인 뒤 만들어요.</p>
       ${last&&last.상태==='진행중'?'<p class="note">지금 만들고 있는 코스가 있어요. 한 번에 하나씩 만들어요. 끝난 뒤 시작해 주세요.</p>':''}
       <div class="go"><span class="note" id="need"></span><span class="err" id="newErr"></span><button class="btn primary big" id="newGo" type="submit" disabled>코스 만들기 시작</button></div></aside>
     </form></section>`;
   const f=$('order');
   let appliedUpload=null,uploadPending=false,uploadVersion=0,uploadError='';
   const 값=()=>{const v={};for(const n in 선택지){const on=[...f.querySelectorAll(`[data-name="${n}"] [aria-pressed=true]`)].map(b=>b.dataset.v);v[n]=여러개[n]?on:on[0]||'';}return v;};
-  const check=()=>{const v=값();const miss=Object.keys(선택지).filter(n=>!v[n]||!v[n].length).map(n=>({계절:'계절',언어권:'언어권',지역:'지역',체류기간:'체류 기간'}[n]));
-    $('need').textContent=uploadPending?(uploadError||'파일 미리보기 아래의 「내용 확인 · 이 자료 적용」을 눌러 주세요.'):miss.length?`남은 것: ${miss.join(', ')}`:'모든 조건을 골랐어요.';$('newGo').disabled=miss.length>0||uploadPending;미리보기(v);};
+  // 12/02 아직 안 고른 조건은 따로 상자로 띄우지 않고 시작 버튼 글자가 말해 준다(조건이 네 줄뿐이라 버튼 하나로 충분)
+  const 조건이름={계절:'계절',언어권:'언어권',지역:'지역',체류기간:'체류 기간'};
+  const check=()=>{const v=값();const miss=Object.keys(선택지).filter(n=>!v[n]||!v[n].length);const need=$('need');
+    need.className='note';need.textContent=uploadPending?(uploadError||'파일 미리보기 아래의 「내용 확인 · 이 자료 적용」을 눌러 주세요.'):'';
+    // 버튼은 늘 '코스 만들기 시작'(하는 일을 이름으로). 덜 골랐으면 같은 줄 오른쪽에 고른 개수만 조용히(예: 2/4)
+    const 전체=Object.keys(선택지).length;$('newGo').innerHTML=miss.length?`<span>코스 만들기 시작</span><small class="go-count" aria-label="조건 ${전체-miss.length}개 고름, ${전체}개 중">${전체-miss.length}/${전체}</small>`:'<span>코스 만들기 시작</span>';
+    f.querySelectorAll('.pills.multi').forEach(ps=>{const h=ps.closest('.q')?.querySelector('.q-hint');const n=ps.querySelectorAll('[aria-pressed=true]').length;if(h)h.textContent=n?`${n}개 골랐어요`:'여러 개 선택';ps.closest('.q')?.classList.toggle('picked',n>0);});
+    $('newGo').disabled=miss.length>0||uploadPending;미리보기(v);};
   const 미리보기=v=>{
-    const chips=[v.계절,(v.언어권||[]).join('·'),(v.지역||[]).join('·'),v.체류기간].filter(Boolean);
-    $('sumChips').innerHTML=chips.length?chips.map(c=>`<span class="chip">${esc(c)}</span>`).join(''):'<span class="note">왼쪽에서 조건을 고르면 여기에 모여요.</span>';
-    const 지역=(v.지역||[]).length?v.지역.join('·'):'선택한 지역';
-    const 단계=v.체류기간==='당일'?[['day','낮',`${지역} 관광`],['eve','저녁','대구 음식 중 선택 · 닭요리 포함'],['home','이후','귀가']]
-      :v.체류기간==='1박2일'?[['day','낮',`${지역} 관광`],['eve','저녁','대구 음식 중 선택 · 닭요리 포함'],['night','밤','야경 → 숙박'],['day2','둘째 날','오전 일정 후 귀가']]
-      :[['day','낮','관광'],['eve','저녁','식사 선택'],['night','이후','체류 기간에 따라 달라져요']];
+    // 12/02 글이 많아 보인다는 의견 → 글 대신 그림(점심·저녁은 같은 식사 그림, 저녁에만 작은 닭다리 표시 — 점심 후보엔 치킨 없음): 조건은 아이콘+값 2칸×2줄, 하루 순서는 아이콘 띠 + 한 줄 설명(사용자 선택 '글 대신 그림')
+    const 그림=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+    const 아이콘={
+      봄:'<circle cx="12" cy="12" r="2.4"/><path d="M12 9.6C12 6 14.5 4.5 14.5 4.5S17 6 12 9.6M14.4 12c3.6 0 5.1 2.5 5.1 2.5S18 17 14.4 12M12 14.4c0 3.6-2.5 5.1-2.5 5.1S7 18 12 14.4M9.6 12C6 12 4.5 9.5 4.5 9.5S6 7 9.6 12"/>',
+      여름:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+      가을:'<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
+      겨울:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M10 4.5 12 6l2-1.5M10 19.5 12 18l2 1.5"/>',
+      당일:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>',
+      '1박2일':'<path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/>',
+      언어:'<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4h0A2 2 0 0 1 4 14z"/>',
+      지역:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+      기간:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>',
+      계절:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>',
+      관광:'<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/>',
+      식사:'<path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M9 3v6"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>',
+      밤:'<path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/>',
+      집:'<path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9M10 19v-5h4v5"/>'};
+    const 조건칸=[['계절',v.계절,아이콘[v.계절]||아이콘.계절],['체류 기간',v.체류기간,아이콘[v.체류기간]||아이콘.기간],['언어권',v.언어권||[],아이콘.언어],['지역',v.지역||[],아이콘.지역]];
+    // 여러 개 고르면 '영어권 외 3'처럼 첫 번째 + 개수(칸 모양 유지, 전체는 왼쪽 버튼에 보임)
+    const 칸값=값=>Array.isArray(값)?(값.length>1?`${esc(값[0])} <small>외 ${값.length-1}</small>`:esc(값[0]||'')):esc(값||'');
+    const 읽기=값=>Array.isArray(값)?값.join(', '):(값||'');
+    $('sumChips').innerHTML=`<ul class="sum-conds">${조건칸.map(([k,값,ic])=>`<li class="${칸값(값)?'':'empty'}" aria-label="${k}: ${칸값(값)?esc(읽기(값)):'아직 안 고름'}">${그림(ic)}<span>${칸값(값)||k}</span></li>`).join('')}</ul>`;
+    const 닭그림=기획표시.닭;
+    const 낮=[['day','오전','관광'],['lunch','점심','식사'],['day','오후','관광']];
+    const 단계=v.체류기간==='1박2일'?[...낮,['eve','저녁','식사'],['night','밤','밤'],['day2','다음 날','관광']]:[...낮,['eve','저녁','식사'],['home','귀가','집']];
+    const 설명=v.체류기간==='1박2일'?'저녁은 닭요리 포함 후보 중에서 고르고, 밤에는 야경 뒤 숙박해요.':v.체류기간==='당일'?'저녁은 닭요리 포함 후보 중에서 고르고 귀가해요.':'체류 기간을 고르면 하루 흐름이 정해져요.';
     $('sumDay').className='sum-day'+(v.체류기간?'':' is-empty');
-    $('sumDay').innerHTML=단계.map(([k,t,d])=>`<li class="s-${k}"><span>${t}</span><p>${k==='eve'&&v.체류기간?기획표시.닭:''}${esc(d)}</p></li>`).join('');
+    $('sumDay').innerHTML=단계.map(([k,t,ic])=>`<li class="s-${k}"><i>${그림(아이콘[ic])}${k==='eve'?`<b class="chick-badge" title="저녁 후보에 닭요리 포함">${닭그림}</b>`:''}</i><span>${t}</span></li>`).join('');
+    $('sumDayNote').textContent=설명;
   };
   f.querySelectorAll('.pills').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;
     if(!여러개[g.dataset.name])g.querySelectorAll('.pill').forEach(x=>x!==b&&x.setAttribute('aria-pressed','false'));
     b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');check();}));
-  $('uploadRemove').onclick=()=>{uploadVersion++;appliedUpload=null;uploadPending=false;uploadError='';$('dataFile').value='';$('uploadPreview').innerHTML='';$('uploadState').textContent='자료를 뺐어요. 기존 자료만 사용해요.';$('uploadRemove').hidden=true;check();};
+  $('uploadRemove').onclick=()=>{uploadVersion++;appliedUpload=null;uploadPending=false;uploadError='';$('dataFile').value='';$('uploadPreview').innerHTML='';$('uploadState').textContent='자료를 뺐어요. 기존 자료만 써요.';$('uploadRemove').hidden=true;파일표시(null);check();};
+  // 12/02 자료 칸: 고른 파일 이름을 칸 안에 보여 주고, 파일을 끌어다 놓아도 고른 것과 같게 처리한다
+  const 파일표시=file=>{const n=$('dropName'),z=$('dropZone');if(n)n.textContent=file?file.name:'파일을 끌어다 놓거나 눌러서 고르세요';z?.classList?.toggle('has-file',!!file);const b=z?.querySelector?.('.drop-btn');if(b)b.textContent=file?'다른 파일':'파일 고르기';};
+  const dz=$('dropZone');
+  if(dz?.addEventListener){
+    ['dragenter','dragover'].forEach(k=>dz.addEventListener(k,e=>{e.preventDefault();dz.classList.add('over');}));
+    ['dragleave','drop'].forEach(k=>dz.addEventListener(k,()=>dz.classList.remove('over')));
+    dz.addEventListener('drop',e=>{e.preventDefault();const fs=e.dataTransfer?.files;if(!fs?.length)return;$('dataFile').files=fs;$('dataFile').onchange();});
+  }
   $('dataFile').onchange=async()=>{
-    const version=++uploadVersion,file=$('dataFile').files[0];appliedUpload=null;uploadError='';
+    const version=++uploadVersion,file=$('dataFile').files[0];appliedUpload=null;uploadError='';파일표시(file);
     if(!file){$('uploadRemove').onclick();return;}
     uploadPending=true;$('uploadRemove').hidden=false;$('uploadPreview').innerHTML='';$('uploadState').textContent='파일을 읽고 숫자·열을 검사하고 있어요.';check();
     try{
@@ -495,6 +647,7 @@ const 아이콘=[ // 돋보기 · 막대그래프 · 지도핀 · 체크 (직접
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 8.5v4M12 12.5 6.5 16M12 12.5l5.5 3.5"/></svg>'];
 const 걸린=(a,b)=>{const s=Math.max(0,Math.round(((b?new Date(b):new Date())-new Date(a))/1000));return s<60?`${s}초`:`${Math.floor(s/60)}분 ${s%60}초`;};
 // 큰 진행 상자는 'AI 작업' 화면(run)에서만 그린다. 다른 화면에서는 syncRun이 작은 줄·알림으로 바꿔 보여 준다.
+let 걸음시작=null;
 function renderProgress(p){
   const box=$('progress');const c=p.조건||{};const 진행=p.상태==='진행중';const 먼저=기획표시.먼저보기(p);
   const head=먼저?'첫 코스가 나왔어요 · AI가 다듬고 검사하는 중이에요':({진행중:'AI 에이전트들이 코스를 만들고 있어요',완료:'코스 초안이 나왔어요',멈춤:'진행이 멈췄어요',중단됨:'실행이 끊겼어요'}[p.상태]||p.상태);
@@ -515,6 +668,8 @@ function renderProgress(p){
     ${로그}
     ${남은.length?'<p class="note">담당자가 정할 항목은 만든 코스에서 간단히 확인할 수 있어요.</p>':''}
     ${p.희망&&p.희망.length?`<p class="note">바라는 점: ${p.희망.map(esc).join(' / ')}</p>`:''}`;
+  // 12/03 3초마다 다시 그려 걸음이 처음부터 다시 시작돼 칸 앞쪽에서만 맴돌았음 → 처음 걷기 시작한 때부터 이어지게 지연 값을 맞춘다(16초 한 바퀴)
+  if(진행){걸음시작??=Date.now();const 지난=(Date.now()-걸음시작)%16000;box.querySelectorAll('.progress-walk .walker').forEach(x=>x.style.animationDelay=`${-(지난+(x.classList.contains('weasel')?1100:0))}ms`);}else 걸음시작=null;
   if($('seeNew'))$('seeNew').onclick=()=>{earlySnap=null;loadList(p.시험id);};
   if($('seeEarly'))$('seeEarly').onclick=()=>{earlyShown=p.기획id;loadList(p.시험id);};
   if($('closeP'))$('closeP').onclick=()=>showLanding();
@@ -559,7 +714,7 @@ function syncRun(){
 // AI 작업 화면: 에이전트들이 일하는 과정만 크게 보여 준다
 function openRun(){
   if(!last)return showLanding();
-  hideHistory();mark(null);viewingId=null;runDone=null;$('main').innerHTML=작성판그리기(last);setView('run');
+  주소기록('#run');hideHistory();mark(null);viewingId=null;runDone=null;$('main').innerHTML=작성판그리기(last);setView('run');
   맞추기(last);
   window.scrollTo?.({top:0});
 }
@@ -618,7 +773,7 @@ const 작성판={기획id:null,값:{}};
 const 재생줄=[];let 재생중=false,알림=null,알림살아있음=false,쓰는중대상=null,맞추기대기=null;
 const 잠깐=ms=>new Promise(r=>setTimeout(r,ms));
 const 움직임줄이기=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const 자료칸=[['자료.근거','수요 근거','조건에 맞는 자료를 고르는 중'],['자료.요약','수요 요약','근거를 읽고 요약을 쓰는 중'],['자료.후보','후보 장소','코스에 넣을 후보를 고르는 중']];
+const 자료칸=[['자료.근거','근거 자료','조건에 맞는 자료를 고르는 중'],['자료.요약','수요 해석','근거를 읽고 요약을 쓰는 중'],['자료.후보','후보 장소','코스에 넣을 후보를 고르는 중']];
 const 칸표시=c=>c?`${c.일차?c.일차+'일차 ':''}${칸이름[c.시간칸]||c.시간칸||''}`:'';
 function 작성판그리기(p){
   if(!p)return '';
@@ -626,7 +781,7 @@ function 작성판그리기(p){
   const 안=(id,이름,설명)=>`<div class="lb-plan" data-plan="${id}"><h4>${이름} <small>${설명}</small></h4><ol class="lb-slots"></ol><p class="lb-wait"><span class="lb-skel"></span><span class="lb-skel short"></span><span class="lb-skel"></span></p></div>`;
   return `<section class="card live-board" id="liveBoard" data-plan-id="${esc(p.기획id)}" aria-label="AI가 쓰는 코스 작성판">
     <div class="lb-head"><span class="lb-dot" aria-hidden="true"></span><h3 id="lbTitle"></h3><span class="note">이미 저장된 값만 이곳에 써져요. 새로고침해도 같은 값이 나와요.</span></div>
-    <div class="lb-sources">${자료칸.map(([k,이름,대기])=>`<div class="lb-field" data-target="${k}"><span class="lb-label">${이름}</span><span class="lb-val" data-wait="${esc(대기)}"></span><span class="lb-who"></span></div>`).join('')}</div>
+    <div class="lb-sources">${자료칸.map(([k,이름,대기])=>`<div class="lb-field ${k==='자료.요약'?'lb-summary':'lb-stat'}" data-target="${k}"><span class="lb-label">${이름}</span><span class="lb-val" data-wait="${esc(대기)}"></span><div class="lb-shape"></div><span class="lb-who"></span></div>`).join('')}</div>
     <p class="lb-legend"><b>AI</b>표시가 있는 칸은 AI 에이전트가 정했고, 나머지는 코드 도구가 자료에서 채웠어요.</p>
     <div class="lb-plans">${안('A','A안','기본 코스')}${안('B','B안','대안 코스')}</div>
     <div class="lb-feed-wrap"><b>작업 기록</b><ol class="lb-feed" id="lbFeed" aria-live="polite"></ol></div>
@@ -684,6 +839,46 @@ function 시간표묶기(list){
     앞때=때;if(날)앞날=날;
   }
 }
+// 12/03 [R113] 같은 출처 번호는 화면에서 뺀다(저장된 기록에는 그대로 남음)
+const 출처빼기=t=>String(t||'').replace(/\s*\[(?:R|S)\d+\]/g,'').replace(/\s+([.,)])/g,'$1');
+// 12/03 후보 이름은 칸 너비에 들어가는 만큼만 한 줄로 쓰고, 나머지는 '외 N곳'(N은 전체 곳수 기준)으로. 칸 너비가 바뀌면 다시 맞춘다
+const 후보줄감시=typeof ResizeObserver==='function'?new ResizeObserver(es=>es.forEach(e=>e.target._맞추기?.())):null;
+function 후보줄맞추기(줄,이름들,전체){
+  if(!줄)return;
+  const 쓰기=k=>{const 남=Math.max(0,전체-k);줄.innerHTML=`<span>${esc(이름들.slice(0,k).join(' · '))}</span>${남?`<span class="lb-more">${k?' ':''}외 ${남}곳</span>`:''}`;};
+  줄._맞추기=()=>{줄.style.whiteSpace='nowrap';for(let k=이름들.length;k>=1;k--){쓰기(k);if(줄.scrollWidth<=줄.clientWidth+1)return;}쓰기(1);};
+  줄._맞추기();후보줄감시?.observe(줄);
+}
+// 12/03 자료 칸(근거·후보·요약)은 서버가 준 긴 글을 화면용으로 다듬어 보여 준다: 숫자는 크게, 요약은 앞 문장만, 전체 글(출처 번호 포함)은 '전체 보기' 안에 그대로
+function 자료모양(el,값){
+  const box=el.querySelector('.lb-shape');if(!box)return;
+  const 대상=el.dataset.target;const 글=String(값||'');
+  if(!글){box.innerHTML='';el.classList.remove('shaped');return;}
+  const 숫자=(re)=>{const m=글.match(re);return m?m[1]:'';};
+  if(대상==='자료.근거'){
+    const 건=숫자(/근거\s*([\d,]+)\s*건/),경고=숫자(/경고\s*([\d,]+)\s*건/);
+    const 종류=글.split(' · ').find(x=>!/근거\s*[\d,]+|경고\s*[\d,]+/.test(x))||'';
+    const 종류들=종류.split('·').map(x=>x.trim()).filter(Boolean);
+    if(!건){box.innerHTML='';el.classList.remove('shaped');return;}
+    // 숫자 세 개 중 앞의 둘(근거 건수 · 살펴본 자료 종류)은 이 칸에서 함께 그린다
+    box.innerHTML=`<div class="lb-stat-in"><span class="lb-label">근거 자료</span><p class="lb-num">${esc(건)}<small>건</small></p><p class="lb-sub">${경고?`<span class="lb-warn">경고 ${esc(경고)}건</span>`:'경고 없음'}</p></div>${종류들.length?`<div class="lb-stat-in"><span class="lb-label">살펴본 자료</span><p class="lb-num">${종류들.length}<small>종</small></p><p class="lb-sub">${esc(종류들.join(' · '))}</p></div>`:''}`;
+  }else if(대상==='자료.후보'){
+    const 곳=숫자(/^\s*([\d,]+)\s*곳/);
+    const 이름들=글.replace(/^\s*[\d,]+\s*곳\s*·\s*/,'').replace(/\s*…\s*$/,'').split(/\s*,\s*/).map(x=>x.replace(/\s*\(.*?\)\s*/g,'').trim()).filter(Boolean);
+    if(!곳){box.innerHTML='';el.classList.remove('shaped');return;}
+    box.innerHTML=`<p class="lb-num">${esc(곳)}<small>곳</small></p><p class="lb-sub lb-fit"></p>`;
+    후보줄맞추기(box.querySelector('.lb-fit'),이름들,Number(String(곳).replace(/,/g,'')));
+  }else if(대상==='자료.요약'){
+    // 요약은 '방문객: … / 좋았던 점: … / … / 해석: …' 줄로 온다. 한 줄은 '해석'(AI가 한 문장으로 씀), 전체 보기는 항목별 전체 글
+    const 줄들=출처빼기(글).split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    const 항목=줄들.map(x=>{const m=x.match(/^([^:：]{1,8})[:：]\s*(.*)$/);return m?{이름:m[1].trim(),글:m[2]}:{이름:'',글:x};});
+    const 해석=항목.find(x=>x.이름==='해석')||(()=>{const m=출처빼기(글).match(/해석[:：]\s*([^\n]+)/);return m?{이름:'해석',글:m[1]}:null;})();
+    const 첫=항목[0]?.글||'';const 한줄=(해석?.글||(첫.match(/^.+?(?:다|요)\.(?=\s|$)/)||[첫])[0]).trim();
+    const 전체=항목.length>1?`<ul class="lb-full-list">${항목.map(x=>`<li>${x.이름?`<b>${esc(x.이름)}</b>`:''}<span>${esc(x.글)}</span></li>`).join('')}</ul>`:`<p>${esc(줄들.join(' '))}</p>`;
+    box.innerHTML=`<p class="lb-lead">${esc(한줄)}</p><details class="lb-full"><summary><span class="lb-open">전체 보기</span><span class="lb-close">접기</span></summary>${전체}</details>`;
+  }
+  el.classList.add('shaped');
+}
 async function 칸쓰기(v,애니){
   if(!v||!v.대상)return;
   if(v.기획id&&v.기획id!==작성판.기획id){if($('liveBoard')&&작성판.기획id)return;작성판.기획id=v.기획id;작성판.값={};}
@@ -694,15 +889,17 @@ async function 칸쓰기(v,애니){
   const 빠짐=!v.값;el.classList.toggle('gone',빠짐);
   const 이름=`${v.AI?'AI 에이전트':'코드 도구'} · ${v.단계||''}`;
   who.className='lb-who '+(v.AI?'ai':'code');
-  if(빠짐){val.textContent='이 칸은 다듬으며 빠졌어요';who.textContent=이름;el.dataset.v='';return;}
+  if(빠짐){if(String(v.대상).startsWith('자료.'))자료모양(el,'');val.textContent='이 칸은 다듬으며 빠졌어요';who.textContent=이름;el.dataset.v='';return;}
   if(el.dataset.v===v.값){who.textContent=이름;return;}
   el.dataset.v=v.값;
-  if(!애니||움직임줄이기()||document.hidden){val.textContent=v.값;who.textContent=이름;return;}
+  if(String(v.대상).startsWith('자료.')){val.textContent=v.값;자료모양(el,v.값);who.textContent=이름;return;}
+  const 보일글=출처빼기(v.값);
+  if(!애니||움직임줄이기()||document.hidden){val.textContent=보일글;who.textContent=이름;return;}
   쓰는중대상=v.대상;el.classList.add('writing');who.textContent=(v.AI?'AI 에이전트':'코드 도구')+' 쓰는 중';
   el.scrollIntoView?.({block:'nearest',behavior:'smooth'});
   const 빨리=재생줄.length>12;const ms=빨리?8:35;   // 서버 화면알림.py의 글자초(0.035)와 같은 속도
   val.textContent='';
-  for(let i=1;i<=v.값.length;i++){val.textContent=v.값.slice(0,i);await 잠깐(ms);}
+  for(let i=1;i<=보일글.length;i++){val.textContent=보일글.slice(0,i);await 잠깐(ms);}
   쓰는중대상=null;el.classList.remove('writing');el.classList.add('fresh');setTimeout(()=>el.classList.remove('fresh'),1600);
   who.textContent=이름;
   await 잠깐(빨리?60:250);
@@ -754,7 +951,7 @@ function 알림연결(){
 
 // ---------- ③ 코스 확인 ----------
 async function show(id,cond,안,버전){
-  mark(id);setView('course');viewingId=id;const main=$('main');main.innerHTML='<p class="empty">불러오는 중…</p>';
+  주소기록('#course/'+encodeURIComponent(id));mark(id);setView('course');viewingId=id;const main=$('main');main.innerHTML='<p class="empty">불러오는 중…</p>';
   try{const rec=await get('/api/plan/record?id='+encodeURIComponent(id)+(안?'&안='+안:'')+(버전?'&버전='+버전:''));if(rec.있음)return showRecord(id,cond||{},rec);}catch{}
   let s;try{s=await get('/api/plan/course?id='+encodeURIComponent(id));}catch(e){main.innerHTML=`<p class="empty">${esc(e.message)}</p>`;return;}
   const k=s.조건||{};cond=cond||{};
@@ -941,6 +1138,8 @@ function closeMap(){
   document.body.classList.remove('map-open');
   document.querySelector('.wrap').inert=false;document.querySelector('body > header').inert=false;
   (returnFocus?.isConnected?returnFocus:$('openMap'))?.focus();
+  // 닫기 버튼·Esc로 지도를 닫으면 주소 기록도 한 칸 되돌려, 다음 뒤로가기가 지도를 다시 열지 않게 한다
+  if(!경로복원&&지금주소().endsWith('/map'))globalThis.history?.state?.하루?history.back():globalThis.history?.replaceState?.(null,'',지금주소().replace(/\/map$/,''));
 }
 function openMap(stops,context={}){
   mealContext=context;mealRequest++;mealPreview=null;
@@ -978,6 +1177,7 @@ function openMap(stops,context={}){
     <div class="explorer-map"><div id="mapbox"></div><div class="meal-legend" id="mealLegend" hidden></div><button type="button" class="meal-open" id="mealOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>저녁 후보 <span id="mealOpenCount"></span></button><p class="map-reference-note">시설·권역의 대표 위치 기준 · 코스 이해용으로 정리한 동선(실제 보행 안내와 다를 수 있음) · 이동시간은 원본 자료 기준 · 대중교통 경로 미연결</p></div>
     <aside class="place-panel" id="placePanel" aria-label="선택한 장소 설명" aria-live="polite" hidden></aside></div>`;
   view.hidden=false;view.classList.remove('place-open');document.body.classList.add('map-open');setView('map');
+  주소기록(`#course/${encodeURIComponent(context.id||viewingId||'')}/map`);
   document.querySelector('.wrap').inert=true;document.querySelector('body > header').inert=true;
   $('backCompare').onclick=closeMap;
   view.querySelectorAll('[data-stop]').forEach(button=>button.onclick=()=>selectStop(Number(button.dataset.stop)));
@@ -1248,15 +1448,19 @@ $('newBtn').onclick=()=>newForm();
 $('runChip').onclick=()=>{if(last&&last.상태==='완료'&&last.시험id&&runDone===last.기획id){runDone=null;loadList(last.시험id);}else openRun();};
 $('historyBtn').onclick=()=>{$('historyPanel').hidden?showHistory():hideHistory();};
 $('historyClose').onclick=()=>{hideHistory();$('historyBtn').focus();};
+$('historyPanel').onscroll=e=>e.target.classList.toggle('scrolled',e.target.scrollTop>4);  // 내려 갔을 때만 탭 아래 옅은 그림자
 document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;
+  if($('deleteDialog')?.open)return;  // 삭제 확인 창은 스스로 닫힌다(취소)
+  if(savedPicked.size&&!$('historyPanel').hidden){savedPicked.clear();renderSaved();return;}  // 고른 것부터 풀고, 한 번 더 누르면 창을 닫는다
   if(!$('historyPanel').hidden){hideHistory();$('historyBtn').focus();return;}
   const close=document.querySelector('.edit-side:not([hidden]) [data-close-edit]');if(close)close.click();});
 (async()=>{
   알림연결();
-  showLanding();
+  경로복원=true;showLanding();경로복원=false;  // 새로고침한 주소(#)는 아래에서 따라간다
   const items=await loadList();
   let p=null;try{p=(await get('/api/plan/latest')).기획;}catch{}
-  if(p&&p.상태==='진행중'){last=p;openRun();watch(p.기획id);return;}  // 새로고침해도 진행 상황을 이어서 보여 줌
+  if(p&&p.상태==='진행중'){last=p;if(지금주소().length<=1||지금주소()==='#run'){openRun();watch(p.기획id);return;}watch(p.기획id);}
+  if(지금주소().length>1)await 주소따라가기();  // 새로고침해도 진행 상황을 이어서 보여 줌
 })();
 
 }

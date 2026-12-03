@@ -17,10 +17,13 @@ function 확정요약(p){
 }
 function 칸묶음(시간칸){return ['저녁'].includes(시간칸)?'eve':['밤','숙박'].includes(시간칸)?'night':'day';}
 function 어두움(톤,시간칸){return 톤==='B'||(톤==='A+B'&&['저녁','밤','숙박'].includes(시간칸));}
-if(typeof module!=='undefined')module.exports={캐릭터,그림,재생성설정,확정요약,칸묶음,어두움};
+// 12/02: 시안틀영역을 Node 시험에서도 그리도록 esc·톤설명을 내보내기 앞에 둔다.
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const 톤설명={A:['따뜻한 귀향 탐험','갈색·크림 계열 · 반가움과 호기심 · 낮 장면에 어울려요'],B:['별빛 밤 탐험','어두운 배경과 별빛 포인트 · 저녁·밤 체류를 강조해요'],
+  C:['정보 안내형','흰 배경 · 읽기 쉬운 안내 · 지도·코스 카드에 어울려요'],'A+B':['낮은 귀향 · 밤은 별빛','시간 칸에 따라 낮은 A, 저녁·밤·숙박은 B로 나눠요']};
+if(typeof module!=='undefined')module.exports={캐릭터,그림,재생성설정,확정요약,칸묶음,어두움,시안틀영역};
 if(typeof document==='undefined')return;
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function get(url){const r=await fetch(url);const d=await r.json();if(!r.ok)throw new Error(d.오류||'불러오기 실패');return d;}
 let token=null,poll=null;
 async function post(url,body){
@@ -28,8 +31,6 @@ async function post(url,body){
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':token},body:JSON.stringify(body)});
   const d=await r.json();if(!r.ok)throw new Error(d.오류||'요청 실패');return d;
 }
-const 톤설명={A:['따뜻한 귀향 탐험','갈색·크림 계열 · 반가움과 호기심 · 낮 장면에 어울려요'],B:['별빛 밤 탐험','어두운 배경과 별빛 포인트 · 저녁·밤 체류를 강조해요'],
-  C:['정보 안내형','흰 배경 · 읽기 쉬운 안내 · 지도·코스 카드에 어울려요'],'A+B':['낮은 귀향 · 밤은 별빛','시간 칸에 따라 낮은 A, 저녁·밤·숙박은 B로 나눠요']};
 const 오전설명={후보일정추가:'후보 일정 추가',자유시간:'자유시간',종료장소로바로:'종료 장소로 바로 이동'};
 const 상태말={진행중:'만드는 중',홍보완료:'홍보 초안 나옴',산출물완료:'최종 산출물 완성',실패:'멈춤',중단됨:'끊김'};
 // 12/02: 작업 순서 띠는 plan.js의 작업단계 하나로 모든 화면에 같은 자리(카드 위)·같은 4단계로 그린다.
@@ -508,11 +509,18 @@ const 틀크기={'SNS 카드뉴스':[1080,1350],'리플릿':[1123,1588],'포스�
 let 틀언어='한국어',시안틀새로=()=>{};
 function 시안틀영역(r,langs){
   const list=r.디자인?.새시안;if(!list?.length)return '';
-  const 선택=r.디자인.시안선택||{};
+  const 선택=r.디자인.시안선택||{},고를것=list.some(k=>!k.톤틀);
   return `<div class="tpl-pick"><h3>홍보물 시안 고르기 <span class="draft-badge">색·포즈는 팀 확정 전</span></h3>
-  <p class="note">같은 코스·문구를 여러 디자인 틀에 넣어 보여 줘요. 시안을 바꿔 봐도 AI를 다시 돌리지 않아요. 카드를 눌러 비교하고, 쓸 시안은 <b>이 시안으로 정하기</b>를 눌러 주세요. 정한 시안이 내려받기(ZIP)에 들어가요.</p>
+  <p class="note">같은 코스·문구를 디자인 틀에 넣어 보여 줘요. 시안을 봐도 AI를 다시 돌리지 않아요.${list.some(k=>k.톤틀)?' SNS 카드뉴스는 고른 톤의 틀 하나로 그려요.':''}${고를것?' 나머지 홍보물은 카드를 눌러 비교하고, 쓸 시안은 <b>이 시안으로 정하기</b>를 눌러 주세요. 정한 시안이 내려받기(ZIP)에 들어가요.':''}</p>
   ${langs.length>1?`<div class="lang-tabs design-lang" role="group" aria-label="홍보물 언어"><span class="note">홍보물 언어</span>${langs.map((l,i)=>`<button type="button" class="pill" aria-pressed="${i===0}" data-lang="${esc(l)}">${esc(l==='한국어'?'한국어':l+' 번역본')}</button>`).join('')}</div>`:''}
-  ${list.map(k=>{const saved=k.시안.find(x=>x.id===선택[k.종류]&&x.가능),cur=saved||k.시안.find(x=>x.가능)||k.시안[0];
+  ${list.map(k=>{if(k.톤틀){const t=k.톤틀,설명=톤설명[t.톤]?.[0]||t.톤;
+    // 12/02 예진 요청: SNS 카드뉴스는 톤마다 틀이 하나 → 고를 카드 없이 그 톤의 틀만 보여 준다.
+    return `<section class="tpl-kind tpl-tone" data-kind="${esc(k.종류)}" data-src="${esc(t.주소)}"><h4>${esc(k.종류)}</h4>
+    <div class="tone-frame"><span class="tone-chip">톤 · ${esc(설명)}</span><b>${esc(t.이름)} 틀</b><small>${esc(t.설명)}</small></div>
+    <p class="note">톤마다 틀이 하나라 따로 고르지 않아요. 다른 틀을 보려면 위 <b>톤앤매너</b>를 바꿔 홍보물을 다시 만들어요.</p>
+    <div class="tpl-view tone-view"><iframe title="${esc(k.종류)} ${esc(t.이름)} 틀 미리보기" loading="lazy"></iframe></div>
+    <div class="design-actions"><a class="btn tpl-open" target="_blank" rel="noopener">이 틀 크게 보기 · 인쇄</a></div></section>`;}
+    const saved=k.시안.find(x=>x.id===선택[k.종류]&&x.가능),cur=saved||k.시안.find(x=>x.가능)||k.시안[0];
     return `<section class="tpl-kind" data-kind="${esc(k.종류)}" data-saved="${esc(saved?.id||'')}"><h4>${esc(k.종류)}</h4>
     ${k.안내?.length?`<details class="card-warn"><summary>틀에 넣으며 바뀐 점 ${k.안내.length}건</summary><ul>${k.안내.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
     <div class="tpl-cards" role="radiogroup" aria-label="${esc(k.종류)} 시안">${k.시안.map(x=>`<button type="button" class="tpl-card" role="radio" aria-checked="${x.id===cur.id}" data-id="${esc(x.id)}" data-src="${esc(x.주소)}" data-pages="${x.쪽}" ${x.가능?'':'disabled'}><img src="${esc(x.썸네일)}" alt=""><b>${esc(x.이름)}</b><small>${esc(x.가능?x.설명:x.이유)}</small>${saved?.id===x.id?'<em>사용할 시안</em>':''}</button>`).join('')}</div>
@@ -521,7 +529,12 @@ function 시안틀영역(r,langs){
 }
 function 시안틀연결(r,홍보id){
   틀언어='한국어';const 새로=[];
-  document.querySelectorAll('.tpl-kind').forEach(sec=>{
+  document.querySelectorAll('.tpl-tone').forEach(sec=>{
+    const frame=sec.querySelector('iframe'),open=sec.querySelector('.tpl-open');
+    const show=()=>{const src=sec.dataset.src+(틀언어==='한국어'?'':'&lang='+encodeURIComponent(틀언어));frame.src=src;open.href=src;};
+    새로.push(show);show();
+  });
+  document.querySelectorAll('.tpl-kind:not(.tpl-tone)').forEach(sec=>{
     const kind=sec.dataset.kind,frame=sec.querySelector('iframe'),view=sec.querySelector('.tpl-view'),open=sec.querySelector('.tpl-open'),msg=sec.querySelector('.tpl-msg'),save=sec.querySelector('.tpl-save');
     const pick=()=>sec.querySelector('.tpl-card[aria-checked="true"]');
     const show=()=>{const b=pick();if(!b)return;const [w0,h]=틀크기[kind]||[1123,1587],w=kind==='SNS 카드뉴스'?w0*Number(b.dataset.pages||1):w0;
