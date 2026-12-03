@@ -51,6 +51,12 @@ td code{white-space:nowrap}td code,p code,li code{font-size:13px;background:var(
 .card{border-top:2px solid var(--ink);padding-top:10px}
 .card ol,.card ul{margin:6px 0 0;padding-left:20px}.card li{margin:3px 0}
 .alt{background:var(--card)}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:14px 0 22px;padding:0;list-style:none;counter-reset:f}
+.flow li{border:1.5px solid currentColor;border-radius:10px;padding:10px 12px;background:var(--bg);font-size:14px;line-height:1.5}
+.flow li.ai{border-color:var(--g);background:var(--gt)}.flow li.who{border-style:dashed}
+.flow small{display:block;color:var(--mute);font-size:12px}.flow b{display:block;font-size:15px}
+.flow li::before{counter-increment:f;content:counter(f,decimal-leading-zero);font:500 13px "Space Grotesk",sans-serif;color:var(--mute)}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
 @media(max-width:700px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
@@ -91,6 +97,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
   <p class="sec-note">총괄 AI·자료 수집 AI는 코드 경로가 남아 있어 CLI(<code>python app/공통/총괄.py &lt;기록id&gt;</code>)에서는 쓸 수 있다. 담당자 화면에는 여전히 "총괄 에이전트"라는 이름으로 진행이 표시되지만, 실제 판단은 규칙 코드(<code>다음_할일</code>)가 한다.</p>
 
   <h3>보존 중인 에이전트 (4개) — 앱 자동 경로에서는 코드가 대신함</h3>
+  <p class="sec-note">홍보 검토(4단계)는 웹 앱이 그대로 쓰므로 보존 목록이 아니라 위 주요 에이전트 표에 있다.</p>
   <table class="stack">
     <thead><tr><th>에이전트</th><th>파일</th><th>원래 역할</th><th>앱에서 대신하는 코드</th></tr></thead>
     <tbody>
@@ -102,11 +109,22 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
   </table>
 
   <h3>AI 연결 방식</h3>
-  <p>모든 AI 호출은 한 창구(<code>공통/에이전트실행.py</code> → <code>공통/run_stage.py</code>)를 지난다. <code>.env</code>의 <code>AI_PROVIDER</code>로 <b>Gemini</b>(기본) · <b>Groq</b> · <b>Claude</b>(Agent SDK, 배포 서버에는 설치 안 됨)를 고른다. Gemini가 혼잡·한도로 실패하면 남은 시간 안에 예비 Gemini 키(<code>GEMINI_API_KEY_2</code>) → 예비 모델(<code>GEMINI_MODEL_2</code>) → Groq(<code>공통/groq실행.py</code>, SDK 없이 직접 호출) 순으로 넘긴다. 창구가 하는 일: 호출 한도 확인 → 에이전트 파일 읽기(필요하면 지침·CSV를 동봉) → 역할별 제한 시간 적용 → 503·429 같은 혼잡 오류만 5·15·45초 뒤 재시도 → 응답에서 JSON 꺼내기 → 성공·실패를 기획 기록에 남김. 실패해도 예외를 올리지 않고 기록에 남긴다.</p>
+  <p>모든 AI 호출은 한 창구(<code>공통/에이전트실행.py</code> → <code>공통/run_stage.py</code>)를 지난다. <code>.env</code>의 <code>AI_PROVIDER</code>로 <b>Gemini</b> · <b>Groq</b> · <b>Claude</b>(Agent SDK) 중 하나를 고르는데, 배포 설정값은 <b>Gemini</b>이고 Claude 부품은 배포 <code>requirements.txt</code>에 없다(코드의 빈 설정 기본값은 claude라서 <code>AI_PROVIDER</code>를 꼭 적어야 함). Gemini가 혼잡·한도로 실패하면 남은 시간 안에 예비 Gemini 키(<code>GEMINI_API_KEY_2</code>) → 예비 모델(<code>GEMINI_MODEL_2</code>) → Groq(<code>공통/groq실행.py</code>, SDK 없이 직접 호출) 순으로 넘긴다. 창구가 하는 일: 호출 한도 확인 → 에이전트 파일 읽기(필요하면 지침·CSV를 동봉) → 역할별 제한 시간 적용 → 503·429 같은 혼잡 오류만 5·15·45초 뒤 재시도 → 응답에서 JSON 꺼내기 → 성공·실패를 기획 기록에 남김. 실패해도 예외를 올리지 않고 기록에 남긴다.</p>
 </div></section>
 
 <section class="band alt" id="flow"><div class="wrap">
   <h2>2. 작동 방식</h2>
+  <h3>한눈에 보기 — 기획 한 번</h3>
+  <ol class="flow">
+    <li><b>조건·자료</b><small>코드가 CSV에서 근거표·장소 후보를 고름</small></li>
+    <li class="ai"><b>수요 요약 ∥ 코스 주문</b><small>AI 둘을 동시에. 코스 AI는 요약을 기다리지 않음</small></li>
+    <li><b>조립·검사</b><small>코드가 장소·운영·이동·시각을 채우고 검사</small></li>
+    <li class="ai"><b>검증 → 규칙 총괄</b><small>AI 검증 결과를 보고 규칙 코드가 보완·마침을 고름</small></li>
+    <li class="who"><b>담당자 확정</b><small>사람이 A/B안 비교·수정·버전 선택</small></li>
+    <li class="ai"><b>홍보·산출물</b><small>홍보 AI 문구 → 코드가 검사·배치·묶기</small></li>
+  </ol>
+  <p class="sec-note">초록 = AI, 실선 = 코드, 점선 = 사람. AI는 모두 설정값 Gemini로 부르고, 막히면 예비 키·모델을 거쳐 Groq로 넘긴다. 자세한 층 구성은 그림 1, 보완 반복은 그림 2.</p>
+
   <div class="key"><span><i style="border-color:var(--g);background:var(--gt)"></i>AI 에이전트</span><span><i style="border-color:currentColor"></i>코드(파이썬·자바스크립트)</span><span><i style="border-color:var(--g);border-style:dashed"></i>있지만 웹 앱·배포에서 안 쓰는 AI</span></div>
 
   <figure>
@@ -146,7 +164,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
       <rect class="cd" x="670" y="467" width="270" height="38" rx="8"/><text class="t1" x="805" y="491" text-anchor="middle">Supabase (기록 복사 · 이동캐시)</text>
       <!-- 외부 -->
       <rect class="cd" x="150" y="555" width="170" height="52" rx="8"/><text class="t1" x="235" y="577" text-anchor="middle">카카오·TMAP·ODsay</text><text class="t2" x="235" y="596" text-anchor="middle">지도 · 좌표 · 길</text>
-      <rect class="ai" x="330" y="555" width="240" height="52" rx="8"/><text class="t1" x="450" y="577" text-anchor="middle">Gemini (기본)</text><text class="t2" x="450" y="596" text-anchor="middle">막히면 예비 키·모델 → Groq</text>
+      <rect class="ai" x="330" y="555" width="240" height="52" rx="8"/><text class="t1" x="450" y="577" text-anchor="middle">Gemini (설정값)</text><text class="t2" x="450" y="596" text-anchor="middle">막히면 예비 키·모델 → Groq</text>
       <rect class="ai off" x="580" y="555" width="120" height="52" rx="8"/><text class="t1" x="640" y="577" text-anchor="middle">Claude</text><text class="t2" x="640" y="596" text-anchor="middle">선택·배포엔 없음</text>
       <rect class="cd" x="710" y="555" width="110" height="52" rx="8"/><text class="t1" x="765" y="577" text-anchor="middle">Resend</text><text class="t2" x="765" y="596" text-anchor="middle">산출물 메일</text>
       <rect class="cd" x="830" y="555" width="110" height="52" rx="8"/><text class="t1" x="885" y="577" text-anchor="middle">인스타</text><text class="t2" x="885" y="596" text-anchor="middle">카드뉴스 게시</text>
