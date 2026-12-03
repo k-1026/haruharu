@@ -181,7 +181,7 @@ def _저녁사진():
 def _표지(b, c, scenes, rows):
     root = _판(c, 'navy')
     L = c['L']
-    지역 = 공통.지역글(b)
+    지역 = 공통.지역글(b, c)
     기간 = L('당일') if c['당일'] else L('1박 2일')
     D._d글(root, 70, 118, f"{L('대구')} {지역} · {기간}" if 지역 else f"{L('대구')} · {기간}", 42, '#fff', '800')
     D._추가(root, 'line', x1=480, y1=104, x2=W - 70, y2=104, stroke='#fff', opacity='.75', **{'stroke-width': '3'})

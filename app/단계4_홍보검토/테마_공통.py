@@ -49,9 +49,15 @@ def 칸이름(s, r):
     return slot
 
 
-def 지역글(b):
+def 지역글(b, c=None):
+    """조건의 지역(예: 중구). c를 주면 고른 언어로 바꾼다(12/03: 일본어판에 '중구'가 한글로 남던 문제). 낱말표에 없으면 그대로."""
     지역 = (b.get('조건') or {}).get('지역') or ''
-    return ' · '.join(지역) if isinstance(지역, (list, tuple)) else re.sub(r"[\[\]']", '', str(지역)).strip()
+    글 = ' · '.join(지역) if isinstance(지역, (list, tuple)) else re.sub(r"[\[\]']", '', str(지역)).strip()
+    code = (c or {}).get('code') or 'ko'
+    if code == 'ko' or not 글:
+        return 글
+    from app.단계4_홍보검토.낱말 import 낱말
+    return re.sub(r'[가-힣]+', lambda m: 낱말(m.group(), code) or m.group(), 글)
 
 
 def 저녁후보(b, r):

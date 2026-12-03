@@ -268,3 +268,25 @@ class 테마틀번역시험(unittest.TestCase):
         self.assertIsNone(_외국곳('국채보상운동기념관', 'en'))   # 용어집 '미확인'은 지어내지 않고 한국어로 둔다
         일본어판 = _d조건({'조건': {}, '확인': {}}, '일본어')
         self.assertEqual(_d이름(일본어판, '대구광역시 중구 근대골목'), '大邱近代通り')
+
+
+class 인쇄일본어시험(unittest.TestCase):
+    """12/03: 탑승권·에디토리얼·여행계정 테마의 일본어 포스터·리플릿에 지역('중구')·사진 출처가 한글로 남던 문제."""
+
+    def test_테마_포스터_리플릿_일본어판에_지역과_출처가_한글로_남지_않는다(self):
+        import re
+        from app.시험.test_홍보물문구 import 묶음
+        from app.단계4_홍보검토.디자인 import 만들기
+        from app.단계4_홍보검토 import 테마_공통
+        한글 = re.compile(r'[가-힣]+')
+        for tone in ['탑승권', '에디토리얼', '여행계정']:
+            b = 묶음(종류=('포스터', '리플릿'))
+            b['확인']['톤앤매너'] = tone
+            for x in 만들기(b, 'http://localhost/tour?c=t', '일본어'):
+                글 = re.sub(r'(href|src)="[^"]*"', '', x['svg'])
+                with self.subTest(tone=tone, 종류=x['종류']):
+                    self.assertNotIn('중구', 글)
+                    self.assertNotIn('사진:', 글)
+                    self.assertNotIn('공공누리', 글)
+        self.assertEqual(테마_공통.지역글({'조건': {'지역': ['중구', '동구']}}, {'code': 'ja'}), '中区 · 東区')
+        self.assertEqual(테마_공통.지역글({'조건': {'지역': '중구'}}), '중구')
