@@ -239,3 +239,32 @@ class 화면언어단추시험(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class 테마틀번역시험(unittest.TestCase):
+    """12/03 사용자: 탑승권 SNS 영어판에 일본어 장소 이름·출처가 나오고, 테마 고정 글자는 한국어로 남았다."""
+
+    def test_테마_틀이_쓰는_열쇠도_모두_표에_있다(self):
+        keys = set()
+        for 이름 in ('테마_탑승권.py', '테마_에디토리얼.py', '테마_여행계정.py', '테마_공통.py', '테마_인쇄.py'):
+            tree = ast.parse((ROOT / 'app/단계4_홍보검토' / 이름).read_text(encoding='utf-8'))
+            for n in ast.walk(tree):
+                if not (isinstance(n, ast.Call) and n.args and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str)):
+                    continue
+                f = n.func
+                if (isinstance(f, ast.Name) and f.id == 'L') or (isinstance(f, ast.Subscript) and isinstance(f.slice, ast.Constant) and f.slice.value == 'L'):
+                    keys.add(n.args[0].value)
+        self.assertGreater(len(keys), 80)
+        없는것 = sorted(k for k in keys if any('가' <= ch <= '힣' for ch in k) and not any(N.표()[묶음].get(k) for 묶음 in ('홍보물', '랜딩', '낱말')))
+        self.assertEqual(없는것, [])
+
+    def test_영어판_장소이름과_사진출처는_일본어가_아니다(self):
+        from app.단계4_홍보검토.디자인 import _d이름, _d출처, _d조건, _외국곳
+        c = _d조건({'조건': {'계절': '봄', '체류기간': '1박2일'}, '확인': {}}, '영어권')
+        self.assertEqual(_d이름(c, '대구광역시 중구 근대골목'), 'Modern Cultural Alley')
+        self.assertEqual(_d출처('사진: 대구광역시 · 공공누리 제1유형', c['code']), 'Photo: Daegu Metropolitan City · KOGL Type 1')
+        self.assertEqual(_d출처('AI로 만든 이미지', 'ja'), 'AI生成イメージ')
+        self.assertEqual(_외국곳('서문시장 주변', 'en'), 'Seomun Market area')
+        self.assertIsNone(_외국곳('국채보상운동기념관', 'en'))   # 용어집 '미확인'은 지어내지 않고 한국어로 둔다
+        일본어판 = _d조건({'조건': {}, '확인': {}}, '일본어')
+        self.assertEqual(_d이름(일본어판, '대구광역시 중구 근대골목'), '大邱近代通り')

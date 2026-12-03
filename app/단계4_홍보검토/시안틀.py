@@ -343,6 +343,9 @@ def 썸네일(tid):
     return (틀폴더 / item['thumb']).read_bytes()
 
 
+테마톤 = ('탑승권', '에디토리얼', '여행계정')   # 12/03 사용자 확정 테마: SNS·포스터·리플릿 한 벌
+
+
 def 목록(b, 홍보물, 홍보id):
     """담당자 화면용: 이번에 만든 홍보물 종류마다 고를 수 있는 시안과 안내. 언어는 화면이 주소 뒤에 &lang=으로 붙인다."""
     from urllib.parse import urlencode
@@ -350,7 +353,16 @@ def 목록(b, 홍보물, 홍보id):
     n = len(course['stops'])
     out = []
     톤 = (b.get('확인') or {}).get('톤앤매너') or 'A+B'
+    테마 = 톤 in 테마톤
     for kind in 홍보물:
+        if 테마 and kind in ('포스터', '리플릿'):
+            # 12/03 사용자: 테마(탑승권 등)를 골랐으면 포스터·리플릿도 SNS와 같은 테마로(테마_인쇄.py). 예전 시안 고르기 카드는 내지 않는다.
+            from app.단계4_홍보검토.디자인 import SNS톤틀
+            이름, _ = SNS톤틀[톤]
+            out.append({'종류': kind, '안내': [], '시안': [], '톤틀': {
+                '톤': 톤, '이름': 이름, '설명': f'SNS 카드뉴스와 같은 {이름} 디자인의 {kind}',
+                '주소': '/plan/design?' + urlencode({'id': 홍보id, 'kind': kind})}})
+            continue
         if kind == 'SNS 카드뉴스':
             # 12/02 예진 요청: SNS 카드뉴스는 톤마다 틀 하나(디자인.py). 고를 카드 없이 고른 톤의 틀만 보여 준다.
             from app.단계4_홍보검토.디자인 import SNS톤틀

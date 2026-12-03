@@ -434,6 +434,25 @@ class 홍보시험(unittest.TestCase):
         self.assertIn('sns_01.svg', names)
         self.assertEqual((self.runs / hid / '4단계_구조화.json').read_bytes(), before)
 
+    def test_테마를_고르면_포스터_리플릿도_같은_테마로_보여주고_ZIP에_넣는다(self):
+        # 12/03 사용자: '여행 탑승권'을 골랐는데 포스터·리플릿은 예전 시안 고르기 카드(다른 디자인)가 나왔다.
+        import io
+        import zipfile
+        s = self.서비스(가짜홍보())
+        s.코스확정(self.값(코스이름='탑승권 코스'))
+        hid = s.시작(self.값(코스이름='탑승권 코스', 톤앤매너='탑승권', 홍보물=['SNS 카드뉴스', '포스터', '리플릿']))['홍보id']
+        self.기다리기(s, hid)
+        새시안 = s.결과(hid)['디자인']['새시안']
+        self.assertEqual([k['종류'] for k in 새시안], ['SNS 카드뉴스', '포스터', '리플릿'])
+        for k in 새시안:
+            self.assertEqual(k['시안'], [], k['종류'])
+            self.assertEqual(k['톤틀']['톤'], '탑승권')
+            self.assertEqual(k['톤틀']['이름'], '여행 탑승권')
+        self.assertIn('kind=%ED%8F%AC%EC%8A%A4%ED%84%B0', 새시안[1]['톤틀']['주소'])
+        with zipfile.ZipFile(io.BytesIO(s.디자인묶음(hid, 'http://127.0.0.1:8790'))) as z:
+            names = z.namelist()
+        self.assertFalse([n for n in names if n.startswith('새시안/')], names)  # 예전 시안 틀은 넣지 않는다
+
     def test_새시안틀_번역본은_틀의_고정글자와_시간이름도_바꾼다(self):
         from app.단계4_홍보검토 import 시안틀
         b = {'장면': [{'장면ID': '낮-1', '시간칸': '낮', '장소': '대구광역시 중구 근대골목',

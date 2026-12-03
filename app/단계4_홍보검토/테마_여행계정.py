@@ -423,7 +423,7 @@ def _끝(b, c):
 def _마감(root, c, 장, 총, credit=''):
     D._d글(root, W - 60, 78, f'{장:02d} / {총:02d}', 28, '#fff', '700', 'end')
     if credit:
-        D._d글(root, W - 60, H - 24, D._d출처(credit, c['ja']), 17, '#d5def2', '500', 'end')
+        D._d글(root, W - 60, H - 24, D._d출처(credit, c['code']), 17, '#d5def2', '500', 'end')
 
 
 def SNS(b, language, scenes, rows):

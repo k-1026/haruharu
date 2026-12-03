@@ -371,6 +371,10 @@ _V3사진 = [
     ('한의약박물관', '약령시한의약박물관_외관_위키.jpg', '사진: Mobius6 · Wikimedia Commons · CC BY-SA 4.0 · 잘라 씀'),
     ('국채보상운동기념관', '국채보상운동기념관_입구_대구시.jpg', '사진: 대구광역시 · 공공누리 제1유형(출처표시)'),
     ('스파크', '동성로스파크_야경_대구시.jpg', '사진: 대구광역시 · 공공누리 제1유형(출처표시)'),
+    # 12/03 사용자 선택 L1(정리본/시안_홍보사진_후보_도서관_1203.html). 한국관광콘텐츠랩 관광정보 '국채보상운동기념도서관'
+    # 1번 사진(tong.visitkorea.or.kr 3569648, 1620×1080), 사진별 공공누리 제1유형 확인. 4:5로 잘라 관광공사 표시는 빠짐.
+    # 더현대 대구는 관광공사 사진이 모두 제3유형(변경 금지)이라 카드가 없다.
+    ('기념도서관', '국채보상운동기념도서관_외관_관광공사.jpg', '사진: 한국관광공사 · 공공누리 제1유형(출처표시)'),
 ]
 
 
@@ -546,13 +550,10 @@ def _d맞춤(text, size, width, least=28):
     return size
 
 
-def _d출처(credit, ja):
-    if ja:
-        for k, v in [('AI로 만든 이미지', 'AI生成イメージ'), ('사진:', '写真:'), ('잘라 씀', 'トリミング'), ('국가유산청', '国家遺産庁'), ('대구광역시 남구', '大邱広域市南区'),
-                     ('대구광역시', '大邱広域市'), ('공공누리 제1유형(출처표시)', '公共ヌリ第1類型(出典表示)'), ('공공누리 제1유형', '公共ヌリ第1類型'),
-                     ('공공누리', '公共ヌリ')]:
-            credit = credit.replace(k, v)
-    return credit
+def _d출처(credit, code):
+    """사진 출처 글을 고른 언어로(12/03: 예전엔 외국어판이면 모두 일본어로 바꿨음). True는 예전 호출(일본어)."""
+    code = 'ja' if code is True else (code or 'ko')
+    return 사진출처(credit, code) if code != 'ko' else credit
 
 
 def _h하늘(c, slot):
@@ -676,7 +677,7 @@ def _h창(root, c, href, credit, x, y, w, h, 빈칸=None, rx=100, 출처왼쪽=F
                   preserveAspectRatio='xMidYMax meet', filter='url(#stk)')
     _추가(root, 'rect', x=x, y=y, width=w, height=h, rx=rx, fill='none', stroke='#fff', stroke_width=6, opacity='.92')
     if href and credit:
-        text = _d출처(credit, c['ja'])
+        text = _d출처(credit, c['code'])
         size = 19
         tw = _폭(text, size) * .9 + 26
         while tw > w - 80 and size > 14:
@@ -768,7 +769,9 @@ def _코스사진들(b, scenes, 개수):
 
 def _d이름(c, place):
     n = _장소명(place)
-    return _짧은이름(_일본어표기().get(n, n) if c['ja'] else n)
+    # 12/03: 외국어판은 그 언어의 용어집 표기(예전엔 영어판에도 일본어 이름이 나왔음). 용어집에 없거나 미확인이면 한국어 그대로
+    표기 = (_일본어표기() if c['code'] == 'ja' else 장소표(c['code'])) if c['ja'] else {}
+    return _짧은이름(표기.get(n) or n)
 
 
 def _d일정(b, c, scenes, rows):
@@ -829,7 +832,7 @@ def _SNS표지v3(b, language, cover, scenes=(), rows=()):
     if not 그림 and c['계절'] == '가을' and _표지배경():
         photos.append((_표지배경(), '사진: 대구광역시 남구 · 공공누리 제1유형'))
     photos += _코스사진들(b, scenes, 1 - len(photos))  # 창은 한 장(사진마다 출처)
-    l1 = (f"{c['계절ja']}の大邱、" if c['계절ja'] else '大邱、') if ja else (f"{c['계절']} 대구," if c['계절'] else '대구,')
+    l1 = L('{계절} 대구,', 계절=c['계절ja'] if ja else c['계절']) if c['계절'] and (c['계절ja'] or not ja) else L('대구,')  # 12/03: 영어판에 'の大邱' 나오던 것
     l2 = L('낮부터 밤까지', '昼から夜まで')
     if 그림:  # 일본어는 AI 초안(12/02, 홍보물 일본어 검수표)
         l1, l2 = L('오늘,', '今日、'), L('대구를 걷다', '大邱を歩く')
@@ -1085,7 +1088,7 @@ def _p아치(root, c, href, credit, x, y, w, h, 빈칸, ink):
         _추가(root, 'image', href=_그림(빈칸), x=x + 40, y=y + 30, width=w - 80, height=h - 50,
               preserveAspectRatio='xMidYMax meet', filter='url(#stk)')
     if href and credit:
-        _d글(root, x + 4, y + h + 30, _d출처(credit, c['ja']), 20, ink, '500', extra=';opacity:.75')
+        _d글(root, x + 4, y + h + 30, _d출처(credit, c['code']), 20, ink, '500', extra=';opacity:.75')
 
 
 def _p말(root, c, x_right, y_bottom, who, text, maxw):
@@ -1274,7 +1277,7 @@ def _틀일기(d):
           fill='#fff', stroke=pen, stroke_width=3, filter='url(#sh)')
     _p사진(g, d, px, top, pw2, ph, 6)
     if credit:
-        _d글(g, px, top + ph + 34, _d출처(d['credit'], c['ja']), 18, pen, '500', extra=';opacity:.75')
+        _d글(g, px, top + ph + 34, _d출처(d['credit'], c['code']), 18, pen, '500', extra=';opacity:.75')
     _추가(g, 'rect', x=W/2 - 70, y=top - 34, width=140, height=40, fill='#ffd86b', opacity='.85', transform=f'rotate(-4 {W/2} {top - 14})')
     # 장소 쪽지(사진 왼쪽 아래 모서리)
     ns = _d맞춤(d['name'], 30, 280, 20)
@@ -1317,7 +1320,7 @@ def _틀액자(d):
     pbot = title_top - (44 if d['href'] and d['credit'] else 22)
     _p사진(root, d, ix, ptop, iw, max(220, pbot - ptop), 20)
     if d['href'] and d['credit']:
-        _d글(root, ix + 2, pbot + 28, _d출처(d['credit'], c['ja']), 19, '#5d6380', '500')
+        _d글(root, ix + 2, pbot + 28, _d출처(d['credit'], c['code']), 19, '#5d6380', '500')
     return root
 
 
@@ -1377,7 +1380,7 @@ def _틀초록(d):
     _추가(root, 'circle', cx=lx + 38, cy=ly + 24, r=6, fill=_V3['YELLOW'])
     _d글(root, lx + 68, ly + 42, d['name'], nm, NAVY, '900')
     if credit:  # 사진 아래는 흰 구름이라 사진 안 왼쪽 아래 어두운 띠에 쓴다
-        t = _d출처(d['credit'], c['ja'])
+        t = _d출처(d['credit'], c['code'])
         _추가(root, 'rect', x=120, y=ptop + ph - 50, width=_폭(t, 18) * .9 + 26, height=30, rx=15, fill='#0b0b1e', opacity='.6')
         _d글(root, 133, ptop + ph - 29, t, 18, '#fff', '500')
     return root
@@ -1622,6 +1625,49 @@ def _스탬프북v2(b, rows, language):
     return [left, right]
 
 
+def _외국곳(text, code):
+    """장소·권역 이름 하나를 그 언어 표기로(12/03). 용어집·낱말표에 있는 것만 바꾸고, 없으면 None(지어내지 않음)."""
+    text = str(text or '').strip()
+    if not text or code == 'ko':
+        return None
+    표기 = _일본어표기() if code == 'ja' else 장소표(code)
+    base = _장소명(text)
+    for k in (text, base, _짧은이름(base), re.sub(r'거리$', '', base), {'김광석길': '김광석 다시그리기길'}.get(base, base)):
+        if 표기.get(k):
+            return _짧은이름(표기[k])
+    m = re.match(r'^(.+?)\s*주변$', text)
+    if m:
+        앞 = _외국곳(m.group(1), code)
+        if 앞:
+            return f'{앞} {말("주변", code)}' if code == 'en' else 앞 + 말('주변', code)
+    바꿈 = _권역말(text, code)
+    return 바꿈 if 바꿈 != text else None
+
+
+def _테마이름바꾸기(pages, scenes, rows, language):
+    """테마 카드의 글 속 한국어 장소·권역 이름을 그 언어 표기로 바꾼다(사진 찾기는 이미 끝난 뒤라 영향 없음)."""
+    code = 언어코드(language)
+    이름들 = set()
+    for s in scenes or []:
+        p = re.sub(r'^(?:숙박|저녁 고르기|점심 자유시간)\s*·?\s*', '', str(s.get('장소') or '')).strip()
+        이름들.update([p, _장소명(p), _짧은이름(_장소명(p))])
+    for r in rows or []:
+        이름들.update([str((r or {}).get('식사권역') or '').strip(), re.sub(r'^숙박\s*·\s*', '', str((r or {}).get('장소') or '')).strip()])
+    표 = {n: _외국곳(n, code) for n in 이름들 if n and re.search('[가-힣]', n)}
+    표 = sorted(((k, v) for k, v in 표.items() if v), key=lambda kv: -len(kv[0]))
+    if not 표:
+        return
+    def 바꾸기(t):
+        if not t or not re.search('[가-힣]', t):
+            return t
+        for k, v in 표:
+            t = t.replace(k, v)
+        return t
+    for root in pages:
+        for el in root.iter():
+            el.text, el.tail = 바꾸기(el.text), 바꾸기(el.tail)
+
+
 def 만들기(b, landing_url, language='한국어'):
     from app.단계5_산출물.산출물 import _근거글
     from app.단계5_산출물.공개자료 import 공개묶음
@@ -1726,6 +1772,8 @@ def 만들기(b, landing_url, language='한국어'):
             # 12/03 사용자: 고른 테마는 포스터 · 리플릿도 같은 디자인으로(테마_인쇄.py, SNS 카드를 재료로 씀)
             from app.단계4_홍보검토 import 테마_인쇄
             pages = (테마_인쇄.포스터 if kind == '포스터' else 테마_인쇄.리플릿)(tone, b, language, scenes, rows)
+        if tone in ('탑승권', '에디토리얼', '여행계정') and kind in ('SNS 카드뉴스', '포스터', '리플릿') and 외국:
+            _테마이름바꾸기(pages, scenes, rows, language)  # 12/03: 테마 틀은 장소·권역 이름을 한국어로 넣으므로 다 그린 뒤 그 언어 표기로
         if kind == '스탬프 투어 북':
             # 11/30 예진 v2(구매자용, QR 없음): 지도 + 다녀온 곳 체크(낮) + 야간 스탬프(밤 칸만) + 내가 고른 저녁·밤. 예전 v1 장면 쪽은 쓰지 않는다.
             pages = _스탬프북v2(b, rows, language)
@@ -1745,7 +1793,35 @@ def 만들기(b, landing_url, language='한국어'):
     return results
 
 
-def 미리보기(pages, landing_url, b=None):
+def _한눈보기(pages, 보기):
+    """12/03 담당자 화면 안에 끼우는 가벼운 보기. 머리글·내려받기 링크 없이 그림만.
+    grid: 모든 장을 작은 그림으로 한 줄에 여러 장. 누르면 그 장만 크게(스크립트 없이 :target).
+    cover: 첫 장 한 장만(버전 비교 카드용)."""
+    if 보기 == 'cover':
+        p = pages[0] if pages else None
+        img = '' if not p else f'<img alt="" src="data:image/svg+xml;base64,{base64.b64encode(p["svg"].encode()).decode()}">'
+        return ('<!doctype html><html lang="ko"><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}'
+                'img{display:block;width:100%;height:auto}</style>' + img + '</html>')
+    figs, big = [], []
+    for i, p in enumerate(pages, 1):
+        data = base64.b64encode(p['svg'].encode()).decode()
+        figs.append(f'<a class="t" href="#p{i}" aria-label="{i}장 크게 보기"><img alt="" src="data:image/svg+xml;base64,{data}"><span>{i}</span></a>')
+        big.append(f'<div class="lb" id="p{i}"><a class="x" href="#" aria-label="닫기"></a><img alt="{i}장" src="data:image/svg+xml;base64,{data}"></div>')
+    return ('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'
+            'html,body{margin:0;background:transparent;font:13px/1.4 Pretendard,"Malgun Gothic",sans-serif;color:#3b2a1e}'
+            '.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;padding:2px}'
+            '.t{position:relative;display:block;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(59,42,30,.14);transition:transform .15s,box-shadow .15s}'
+            '.t:hover,.t:focus-visible{transform:translateY(-2px);box-shadow:0 0 0 2px #c2621c;outline:none}'
+            '.t img{display:block;width:100%;height:auto}.t span{position:absolute;left:6px;top:6px;min-width:20px;padding:1px 6px;border-radius:10px;background:rgba(32,42,73,.82);color:#fff;font-size:11px;text-align:center}'
+            '.lb{display:none;position:fixed;inset:0;background:rgba(20,16,12,.86);align-items:center;justify-content:center;padding:16px}.lb:target{display:flex}'
+            '.lb img{position:relative;max-width:100%;max-height:100%;border-radius:4px}.lb .x{position:absolute;inset:0}'
+            '@media (prefers-reduced-motion:reduce){.t{transition:none}}</style>'
+            '<div class="g">' + ''.join(figs) + '</div>' + ''.join(big) + '</html>')
+
+
+def 미리보기(pages, landing_url, b=None, 보기=''):
+    if 보기 in ('grid', 'cover'):
+        return _한눈보기(pages, 보기)
     chunks = []
     for kind in dict.fromkeys(x['종류'] for x in pages):
         selected = [p for p in pages if p['종류'] == kind]
@@ -1943,7 +2019,7 @@ def _외국어칸(code, s, row, name, common, duration):
     시각 = common['time']
     time = _랜딩말(_시간낱말[시각], code) if 시각 in _시간낱말 else 시각
     time = time.replace(' · 고정', ' · ' + _랜딩말('고정#시간', code))
-    칸 = {**common, 'name': 이름, 'desc': (title + ' · ' + desc) if 번역있음 else '', 'time': time,
+    칸 = {**common, 'name': 이름, 'desc': ' · '.join(x for x in (str(title or '').strip(), str(desc or '').strip()) if x) if 번역있음 else '', 'time': time,
          'slot': f"DAY {row.get('일차') or 1}",
          'hl': [_랜딩말('식사는 각자 고르고 결제해 주세요.', code)] if row.get('식사') else []}
     if isinstance(duration, (int, float)) and duration > 0:
@@ -1958,6 +2034,16 @@ _이동글 = ('구간별 이동 안내', '보유 자료의 노선 참고 정보�
           '구간 {n}개 펼쳐 보기', '연결 가능한 장소 구간이 없습니다. 장소 카드의 지도에서 목적지를 확인하세요.', '노선 상세는 지도에서 확인하세요.',
           '보유 이동표', '확인#이동표', '권역 대표 위치 기준 · 실제 입구와 다를 수 있습니다.', '네이버지도:', '대중교통 길찾기 ↗',
           '도보 길찾기 ↗', '앱이 없으면 웹 지도:', '대중교통', '도보', '원본#사진')
+
+
+def _랜딩설명(title, desc, place, slot):
+    """12/03 사용자: 홍보 본문이 빈 장소는 '제목 · '처럼 점만 남았다. 본문이 비면 캐릭터 지도와 같은
+    확인된 장소 소개(장소정보.장소안내)를 쓰고, 그것도 없으면 제목만 둔다(지어내지 않음). 점심·저녁·숙박 칸은 소개를 붙이지 않는다."""
+    desc = str(desc or '').strip()
+    if not desc and slot not in ('점심', '저녁', '숙박'):
+        from app.단계3_코스검토.장소정보 import 장소안내
+        desc = str((장소안내(place, 시간칸=slot) or {}).get('소개') or '').strip()
+    return ' · '.join(x for x in (str(title or '').strip(), desc) if x)
 
 
 def 랜딩(b, key, notice='', 저녁=None, 점심=None):
@@ -1991,7 +2077,7 @@ def 랜딩(b, key, notice='', 저녁=None, 점심=None):
              # 지도 검색어: 네이버는 '대구'를 붙이고 카카오는 붙이면 결과가 없다(예진 틀 mapLinks 메모, 11/26 실측).
              'mapQ': None if s['시간칸']=='점심' or '자유식' in name or 저녁고르기 or s['시간칸']=='숙박'
                      else {'k': name, 'n': '대구 ' + name, 'g': name + ' 대구'},
-             'ko': {**common, 'name': name, 'desc': title+' · '+desc,
+             'ko': {**common, 'name': name, 'desc': _랜딩설명(title, desc, row['장소'], s['시간칸']),
              'bub': list((c.get('말풍선') or {}).items())}, **칸들}
         if p['freeTime']:
             p['ko']['phText'] = '자유시간'

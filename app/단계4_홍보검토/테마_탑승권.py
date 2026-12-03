@@ -31,6 +31,9 @@ def _글(root, x, y, text, size, fill='#fff', weight='700', anchor='start', font
 
 
 def _큰글(root, x, y, text, size, fill='#fff', anchor='start'):
+    # 12/03: 외국어판 큰 글씨가 판 밖으로 잘리지 않게, 넘칠 때만 줄인다(한국어는 그대로 들어가 크기 변화 없음)
+    폭 = {'start': W - x - 40, 'end': x - 40}.get(anchor, 2 * min(x, W - x) - 40)
+    size = _맞춤(str(text), size, 폭, min(size, 40))
     return _글(root, x, y, text, size, fill, '900', anchor, F)
 
 
@@ -119,15 +122,18 @@ def _표지(b, c, scenes, rows):
     _사진(root, href, 0, 0, W, H)
     _그라데이션(root, 'cv', [(0, INK, '.4'), ('.25', INK, '0'), ('.5', INK, '.55'), ('.78', INK, '.95')], 0, 0, W, H)
     _머리(root, c['L']('포롱이·여울이의 여행표'))
-    _큰글(root, 64, 760, c['L']('대구'), 230)
-    _큰글(root, 64, 990, c['L']('하룻밤') if not c['당일'] else c['L']('하루'), 230)
+    # 12/03: 외국어판('One night' 등)은 한국어보다 길어 잘렸다 → 두 줄 모두 가장 긴 줄이 판 안에 들어가는 크기로
+    둘째 = c['L']('하룻밤') if not c['당일'] else c['L']('하루')
+    크기 = min(D._d맞춤(c['L']('대구'), 230, W - 128, 120), D._d맞춤(둘째, 230, W - 128, 120))
+    _큰글(root, 64, 760, c['L']('대구'), 크기)
+    _큰글(root, 64, 990, 둘째, 크기)
     첫 = next((_짧게(c, s['장소']) for s in scenes if s.get('시간칸') == '낮'), '')
     끝 = _짧게(c, 밤['장소']) if 밤 else ''
     기간 = c['L']('대구 하루 여행') if c['당일'] else c['L']('1박 2일 여행표')
     _글(root, 70, 1090, f"{첫} → {끝} · {기간}" if 첫 and 끝 else 기간, 40, '#fff', '700')
     if 공통.치킨후보(b):  # 저녁 후보에 치킨이 있을 때만 한 줄
         _글(root, 70, 1150, c['L'](공통.치킨줄), 34, LAMP, '800')
-    _글(root, W - 64, 120, D._d출처(credit, c['ja']), 18, '#fff', '500', 'end')
+    _글(root, W - 64, 120, D._d출처(credit, c['code']), 18, '#fff', '500', 'end')
     return root, c['L']('출발')
 
 
@@ -179,7 +185,7 @@ def _장소카드(b, c, s, r, 번째):
     _큰글(root, 64, 1000, name, _맞춤(name, 130, W - 140), INK)
     head, body = D._원문(s, c['language'])
     _여러줄(root, 64, 1070, body or head, 34, W - 150, INK, 2)
-    _글(root, W - 64, 770, D._d출처(credit, c['ja']), 18, '#fff', '500', 'end')
+    _글(root, W - 64, 770, D._d출처(credit, c['code']), 18, '#fff', '500', 'end')
     return root, name
 
 
@@ -188,7 +194,7 @@ def _점심카드(b, c, s, r):
     href, credit = D._v3장소사진('서문시장') if '서문시장' in str(r.get('식사권역')) else (None, '')
     if href:
         _사진(root, href, 0, 0, W, 760)
-        _글(root, W - 64, 730, D._d출처(credit, c['ja']), 18, '#fff', '500', 'end')
+        _글(root, W - 64, 730, D._d출처(credit, c['code']), 18, '#fff', '500', 'end')
     else:
         D._추가(root, 'rect', x=0, y=0, width=W, height=760, fill=TEAL)
         _큰글(root, 64, 460, c['L']('점심 자유'), 150, LAMP)

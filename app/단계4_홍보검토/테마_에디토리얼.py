@@ -395,7 +395,7 @@ def _마감(root, c, 장, 총, credit=''):
     if 장 > 1:
         D._d글(root, W - 60, 70, f'{장:02d} / {총:02d}', 26, '#fff' if 어두움 else '#6b6457', '700', 'end')
     if credit:
-        D._d글(root, W - 60, H - 22, D._d출처(credit, c['ja']), 17, '#cdd6ee' if 어두움 else '#7a7364', '500', 'end')
+        D._d글(root, W - 60, H - 22, D._d출처(credit, c['code']), 17, '#cdd6ee' if 어두움 else '#7a7364', '500', 'end')
 
 
 def SNS(b, language, scenes, rows):

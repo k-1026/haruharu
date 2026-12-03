@@ -45,12 +45,39 @@
   },
   "사진출처": [
     [
+      "대구광역시 남구",
+      {
+        "ja": "大邱広域市南区",
+        "en": "Nam-gu, Daegu",
+        "zh-Hans": "大邱广域市南区",
+        "zh-Hant": "大邱廣域市南區"
+      }
+    ],
+    [
+      "AI로 만든 이미지",
+      {
+        "ja": "AI生成イメージ",
+        "en": "AI-generated image",
+        "zh-Hans": "AI生成图片",
+        "zh-Hant": "AI生成圖片"
+      }
+    ],
+    [
       "공공누리 제1유형(출처표시)",
       {
         "ja": "公共ヌリ第1類型(出典表示)",
         "en": "KOGL Type 1 (attribution)",
         "zh-Hans": "公共Nuri第1类(注明出处)",
         "zh-Hant": "公共Nuri第1類(註明出處)"
+      }
+    ],
+    [
+      "공공누리 제1유형",
+      {
+        "ja": "公共ヌリ第1類型",
+        "en": "KOGL Type 1",
+        "zh-Hans": "公共Nuri第1类",
+        "zh-Hant": "公共Nuri第1類"
       }
     ],
     [
@@ -878,9 +905,675 @@
       "en": "Good to know",
       "zh-Hans": "小知识",
       "zh-Hant": "小知識"
+    },
+    "포롱이·여울이의 여행표": {
+      "en": "Porong & Yeouri's Travel Pass",
+      "ja": "ポロンとヨウリの旅チケット",
+      "zh-Hans": "Porong和Yeouri的旅行票",
+      "zh-Hant": "Porong和Yeouri的旅行票"
+    },
+    "1박 2일 여행표": {
+      "en": "2-day trip pass",
+      "ja": "1泊2日の旅チケット",
+      "zh-Hans": "两天一夜旅行票",
+      "zh-Hant": "兩天一夜旅行票"
+    },
+    "출발": {
+      "en": "Depart",
+      "ja": "出発",
+      "zh-Hans": "出发",
+      "zh-Hant": "出發"
+    },
+    "오늘의 노선": {
+      "en": "Today's route",
+      "ja": "今日の路線",
+      "zh-Hans": "今日路线",
+      "zh-Hant": "今日路線"
+    },
+    "어디서 내릴까": {
+      "en": "Where to hop off?",
+      "ja": "どこで降りよう",
+      "zh-Hans": "在哪儿下车？",
+      "zh-Hant": "在哪裡下車？"
+    },
+    "노선 안내": {
+      "en": "Route guide",
+      "ja": "路線案内",
+      "zh-Hans": "路线指南",
+      "zh-Hant": "路線指南"
+    },
+    "내리고 싶은 곳에서": {
+      "en": "Hop off where you like",
+      "ja": "降りたいところで",
+      "zh-Hans": "想在哪儿下就在哪儿下",
+      "zh-Hant": "想在哪裡下就在哪裡下"
+    },
+    "점심 자유": {
+      "en": "Free lunch time",
+      "ja": "昼食は自由",
+      "zh-Hans": "午餐自由",
+      "zh-Hant": "午餐自由"
+    },
+    "저녁은": {
+      "en": "Dinner:",
+      "ja": "夕食は",
+      "zh-Hans": "晚餐",
+      "zh-Hant": "晚餐"
+    },
+    "골라 타요": {
+      "en": "pick your ride",
+      "ja": "選んで乗ろう",
+      "zh-Hans": "自己选",
+      "zh-Hant": "自己選"
+    },
+    "다른 곳에서 먹어도 돼요.": {
+      "en": "You can eat somewhere else, too.",
+      "ja": "ほかの店で食べてもOK。",
+      "zh-Hans": "也可以去别的地方吃。",
+      "zh-Hant": "也可以去別的地方吃。"
+    },
+    "후보는 여행 안내 화면에서 미리 골라요.": {
+      "en": "Pick from the options ahead of time on the travel guide screen.",
+      "ja": "候補は旅の案内画面で先に選べます。",
+      "zh-Hans": "可在旅行指南页面提前选好候选。",
+      "zh-Hant": "可在旅行指南頁面提前選好候選。"
+    },
+    "하룻밤": {
+      "en": "One night",
+      "ja": "ひと晩",
+      "zh-Hans": "一夜",
+      "zh-Hant": "一夜"
+    },
+    "하루": {
+      "en": "One day",
+      "ja": "いちにち",
+      "zh-Hans": "一日",
+      "zh-Hant": "一日"
+    },
+    "다음 날, {n}번째 정차": {
+      "en": "Next day, stop {n}",
+      "ja": "翌日、{n}番目の停車",
+      "zh-Hans": "第二天，第{n}站",
+      "zh-Hant": "第二天，第{n}站"
+    },
+    "낮, {n}번째 정차": {
+      "en": "Daytime, stop {n}",
+      "ja": "昼、{n}番目の停車",
+      "zh-Hans": "白天，第{n}站",
+      "zh-Hant": "白天，第{n}站"
+    },
+    "후보 식당을 골라도, 다른 곳에서 먹어도 돼요.": {
+      "en": "Pick an option or eat somewhere else.",
+      "ja": "候補の店を選んでも、ほかの店で食べてもOK。",
+      "zh-Hans": "可以选候选餐厅，也可以去别处吃。",
+      "zh-Hant": "可以選候選餐廳，也可以去別處吃。"
+    },
+    "치킨": {
+      "en": "Chicken",
+      "ja": "チキン",
+      "zh-Hans": "炸鸡",
+      "zh-Hant": "炸雞"
+    },
+    "치킨도, 다른 대구 음식도 후보에 있어요.": {
+      "en": "The options include chicken and other Daegu food.",
+      "ja": "チキンも、ほかの大邱グルメも候補にあります。",
+      "zh-Hans": "候选里有炸鸡，也有其他大邱美食。",
+      "zh-Hant": "候選裡有炸雞，也有其他大邱美食。"
+    },
+    "대구 음식 후보 중에서 골라요.": {
+      "en": "Choose from Daegu food options.",
+      "ja": "大邱グルメの候補から選べます。",
+      "zh-Hans": "从大邱美食候选中挑选。",
+      "zh-Hant": "從大邱美食候選中挑選。"
+    },
+    "후보 {n}곳 · 식사는 각자 결제 · 메뉴와 영업은 방문 전에 확인": {
+      "en": "{n} options · Pay for your own meal · Check menus and hours before you go",
+      "ja": "候補{n}か所・食事は各自払い・メニューと営業は訪問前に確認",
+      "zh-Hans": "候选{n}处 · 餐费自付 · 菜单和营业请出发前确认",
+      "zh-Hant": "候選{n}處 · 餐費自付 · 菜單和營業請出發前確認"
+    },
+    "다음 날도 이어져요": {
+      "en": "The trip goes on the next day",
+      "ja": "翌日も続きます",
+      "zh-Hans": "第二天继续",
+      "zh-Hant": "第二天繼續"
+    },
+    "자유": {
+      "en": "Free",
+      "ja": "自由",
+      "zh-Hans": "自由",
+      "zh-Hant": "自由"
+    },
+    "자유롭게 골라요.": {
+      "en": "Choose freely.",
+      "ja": "自由に選べます。",
+      "zh-Hans": "自由选择。",
+      "zh-Hant": "自由選擇。"
+    },
+    "오늘 밤은 {곳}에서 하룻밤": {
+      "en": "Tonight: stay in {곳}",
+      "ja": "今夜は{곳}でひと晩",
+      "zh-Hans": "今晚在{곳}住一夜",
+      "zh-Hant": "今晚在{곳}住一夜"
+    },
+    "후보 중 골라요": {
+      "en": "Pick from the options",
+      "ja": "候補から選ぶ",
+      "zh-Hans": "从候选中选",
+      "zh-Hant": "從候選中選"
+    },
+    "골라요": {
+      "en": "Pick",
+      "ja": "選ぶ",
+      "zh-Hans": "自选",
+      "zh-Hant": "自選"
+    },
+    "다음 날": {
+      "en": "Next day",
+      "ja": "翌日",
+      "zh-Hans": "第二天",
+      "zh-Hant": "第二天"
+    },
+    "에서 자유롭게.": {
+      "en": " — your choice.",
+      "ja": "で自由に。",
+      "zh-Hans": "，自由安排。",
+      "zh-Hant": "，自由安排。"
+    },
+    "주변": {
+      "en": "area",
+      "ja": "周辺",
+      "zh-Hans": "周边",
+      "zh-Hant": "周邊"
+    },
+    "산책": {
+      "en": "Walk",
+      "ja": "散歩",
+      "zh-Hans": "散步",
+      "zh-Hant": "散步"
+    },
+    "정차": {
+      "en": "Stop",
+      "ja": "停車",
+      "zh-Hans": "停靠",
+      "zh-Hant": "停靠"
+    },
+    "후보 식당 고르기": {
+      "en": "Pick a restaurant option",
+      "ja": "候補の店を選ぶ",
+      "zh-Hans": "选候选餐厅",
+      "zh-Hant": "選候選餐廳"
+    },
+    "다른 곳도 좋아요": {
+      "en": "Anywhere else is fine too",
+      "ja": "ほかの店でもOK",
+      "zh-Hans": "去别处也可以",
+      "zh-Hant": "去別處也可以"
+    },
+    "후보는 고르지 않아도 돼요.": {
+      "en": "You don't have to pick an option.",
+      "ja": "候補を選ばなくても大丈夫。",
+      "zh-Hans": "不选候选也可以。",
+      "zh-Hant": "不選候選也可以。"
+    },
+    "다른 식당도 자유롭게 골라요": {
+      "en": "Feel free to choose another restaurant",
+      "ja": "ほかの店も自由に選べます",
+      "zh-Hans": "也可以自由选择其他餐厅",
+      "zh-Hant": "也可以自由選擇其他餐廳"
+    },
+    "식사는 각자 결제 · 메뉴와 영업은 방문 전에 확인": {
+      "en": "Pay for your own meal · Check menus and hours before you go",
+      "ja": "食事は各自払い・メニューと営業は訪問前に確認",
+      "zh-Hans": "餐费自付 · 菜单和营业请出发前确认",
+      "zh-Hant": "餐費自付 · 菜單和營業請出發前確認"
+    },
+    "낮에는 걷기": {
+      "en": "Walk by day",
+      "ja": "昼は歩く",
+      "zh-Hans": "白天漫步",
+      "zh-Hant": "白天漫步"
+    },
+    "저녁에는 선택": {
+      "en": "Choose your dinner",
+      "ja": "夕方は選ぶ",
+      "zh-Hans": "晚上自选",
+      "zh-Hant": "晚上自選"
+    },
+    "밤에는 산책": {
+      "en": "Stroll at night",
+      "ja": "夜は散歩",
+      "zh-Hans": "夜晚散步",
+      "zh-Hant": "夜晚散步"
+    },
+    "낮엔 걷고,": {
+      "en": "Walk by day,",
+      "ja": "昼は歩いて、",
+      "zh-Hans": "白天漫步，",
+      "zh-Hant": "白天漫步，"
+    },
+    "밤엔 ": {
+      "en": "nights in ",
+      "ja": "夜は",
+      "zh-Hans": "夜晚在",
+      "zh-Hant": "夜晚在"
+    },
+    "하루 ": {
+      "en": "One-day ",
+      "ja": "いちにち",
+      "zh-Hans": "一日",
+      "zh-Hant": "一日"
+    },
+    "코스": {
+      "en": "Course",
+      "ja": "コース",
+      "zh-Hans": "路线",
+      "zh-Hant": "路線"
+    },
+    "다음 날은": {
+      "en": "Next day,",
+      "ja": "翌日は",
+      "zh-Hans": "第二天",
+      "zh-Hant": "第二天"
+    },
+    "천천히": {
+      "en": "take it slow",
+      "ja": "ゆっくり",
+      "zh-Hans": "慢慢来",
+      "zh-Hant": "慢慢來"
+    },
+    "점심은": {
+      "en": "Lunch:",
+      "ja": "昼食は",
+      "zh-Hans": "午餐",
+      "zh-Hant": "午餐"
+    },
+    "자유롭게": {
+      "en": "your choice",
+      "ja": "自由に",
+      "zh-Hans": "自由安排",
+      "zh-Hant": "自由安排"
+    },
+    "내가 고른다": {
+      "en": "I choose",
+      "ja": "自分で選ぶ",
+      "zh-Hans": "我来选",
+      "zh-Hant": "我來選"
+    },
+    "밤까지": {
+      "en": "Into the night,",
+      "ja": "夜まで",
+      "zh-Hans": "一直到夜晚",
+      "zh-Hant": "一直到夜晚"
+    },
+    "걷는 여행": {
+      "en": "a walking trip",
+      "ja": "歩く旅",
+      "zh-Hans": "漫步之旅",
+      "zh-Hant": "漫步之旅"
+    },
+    "내 취향으로": {
+      "en": "Your way:",
+      "ja": "自分好みで",
+      "zh-Hans": "按我的喜好",
+      "zh-Hant": "按我的喜好"
+    },
+    "완성하는 ": {
+      "en": "your own ",
+      "ja": "仕上げる",
+      "zh-Hans": "完成的",
+      "zh-Hant": "完成的"
+    },
+    "골목에서": {
+      "en": "Start in",
+      "ja": "路地から",
+      "zh-Hans": "从小巷",
+      "zh-Hant": "從小巷"
+    },
+    "시작": {
+      "en": "the alleys",
+      "ja": "スタート",
+      "zh-Hans": "出发",
+      "zh-Hant": "出發"
+    },
+    "이어서": {
+      "en": "Keep",
+      "ja": "続けて",
+      "zh-Hans": "接着",
+      "zh-Hant": "接著"
+    },
+    "걷기": {
+      "en": "walking",
+      "ja": "歩く",
+      "zh-Hans": "漫步",
+      "zh-Hant": "漫步"
+    },
+    "한 곳": {
+      "en": "One more",
+      "ja": "もう",
+      "zh-Hans": "再去",
+      "zh-Hant": "再去"
+    },
+    "더": {
+      "en": "stop",
+      "ja": "一か所",
+      "zh-Hans": "一处",
+      "zh-Hant": "一處"
+    },
+    "추천 코스": {
+      "en": "Recommended course",
+      "ja": "おすすめコース",
+      "zh-Hans": "推荐路线",
+      "zh-Hant": "推薦路線"
+    },
+    "이렇게 돌아요": {
+      "en": "Here's the loop",
+      "ja": "こう回ります",
+      "zh-Hans": "这样走",
+      "zh-Hant": "這樣走"
+    },
+    "하루 흐름을 한눈에": {
+      "en": "The day at a glance",
+      "ja": "一日の流れをひと目で",
+      "zh-Hans": "一眼看懂一天的安排",
+      "zh-Hant": "一眼看懂一天的安排"
+    },
+    "걸어서 잇는 두 곳": {
+      "en": "Two spots, linked on foot",
+      "ja": "歩いてつなぐ2か所",
+      "zh-Hans": "步行串起的两处",
+      "zh-Hant": "步行串起的兩處"
+    },
+    "점심은 자유롭게": {
+      "en": "Lunch is up to you",
+      "ja": "昼食は自由に",
+      "zh-Hans": "午餐自由安排",
+      "zh-Hant": "午餐自由安排"
+    },
+    "후보를 골라도, 다른 곳에서 먹어도 돼요": {
+      "en": "Pick an option or eat somewhere else",
+      "ja": "候補を選んでも、ほかの店で食べてもOK",
+      "zh-Hans": "可以选候选，也可以去别处吃",
+      "zh-Hant": "可以選候選，也可以去別處吃"
+    },
+    "먹고 싶은 곳으로 자유롭게": {
+      "en": "Eat wherever you like",
+      "ja": "食べたいところへ自由に",
+      "zh-Hans": "想吃哪儿就去哪儿",
+      "zh-Hant": "想吃哪裡就去哪裡"
+    },
+    "천천히 한 곳 더": {
+      "en": "One more stop, slowly",
+      "ja": "ゆっくりもう一か所",
+      "zh-Hans": "慢慢再去一处",
+      "zh-Hant": "慢慢再去一處"
+    },
+    "내 취향으로 완성": {
+      "en": "Made your way",
+      "ja": "自分好みで仕上げる",
+      "zh-Hans": "按我的喜好完成",
+      "zh-Hant": "按我的喜好完成"
+    },
+    "낮엔 걷고, 저녁은 고르고, 밤엔 산책": {
+      "en": "Walk by day, pick your dinner, stroll at night",
+      "ja": "昼は歩いて、夕食は選んで、夜は散歩",
+      "zh-Hans": "白天漫步，晚餐自选，夜晚散步",
+      "zh-Hant": "白天漫步，晚餐自選，夜晚散步"
+    },
+    "이렇게 걸어 봐": {
+      "en": "Walk it like this",
+      "ja": "こんなふうに歩いてみて",
+      "zh-Hans": "这样走走看",
+      "zh-Hant": "這樣走走看"
+    },
+    "낮 골목부터 저녁 선택, 밤 산책까지": {
+      "en": "From daytime alleys to your dinner pick and a night walk",
+      "ja": "昼の路地から夕食えらび、夜の散歩まで",
+      "zh-Hans": "从白天的小巷到晚餐自选，再到夜晚散步",
+      "zh-Hant": "從白天的小巷到晚餐自選，再到夜晚散步"
+    },
+    "대구 도심을 한 바퀴로": {
+      "en": "One loop around downtown Daegu",
+      "ja": "大邱の都心をひと回り",
+      "zh-Hans": "绕大邱市中心一圈",
+      "zh-Hant": "繞大邱市中心一圈"
+    },
+    "점심 후보도 있어요": {
+      "en": "Lunch options too",
+      "ja": "昼食の候補もあります",
+      "zh-Hans": "也有午餐候选",
+      "zh-Hant": "也有午餐候選"
+    },
+    "치킨도 고를 수 있는 저녁": {
+      "en": "A dinner where chicken is an option",
+      "ja": "チキンも選べる夕食",
+      "zh-Hans": "可以选炸鸡的晚餐",
+      "zh-Hant": "可以選炸雞的晚餐"
+    },
+    "오늘 뭐 먹지?": {
+      "en": "What to eat today?",
+      "ja": "今日なに食べよう？",
+      "zh-Hans": "今天吃什么？",
+      "zh-Hant": "今天吃什麼？"
+    },
+    "밤 산책으로 하루를 마무리": {
+      "en": "End the day with a night walk",
+      "ja": "夜の散歩で一日をしめくくり",
+      "zh-Hans": "用夜间散步结束一天",
+      "zh-Hant": "用夜間散步結束一天"
+    },
+    "1박 2일 핵심 코스": {
+      "en": "2-day highlights",
+      "ja": "1泊2日のおすすめコース",
+      "zh-Hans": "两天一夜精华路线",
+      "zh-Hant": "兩天一夜精華路線"
+    },
+    "하루 핵심 코스": {
+      "en": "One-day highlights",
+      "ja": "日帰りのおすすめコース",
+      "zh-Hans": "一日精华路线",
+      "zh-Hant": "一日精華路線"
+    },
+    "저녁 선택": {
+      "en": "Dinner pick",
+      "ja": "夕食えらび",
+      "zh-Hans": "晚餐自选",
+      "zh-Hant": "晚餐自選"
+    },
+    "저녁엔 대구 치킨도 골라 볼 수 있어요": {
+      "en": "For dinner, Daegu chicken is one of the options",
+      "ja": "夕食には大邱のチキンも選べます",
+      "zh-Hans": "晚餐也可以选大邱炸鸡",
+      "zh-Hant": "晚餐也可以選大邱炸雞"
+    },
+    "점심은 후보를 골라도, 다른 곳에서 먹어도 돼요.": {
+      "en": "For lunch, pick an option or eat somewhere else.",
+      "ja": "昼食は候補を選んでも、ほかの店で食べてもOK。",
+      "zh-Hans": "午餐可以选候选，也可以去别处吃。",
+      "zh-Hant": "午餐可以選候選，也可以去別處吃。"
+    },
+    "저녁은 치킨을 포함한 후보 중에서 골라요. 다른 식당도 자유롭게.": {
+      "en": "For dinner, choose from options that include chicken. Other restaurants are fine too.",
+      "ja": "夕食はチキンを含む候補から選べます。ほかの店も自由に。",
+      "zh-Hans": "晚餐从含炸鸡的候选中选择，也可以自由选择其他餐厅。",
+      "zh-Hant": "晚餐從含炸雞的候選中選擇，也可以自由選擇其他餐廳。"
+    },
+    "식사는 각자 결제예요.": {
+      "en": "Each person pays for their own meal.",
+      "ja": "食事は各自払いです。",
+      "zh-Hans": "餐费自付。",
+      "zh-Hant": "餐費自付。"
+    },
+    "운영시간 · 휴무 · 이동 조건은 방문 전에 확인하세요.": {
+      "en": "Check opening hours, closures and travel conditions before you go.",
+      "ja": "営業時間・休み・移動条件は訪問前に確認してください。",
+      "zh-Hans": "营业时间、休息日和交通条件请出发前确认。",
+      "zh-Hant": "營業時間、休息日和交通條件請出發前確認。"
+    },
+    "점심은 후보 식당을 골라도, 다른 곳에서 먹어도 돼요.": {
+      "en": "For lunch, pick a restaurant option or eat somewhere else.",
+      "ja": "昼食は候補の店を選んでも、ほかの店で食べてもOK。",
+      "zh-Hans": "午餐可以选候选餐厅，也可以去别处吃。",
+      "zh-Hant": "午餐可以選候選餐廳，也可以去別處吃。"
+    },
+    "저녁은 치킨을 포함한 후보 중에서 고르거나, 다른 식당도 자유롭게.": {
+      "en": "For dinner, choose from options that include chicken, or any other restaurant.",
+      "ja": "夕食はチキンを含む候補から選ぶか、ほかの店も自由に。",
+      "zh-Hans": "晚餐可从含炸鸡的候选中选，或自由选择其他餐厅。",
+      "zh-Hant": "晚餐可從含炸雞的候選中選，或自由選擇其他餐廳。"
+    },
+    "길찾기는 휴대폰 지도 앱으로 확인하세요.": {
+      "en": "Use a map app on your phone for directions.",
+      "ja": "道案内はスマートフォンの地図アプリで確認してください。",
+      "zh-Hans": "路线请用手机地图应用查看。",
+      "zh-Hant": "路線請用手機地圖應用程式查看。"
+    },
+    "운영시간 · 휴무는 방문 전에 확인하세요.": {
+      "en": "Check opening hours and closures before you go.",
+      "ja": "営業時間・休みは訪問前に確認してください。",
+      "zh-Hans": "营业时间和休息日请出发前确认。",
+      "zh-Hant": "營業時間和休息日請出發前確認。"
+    },
+    "낮부터 밤까지, 하룻밤 머무는 대구": {
+      "en": "Day into night: stay a night in Daegu",
+      "ja": "昼から夜まで、ひと晩泊まる大邱",
+      "zh-Hans": "从白天到夜晚，在大邱住一夜",
+      "zh-Hant": "從白天到夜晚，在大邱住一夜"
+    },
+    "여행 전 확인": {
+      "en": "Before you go",
+      "ja": "旅の前に確認",
+      "zh-Hans": "出行前确认",
+      "zh-Hant": "出行前確認"
+    },
+    "식사는 고르고, 길은 지도 앱으로": {
+      "en": "Pick your meals; find your way with a map app",
+      "ja": "食事は選んで、道は地図アプリで",
+      "zh-Hans": "餐食自选，路线看地图应用",
+      "zh-Hant": "餐食自選，路線看地圖應用程式"
+    },
+    "걸어서 잇는 골목": {
+      "en": "Alleys linked on foot",
+      "ja": "歩いてつなぐ路地",
+      "zh-Hans": "步行串起的小巷",
+      "zh-Hant": "步行串起的小巷"
+    },
+    "탑승 안내": {
+      "en": "Boarding info",
+      "ja": "ご乗車案内",
+      "zh-Hans": "乘车须知",
+      "zh-Hant": "乘車須知"
+    },
+    "타기 전에": {
+      "en": "Before you board,",
+      "ja": "乗る前に",
+      "zh-Hans": "上车前",
+      "zh-Hant": "上車前"
+    },
+    "확인해요": {
+      "en": "check this",
+      "ja": "確認しよう",
+      "zh-Hans": "请确认",
+      "zh-Hant": "請確認"
+    },
+    "출발 전 확인": {
+      "en": "Check before you go",
+      "ja": "出発前に確認",
+      "zh-Hans": "出发前确认",
+      "zh-Hant": "出發前確認"
+    },
+    "어디서": {
+      "en": "Where to",
+      "ja": "どこで",
+      "zh-Hans": "在哪儿",
+      "zh-Hant": "在哪裡"
+    },
+    "내릴까": {
+      "en": "hop off?",
+      "ja": "降りよう",
+      "zh-Hans": "下车？",
+      "zh-Hant": "下車？"
+    },
+    "낮부터": {
+      "en": "From daytime",
+      "ja": "昼から",
+      "zh-Hans": "从白天开始",
+      "zh-Hant": "從白天開始"
+    },
+    "점심 · 저녁": {
+      "en": "Lunch · Dinner",
+      "ja": "昼食・夕食",
+      "zh-Hans": "午餐 · 晚餐",
+      "zh-Hant": "午餐 · 晚餐"
+    },
+    "밤, 그리고 다음 날": {
+      "en": "Night, then the next day",
+      "ja": "夜、そして翌日",
+      "zh-Hans": "夜晚，然后是第二天",
+      "zh-Hant": "夜晚，然後是第二天"
+    },
+    "대구 하룻밤 여행표": {
+      "en": "Daegu overnight trip pass",
+      "ja": "大邱ひと晩の旅チケット",
+      "zh-Hans": "大邱一夜旅行票",
+      "zh-Hant": "大邱一夜旅行票"
+    },
+    "대구 하루 여행표": {
+      "en": "Daegu day trip pass",
+      "ja": "大邱いちにち旅チケット",
+      "zh-Hans": "大邱一日旅行票",
+      "zh-Hant": "大邱一日旅行票"
+    },
+    "둘째 날": {
+      "en": "Day 2",
+      "ja": "2日目",
+      "zh-Hans": "第二天",
+      "zh-Hant": "第二天"
+    },
+    "후보는 고르지 않아도 돼요": {
+      "en": "You don't have to pick an option",
+      "ja": "候補を選ばなくても大丈夫",
+      "zh-Hans": "不选候选也可以",
+      "zh-Hant": "不選候選也可以"
+    },
+    "당일 여행표": {
+      "en": "Day trip pass",
+      "ja": "日帰り旅チケット",
+      "zh-Hans": "一日游票",
+      "zh-Hant": "一日遊票"
+    },
+    "이어서 ": {
+      "en": "Keep ",
+      "ja": "続けて",
+      "zh-Hans": "接着",
+      "zh-Hant": "接著"
+    },
+    "다음 날은 ": {
+      "en": "Next day, ",
+      "ja": "翌日は",
+      "zh-Hans": "第二天",
+      "zh-Hant": "第二天"
     }
   },
   "랜딩": {
+    "낮부터 밤까지,": {
+      "ja": "昼から夜まで、",
+      "en": "From day to night,",
+      "zh-Hans": "从白天到夜晚，",
+      "zh-Hant": "從白天到夜晚，"
+    },
+    "대구를 걷다": {
+      "ja": "大邱を歩く",
+      "en": "walk Daegu",
+      "zh-Hans": "漫步大邱",
+      "zh-Hant": "漫步大邱"
+    },
+    "표지 사진": {
+      "ja": "表紙写真",
+      "en": "Cover photo",
+      "zh-Hans": "封面照片",
+      "zh-Hant": "封面照片"
+    },
     "저녁 · 밤 골라요": {
       "ja": "夕食・夜を選べる",
       "en": "Pick dinner & night",
@@ -1678,9 +2371,65 @@
       "en": "Pass",
       "zh-Hans": "登机牌",
       "zh-Hant": "登機證"
+    },
+    "맨 위로": {
+      "ja": "ページの先頭へ",
+      "en": "Back to top",
+      "zh-Hans": "回到顶部",
+      "zh-Hant": "回到頂部"
     }
   },
   "캐릭터지도": {
+    "저녁 후보가 모인 곳": {
+      "en": "Where the dinner options are",
+      "zh-Hans": "晚餐候选所在区域",
+      "zh-Hant": "晚餐候選所在區域"
+    },
+    "탑승권": {
+      "en": "Pass",
+      "zh-Hans": "登机牌",
+      "zh-Hant": "登機證"
+    },
+    "돌아가기": {
+      "en": "Back",
+      "zh-Hans": "返回",
+      "zh-Hant": "返回"
+    },
+    "정류장을 넘기며 하루를 둘러봐요. 점심·저녁·밤은 여기서 골라 두세요.": {
+      "en": "Flip through the stops to preview your day. Pick lunch, dinner and night here.",
+      "zh-Hans": "翻看各站，预览这一天。午餐、晚餐和夜晚在这里选好。",
+      "zh-Hant": "翻看各站，預覽這一天。午餐、晚餐和夜晚在這裡選好。"
+    },
+    "지도 앱에서 보기": {
+      "en": "Open in map app",
+      "zh-Hans": "在地图应用中查看",
+      "zh-Hant": "在地圖App中查看"
+    },
+    "고른 식당: {name}": {
+      "en": "Your restaurant: {name}",
+      "zh-Hans": "所选餐厅：{name}",
+      "zh-Hant": "所選餐廳：{name}"
+    },
+    "고른 곳: {name}": {
+      "en": "Your pick: {name}",
+      "zh-Hans": "所选地点：{name}",
+      "zh-Hant": "所選地點：{name}"
+    },
+    "{to}까지 걷는 길": {
+      "en": "Walking route to {to}",
+      "zh-Hans": "步行前往{to}的路线",
+      "zh-Hant": "步行前往{to}的路線"
+    },
+    "{name} 자유 권역": {
+      "en": "Free area: {name}",
+      "zh-Hans": "自由区域：{name}",
+      "zh-Hant": "自由區域：{name}"
+    },
+    "{name} 위치": {
+      "en": "Where {name} is",
+      "zh-Hans": "{name}的位置",
+      "zh-Hant": "{name}的位置"
+    },
     "점심 자유시간": {
       "en": "Free lunch time",
       "zh-Hans": "午餐自由时间",
@@ -1856,6 +2605,11 @@
       "zh-Hans": "NAVER地图路线 ↗",
       "zh-Hant": "NAVER地圖路線 ↗"
     },
+    "{name}까지 길찾기 ↗": {
+      "en": "Directions to {name} ↗",
+      "zh-Hans": "前往{name}的路线 ↗",
+      "zh-Hant": "前往{name}的路線 ↗"
+    },
     "고른 곳 지도에서 보기 ↗": {
       "en": "See your pick on the map ↗",
       "zh-Hans": "在地图上查看所选地点 ↗",
@@ -1956,6 +2710,11 @@
       "zh-Hans": "📍 大邱一日游 — 我的选择",
       "zh-Hant": "📍 大邱一日遊 — 我的選擇"
     },
+    "🍚 점심: {x}": {
+      "en": "🍚 Lunch: {x}",
+      "zh-Hans": "🍚 午餐：{x}",
+      "zh-Hant": "🍚 午餐：{x}"
+    },
     "🍗 저녁: {x}": {
       "en": "🍗 Dinner: {x}",
       "zh-Hans": "🍗 晚餐：{x}",
@@ -1990,6 +2749,11 @@
       "en": "← Trip guide",
       "zh-Hans": "← 旅行指南",
       "zh-Hant": "← 旅行指南"
+    },
+    "‹ 여행 안내": {
+      "en": "‹ Trip guide",
+      "zh-Hans": "‹ 旅行指南",
+      "zh-Hant": "‹ 旅行指南"
     },
     "하루하루 · 대구 여행": {
       "en": "Haruharu · Daegu trip",
@@ -2070,6 +2834,31 @@
       "en": "Report a map error",
       "zh-Hans": "报告地图错误",
       "zh-Hant": "回報地圖錯誤"
+    },
+    "치킨 이야기": {
+      "en": "Chicken stories",
+      "zh-Hans": "炸鸡故事",
+      "zh-Hant": "炸雞故事"
+    },
+    "왜 대구에서 치킨일까?": {
+      "en": "Why chicken in Daegu?",
+      "zh-Hans": "为什么在大邱吃炸鸡？",
+      "zh-Hant": "為什麼在大邱吃炸雞？"
+    },
+    "한국관광공사 'K-로컬 미식여행 33선' 지도에 대구 음식으로 치킨이 실려 있어요. 동성로에는 1978년에 문을 연 통닭집 기록도 있어요.": {
+      "en": "The Korea Tourism Organization's 'K-Local Food Trip 33' map lists chicken as a Daegu food. Dongseong-ro also has a record of a chicken restaurant that opened in 1978.",
+      "zh-Hans": "韩国观光公社的“K-地方美食之旅33选”地图把炸鸡列为大邱美食。东城路还有一家1978年开业的炸鸡店的记录。",
+      "zh-Hant": "韓國觀光公社的「K-地方美食之旅33選」地圖把炸雞列為大邱美食。東城路還有一家1978年開業的炸雞店的紀錄。"
+    },
+    "출처: 한국관광공사": {
+      "en": "Source: Korea Tourism Organization",
+      "zh-Hans": "出处：韩国观光公社",
+      "zh-Hant": "出處：韓國觀光公社"
+    },
+    "이야기 더 읽기": {
+      "en": "Read more",
+      "zh-Hans": "阅读更多",
+      "zh-Hant": "閱讀更多"
     }
   }
 }

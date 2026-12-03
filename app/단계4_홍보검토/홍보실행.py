@@ -353,7 +353,11 @@ class 홍보실행:
         for p in sorted((self.runs / 기획id).glob('홍보_*/' + 진행파일), reverse=True):
             try:
                 v = self.상태(f'{기획id}/{p.parent.name}')
-                out.append({k: v.get(k) for k in ['홍보id', '상태', '시작시각', '시험id', '안id', '버전', '코스이름', '다시확인필요']})
+                row = {k: v.get(k) for k in ['홍보id', '상태', '시작시각', '시험id', '안id', '버전', '코스이름', '다시확인필요']}
+                # 12/03 산출물 화면의 '버전 한눈에 보기' 줄: 버전마다 톤·홍보물 종류를 같이 보여 준다(읽기만 함)
+                확인 = self._읽기(p.parent, '확인.json') or {}
+                row.update({'톤앤매너': 확인.get('톤앤매너', ''), '홍보물': 확인.get('홍보물', [])})
+                out.append(row)
             except (ValueError, OSError):
                 continue
         return out
@@ -542,7 +546,7 @@ class 홍보실행:
         course=self._읽기(self._홍보폴더(홍보id),'3단계_확정.json')
         return 문서(b,course).encode('utf-8')
 
-    def 디자인문서(self, 홍보id, 기본주소, 언어='한국어', 종류=''):
+    def 디자인문서(self, 홍보id, 기본주소, 언어='한국어', 종류='', 보기=''):
         from app.단계4_홍보검토.디자인 import 만들기, 미리보기
         b, state = self._디자인자료(홍보id)
         url = self.랜딩주소(홍보id, 기본주소)
@@ -553,7 +557,7 @@ class 홍보실행:
         pages = 만들기(b, url, 언어)
         if 종류:  # 12/02 시안 고르기 칸: 한 종류(SNS 카드뉴스 톤 틀)만 보여 준다
             pages = [p for p in pages if p['종류'] == 종류] or pages
-        return 미리보기(pages, url, b).encode('utf-8')
+        return 미리보기(pages, url, b, 보기).encode('utf-8')
 
     def 시안선택(self, 값):
         """12/02 홍보물 종류마다 고른 시안 id를 홍보 폴더에 저장. designs.json에 없거나 종류가 맞지 않으면 거절."""
@@ -673,7 +677,7 @@ class 홍보실행:
                     z.writestr(prefix + p['이름'], p['svg'])
             # 12/02 예진 시안 틀(PR #41): 종류마다 고른 시안(안 골랐으면 첫 시안) 한 개를 언어마다 한 파일 문서로 넣는다.
             try:
-                from app.단계4_홍보검토.시안틀 import 시안목록, 문서 as 틀문서
+                from app.단계4_홍보검토.시안틀 import 시안목록, 문서 as 틀문서, 테마톤
                 from app.단계5_산출물.공개자료 import 공개묶음
                 선택 = self._읽기(self._홍보폴더(홍보id), '시안_선택.json') or {}
                 for language in ['한국어', *dict.fromkeys(b.get('언어', []))]:
@@ -681,6 +685,8 @@ class 홍보실행:
                     for kind in b['확인'].get('홍보물') or ['SNS 카드뉴스']:
                         if kind == 'SNS 카드뉴스':
                             continue  # 12/02: SNS는 톤 틀(위 SVG 장들)이 곧 시안이다
+                        if b['확인'].get('톤앤매너') in 테마톤 and kind in ('포스터', '리플릿'):
+                            continue  # 12/03: 테마를 고르면 포스터·리플릿도 테마 그림(위 SVG 장들)만 넣는다
                         items = 시안목록().get(kind) or []
                         item = next((x for x in items if x['id'] == 선택.get(kind)), items[0] if items else None)
                         if item:
