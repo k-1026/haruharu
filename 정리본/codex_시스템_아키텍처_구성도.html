@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="하루하루 체류관광 기획 에이전트 시스템 아키텍처 구성도">
+<title>하루하루 시스템 아키텍처 구성도</title>
+<style>
+:root{color-scheme:light;--bg:#f6f7f4;--paper:#fff;--ink:#17221d;--muted:#65736b;--line:#dce3de;--green:#176b48;--green2:#e9f4ee;--blue:#eaf1f8;--amber:#fff4df;--shadow:0 10px 30px #16331b0b}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:78px}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}a{color:var(--green)}.wrap{max-width:1120px;margin:auto;padding-inline:24px}
+.hero{background:#174a31;color:white;padding:52px 0 38px}.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.78}.hero h1{font-size:clamp(30px,4vw,46px);line-height:1.2;margin:10px 0 14px;letter-spacing:-.04em}.hero p{max-width:830px;color:#e1eee6;margin:0}.meta{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid #ffffff50;border-radius:99px;padding:3px 10px;font-size:12px}
+nav{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}nav .wrap{display:flex;gap:18px;overflow:auto;padding-block:12px;white-space:nowrap}nav a{font-size:13px;text-decoration:none;color:var(--muted)}nav a:hover{color:var(--green)}
+main{padding:28px 0 64px}section{margin:26px 0 40px}.section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:15px}.num{font-size:12px;font-weight:700;color:var(--green);background:var(--green2);border-radius:99px;padding:3px 9px}.section-head h2{font-size:24px;letter-spacing:-.03em;margin:0}.lead{color:var(--muted);margin:5px 0 18px}.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}.note{border-left:4px solid #c69232;background:var(--amber);padding:12px 15px;border-radius:0 10px 10px 0;color:#57451e;font-size:13px;margin:16px 0}.callout{border-left:4px solid var(--green);background:var(--green2);padding:13px 16px;border-radius:0 10px 10px 0;margin:16px 0}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:12px;margin:8px 0 14px}.legend span{display:flex;gap:6px;align-items:center}.swatch{width:12px;height:12px;border-radius:3px;background:var(--green2);border:1px solid var(--green)}.swatch.code{background:var(--blue);border-color:#587895}.swatch.file{background:#f0f1ef;border-color:#a5aea8}.line-sample{display:inline-block;width:30px;border-top:2px solid #64756b}.line-sample.dashed{border-top:2px dashed var(--green)}.diagram{overflow-x:auto}.diagram svg{display:block;width:100%;height:auto;min-width:720px}.diagram svg:not(.clean-diagram){display:none}.diagram .clean-diagram{min-width:0}.diagram text{font-family:inherit;fill:var(--ink)}.diagram .layer{fill:#fafbf9;stroke:var(--line)}.diagram .box{fill:var(--paper);stroke:#9aaba0;stroke-width:1.4}.diagram .ai{fill:var(--green2);stroke:var(--green);stroke-width:1.6}.diagram .code{fill:var(--blue);stroke:#587895;stroke-width:1.4}.diagram .data{fill:#f0f1ef;stroke:#a5aea8;stroke-width:1.4}.diagram .title{font-size:14px;font-weight:700}.diagram .sub{font-size:11px;fill:var(--muted)}.diagram .lane{font-size:12px;font-weight:700;fill:var(--muted)}.diagram .arrow{stroke:#64756b;stroke-width:1.6;fill:none;marker-end:url(#arrow)}.diagram .async{stroke:var(--green);stroke-dasharray:5 4;stroke-width:1.7;fill:none;marker-end:url(#arrowGreen)}figcaption{font-size:12px;color:var(--muted);margin-top:10px}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;align-items:stretch}.step{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 13px;min-height:120px}.step b{display:block;font-size:14px;margin-bottom:5px}.step small{display:block;color:var(--muted);font-size:12px}.step .n{color:var(--green);font-size:11px;font-weight:700;margin-bottom:4px}.step.ai-step{background:var(--green2);border-color:#b9d8c7}.step.code-step{background:var(--blue);border-color:#c4d2df}.step:not(:last-child):after{content:"›";position:absolute;right:-10px;top:40%;z-index:1;background:var(--bg);color:var(--green);font-size:21px;line-height:1;padding:1px 3px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:10px 9px}th{color:var(--muted);font-weight:600;background:#f8faf8}td code,code{font:12px/1.5 ui-monospace,Consolas,monospace;background:#f1f3f1;border-radius:4px;padding:1px 4px;overflow-wrap:anywhere}.role{font-weight:700;white-space:nowrap}.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 7px;font-size:11px;white-space:nowrap}.tag.ai-tag{border-color:#9cc9ae;background:var(--green2);color:#185c3d}.tag.code-tag{border-color:#b6c9dc;background:var(--blue);color:#3d5c77}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.explain h3{font-size:16px;margin:0 0 6px}.explain p{margin:0;color:var(--muted);font-size:13px}.explain code{font-size:11px}.small{font-size:12px;color:var(--muted)}footer{padding:24px 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}.sources li{margin:6px 0}.sources a{overflow-wrap:anywhere}
+@media(max-width:760px){.wrap{padding-inline:16px}.hero{padding:38px 0 28px}.flow{grid-template-columns:1fr}.step{min-height:0}.step:not(:last-child):after{content:"⌄";right:50%;top:auto;bottom:-14px}.grid2{grid-template-columns:1fr}.table-wrap{overflow-x:auto}table{min-width:700px}.section-head h2{font-size:21px}}
+@media print{body{background:white;font-size:11pt}.hero{background:white;color:#17221d;padding:20px 0;border-bottom:2px solid #174a31}.hero p{color:#425249}nav{display:none}main{padding-top:0}.card{box-shadow:none;break-inside:avoid}section{break-inside:avoid}.diagram svg{min-width:0}.flow{grid-template-columns:repeat(5,1fr)}a{color:inherit;text-decoration:none}}
+@media(min-width:761px){.flow{grid-template-columns:repeat(3,minmax(0,1fr))}}.flow .step::after{display:none}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">SYSTEM ARCHITECTURE · REVIEW DRAFT</div>
+  <h1>하루하루 시스템 아키텍처 구성도</h1>
+  <p>관광 담당자가 조건과 자료를 입력하면 웹 화면이 Python 서버에 요청하고, 단계 실행 코드가 자료를 고르고 AI 에이전트의 초안을 연결합니다. 코드는 장소·시간·이동 정보와 검사를 맡고, 담당자가 결과를 검토·확정해 홍보물과 제출 파일로 이어갑니다.</p>
+  <div class="meta"><span class="pill">대상: 체류관광 기획 담당자</span><span class="pill">기준 브랜치: codex/faster-planning-1124</span><span class="pill">산출물: 구성도 초안</span></div>
+</div></header>
+<nav><div class="wrap"><a href="#agents">1 에이전트 구성</a><a href="#architecture">2 시스템 구성도</a><a href="#flow">3 작동 흐름</a><a href="#code-table">4 코드 구분 표</a><a href="#code-guide">5 코드별 설명</a><a href="#limits">확인 범위</a></div></nav>
+<main class="wrap">
+<section id="agents"><div class="section-head"><span class="num">01</span><h2>에이전트 구성</h2></div>
+  <p class="lead">에이전트는 각 단계의 제한된 역할을 맡습니다. 자료 필터링, 사실값 조립, 형식 검사, 파일 묶기는 코드가 처리합니다.</p>
+  <div class="note"><b>읽는 방법:</b> 아래 역할은 지정 브랜치에서 확인한 진행 코드와 에이전트 정의를 기준으로 요약했습니다. 화면에서 “에이전트”라고 부르는 담당자 중 일부는 실제 AI 호출이 아니라 규칙 기반 코드입니다.</div>
+  <div class="table-wrap card"><table>
+    <thead><tr><th>역할</th><th>구성 방식</th><th>담당 작업</th><th>코드가 맡는 부분</th></tr></thead>
+    <tbody>
+      <tr><td class="role">자료 선택·근거 추출</td><td><span class="tag code-tag">Python 코드</span></td><td>입력 조건에 맞는 자료 행과 근거·경고 후보를 준비</td><td>CSV 선택, 근거표 작성, 자료 전달 형식 확인</td></tr>
+      <tr><td class="role">수요 요약</td><td><span class="tag ai-tag">AI 에이전트</span></td><td>선택된 근거를 바탕으로 담당자용 짧은 해석 초안 작성</td><td>수치와 근거 ID를 준비하고 AI 응답을 결과에 기록</td></tr>
+      <tr><td class="role">코스 주문 / 코스 검토</td><td><span class="tag ai-tag">AI 에이전트</span></td><td>후보 목록을 이용해 방문 순서와 체류 구성을 주문서 형태로 제안</td><td>후보 표 생성, 주문서 검사, 장소·운영·이동·시각을 붙여 완성 코스로 조립</td></tr>
+      <tr><td class="role">코드 검사</td><td><span class="tag code-tag">Python 코드</span></td><td>형식·시간표·운영 조건을 검사하고 문제를 분류</td><td>검사 결과를 기획 기록에 저장</td></tr>
+      <tr><td class="role">독립 검증</td><td><span class="tag ai-tag">AI 에이전트</span></td><td>코스의 근거·운영·표현을 별도로 검토</td><td>검증 결과를 기록하고 보완 필요 여부를 전달</td></tr>
+      <tr><td class="role">웹 총괄</td><td><span class="tag code-tag">규칙 코드</span></td><td>검사·검증 뒤 다음 일(보완·종료)을 결정</td><td><code>다음_할일</code> 사용. 총괄 AI 정의는 남아 있으나 웹 실행은 <code>AI판단=False</code>, 자료수집도 꺼짐</td></tr>
+      <tr><td class="role">홍보 검토</td><td><span class="tag ai-tag">AI 에이전트</span></td><td>확정 코스의 장면별 홍보 문구·번역 초안 작성</td><td>확정 코스를 전달하고 표현·형식 검사 후 결과를 저장</td></tr>
+      <tr><td class="role">산출물</td><td><span class="tag code-tag">Python 코드</span></td><td>결재 파일·제안서·홍보물 묶음 작성</td><td>새 사실·문구를 생성하지 않고 앞 단계 결과를 묶어 대조</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><b>구현 원칙:</b> AI는 요약·순서 제안·문구 초안 같은 판단과 글쓰기를 돕고, 장소명·운영시간·이동시간·시각처럼 사실로 취급되는 값은 자료와 코드에서 가져옵니다. 코스 조립 모듈은 AI의 주문서를 검사한 뒤 자료 값을 채워 완성 코스를 만듭니다.</div>
+</section>
+
+<section id="architecture"><div class="section-head"><span class="num">02</span><h2>시스템 구성도</h2></div>
+  <p class="lead">화면에서 시작된 요청이 서버와 단계 실행기를 거쳐 AI·자료·외부 연결로 이어지고, 처리 결과와 진행 상태가 다시 화면에 표시됩니다.</p>
+  <div class="legend"><span><i class="swatch"></i>AI 에이전트</span><span><i class="swatch code"></i>애플리케이션 코드</span><span><i class="swatch file"></i>자료·저장 파일</span><span><i class="line-sample"></i>실선: 처리 순서</span><span><i class="line-sample dashed"></i>점선: AI 제공자·선택적 원격 복사</span></div>
+  <figure class="card diagram">
+  <svg class="clean-diagram" viewBox="0 0 1120 540" role="img" aria-label="사용자 요청에서 서버와 업무 처리, AI와 코드, 검토 및 결과물로 이어지는 단순화된 순서도">
+    <defs><marker id="cleanArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64756b"/></marker><marker id="cleanGreenArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#176b48"/></marker></defs>
+    <style>.clean-diagram .arr{stroke:#64756b;stroke-width:2;fill:none;marker-end:url(#cleanArrow)}.clean-diagram .ext{stroke:#176b48;stroke-width:2;stroke-dasharray:6 5;fill:none;marker-start:url(#cleanGreenArrow);marker-end:url(#cleanGreenArrow)}.clean-diagram .lbl{font-size:12px;font-weight:700;fill:#65736b}.clean-diagram .box-title{font-size:15px;font-weight:700}.clean-diagram .box-sub{font-size:12px;fill:#65736b}.clean-diagram .stepnum{font-size:12px;font-weight:700;fill:#fff}</style>
+    <text class="lbl" x="36" y="25">요청이 처리되는 순서</text>
+    <rect class="box" x="36" y="42" width="210" height="66" rx="12"/><text class="box-title" x="141" y="70" text-anchor="middle">관광 기획 담당자</text><text class="box-sub" x="141" y="91" text-anchor="middle">조건 입력 · 결과 검토</text>
+    <path class="arr" d="M246 75H276"/>
+    <rect class="code" x="284" y="42" width="220" height="66" rx="12"/><text class="box-title" x="394" y="70" text-anchor="middle">브라우저 화면</text><text class="box-sub" x="394" y="91" text-anchor="middle">담당자 화면 · JavaScript</text>
+    <path class="arr" d="M504 75H534"/>
+    <rect class="code" x="542" y="42" width="245" height="66" rx="12"/><text class="box-title" x="664" y="70" text-anchor="middle">Python 웹 서버</text><text class="box-sub" x="664" y="91" text-anchor="middle">요청 처리 · 화면/결과 제공</text>
+    <path class="arr" d="M787 75H817"/>
+    <rect class="code" x="825" y="42" width="259" height="66" rx="12"/><text class="box-title" x="954" y="70" text-anchor="middle">기획 실행기</text><text class="box-sub" x="954" y="91" text-anchor="middle">단계 연결 · 진행 상태 기록</text>
+
+    <text class="lbl" x="36" y="151">코스 초안 · 수요 요약과 코스 주문은 동시에 실행하고, 검사·검증 뒤 규칙 총괄이 보완을 결정</text>
+    <rect class="code" x="36" y="169" width="185" height="92" rx="12"/><circle cx="57" cy="190" r="13" fill="#587895"/><text class="stepnum" x="57" y="194" text-anchor="middle">1</text><text class="box-title" x="128" y="202" text-anchor="middle">자료 · 후보표</text><text class="box-sub" x="128" y="226" text-anchor="middle">근거·장소 후보</text><text class="box-sub" x="128" y="245" text-anchor="middle">코드가 CSV에서 준비</text>
+    <path class="arr" d="M221 215H241"/>
+    <rect class="ai" x="249" y="169" width="185" height="92" rx="12"/><circle cx="270" cy="190" r="13" fill="#176b48"/><text class="stepnum" x="270" y="194" text-anchor="middle">2</text><text class="box-title" x="341" y="202" text-anchor="middle">AI 에이전트</text><text class="box-sub" x="341" y="226" text-anchor="middle">역할 지침을 받아</text><text class="box-sub" x="341" y="245" text-anchor="middle">요약·주문서 작성</text>
+    <path class="ext" d="M434 215H490"/>
+    <rect x="498" y="169" width="185" height="92" rx="12" fill="#fff" stroke="#176b48" stroke-width="1.6" stroke-dasharray="6 5"/><circle cx="519" cy="190" r="13" fill="#176b48"/><text class="stepnum" x="519" y="194" text-anchor="middle">3</text><text class="box-title" x="590" y="202" text-anchor="middle">AI 제공자</text><text class="box-sub" x="590" y="226" text-anchor="middle">Gemini · Groq · Claude</text><text class="box-sub" x="590" y="245" text-anchor="middle">설정에 따라 선택·대체</text>
+    <path class="arr" d="M683 215H703"/>
+    <rect class="code" x="711" y="169" width="185" height="92" rx="12"/><circle cx="732" cy="190" r="13" fill="#587895"/><text class="stepnum" x="732" y="194" text-anchor="middle">4</text><text class="box-title" x="803" y="202" text-anchor="middle">코드 조립 · 검사</text><text class="box-sub" x="803" y="226" text-anchor="middle">사실값을 자료로 보완</text><text class="box-sub" x="803" y="245" text-anchor="middle">형식·운영 조건 확인</text>
+    <path class="arr" d="M896 215H916"/>
+    <rect class="box" x="924" y="169" width="160" height="92" rx="12"/><circle cx="945" cy="190" r="13" fill="#64756b"/><text class="stepnum" x="945" y="194" text-anchor="middle">5</text><text class="box-title" x="1004" y="202" text-anchor="middle">검증·총괄</text><text class="box-sub" x="1004" y="226" text-anchor="middle">AI 검증 → 규칙 판단</text><text class="box-sub" x="1004" y="245" text-anchor="middle">필요하면 코스 보완</text>
+    <rect x="36" y="276" width="1048" height="28" rx="8" fill="#f5f7f5" stroke="#dce3de"/><text class="box-sub" x="560" y="295" text-anchor="middle">담당자가 A/B 코스를 비교·수정하고 사용할 안을 확정합니다 ↓</text>
+
+    <text class="lbl" x="36" y="310">확정한 코스로 별도 진행하는 홍보·산출물 단계</text>
+    <rect class="box" x="36" y="328" width="180" height="82" rx="12"/><text class="box-title" x="126" y="358" text-anchor="middle">확정 코스</text><text class="box-sub" x="126" y="383" text-anchor="middle">홍보 단계 입력</text>
+    <path class="arr" d="M216 369H242"/>
+    <rect class="ai" x="250" y="328" width="230" height="82" rx="12"/><text class="box-title" x="365" y="358" text-anchor="middle">홍보 검토 AI</text><text class="box-sub" x="365" y="383" text-anchor="middle">문구 · 번역 초안</text>
+    <path class="arr" d="M480 369H506"/>
+    <rect class="code" x="514" y="328" width="260" height="82" rx="12"/><text class="box-title" x="644" y="358" text-anchor="middle">표현 검사 · 디자인 배치</text><text class="box-sub" x="644" y="383" text-anchor="middle">코드 검사 후 홍보 틀에 배치</text>
+    <path class="arr" d="M774 369H800"/>
+    <rect class="code" x="808" y="328" width="276" height="82" rx="12"/><text class="box-title" x="946" y="358" text-anchor="middle">산출물 생성</text><text class="box-sub" x="946" y="383" text-anchor="middle">결재 파일 · 제안서 · 홍보물</text>
+
+    <text class="lbl" x="36" y="456">전체 단계가 함께 쓰는 자료와 기록 · 점선은 설정을 켰을 때만 동작</text>
+    <rect class="data" x="36" y="472" width="330" height="54" rx="10"/><text class="box-title" x="201" y="496" text-anchor="middle">정리 자료 · research/data</text><text class="box-sub" x="201" y="516" text-anchor="middle">CSV</text>
+    <rect class="data" x="395" y="472" width="330" height="54" rx="10"/><text class="box-title" x="560" y="496" text-anchor="middle">에이전트 지침 · .claude/agents</text><text class="box-sub" x="560" y="516" text-anchor="middle">역할 정의와 단계 규칙</text>
+    <rect class="data" x="754" y="472" width="155" height="54" rx="10"/><text class="box-title" x="831" y="496" text-anchor="middle">app/runs</text><text class="box-sub" x="831" y="516" text-anchor="middle">실행 파일</text>
+    <path class="ext" d="M909 499H940"/>
+    <rect x="948" y="472" width="136" height="54" rx="10" fill="#fff" stroke="#176b48" stroke-width="1.6" stroke-dasharray="6 5"/><text class="box-title" x="1016" y="496" text-anchor="middle">Supabase</text><text class="box-sub" x="1016" y="516" text-anchor="middle">선택적 복사</text>
+  </svg>
+  <figcaption>그림 1. 실선은 처리 흐름, 점선은 AI 제공자 연결과 설정을 켰을 때의 Supabase 기록 복사를 뜻합니다. 코스 검사 뒤에는 AI 검증과 규칙 총괄의 보완 판단이 이어집니다.</figcaption>
+  </figure>
+</section>
+
+<section id="flow"><div class="section-head"><span class="num">03</span><h2>한 번의 기획이 처리되는 흐름</h2></div>
+  <p class="lead">수요 요약과 코스 주문은 동시에 실행됩니다. 조립·코드 검사·AI 검증 뒤 규칙 총괄이 보완 여부를 고르고, 담당자가 코스를 확정합니다.</p>
+  <div class="flow">
+    <div class="step code-step"><div class="n">01 · 조건·자료</div><b>조건 입력</b><small>계절·언어권·지역·기간을 확인하고 자료에서 근거 후보를 고릅니다.</small></div>
+    <div class="step ai-step"><div class="n">02 · 동시에 실행</div><b>수요 요약 AI ∥ 코스 주문 AI</b><small>두 작업이 같은 근거표를 사용합니다. 코스 AI는 요약이 끝나기를 기다리지 않습니다.</small></div>
+    <div class="step code-step"><div class="n">03 · 조립·검사</div><b>완성 코스 구성</b><small>코드가 장소·운영·이동·시간표를 붙이고 형식·운영 문제를 검사합니다.</small></div>
+    <div class="step ai-step"><div class="n">04 · 검증·보완 판단</div><b>AI 검증 → 규칙 총괄</b><small>독립 검증 결과를 보고 규칙 코드가 보완 또는 종료를 고릅니다. 필요하면 코스 작성으로 돌아갑니다.</small></div>
+    <div class="step"><div class="n">05 · 사람 결정</div><b>담당자 검토·확정</b><small>A/B 코스를 비교·수정하고 사용할 안과 버전을 확정합니다.</small></div>
+    <div class="step code-step"><div class="n">06 · 별도 실행</div><b>홍보·산출물</b><small>홍보 검토 AI의 문구를 코드가 검사·배치하고 Word·홍보물 등을 생성합니다.</small></div>
+  </div>
+  <div class="callout"><b>웹 총괄은 규칙 코드입니다.</b> <code>기획실행.py</code>는 <code>AI판단=False</code>, <code>자료수집=False</code>로 총괄 루프를 부릅니다. 총괄 AI 파일은 CLI 경로에 남아 있습니다. 홍보 실행은 담당자가 확정한 코스를 별도로 받습니다.</div>
+  <h3 style="font-size:16px;margin:22px 0 8px">AI 호출의 공통 경로</h3>
+  <div class="card"><p style="margin:0">단계 코드 → <code>공통/에이전트실행.py</code> → <code>공통/run_stage.py</code> → 설정된 AI 제공자. 최신 브랜치는 Gemini·Groq·Claude 선택을 지원하며, Gemini의 한도·혼잡 실패에는 설정된 예비 모델이나 Groq로 넘기는 경로가 있습니다. 호출 한도·역할별 시간·응답 JSON·성공/실패 기록은 공통 실행부가 관리합니다.</p></div>
+</section>
+
+<section id="code-table"><div class="section-head"><span class="num">04</span><h2>코드 구분 표</h2></div>
+  <p class="lead">파일명은 역할을 이해하기 위한 대표 예시입니다. 같은 폴더 안에 보조 모듈이 더 있을 수 있습니다.</p>
+  <div class="table-wrap card"><table>
+    <thead><tr><th>구분</th><th>주요 위치·파일</th><th>하는 일</th><th>AI</th></tr></thead>
+    <tbody>
+      <tr><td>화면</td><td><code>app/담당자화면/</code><br><code>plan.js</code>, <code>promo.js</code>, 지도 관련 JS</td><td>기획 입력, 진행 표시, 코스 검토·수정, 홍보 결과 확인</td><td><span class="tag code-tag">직접 호출 없음</span></td></tr>
+      <tr><td>서버</td><td><code>app/서버/관리자조회.py</code><br><code>app/관리자조회.py</code></td><td>웹 요청을 받고 화면·결과를 제공하며 실행 기능으로 연결</td><td><span class="tag code-tag">간접 연결</span></td></tr>
+      <tr><td>기획 실행기</td><td><code>app/공통/기획실행.py</code></td><td>조건 확인, 단계 순서, 초안 실행과 진행 기록을 관리</td><td><span class="tag ai-tag">호출 조정</span></td></tr>
+      <tr><td>AI 공통 실행</td><td><code>app/공통/에이전트실행.py</code><br><code>run_stage.py</code> · <code>groq실행.py</code></td><td>지침 전달, 호출 한도·시간·재시도, Gemini·Groq·Claude 선택과 조건부 대체 호출</td><td><span class="tag ai-tag">공통 호출부</span></td></tr>
+      <tr><td>총괄·검증</td><td><code>app/공통/총괄.py</code><br><code>.claude/agents/검증.md</code></td><td>웹 총괄은 규칙 코드로 다음 일을 선택. 검증은 AI가 별도로 수행</td><td><span class="tag ai-tag">검증 AI</span></td></tr>
+      <tr><td>기획 조건</td><td><code>app/단계1_기획조건/</code></td><td>입력 조건과 기준을 확인</td><td><span class="tag code-tag">코드 중심</span></td></tr>
+      <tr><td>수요 근거</td><td><code>app/단계2_수요근거/</code></td><td>정리된 자료에서 근거표·경고를 준비하고 요약을 연결</td><td><span class="tag ai-tag">요약 단계</span></td></tr>
+      <tr><td>코스 검토</td><td><code>app/단계3_코스검토/코스조립.py</code><br>후보·운영·이동 보조 모듈</td><td>후보표 → AI 주문서 → 주문서 검사 → 코드가 완성 코스로 조립</td><td><span class="tag ai-tag">주문서 작성</span></td></tr>
+      <tr><td>홍보 검토</td><td><code>app/단계4_홍보검토/홍보실행.py</code><br><code>홍보검사.py</code>, <code>디자인.py</code></td><td>확정 코스의 문구 초안, 표현 검사, 디자인 배치</td><td><span class="tag ai-tag">문구 초안</span></td></tr>
+      <tr><td>산출물·전송</td><td><code>app/단계5_산출물/산출물.py</code><br><code>워드.py</code> · <code>메일보내기.py</code> · <code>단계4_홍보검토/인스타보내기.py</code></td><td>결재·제안서·홍보물 묶음과 Word 파일 생성, 선택한 메일·인스타 전송</td><td><span class="tag code-tag">코드 처리</span></td></tr>
+      <tr><td>자료·기록</td><td><code>research/data/</code><br><code>app/runs/</code> · <code>공통/원격보관.py</code></td><td>CSV 자료와 실행 기록 파일. 설정을 켠 경우 runs 파일을 Supabase에도 복사·복원</td><td><span class="tag">선택적 원격 복사</span></td></tr>
+      <tr><td>배포·접속</td><td><code>Dockerfile</code> · <code>railway.json</code><br><code>app/서버/입구잠금.py</code></td><td>서버 실행·배포 설정과 접근 제어 코드</td><td><span class="tag">설정·서버</span></td></tr>
+      <tr><td>에이전트 지침</td><td><code>.claude/agents/</code><br><code>지침/</code></td><td>역할 정의와 단계별 규칙을 AI 입력으로 제공</td><td><span class="tag ai-tag">AI 행동 범위</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="code-guide"><div class="section-head"><span class="num">05</span><h2>코드별 설명</h2></div>
+  <div class="grid2">
+    <article class="card explain"><h3>화면과 서버</h3><p>담당자 화면은 브라우저에서 동작하는 JavaScript입니다. 서버의 <code>app/관리자조회.py</code>는 실제 서버 모듈을 불러오는 실행 진입점이고, 요청 처리는 <code>app/서버/</code> 아래 코드가 담당합니다. 화면은 이 API를 통해 기획을 시작하고 결과·진행 상태를 확인합니다.</p></article>
+    <article class="card explain"><h3>기획 실행기</h3><p><code>기획실행.py</code>는 새 코스 초안 생성 흐름을 연결합니다. 시작 조건을 검사하고, 단계 실행 결과를 파일에 저장하며, 화면에 진행 이벤트를 보냅니다. 현재 파일 설명상 이 실행은 코스 초안까지이며 확정·홍보·문서 만들기는 별도입니다.</p></article>
+    <article class="card explain"><h3>코스 조립</h3><p><code>코스조립.py</code> 주석은 역할 분담을 명확히 설명합니다. 후보 장소를 코드가 고르고, AI는 후보에 대한 주문서를 작성합니다. 주문서에 없는 장소·운영시간·이동시간·시각을 AI가 사실처럼 만들지 않도록 코드는 주문서를 검사하고 데이터 기반 코스를 조립합니다.</p></article>
+    <article class="card explain"><h3>AI 공통 호출부</h3><p><code>에이전트실행.py</code>는 한도·재시도·JSON 결과 기록을 맡습니다. <code>run_stage.py</code>는 Gemini·Groq·Claude 중 설정된 제공자에 지침을 전달합니다. 최신 코드에는 Gemini 실패 때 설정된 예비 제공자로 넘기는 경로도 있습니다.</p></article>
+    <article class="card explain"><h3>홍보 실행과 디자인</h3><p><code>홍보실행.py</code>는 담당자가 확정한 코스 사본을 홍보 작업에 전달하고, 홍보 검토 AI와 검사 코드를 연결합니다. <code>디자인.py</code>는 검토된 문구를 홍보 틀에 배치하는 코드입니다. 실제 호출·화면 연결은 지정 브랜치의 변경에 따라 달라질 수 있습니다.</p></article>
+    <article class="card explain"><h3>산출물과 저장</h3><p><code>산출물.py</code>는 앞 단계 결과를 묶고 대조합니다. <code>워드.py</code>는 Word 파일을 만듭니다. 기본 실행 기록은 <code>app/runs/</code> 파일이며, <code>HARUHARU_STORE=supabase</code>와 서버용 키가 설정되면 <code>원격보관.py</code>가 파일을 Supabase에도 복사합니다.</p></article>
+  </div>
+</section>
+
+<section id="limits"><div class="section-head"><span class="num">!</span><h2>기준과 확인 범위</h2></div>
+  <div class="card">
+    <ul>
+      <li><b>비교 기준:</b> <code>integration/stage-1-5</code>와 <code>codex/faster-planning-1124</code>의 실제 코드를 대조했습니다. 두 브랜치에 공통인 기획·코스·홍보 흐름을 중심으로, 최신 브랜치의 추가 기능을 표시했습니다.</li>
+      <li><b>브랜치 차이:</b> 최신 브랜치에는 Groq 연결, 선택적 Supabase 기록 복사, Docker/Railway 설정, Word·메일·인스타 코드가 있습니다. 통합 브랜치에만 남은 변경은 주로 홍보 시안과 일본어 용어집 관련이며 이 구성도의 핵심 처리 흐름과 별개입니다.</li>
+      <li><b>운영 상태:</b> 설정과 구현이 있다는 사실만으로 실제 배포·Supabase 복사·메일/인스타 발송이 운영 중임을 뜻하지 않습니다. 이 문서의 점선과 전송 항목은 조건부 기능으로 읽어야 합니다.</li>
+      <li><b>화면 설계서:</b> IA와 화면별 플로우는 민지님의 앱 설계가 끝난 뒤 별도 문서로 작성합니다.</li>
+    </ul>
+  </div>
+  <h3 style="font-size:16px;margin:20px 0 8px">참고한 저장소 파일</h3>
+  <ul class="sources">
+    <li><a href="https://github.com/k-1026/haruharu/tree/integration/stage-1-5">통합 브랜치</a> · <a href="https://github.com/k-1026/haruharu/tree/codex/faster-planning-1124">최신 작업 브랜치</a> · <a href="https://github.com/k-1026/haruharu/compare/integration/stage-1-5...codex/faster-planning-1124">두 브랜치 차이</a></li>
+    <li><a href="https://github.com/k-1026/haruharu/blob/codex/faster-planning-1124/README.md">README.md</a></li>
+    <li><a href="https://github.com/k-1026/haruharu/blob/codex/faster-planning-1124/app/%EA%B3%B5%ED%86%B5/%EA%B8%B0%ED%9A%8D%EC%8B%A4%ED%96%89.py">app/공통/기획실행.py</a> · <a href="https://github.com/k-1026/haruharu/blob/codex/faster-planning-1124/app/%EB%8B%A8%EA%B3%843_%EC%BD%94%EC%8A%A4%EA%B2%80%ED%86%A0/%EC%BD%94%EC%8A%A4%EC%A1%B0%EB%A6%BD.py">코스 조립 코드</a></li>
+    <li><a href="https://github.com/k-1026/haruharu/blob/codex/faster-planning-1124/app/%EA%B3%B5%ED%86%B5/%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8%EC%8B%A4%ED%96%89.py">에이전트 실행 코드</a> · <a href="https://github.com/k-1026/haruharu/blob/codex/faster-planning-1124/app/%EA%B3%B5%ED%86%B5/run_stage.py">run_stage.py</a></li>
+    <li><a href="https://github.com/k-1026/haruharu/blob/codex/faster-planning-1124/app/%EB%8B%A8%EA%B3%844_%ED%99%8D%EB%B3%B4%EA%B2%80%ED%86%A0/%ED%99%8D%EB%B3%B4%EC%8B%A4%ED%96%89.py">홍보 실행 코드</a> · <a href="https://github.com/k-1026/haruharu/blob/codex/faster-planning-1124/app/%EB%8B%A8%EA%B3%845_%EC%82%B0%EC%B6%9C%EB%AC%BC/%EC%82%B0%EC%B6%9C%EB%AC%BC.py">산출물 코드</a></li>
+    <li><a href="https://github.com/k-1026/haruharu/blob/codex/faster-planning-1124/app/%EA%B3%B5%ED%86%B5/%EC%B4%9D%EA%B4%84.py">총괄 코드</a> · <a href="https://github.com/k-1026/haruharu/blob/codex/faster-planning-1124/app/%EA%B3%B5%ED%86%B5/%EC%9B%90%EA%B2%A9%EB%B3%B4%EA%B4%80.py">선택적 원격 보관</a> · <a href="https://github.com/k-1026/haruharu/blob/codex/faster-planning-1124/Dockerfile">Docker 설정</a></li>
+  </ul>
+</section>
+</main>
+<footer><div class="wrap">하루하루 시스템 아키텍처 구성도 · 검토용 HTML · 저장소 구현과 배포 설정이 변경되면 이 문서도 함께 갱신해야 합니다.</div></footer>
+</body>
+</html>
+
+
