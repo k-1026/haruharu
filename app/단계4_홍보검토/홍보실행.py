@@ -357,16 +357,24 @@ class 홍보실행:
         if not isinstance(기획id, str) or not re.fullmatch(rf'{실행이름_형식}/\d+회차', 기획id):
             raise ValueError('기획을 선택하세요.')
         out = []
+        키들 = ['홍보id', '상태', '시작시각', '시험id', '안id', '버전', '코스이름', '다시확인필요']
         for p in sorted((self.runs / 기획id).glob('홍보_*/' + 진행파일), reverse=True):
             try:
                 v = self.상태(f'{기획id}/{p.parent.name}')
-                row = {k: v.get(k) for k in ['홍보id', '상태', '시작시각', '시험id', '안id', '버전', '코스이름', '다시확인필요']}
-                # 12/03 산출물 화면의 '버전 한눈에 보기' 줄: 버전마다 톤·홍보물 종류를 같이 보여 준다(읽기만 함)
-                확인 = self._읽기(p.parent, '확인.json') or {}
-                row.update({'톤앤매너': 확인.get('톤앤매너', ''), '홍보물': 확인.get('홍보물', [])})
-                out.append(row)
-            except (ValueError, OSError):
-                continue
+                row = {k: v.get(k) for k in 키들}
+            except (ValueError, OSError, KeyError, TypeError) as 오류:
+                # 12/04: 예전에는 상태()가 막히면(코스 기록을 못 읽는 등) 목록에서 조용히 뺐다 → 실패한 홍보가 어디에도 안 보였다.
+                # 이제 저장된 진행 파일 값 그대로 목록에 남기고, 왜 자세히 못 읽었는지 적는다.
+                원본 = self._읽기(p.parent, 진행파일)
+                if not isinstance(원본, dict):
+                    원본 = {}
+                row = {k: 원본.get(k) for k in 키들}
+                row.update({'홍보id': f'{기획id}/{p.parent.name}', '상태': 원본.get('상태') or '기록 확인 필요',
+                            '다시확인필요': None, '읽기오류': str(오류) or type(오류).__name__})
+            # 12/03 산출물 화면의 '버전 한눈에 보기' 줄: 버전마다 톤·홍보물 종류를 같이 보여 준다(읽기만 함)
+            확인 = self._읽기(p.parent, '확인.json') or {}
+            row.update({'톤앤매너': 확인.get('톤앤매너', ''), '홍보물': 확인.get('홍보물', [])})
+            out.append(row)
         return out
 
     def 상태(self, 홍보id):

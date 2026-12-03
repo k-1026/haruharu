@@ -24,7 +24,7 @@ class 로컬HTTP서버(ThreadingHTTPServer):
             self.socket.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
         super().server_bind()
 
-파일이름 = re.compile(r'(?:[1-5]단계_(?:결과(?:_\d+)?\.md|선택(?:_\d+)?\.json|전달_(?:준비|검사)\.json|입력\.json|담당자선택\.json)|3단계_(?:구조화|운영확인)\.json|코스작성조건_선택\.json|통합시험_상태\.json|기획_진행\.json|근거_추출\.json|AI_오류\.json|2단계_AI요약_원문\.md)\Z')
+파일이름 = re.compile(r'(?:[1-5]단계_(?:결과(?:_\d+)?\.md|선택(?:_\d+)?\.json|전달_(?:준비|검사)\.json|입력\.json|담당자선택\.json)|3단계_(?:구조화|운영확인)\.json|코스작성조건_선택\.json|통합시험_상태\.json|기획_진행\.json|근거_추출\.json|AI_오류\.json|2단계_AI요약_원문\.md|홍보_진행\.json|4단계_검사\.json|4단계_결과_\d+회(?:_\d+일차)?\.md)\Z')
 
 
 class 결과저장소:
@@ -74,7 +74,66 @@ class 결과저장소:
         return {'id': 폴더.relative_to(self.루트).as_posix(), '실행': 폴더.parent.name if '회차' in 폴더.name else 폴더.name,
                 '회차': 폴더.name if '회차' in 폴더.name else '기본', '조건': 선택.get('조건') or 전달.get('조건') or {},
                 '검사상태': 상태, '근거수': len(전달.get('근거목록') or []), '경고수': len(전달.get('경고목록') or []),
-                '파일수': len(self._파일들(폴더)), '운영진단': self._운영진단(폴더)}
+                '파일수': len(self._파일들(폴더)), '운영진단': self._운영진단(폴더), '홍보': self._홍보진단들(폴더)}
+
+    def _홍보폴더들(self, 폴더):
+        return sorted((p for p in 폴더.iterdir() if p.is_dir() and not p.is_symlink()
+                       and re.fullmatch(r'홍보_\d{8}_\d{6}', p.name)), key=lambda p: p.name, reverse=True)
+
+    def _홍보진단들(self, 폴더):
+        """12/04: 운영 로그에 홍보물 실행도 보인다(성공·실패·실패 이유·걸린 시간). 저장 기록만 읽는다."""
+        try:
+            return [self._홍보진단(p) for p in self._홍보폴더들(폴더)]
+        except OSError:
+            return []
+
+    @staticmethod
+    def _초(시작, 끝):
+        from datetime import datetime
+        try:
+            초 = (datetime.fromisoformat(끝) - datetime.fromisoformat(시작)).total_seconds()
+        except (TypeError, ValueError):
+            return None
+        return round(초) if 초 >= 0 else None
+
+    def _홍보진단(self, 폴더):
+        from app.서버.운영진단 import 오류안내
+        진행, 깨짐 = self._JSON(폴더, '홍보_진행.json')
+        단계값 = 진행.get('단계', [])
+        단계 = [x for x in 단계값 if isinstance(x, dict)] if isinstance(단계값, list) else []
+        원상태 = 진행.get('상태') or ('기록 확인 필요' if 깨짐 else '기록 없음')
+        상태 = {'홍보완료': '완료', '산출물완료': '완료', '중단됨': '실패'}.get(원상태, 원상태)
+        if 깨짐:
+            상태 = '기록 확인 필요'
+        상세, 로그 = {}, ''
+        if 상태 == '실패':
+            기록, _ = self._JSON(폴더, 'AI_오류.json')
+            오류값 = 기록.get('오류', [])
+            오류들 = [x for x in 오류값 if isinstance(x, dict)] if isinstance(오류값, list) else []
+            if 오류들:
+                상세 = 오류들[-1]
+                로그 = (폴더 / 'AI_오류.json').relative_to(self.루트).as_posix()
+            elif (폴더 / '4단계_검사.json').is_file():
+                로그 = (폴더 / '4단계_검사.json').relative_to(self.루트).as_posix()
+            elif (폴더 / '홍보_진행.json').is_file():
+                로그 = (폴더 / '홍보_진행.json').relative_to(self.루트).as_posix()
+        실패 = next((x for x in 단계 if x.get('상태') == '실패'), {})
+        원인, 조치 = 오류안내(상세) if 상세 else ('', '')
+        if 상태 == '실패' and (not 상세 or 원인.startswith('상세 오류 기록')):
+            원인 = 진행.get('안내') or 원인 or '상세 오류가 저장되지 않았습니다.'
+            조치 = 조치 or '홍보물을 다시 만들어 보세요. 계속 멈추면 아래 원문을 확인하세요.'
+        if 원상태 == '중단됨' and not 상세:
+            원인 = '서버가 다시 켜져 홍보물 작성이 끊겼습니다.'
+            조치 = '홍보물을 다시 만들어 주세요.'
+        끝 = 진행.get('완료시각') or ''
+        return {'id': 폴더.relative_to(self.루트).as_posix(), '상태': 상태, '원상태': 원상태,
+                '안id': 진행.get('안id') or '', '버전': 진행.get('버전'), '코스이름': 진행.get('코스이름') or '',
+                '시작시각': 진행.get('시작시각') or '', '완료시각': 끝,
+                '걸린초': self._초(진행.get('시작시각'), 끝) if 끝 else None,
+                '실패단계': 실패.get('이름') or ('미기록' if 상태 == '실패' else ''),
+                '원인': 원인, '조치': 조치, '단계': 단계, '로그경로': 로그,
+                '오류종류': 상세.get('종류') or '미수집', '제공자': 상세.get('제공자') or '미수집',
+                '모델': 상세.get('모델') or '미수집', '경과초': 상세.get('경과초')}
 
     def _운영진단(self, 폴더):
         from app.서버.운영진단 import 오류안내
@@ -154,6 +213,8 @@ class 결과저장소:
             if 하위.is_dir() and not 하위.is_symlink() and re.fullmatch(r'통합시험_\d{6}_\d+', 하위.name):
                 결과['통합시험'].append(하위.relative_to(self.루트).as_posix())
                 결과['파일'] += self._파일들(하위)
+        for 하위 in self._홍보폴더들(폴더):  # 12/04 홍보물 실행 기록도 원문으로 볼 수 있게
+            결과['파일'] += self._파일들(하위)
         return 결과
 
     def 파일(self, 키):

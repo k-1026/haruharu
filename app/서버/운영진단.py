@@ -16,6 +16,9 @@ def 오류안내(detail):
         return ('AI 응답 제한 시간을 초과했습니다.', 'AI 서비스 상태와 연결을 확인한 뒤 새 실행을 시도하세요.')
     if status in ('401', '403') or any(x in text for x in ('authentication', 'unauthorized', 'invalid api key', 'not logged in')):
         return ('AI 인증 또는 접근 권한이 거부됐습니다.', '서버의 AI 로그인·키·모델 접근 권한을 확인하세요.')
+    if status in ('500', '502', '503', '504') or any(x in text for x in ('unavailable', 'overloaded', 'high demand', '혼잡', '붐벼')):
+        return ('AI 서버가 붐벼서(일시적인 과부하) 응답하지 못했습니다. 잠깐씩 기다리며 다시 물었지만 계속 붐볐어요.',
+                '1~2분 뒤 다시 실행하세요. 자주 반복되면 AI 서비스 상태 페이지를 확인하세요.')
     if status == '429' or any(x in text for x in ('rate limit', 'quota exceeded', 'usage limit')):
         return ('AI 사용량 또는 호출 한도에 도달했습니다.', '사용량·호출 한도와 재시도 가능 시점을 확인하세요.')
     if kind == 'CLINotFoundError':

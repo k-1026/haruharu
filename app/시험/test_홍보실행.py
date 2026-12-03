@@ -667,6 +667,26 @@ class 홍보시험(unittest.TestCase):
         with self.assertRaises(ValueError):
             s.산출물({'홍보id': hid, '홍보확인': True})
 
+    def test_실패한_홍보는_자세히_못읽어도_목록에_남는다(self):
+        """12/04 배포판: 실패한 홍보가 /api/promo/list에서 조용히 빠졌다. 상태()가 막혀도 저장된 값으로 남긴다."""
+        def 오류(agent, req):
+            raise TimeoutError('시험용 응답 시간 초과')
+        s = self.서비스(오류)
+        hid = s.시작(self.값())['홍보id']
+        self.assertEqual(self.기다리기(s, hid)['상태'], '실패')
+        기획id = '/'.join(hid.split('/')[:2])
+        self.assertEqual([x['상태'] for x in s.목록(기획id)], ['실패'])
+        원래 = s.상태
+        def 막힘(_):
+            raise ValueError('저장된 시험이 없습니다.')
+        s.상태 = 막힘
+        try:
+            목록 = s.목록(기획id)
+        finally:
+            s.상태 = 원래
+        self.assertEqual([(x['홍보id'], x['상태'], x['안id']) for x in 목록], [(hid, '실패', 'A')])
+        self.assertIn('저장된 시험', 목록[0]['읽기오류'])
+
     def test_1부터5까지_기존실행기를_연결하고_원본과_경고를_보존한다(self):
         """실제 CSV·실행·검사·저장, AI 응답과 사람 입력만 시험값. 실제 승인 아님."""
         호출 = []
