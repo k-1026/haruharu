@@ -290,7 +290,7 @@
       :c.장소미정?'<small class="ab-move none">↓ 장소 미정이라 이동 시간 없음</small>'
       :c.위치없음?'<small class="ab-move none">↓ 위치 자료가 없어 이동 시간 없음</small>':'';
     // 12/03 가안: 저녁 줄에는 '후보 N곳 · 수정' 버튼을 보이게 달아, 큰 지도에 가지 않고 이 표에서 바로 펼쳐 고친다.
-    const 저녁수정=(c,i)=>c.시간칸==='저녁'&&c.저녁후보수&&c.칸ID&&cols[i]?.수정?`<button type="button" class="ab-meal-edit" data-meal-edit="${safe(cols[i].안id)}" data-meal-slot="${safe(c.칸ID)}" data-meal-day="${safe(c.일차??1)}" aria-expanded="false">후보 ${safe(c.저녁후보수)}곳 · 수정</button>`:'';
+    const 저녁수정=(c,i)=>c.시간칸==='저녁'&&c.저녁후보수&&c.칸ID&&cols[i]?.수정?`<button type="button" class="ab-meal-edit" data-meal-edit="${safe(cols[i].안id)}" data-meal-slot="${safe(c.칸ID)}" data-meal-day="${safe(c.일차??1)}" aria-expanded="false" title="저녁 후보 ${safe(c.저녁후보수)}곳">저녁 후보 확인·수정</button>`:'';
     const 칸=(c,i)=>c?`<div class="ab-cell ab-c${i}" role="cell"><span class="ab-name" title="${safe(c.이름)}"><b>${safe(짧은(c.이름))}</b>${Number(c.머무는시간)?` · ${safe(c.머무는시간)}분`:''}</span>${이동(c)}${저녁수정(c,i)}</div>`
       :`<div class="ab-cell ab-c${i} ab-none" role="cell"><span>없음</span></div>`;
     let body='';
@@ -308,7 +308,7 @@
     return `<section class="ab-compare" aria-label="A·B안 나란히 비교" data-day="${safe(오늘)}"><div class="ab-head"><h3>A·B안 한눈에 비교</h3>${dayTabs}</div>`
       +`<div class="ab-plans" role="group" aria-label="살펴볼 안 고르기" style="--cols:${n}">${cols.map(카드).join('')}</div>`
       +`<div class="ab-body"><div class="ab-tablewrap"><div class="ab-table" role="table" style="--cols:${n}" data-cur="${cols.findIndex(c=>c.보는중)}"><div class="ab-row ab-top" role="row"><div class="ab-label" role="columnheader"></div>${cols.map((c,i)=>`<div class="ab-cell ab-c${i} ab-colhead" role="columnheader"><b>${safe(c.안id)}안</b></div>`).join('')}</div>${body}</div>`
-      +`<p class="note ab-key"><span class="ab-diffkey">색칠된 줄</span> 두 안이 다른 곳 · <span class="est">지도 추정</span> 확인 자료가 없어 지도 길로 어림한 값(일정·합계에 안 씀)</p></div>`
+      +`<p class="note ab-key"><span class="ab-diffkey">색칠된 줄</span> 두 안이 다른 곳 · <span class="est">지도 추정</span> 확인 자료가 없어 지도 길로 어림한 값(일정·합계에 안 씀)${cols.some(c=>c.수정)?' · <span class="ab-editkey">저녁 후보 확인·수정</span> 이 화면에서 바로 후보를 빼거나 순서를 바꿔요':''}</p></div>`
       +`<div class="ab-mapcol"><div class="ab-maptools"><b>동선 비교</b>${mapTabs}${크게?`<button type="button" class="ab-big" data-open-big title="${safe(cols.find(c=>c.보는중)?.안id||'')}안을 큰 지도에서 자세히(장소 설명·식당 후보·시간표)">고른 안 크게 보기</button>`:''}</div><div class="ab-map" id="abMap" aria-label="A·B안 동선 지도"><p class="note">지도를 불러오는 중…</p></div><p class="note ab-maplegend"><span class="lg lg-same"></span>회색 점은 두 안 모두 가는 곳 · 점선은 저장된 길이 없어 곧게 이은 것</p></div></div>${결정}</section>`;
   }
   // 12/01 화면 방식 C: 첫 코스와 최종 코스를 날짜별 장소 묶음으로 비교해 '바뀐 점' 한두 줄을 만든다.

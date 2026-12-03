@@ -1444,10 +1444,13 @@ body[data-view=course] #progress .guide-bar{display:none}
 .live-board .lb-full[open] summary{order:2;margin-top:6px}
 
 /* 12/03 비교표 저녁 줄에서 바로 고치기: ① 안 색깔 테두리 + 이름표 ② 한 칸만 펼침 ③ 작은 지도 후보 핀 ④ 고친 뒤 알림 */
-.ab-meal-edit{display:inline-flex;align-items:center;gap:4px;margin-top:6px;height:28px;padding:0 11px;border-radius:999px;border:1.5px solid #D9771B;background:#fff;color:#B5600F;font-size:12.5px;font-weight:700;cursor:pointer}
+.ab-meal-edit{display:inline-flex;align-items:center;gap:5px;margin-top:8px;height:32px;padding:0 10px 0 11px;border-radius:999px;border:1.5px solid #D9771B;background:#FFEBD2;color:#9A4F0A;font-size:13px;font-weight:800;white-space:nowrap;max-width:100%;cursor:pointer;box-shadow:0 2px 6px rgba(217,119,27,.22);transition:background .15s,transform .15s}
+.ab-meal-edit::after{content:"›";font-size:17px;line-height:1;margin-left:1px}
+.ab-meal-edit:hover{transform:translateY(-1px)}
 .ab-meal-edit::before{content:"";width:13px;height:13px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E") center/contain no-repeat}
-.ab-meal-edit:hover{background:#FFF4E5}
-.ab-c1 .ab-meal-edit{border-color:#2F6FD0;color:#2558A8}.ab-c1 .ab-meal-edit:hover{background:#EEF3FC}
+.ab-meal-edit:hover{background:#FFDDB5}
+.ab-c1 .ab-meal-edit{border-color:#2F6FD0;color:#1F4E96;background:#DCE8FB;box-shadow:0 2px 6px rgba(47,111,208,.22)}.ab-c1 .ab-meal-edit:hover{background:#C9DBF8}
+.ab-key .ab-editkey{color:#9A4F0A;font-weight:700;white-space:nowrap}
 .ab-meal-edit[aria-expanded=true]{background:#D9771B;color:#fff}.ab-c1 .ab-meal-edit[aria-expanded=true]{background:#2F6FD0;color:#fff}
 .ab-cell.meal-editing{box-shadow:inset 0 0 0 2px #D9771B;border-radius:10px 10px 0 0}.ab-cell.ab-c1.meal-editing{box-shadow:inset 0 0 0 2px #2F6FD0}
 /* 옆 서랍: 코스 수정 서랍(.edit-side)과 같은 자리·모양. 저녁 후보 표는 원래 480px 폭에 맞춰져 있어 조금 넓게 */
