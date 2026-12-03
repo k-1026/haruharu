@@ -1389,6 +1389,9 @@ SNS톤틀 = {
     'A': ('손그림 일기', '살구→하늘 종이에 손그림 테두리 · 형광펜 띠 · 발자국'),
     'B': ('액자 카드', '별이 뜬 밤하늘 위 크림색 액자 카드'),
     'C': ('초록 정보형', '초록 틀 · 노란 면 · 흰 구름 칸 · 초록 언덕, 정보가 한눈에'),
+    '탑승권': ('여행 탑승권', '남색 표 · 노란 노선 줄이 첫 장부터 끝 장까지 이어지는 1박 2일 여행표'),
+    '에디토리얼': ('에디토리얼', '남색 표지 · 크림 종이에 노란 덩어리 무늬 · 굵은 제목과 노란 형광펜 · 흰 테두리 덩어리 사진 창'),
+    '여행계정': ('여행 계정', '화면 가득한 실제 사진 · 파란 알약 꼬리표와 큰 흰 제목 · 기울인 흰 테두리 사진 카드 · 번호 원 코스 줄'),
 }
 
 
@@ -1686,6 +1689,15 @@ def 만들기(b, landing_url, language='한국어'):
         if kind == 'SNS 카드뉴스':
             # 12/1: 예진 SNS 카드뉴스 v3(표지·소개·하루 흐름·장소·저녁 고르기·밤 엔딩)로 바꿈.
             pages = _SNS카드뉴스(b, language, scenes, rows)
+            if tone == '탑승권':  # 12/03 사용자 확정 테마: 여행 탑승권 SNS 틀(테마_탑승권.py)
+                from app.단계4_홍보검토.테마_탑승권 import SNS as _탑승권SNS
+                pages = _탑승권SNS(b, language, scenes, rows)
+            elif tone == '에디토리얼':  # 12/03 사용자 선택 배포용 시안 A(테마_에디토리얼.py)
+                from app.단계4_홍보검토.테마_에디토리얼 import SNS as _에디SNS
+                pages = _에디SNS(b, language, scenes, rows)
+            elif tone == '여행계정':  # 12/03 사용자 선택 배포용 시안 B(테마_여행계정.py)
+                from app.단계4_홍보검토.테마_여행계정 import SNS as _계정SNS
+                pages = _계정SNS(b, language, scenes, rows)
         if kind == '리플릿':
             # 바깥쪽: 뒤표지·코스 요약·표지 / 안쪽: 장소별 상세 3면씩.
             info, _, _ = _판(kind)
@@ -1710,6 +1722,10 @@ def 만들기(b, landing_url, language='한국어'):
                     panel.set('width', '570'); panel.set('height', '705')
                     sheet.append(panel)
                 pages.append(sheet)
+        if kind in ('포스터', '리플릿') and tone in ('탑승권', '에디토리얼', '여행계정'):
+            # 12/03 사용자: 고른 테마는 포스터 · 리플릿도 같은 디자인으로(테마_인쇄.py, SNS 카드를 재료로 씀)
+            from app.단계4_홍보검토 import 테마_인쇄
+            pages = (테마_인쇄.포스터 if kind == '포스터' else 테마_인쇄.리플릿)(tone, b, language, scenes, rows)
         if kind == '스탬프 투어 북':
             # 11/30 예진 v2(구매자용, QR 없음): 지도 + 다녀온 곳 체크(낮) + 야간 스탬프(밤 칸만) + 내가 고른 저녁·밤. 예전 v1 장면 쪽은 쓰지 않는다.
             pages = _스탬프북v2(b, rows, language)
