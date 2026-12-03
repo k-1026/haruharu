@@ -1476,6 +1476,24 @@ function openRetime(stop){
   if(text){text.value=`저녁 후보 식당에서 앞뒤 일정까지 이동이 길거나 다음 일정(${stop.다음일정표시||'다음 일정'})까지 시간이 부족해요. 저녁 시간을 앞당기거나 다음 일정 시작을 늦춰 이동 시간을 확보하고, 가능하면 저녁을 앞뒤 일정 사이 지역으로 옮겨 걷는 시간이 20분 안에 들도록 조정해 주세요.`;text.dispatchEvent(new Event('input',{bubbles:true}));}
   (box||form).scrollIntoView({behavior:'smooth',block:'start'});text?.focus({preventScroll:true});
 }
+// 지도에서 '걷기 긴 구간'의 '이 구간 고치기': 수정 칸을 열고 두 장소와 요청 글을 미리 채운다. AI 수정은 직원이 '수정하기'를 눌러야 시작한다.
+function openWalkFix(from,to,stage,button){
+  if(!$('courseEdit')){if(button){button.disabled=true;button.textContent='AI 검사가 끝나면 고칠 수 있어요';}return;}
+  const 안=$('mapView')?.querySelector('.explorer-plan.active')?.dataset.explorerPlan;
+  closeMap();
+  // A·B 비교 화면에는 안마다 '코스 수정하기'(data-edit-plan)가 있고, 한 안만 볼 때는 data-open-edit가 있다.
+  if($('panel-수정')?.hidden){const main=$('main');(안&&main?.querySelector(`[data-edit-plan="${CSS.escape(안)}"]`)||main?.querySelector('[data-open-edit]'))?.click();}
+  const form=$('courseEdit');if(!form)return;
+  form.querySelectorAll('input[name="editStop"]').forEach(x=>{x.checked=false;});
+  for(const stop of [from,to]){
+    const target=form.querySelector(`input[name="editStop"][value="${CSS.escape(stop?.칸ID||'')}"]`);
+    if(target&&!target.disabled)target.checked=true;
+  }
+  const text=$('editText');
+  if(text)text.value=`${stopName(from||{})} → ${stopName(to||{})} 사이를 걸으면 약 ${stage.분}분이라 길어요. 걷는 시간이 20분 안에 들도록 가까운 곳으로 바꾸거나 순서를 조정해 주세요.`;
+  form.dispatchEvent(new Event('change',{bubbles:true}));
+  form.scrollIntoView({behavior:'smooth',block:'start'});text?.focus({preventScroll:true});
+}
 // 2단계 ①: 이동시간이 비어 있는 후보만 열 때 한 번씩 계산을 요청한다(서버의 경로보완 → 저장 창구).
 // 배포판은 서버가 외부 계산을 끄므로 같은 요청이 저장된 값만 돌려준다.
 function autoFillTravel(stop,number,rerender){
@@ -1609,7 +1627,10 @@ function draw(stops){
       const alt=bus?코스지도모델.timeLabel(leg.walkSeconds):leg.transitSeconds?'대중교통 약 '+Math.round(leg.transitSeconds/60)+'분':'대중교통 자료 없음';
       const stage=코스지도모델.walkStage(leg);
       if(stage){const i=stops.findIndex(x=>x.순번===leg.from);cautions.push({stage,from:stops[i],to:stops[i+1]});}
-      node.innerHTML=`<b class="mode-primary ${bus?'transit':'foot'}">${esc(코스지도모델.legTimeLabel(leg))}</b>${stage?`<small class="walk-caution ${stage.단계==='주의'?'caution':'over'}">${esc(stage.문구)} — ${esc(stage.안내)}</small>`:''}<small class="mode-alt">${esc(alt)}</small>`;
+      node.innerHTML=`<b class="mode-primary ${bus?'transit':'foot'}">${esc(코스지도모델.legTimeLabel(leg))}</b>${stage?`<small class="walk-caution ${stage.단계==='주의'?'caution':'over'}">${esc(stage.문구)} — ${esc(stage.안내)}</small><button type="button" class="walk-fix" data-walk-fix="${leg.from}">이 구간 고치기</button>`:''}<small class="mode-alt">${esc(alt)}</small>`;
+      // 12/04: 경고만 보이고 고칠 길이 없던 것 → 버튼을 누르면 지도를 닫고 수정 칸을 이 두 곳·요청 글로 미리 채운다(수정하기는 직원이 누름).
+      const fix=node.querySelector('[data-walk-fix]');
+      if(fix){const i=stops.findIndex(x=>x.순번===leg.from);fix.onclick=e=>{e.stopPropagation();openWalkFix(stops[i],stops[i+1],stage,fix);};}
       const t=leg.transport||{};node.title=[t.노선,t.출처,t.기준요일,t.기준출발시각,t.확인일,t.비고].filter(Boolean).join(' · ');
     }
     const summary=$('walkCautionSummary');

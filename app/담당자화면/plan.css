@@ -1549,3 +1549,6 @@ body[data-view=course] #progress .guide-bar{display:none}
 .live-board .lb-full-table .lb-none{color:#C2B6A6}
 .live-board .lb-full-table tbody tr:last-child th,.live-board .lb-full-table tbody tr:last-child td{border-bottom:0}
 @media(max-width:760px){.live-board .lb-full-table thead{display:none}.live-board .lb-full-table,.live-board .lb-full-table tbody,.live-board .lb-full-table tr,.live-board .lb-full-table th,.live-board .lb-full-table td{display:block;width:auto}.live-board .lb-full-table tbody th{padding-bottom:2px;border:0}.live-board .lb-full-table td{border:0;padding-top:2px}.live-board .lb-full-table td.lb-caution{margin-bottom:8px}}
+/* 12/04 지도 '걷기 긴 구간' 경고 옆 '이 구간 고치기'(누르면 수정 칸을 미리 채워 연다) */
+.walk-fix{display:inline-block;margin:6px 0 4px;padding:5px 10px;border:1px solid #184E35;border-radius:8px;background:#fff;color:#184E35;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.walk-fix:hover{background:#EBF4EE}.walk-fix:disabled{border-color:#C2D0C7;color:#8f8272;cursor:default;background:#fff}
