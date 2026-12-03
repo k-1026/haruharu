@@ -163,3 +163,8 @@ p.dv-under{display:block}
 .scene.dv-flash{animation:dvFlash 2.4s ease-out}
 @keyframes dvFlash{0%,40%{box-shadow:0 0 0 3px var(--err)}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.scene.dv-flash{animation:none;box-shadow:0 0 0 3px var(--err)}}
+
+/* 12/04 덜 급한 5가지: 버전 카드 차례 번호·파일 유무, 메일 안내의 관리자 확인 줄 */
+.dv-v-no{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-right:6px;border-radius:99px;background:var(--hh-deep,#1f4d3a);color:#fff;font-size:12px;vertical-align:1px}
+.dv-v-text .dv-v-file{color:var(--ink,#1d2b24);font-weight:600}
+.mail-off small{display:block;margin-top:4px;font-size:12px;opacity:.75}

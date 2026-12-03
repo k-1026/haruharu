@@ -92,7 +92,7 @@ def _기본요청(키, body):
 def 보내기(키, 보내는곳, 받는, 제목, html본문, 첨부, 요청=None):
     """첨부: [(파일이름, bytes)]. 성공하면 Resend 메일 id."""
     if not 키:
-        raise 메일오류('메일 연결 설정이 없어요. .env의 RESEND_API_KEY를 채운 뒤 서버를 다시 켜 주세요.')
+        raise 메일오류('메일 보내기가 아직 준비되지 않았어요. 서비스 관리자에게 알려 주세요. (관리자 확인: .env의 RESEND_API_KEY를 채운 뒤 서버 다시 켜기)')
     크기 = sum(len(b) for _, b in 첨부)
     if 크기 > 최대첨부:
         raise 메일오류(f'첨부 파일이 너무 커요({크기 / 1048576:.1f}MB, 최대 {최대첨부 // 1048576}MB). 큰 파일은 빼고 보내 주세요.')
@@ -104,15 +104,15 @@ def 보내기(키, 보내는곳, 받는, 제목, html본문, 첨부, 요청=None
     msg = str((data or {}).get('message') or '') if isinstance(data, dict) else ''
     if status == 403 and 'domain is not verified' in msg:
         dom = 보내는곳.rsplit('@', 1)[-1].rstrip('>').strip()
-        raise 메일오류(f'보내는 주소의 도메인({dom})이 Resend에서 인증되지 않았어요. '
-                    + ('gmail·naver 같은 무료 메일 주소는 보내는 주소로 쓸 수 없어요. RESEND_FROM을 비우면 시험 주소로 본인 메일에 보낼 수 있어요.'
-                       if dom in 무료메일 else 'Resend → Domains에서 도메인을 인증해 주세요.'))
+        raise 메일오류(f'보내는 메일 주소 설정 때문에 보낼 수 없어요. 서비스 관리자에게 알려 주세요. (관리자 확인: 도메인 {dom}이 Resend에서 인증되지 않음. '
+                    + ('gmail·naver 같은 무료 메일 주소는 보내는 주소로 쓸 수 없어요. RESEND_FROM을 비우면 시험 주소로 본인 메일에 보낼 수 있어요.)'
+                       if dom in 무료메일 else 'Resend → Domains에서 도메인을 인증해 주세요.)'))
     if status == 403 and ('testing emails' in msg or 'verify a domain' in msg):
-        raise 메일오류('시험용 보내는 주소(onboarding@resend.dev)로는 Resend에 가입한 본인 메일로만 보낼 수 있어요. '
-                    '다른 사람에게 보내려면 Resend에서 도메인을 인증하고 RESEND_FROM을 바꿔 주세요.')
-    안내 = {0: 'Resend에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요.',
-           401: 'Resend 열쇠(RESEND_API_KEY)가 맞지 않아요. 열쇠를 다시 확인해 주세요.',
-           403: '이 보내는 주소로는 보낼 수 없어요. Resend에서 도메인 인증과 RESEND_FROM을 확인해 주세요.',
-           422: '메일 내용을 Resend가 받지 않았어요. 보내는 주소(RESEND_FROM) 모양과 받는 주소를 확인해 주세요.',
+        raise 메일오류('지금은 시험 설정이라 관리자 본인 메일로만 보낼 수 있어요. 다른 사람에게 보내려면 서비스 관리자에게 알려 주세요. '
+                    '(관리자 확인: Resend에서 도메인을 인증하고 RESEND_FROM 바꾸기)')
+    안내 = {0: '메일 보내는 서비스에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 보내 주세요.',
+           401: '메일 보내기 설정이 맞지 않아요. 서비스 관리자에게 알려 주세요. (관리자 확인: RESEND_API_KEY)',
+           403: '보내는 메일 주소 설정 때문에 보낼 수 없어요. 서비스 관리자에게 알려 주세요. (관리자 확인: Resend 도메인 인증·RESEND_FROM)',
+           422: '메일을 보내지 못했어요. 받는 주소가 맞는지 확인해 주세요. 맞다면 서비스 관리자에게 알려 주세요. (관리자 확인: RESEND_FROM 모양)',
            429: '잠깐 사이 너무 많이 보냈어요. 1분쯤 뒤 다시 보내 주세요.'}.get(status)
-    raise 메일오류(안내 or f'메일을 보내지 못했어요(Resend 응답 {status}). 잠시 뒤 다시 보내 주세요.')
+    raise 메일오류(안내 or f'메일을 보내지 못했어요(응답 {status}). 잠시 뒤 다시 보내 주세요.')

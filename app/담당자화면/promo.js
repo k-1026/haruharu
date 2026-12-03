@@ -131,7 +131,7 @@ async function 인스타확인(홍보id){
     catch(e){$('instaErr').textContent=e.message;$('instaSend').disabled=false;$('instaCancel').disabled=false;}};
 }
 
-// ---------- 12/02 최종 산출물 → 메일(Resend) ----------
+// ---------- 12/02 최종 산출물 → 메일(Resend). 12/04: 직원 화면 글에는 'Resend'를 쓰지 않고 관리자 확인 줄에만 설정 이름을 둔다 ----------
 // 받는 사람은 서버에 저장하지 않고, 최근 보낸 주소만 이 기기 메모에 5개까지 둔다(다시 칠 필요 없게).
 const 최근메일키='haruharu:mail:recent';
 const 최근메일=()=>{try{const a=JSON.parse(localStorage.getItem(최근메일키));return Array.isArray(a)?a:[];}catch{return [];}};
@@ -149,11 +149,11 @@ async function 메일창(홍보id){
   let 누적=0;const 첨부=p.첨부.map(f=>{const 큼=f.크기>p.최대크기,켬=!큼&&누적+f.크기<=p.최대크기;if(켬)누적+=f.크기;return {...f,큼,켬};});
   box.innerHTML=`<form class="mail-form" id="mailForm" novalidate>
     <h3>메일로 보내기</h3>
-    ${p.연결됨?'':'<p class="mail-off" role="alert">메일 연결 설정이 아직 없어요. .env에 RESEND_API_KEY를 넣고 서버를 다시 켜면 보낼 수 있어요.</p>'}
-    ${p.연결됨&&p.무료메일?'<p class="mail-off" role="alert">보내는 주소(RESEND_FROM)가 gmail 같은 무료 메일이라 Resend가 거절해요. .env의 RESEND_FROM을 비우거나, Resend에서 인증한 도메인 주소로 바꿔 주세요.</p>':''}
+    ${p.연결됨?'':'<p class="mail-off" role="alert">메일 보내기가 아직 준비되지 않았어요. 서비스 관리자에게 메일 연결을 부탁해 주세요.<small>관리자 확인: .env의 RESEND_API_KEY를 넣고 서버 다시 켜기</small></p>'}
+    ${p.연결됨&&p.무료메일?'<p class="mail-off" role="alert">보내는 메일 주소 설정 때문에 지금은 보낼 수 없어요. 서비스 관리자에게 알려 주세요.<small>관리자 확인: 보내는 주소(RESEND_FROM)가 gmail 같은 무료 메일이에요. 비우거나 인증한 도메인 주소로 바꾸기</small></p>':''}
     <div class="mail-field"><label for="mailTo">받는 사람</label>
       <input id="mailTo" type="text" inputmode="email" autocomplete="email" spellcheck="false" placeholder="name@korea.kr" aria-describedby="mailToHint">
-      <small id="mailToHint">여러 명은 쉼표(,)로 나눠 적어요. 한 번에 10명까지.${p.시험주소?' 지금은 시험용 보내는 주소라 Resend에 가입한 본인 메일로만 보내져요.':''}</small>
+      <small id="mailToHint">여러 명은 쉼표(,)로 나눠 적어요. 한 번에 10명까지.${p.시험주소?' 지금은 시험 설정이라 관리자 본인 메일로만 보내져요.':''}</small>
       ${recent.length?`<div class="mail-recent"><span>최근 보낸 곳</span>${recent.map(a=>`<button type="button" class="mail-chip" data-addr="${esc(a)}">${esc(a)}</button>`).join('')}</div>`:''}</div>
     <div class="mail-field"><label for="mailSubject">제목</label><input id="mailSubject" maxlength="120" value="${esc(p.제목)}"></div>
     <fieldset class="mail-files"><legend>첨부할 파일</legend>
@@ -495,6 +495,15 @@ function 문구고치기연결(box,h,홍보id,ctx){
     f.querySelector('.edit-reset')?.addEventListener('click',()=>{if(window.confirm('이 문구를 AI가 쓴 원래 문구로 되돌릴까요?'))보내기({되돌리기:true});});
   };
 }
+// 12/04 덜 급한 5가지 ②: 장면 카드 아래 '사실 근거 가정값 · 경고 근거 없음 · 주연 너구리 · 발견' 같은 내부 말을 직원이 읽는 말로.
+// 출처 ID(KTO-CR 등)는 직원 검토용으로 남기고, 배치세트 이름(발견·설명·엔딩)은 화면에서 뺀다.
+const 캐릭터이름={너구리:'포롱이',족제비:'여울이'};
+function 장면설명(c,주연,시안){
+  const f=factText(c.사실근거);const 근거=!f||/^(가정값|미정)$/.test(f.trim())?'<span class="warn">확인된 자료 없음</span>':'근거 자료 '+esc(f);
+  const w=text(c.경고);const 주의=!w||w==='없음'?'주의할 점 없음':`<span class="warn">주의: ${esc(w==='근거 없음'?'자료로 확인되지 않은 내용이 있어요':근거줄임(w).replace(/^N-[^:]+:\s*/,''))}</span>`;
+  const 앞=주연==='동등'?'포롱이·여울이 함께':(캐릭터이름[주연]||주연)+'가 앞에';
+  return `${근거} · ${주의} · 그림: ${esc(앞)}${시안?.포즈?' · '+esc(시안.포즈):''}`;
+}
 function 장면카드(c,시안,칸,번역,lang,톤){
   const 주연=캐릭터(시안&&시안.주연)||'동등';const 밤=['저녁','밤','숙박'].includes(칸?.시간칸);
   const cls=톤==='B'||(톤==='A+B'&&밤)?'night':'';
@@ -509,7 +518,7 @@ function 장면카드(c,시안,칸,번역,lang,톤){
     ${tr?(()=>{const [제목,본문]=번역나누기(tr.번역);const l=언어코드(lang)||'zh';return (제목?`<h4 lang="${l}">${esc(제목)}</h4><p lang="${l}">${esc(본문)}</p>`:`<h4 lang="${l}">${esc(본문)}</h4>`)+`<div lang="${l}">${풍선(tr.말풍선)}</div>`;})()+`<p class="note">역번역(참고): ${esc(tr.역번역||'')} · <b>${esc(tr.상태||'AI 초안')}</b>${tr.담당자수정?' · 담당자가 직접 고침(역번역은 고치기 전 기준)':''}</p>`
       :tr===undefined&&lang!=='한국어'?`<p class="warn">이 장면의 ${esc(lang)} 번역이 없어요.</p>`:`<h4>${esc(c.제목)}</h4><p>${esc(c.본문)}</p>${bubble}`}
     ${tr===undefined&&lang!=='한국어'?'':`<div class="text-edit"><button type="button" class="btn edit-open" data-kind="장면" data-lang="${esc(lang)}">이 장면 문구 고치기</button></div>`}
-    <p class="meta">사실 근거 ${esc(factText(c.사실근거))||'—'} · 경고 <span class="${c.경고&&c.경고!=='없음'?'warn':''}">${esc(text(c.경고)||'없음')}</span> · 주연 ${esc(주연)} · ${esc(시안?.배치세트||'')} · ${esc(시안?.포즈||'')}</p></div></article>`;
+    <p class="meta">${장면설명(c,주연,시안)}</p></div></article>`;
 }
 // 12/03 산출물 화면 다시 짜기(기획자 흐름): ① 홍보물 확인 → ② 검토 → ③ 파일 받기·보내기.
 // - 맨 위에 '이 코스로 만든 홍보물' 버전 줄: 다른 버전 첫 장을 나란히 보고 눌러서 바꾼다.
@@ -531,6 +540,8 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('.dv-jump');if(
   const box=document.getElementById('reviewBox');if(box)box.open=true;
   const art=[...document.querySelectorAll('#scenes .scene')].find(x=>x.dataset.k===b.dataset.k);if(!art)return;
   art.scrollIntoView({behavior:'smooth',block:'center'});art.classList.remove('dv-flash');void art.offsetWidth;art.classList.add('dv-flash');});
+// 12/04 덜 급한 5가지 ①: '(적용 근거: R01 · R02 · … R332)' 긴 번호 나열을 '근거 자료 N개'로 줄인다(원본은 저장 기록에 그대로).
+const 근거줄임=s=>String(s??'').replace(/\s*\(적용 근거:([^)]*)\)/g,(m,ids)=>{const n=ids.split(/[·,]/).filter(x=>x.trim()).length;return n?` (근거 자료 ${n}개)`:'';});
 const 날짜글=s=>{const m=String(s||'').match(/\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d)/);return m?`${+m[1]}/${+m[2]} ${m[3]}`:'';};
 function 홍보화면(홍보id,r,ctx){
   const h=r.홍보,확인=r.확인||{},card=h.코스카드||{};const 톤=확인.톤앤매너||'A';
@@ -594,7 +605,7 @@ function 홍보화면(홍보id,r,ctx){
         <div class="scenes" id="scenes">${render('한국어')}</div></details>
       <details class="dv-more"><summary>자세한 기록 <small>공개에서 빠지는 안내 ${빠짐.length}건 · 장면별 홍보물 표${산?' · 세 파일 대조':''}${r.디자인?' · 예전 디자인':''}</small></summary>
         <h4>공개에서 빠지는 안내 ${빠짐.length}건</h4><p class="note">앞 단계(자료·코스)에서 나온 확인 사항이에요. 직원 검토용으로만 남기고 홍보물·공개 화면·제출 파일에는 넣지 않아요.</p>
-        ${빠짐.length?`<ul>${빠짐.map(w=>`<li>${esc(w.경고)} · ${esc(w.대상)}</li>`).join('')}</ul>`:''}${(r.공개제외||[]).length?`<h4>공개에서 뺀 안내</h4><ul>${r.공개제외.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
+        ${빠짐.length?`<ul>${빠짐.map(w=>`<li>${esc(근거줄임(w.경고))} · ${esc(근거줄임(w.대상))}</li>`).join('')}</ul>`:''}${(r.공개제외||[]).length?`<h4>공개에서 뺀 안내</h4><ul>${r.공개제외.map(w=>`<li>${esc(근거줄임(w))}</li>`).join('')}</ul>`:''}
         <h4>장면 → 홍보물</h4><table class="tbl"><thead><tr><th>장면</th><th>장소</th><th>홍보물</th><th>상태</th></tr></thead><tbody>${(h.대응표||[]).map(d=>`<tr><td>${esc(d.장면ID)}</td><td>${esc(d.장소)}</td><td>${esc(text(d.홍보물))}</td><td>${esc(d.상태)}</td></tr>`).join('')}</tbody></table>
         ${산?`<h4>세 파일 대조</h4><table class="tbl"><thead><tr><th>항목</th><th>결과</th><th>다른 곳</th></tr></thead><tbody>${산.대조.항목.map(x=>`<tr class="r-${esc(x.결과)}"><td>${esc(x.항목)}</td><td>${esc(x.결과)}</td><td>${esc(x.다른곳)}</td></tr>`).join('')}</tbody></table>`:''}
         ${r.디자인?`<div class="old-design"><h4>예전 디자인 (SVG 시안)</h4><p class="note">새 시안 틀을 팀이 정하기 전까지 남겨 둔 예전 그림이에요.</p><a class="btn" id="designBig" href="${esc(r.디자인.미리보기)}" target="_blank" rel="noopener">예전 디자인 열기</a></div>`:''}
@@ -652,10 +663,13 @@ async function 버전줄(홍보id,ctx){
   const 쓸것=목록.filter(x=>['홍보완료','산출물완료'].includes(x.상태)||x.홍보id===홍보id);
   if(쓸것.length<2)return;
   box.hidden=false;
-  box.innerHTML=`<h3>이 코스로 만든 홍보물 <small>${쓸것.length}개 · 눌러서 바꿔 보기</small></h3><div class="dv-vlist">${쓸것.map(x=>{const 지금=x.홍보id===홍보id;
+  // 12/04 덜 급한 5가지 ③: 톤·초안 번호가 같으면 카드가 똑같아 보였다 → 만든 차례 번호(1이 가장 먼저)·홍보물 종류·파일 유무를 보여 준다.
+  const 차례번호=Object.fromEntries([...쓸것].sort((a,b)=>String(a.시작시각).localeCompare(String(b.시작시각))).map((x,i)=>[x.홍보id,i+1]));
+  const 파일말={산출물완료:'결재 파일·제안서까지 있음',홍보완료:'홍보물만 있음 · 파일 만들기 전'};
+  box.innerHTML=`<h3>이 코스로 만든 홍보물 <small>${쓸것.length}개 · 번호가 클수록 나중에 만든 것 · 눌러서 바꿔 보기</small></h3><div class="dv-vlist">${쓸것.map(x=>{const 지금=x.홍보id===홍보id;
     const kind=(x.홍보물||[]).includes('SNS 카드뉴스')?'&kind='+encodeURIComponent('SNS 카드뉴스'):'';
     return `<button type="button" class="dv-v${지금?' now':''}" data-id="${esc(x.홍보id)}" ${지금?'aria-current="true"':''}><span class="dv-v-cover"><iframe tabindex="-1" aria-hidden="true" loading="lazy" src="/plan/design?id=${encodeURIComponent(x.홍보id)}${kind}&view=cover"></iframe></span>
-      <span class="dv-v-text"><b>${esc((톤설명[x.톤앤매너]||[x.톤앤매너||'톤 미정'])[0])}</b><small>${esc(날짜글(x.시작시각))} · ${esc(x.안id)}안 ${esc(x.버전)}번째 초안</small><span class="st st-${esc(x.상태)}">${지금?'지금 보는 중':esc(상태말[x.상태]||x.상태)}</span></span></button>`;}).join('')}</div>`;
+      <span class="dv-v-text"><b><span class="dv-v-no">${차례번호[x.홍보id]}</span>${esc(날짜글(x.시작시각))} 만듦</b><small>${esc((x.홍보물||[]).join(' · ')||'종류 미정')}</small><small>톤 ${esc((톤설명[x.톤앤매너]||[x.톤앤매너||'미정'])[0])} · ${esc(x.안id)}안 ${esc(x.버전)}번째 초안</small><small class="dv-v-file">${esc(파일말[x.상태]||상태말[x.상태]||x.상태)}${x.다시확인필요?' · 예전 코스로 만듦':''}</small><span class="st st-${esc(x.상태)}">${지금?'지금 보는 중':'눌러서 보기'}</span></span></button>`;}).join('')}</div>`;
   box.querySelectorAll('.dv-v:not(.now)').forEach(b=>b.onclick=()=>{결과화면(b.dataset.id,ctx);window.scrollTo?.({top:0});});
 }
 // 12/02 예진 시안 틀(PR #41): 같은 홍보 데이터(번역 포함)로 다른 틀을 열어 비교한다. AI는 다시 돌리지 않는다.
@@ -668,7 +682,10 @@ function 휴대폰창열기(src){
   let d=$('dvPhone');
   if(!d){document.body.insertAdjacentHTML('beforeend',`<dialog class="dv-phonebox" id="dvPhone" aria-label="구매자 화면 미리보기"><div class="dv-phone-frame"><iframe title="구매자 화면 미리보기"></iframe></div><div class="dv-phone-side"><b>구매자 화면</b><p class="note">관광객이 홍보물 QR로 들어와 보는 화면이에요. 안에서 눌러 볼 수 있어요.</p><a class="btn link" target="_blank" rel="noopener">새 탭에서 열기</a><button type="button" class="btn primary dv-lb-x">닫기</button></div></dialog>`);
     d=$('dvPhone');d.addEventListener('click',e=>{if(e.target.closest('.dv-lb-x')||e.target===d)d.close();});}
-  const f=d.querySelector('iframe');if(f.getAttribute('src')!==src)f.src=src;d.querySelector('a').href=src;d.showModal();
+  const f=d.querySelector('iframe');
+  // 12/04 덜 급한 5가지 ⑤: 컴퓨터 스크롤 막대(세로·가로)가 휴대폰 틀 안에 보이던 것 → 실제 휴대폰처럼 막대를 숨긴다(같은 사이트 화면이라 넣을 수 있음).
+  f.onload=()=>{try{const doc=f.contentDocument;if(doc&&!doc.getElementById('dvPhoneCss'))doc.head.insertAdjacentHTML('beforeend','<style id="dvPhoneCss">html{scrollbar-width:none;overflow-x:hidden}html::-webkit-scrollbar{display:none}</style>');}catch{}};
+  if(f.getAttribute('src')!==src)f.src=src;d.querySelector('a').href=src;d.showModal();
 }
 function 시안틀영역(r,langs){
   const list=r.디자인?.새시안;if(!list?.length)return '';
