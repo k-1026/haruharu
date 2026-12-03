@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하루하루 시스템 구성도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 설계서 초안 — 차분하고 정확한 기술 문서
+   IDEA: 시스템 아키텍처 설계서의 한 장. 결론(구성) 먼저, 그림, 표, 설명
+   PICTURE: 층별 구성도 + 기획 흐름도(총괄 루프 포함), AI는 초록, 코드는 선
+   COLOUR and TYPE: 흰 바탕·잉크·신호 초록 #00a862, Noto Sans KR + Space Grotesk 숫자
+   LAYOUT: 제목 → 핵심 숫자 줄 → 1 에이전트 → 2 그림 → 3 코드 표 → 4 코드 설명 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mute:light-dark(#5b5f6a,#9fb2a8);--line:light-dark(#d9dde3,#24382d);--g:light-dark(#00a862,#2fd08a);--gt:light-dark(#eafaf2,#0f2a1d);--card:light-dark(#f7f8fa,#0c1d14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.12;margin:0 0 12px;text-wrap:balance}
+h2{font-size:26px;line-height:1.25;margin:0 0 6px}
+h3{font-size:18px;margin:26px 0 6px}
+p{max-width:72ch;margin:0 0 12px}
+.lede{color:var(--mute);font-size:17px}
+.hero{background:var(--g);color:#fff}
+.hero .lede{color:#e6fff3}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:26px;border-top:1px solid #ffffff66}
+.nums div{padding:14px 12px 0 0}
+.nums b{display:block;font:500 clamp(28px,4vw,40px)/1 "Space Grotesk",sans-serif}
+.nums span{font-size:14px}
+nav.scroll{display:flex;gap:18px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);white-space:nowrap;background:var(--bg)}
+nav a{color:var(--ink);text-decoration:none;font-size:15px}nav a:hover{color:var(--g)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.sec-note{color:var(--mute);font-size:14px;margin-bottom:18px}
+figure{margin:18px 0 8px}
+figure svg{width:100%;height:auto;display:block;color:var(--ink)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px}
+.ai{fill:var(--gt);stroke:var(--g)}.off{stroke-dasharray:5 4;fill:none}.cd{fill:var(--card);stroke:currentColor}.lay{fill:none;stroke:var(--line)}
+svg text{fill:currentColor;font-family:"Noto Sans KR",sans-serif}
+.t1{font-size:14px;font-weight:700}.t2{font-size:12px;opacity:.75}.tl{font-size:13px;font-weight:700;opacity:.6}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;margin-top:6px}
+.key i{display:inline-block;width:14px;height:14px;border:1.5px solid;vertical-align:-2px;margin-right:6px;border-radius:3px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 6px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td code{white-space:nowrap}td code,p code,li code{font-size:13px;background:var(--card);padding:1px 5px;border-radius:4px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line)}
+.tag.y{background:var(--gt);border-color:var(--g);color:var(--g)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
+.card{border-top:2px solid var(--ink);padding-top:10px}
+.card ol,.card ul{margin:6px 0 0;padding-left:20px}.card li{margin:3px 0}
+.alt{background:var(--card)}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@media(max-width:700px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero"><div class="wrap">
+  <h1>하루하루 시스템 아키텍처 — AI는 판단과 글, 코드는 사실과 계산</h1>
+  <p class="lede">관광 담당자가 브라우저에서 조건을 넣으면 파이썬 웹 서버가 단계별 코드와 AI 에이전트를 차례로 부르고, 총괄(12/1부터 규칙 코드)이 보완·검증 순서를 정한다. 장소·시간·이동 같은 사실 값은 코드가 조립·검사하고, AI는 순서 고르기·요약·검증·문구만 맡는다.</p>
+  <div class="nums">
+    <div><b>4</b><span>웹 앱이 매번 부르는 AI 에이전트</span></div>
+    <div><b>2</b><span>만들어 뒀지만 웹 앱에서 끈 에이전트</span></div>
+    <div><b>4</b><span>CLI·수동용으로 보존한 에이전트</span></div>
+    <div><b>81</b><span>자동 시험 파일 (app/시험)</span></div>
+  </div>
+</div></header>
+
+<nav class="scroll"><a href="#agents">1 에이전트 구성</a><a href="#flow">2 작동 방식</a><a href="#codes">3 코드 구분 표</a><a href="#explain">4 코드별 설명</a></nav>
+
+<section class="band" id="agents"><div class="wrap">
+  <h2>1. 에이전트 구성</h2>
+  <p class="sec-note">기준: <code>origin/integration/stage-1-5</code> <code>d55365b</code> (2026-12-02). 에이전트 정의는 <code>.claude/agents/*.md</code>, 규칙 본문은 <code>지침/</code> 폴더(48개 문서)에 있고, 에이전트 파일은 "어떤 지침을 읽어라"만 적는다.</p>
+
+  <h3>주요 에이전트 6개와 웹 앱에서의 상태</h3>
+  <table class="stack">
+    <thead><tr><th>에이전트</th><th>파일</th><th>하는 일</th><th>하지 않는 일</th><th>응답 제한</th><th>웹 앱</th></tr></thead>
+    <tbody>
+      <tr><td><b>총괄</b></td><td><code>총괄.md</code></td><td>공유 기획 기록(안별 버전·검사 결과·남은 한도)을 보고 다음 할 일 하나를 고름: 코스·수집·점검·검증·대안·담당자에게</td><td>코스를 직접 쓰거나 고치지 않음</td><td>10초</td><td><span class="tag">꺼짐 · 규칙 총괄이 대신 (12/1, 판단 1회 6~9초 절약)</span></td></tr>
+      <tr><td><b>수요 요약</b></td><td><code>수요요약.md</code></td><td>코드가 고른 근거·경고만 읽고 담당자용 해석을 근거 ID와 함께 씀</td><td>자료 탐색·수치 계산·코스 작성</td><td>30초</td><td><span class="tag y">매번</span></td></tr>
+      <tr><td><b>코스 주문</b><br><span class="tag">화면 이름: 코스 검토 에이전트</span></td><td><code>코스주문.md</code></td><td>코드가 거른 후보표(P번호 장소)에서 순서·머무는 시간·근거·한 줄 이유만 담은 주문서 JSON을 씀. A·B안을 한 응답에서 냄</td><td>장소명·운영시간·이동시간·시각 같은 사실 값</td><td>60초</td><td><span class="tag y">매번</span></td></tr>
+      <tr><td><b>검증</b></td><td><code>검증.md</code></td><td>만든 쪽과 분리해 코스안의 수치·출처 등급·운영·표현을 점검하고 통과 여부와 되돌릴 곳(수집·코스)을 냄</td><td>코스 수정</td><td>30초</td><td><span class="tag y">매번</span></td></tr>
+      <tr><td><b>자료 수집</b></td><td><code>자료수집.md</code></td><td>총괄이 넘긴 빈칸("밤 후보 없음" 등)에 맞는 장소·운영정보 후보를 저장소 자료에서 찾음</td><td>후보 확정</td><td>30초</td><td><span class="tag">꺼짐 (자료수집=False)</span></td></tr>
+      <tr><td><b>홍보 검토</b></td><td><code>홍보검토.md</code> + 스킬 <code>홍보문구</code></td><td>확정 코스를 장면으로 나눠 문구·번역 초안·캐릭터 말풍선을 씀. 지침 12개를 함께 넘김. 1박2일은 일차별로 동시에 부름</td><td>코스 변경(3단계로 돌려보냄)</td><td>420초</td><td><span class="tag y">홍보 때</span></td></tr>
+    </tbody>
+  </table>
+  <p class="sec-note">총괄 AI·자료 수집 AI는 코드 경로가 남아 있어 CLI(<code>python app/공통/총괄.py &lt;기록id&gt;</code>)에서는 쓸 수 있다. 담당자 화면에는 여전히 "총괄 에이전트"라는 이름으로 진행이 표시되지만, 실제 판단은 규칙 코드(<code>다음_할일</code>)가 한다.</p>
+
+  <h3>보존 중인 에이전트 (4개) — 앱 자동 경로에서는 코드가 대신함</h3>
+  <table class="stack">
+    <thead><tr><th>에이전트</th><th>파일</th><th>원래 역할</th><th>앱에서 대신하는 코드</th></tr></thead>
+    <tbody>
+      <tr><td>기획 조건 (1단계)</td><td><code>기획조건.md</code></td><td>조건으로 볼 수 있는 자료 확인·알림</td><td><code>단계2_수요근거/근거추출.py</code>, <code>단계1_기획조건/기획기준.py</code></td></tr>
+      <tr><td>수요 근거 (2단계)</td><td><code>수요근거.md</code></td><td>근거표 작성·약한 근거 경고</td><td><code>근거추출.py</code>가 표·경고를 만들고 <b>수요 요약</b> AI가 해석만</td></tr>
+      <tr><td>코스 검토 (3단계)</td><td><code>코스검토.md</code></td><td>지침·장소·이동 CSV를 통째로 받아 코스 전체 작성</td><td><b>코스 주문</b> AI + <code>코스조립.py</code> (CLI <code>--통합시험</code>에서만 원래 방식)</td></tr>
+      <tr><td>산출물 (5단계)</td><td><code>산출물.md</code></td><td>결재 파일·제안서·홍보물 묶음과 대조</td><td><code>단계5_산출물/산출물.py</code> (새 내용을 만들지 않으므로 AI 없음)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>AI 연결 방식</h3>
+  <p>모든 AI 호출은 한 창구(<code>공통/에이전트실행.py</code> → <code>공통/run_stage.py</code>)를 지난다. <code>.env</code>의 <code>AI_PROVIDER</code>로 <b>Gemini</b>(기본, <code>gemini-3.8-flash</code>)나 <b>Claude</b>(<code>claude-sonnet-5-5</code>, Claude Agent SDK)를 고른다. 창구가 하는 일: 호출 한도 확인 → 에이전트 파일 읽기(필요하면 지침·CSV를 동봉) → 역할별 제한 시간 적용 → 503·429 같은 혼잡 오류만 5·15·45초 뒤 재시도 → 응답에서 JSON 꺼내기 → 성공·실패를 기획 기록에 남김. 실패해도 예외를 올리지 않고 기록에 남긴다.</p>
+</div></section>
+
+<section class="band alt" id="flow"><div class="wrap">
+  <h2>2. 작동 방식</h2>
+  <div class="key"><span><i style="border-color:var(--g);background:var(--gt)"></i>AI 에이전트</span><span><i style="border-color:currentColor"></i>코드(파이썬·자바스크립트)</span><span><i style="border-color:var(--g);border-style:dashed"></i>있지만 웹 앱에서 꺼진 AI</span></div>
+
+  <figure>
+    <svg viewBox="0 0 960 530" role="img" aria-label="화면, 웹 서버, 실행기, AI 에이전트, 자료와 외부 서비스의 다섯 층 구성도">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+      <!-- 층 -->
+      <rect class="lay" x="10" y="10" width="940" height="100" rx="10"/><text class="tl" x="26" y="66">화면</text>
+      <rect class="lay" x="10" y="130" width="940" height="80" rx="10"/><text class="tl" x="26" y="176">웹 서버</text>
+      <rect class="lay" x="10" y="230" width="940" height="110" rx="10"/><text class="tl" x="26" y="290">실행기</text>
+      <rect class="lay" x="10" y="360" width="940" height="70" rx="10"/><text class="tl" x="26" y="400">AI</text>
+      <rect class="lay" x="10" y="450" width="940" height="70" rx="10"/><text class="tl" x="26" y="490">자료·외부</text>
+      <!-- 화면 -->
+      <rect class="cd" x="150" y="32" width="250" height="58" rx="8"/><text class="t1" x="275" y="56" text-anchor="middle">담당자 화면</text><text class="t2" x="275" y="76" text-anchor="middle">기획·지도 검토·홍보 (담당자화면/)</text>
+      <rect class="cd" x="415" y="32" width="230" height="58" rx="8"/><text class="t1" x="530" y="56" text-anchor="middle">관리자 화면</text><text class="t2" x="530" y="76" text-anchor="middle">실행 로그·장소 위치 확인</text>
+      <rect class="cd" x="660" y="32" width="280" height="58" rx="8"/><text class="t1" x="800" y="56" text-anchor="middle">관광객 화면 (휴대폰)</text><text class="t2" x="800" y="76" text-anchor="middle">/tour 캐릭터 지도 · /product 판매 시안</text>
+      <!-- 서버 -->
+      <rect class="cd" x="150" y="146" width="790" height="48" rx="8"/><text class="t1" x="545" y="167" text-anchor="middle">app/서버/관리자조회.py — 파이썬 내장 HTTP 서버</text><text class="t2" x="545" y="185" text-anchor="middle">/api/plan · /api/course · /api/promo 요청 처리 · 화면 파일 제공 · /api/events 실시간 진행 알림(SSE)</text>
+      <!-- 실행기 -->
+      <rect class="cd" x="150" y="254" width="182" height="64" rx="8"/><text class="t1" x="241" y="280" text-anchor="middle">기획 실행기</text><text class="t2" x="241" y="300" text-anchor="middle">공통/기획실행.py</text>
+      <rect class="cd" x="346" y="254" width="182" height="64" rx="8"/><text class="t1" x="437" y="280" text-anchor="middle">총괄 루프</text><text class="t2" x="437" y="300" text-anchor="middle">공통/총괄.py</text>
+      <rect class="cd" x="542" y="254" width="182" height="64" rx="8"/><text class="t1" x="633" y="280" text-anchor="middle">단계별 코드</text><text class="t2" x="633" y="300" text-anchor="middle">단계1 ~ 단계5 폴더</text>
+      <rect class="cd" x="738" y="254" width="202" height="64" rx="8"/><text class="t1" x="839" y="280" text-anchor="middle">AI 호출 창구</text><text class="t2" x="839" y="300" text-anchor="middle">에이전트실행 · run_stage</text>
+      <!-- AI -->
+      <g class="t1">
+      <rect class="ai off" x="150" y="377" width="122" height="36" rx="18"/><text x="211" y="400" text-anchor="middle">총괄 (꺼짐)</text>
+      <rect class="ai" x="281" y="377" width="122" height="36" rx="18"/><text x="342" y="400" text-anchor="middle">수요 요약</text>
+      <rect class="ai" x="412" y="377" width="122" height="36" rx="18"/><text x="473" y="400" text-anchor="middle">코스 주문</text>
+      <rect class="ai" x="543" y="377" width="122" height="36" rx="18"/><text x="604" y="400" text-anchor="middle">검증</text>
+      <rect class="ai off" x="674" y="377" width="122" height="36" rx="18"/><text x="735" y="400" text-anchor="middle">자료 수집 (꺼짐)</text>
+      <rect class="ai" x="805" y="377" width="135" height="36" rx="18"/><text x="872" y="400" text-anchor="middle">홍보 검토</text>
+      </g>
+      <!-- 자료 -->
+      <rect class="cd" x="150" y="467" width="150" height="38" rx="8"/><text class="t1" x="225" y="491" text-anchor="middle">CSV 자료</text>
+      <rect class="cd" x="310" y="467" width="150" height="38" rx="8"/><text class="t1" x="385" y="491" text-anchor="middle">지침 · 스킬</text>
+      <rect class="cd" x="470" y="467" width="150" height="38" rx="8"/><text class="t1" x="545" y="491" text-anchor="middle">실행 기록 runs/</text>
+      <rect class="ai" x="630" y="467" width="150" height="38" rx="8"/><text class="t1" x="705" y="491" text-anchor="middle">Gemini · Claude</text>
+      <rect class="cd" x="790" y="467" width="150" height="38" rx="8"/><text class="t1" x="865" y="491" text-anchor="middle">카카오·TMAP·ODsay</text>
+      <!-- 화살표 -->
+      <g stroke="currentColor" stroke-width="1.5" fill="none">
+        <line x1="420" y1="92" x2="420" y2="144" marker-end="url(#ar)" marker-start="url(#ar)"/>
+        <line x1="241" y1="196" x2="241" y2="252" marker-end="url(#ar)"/>
+        <line x1="332" y1="286" x2="344" y2="286" marker-end="url(#ar)"/>
+        <line x1="839" y1="320" x2="839" y2="375" marker-end="url(#ar)"/>
+        <line x1="705" y1="432" x2="705" y2="465" marker-end="url(#ar)"/>
+      </g>
+      <text class="t2" x="428" y="122">요청 · 진행 알림</text>
+      <text class="t2" x="249" y="228">기획·홍보 시작</text>
+      <text class="t2" x="847" y="352">지침 + 입력 JSON</text>
+      <text class="t2" x="713" y="452">모든 AI → 모델 호출</text>
+    </svg>
+    <figcaption>그림 1 · 다섯 층 구성. 화면은 서버에만 묻고, 서버는 실행기를 부르고, 실행기는 단계 코드와 AI 호출 창구를 쓴다. 단계 코드는 CSV·실행 기록과 지도·길찾기 API(카카오·TMAP·ODsay)를 직접 읽는다.</figcaption>
+  </figure>
+
+  <figure>
+    <svg viewBox="0 0 960 420" role="img" aria-label="기획 흐름: 자료 확인부터 산출물까지, 5번 보완·검증에서 총괄 에이전트가 다음 할 일을 고르는 반복 구조">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+      <!-- 1행 -->
+      <text class="tl" x="210" y="22">동시 실행 (12/1 결정)</text>
+      <path d="M210 28 H 555" stroke="var(--g)" stroke-width="2" fill="none"/>
+      <rect class="cd" x="20" y="36" width="165" height="70" rx="8"/><text class="t1" x="102" y="64" text-anchor="middle">1 자료 확인</text><text class="t2" x="102" y="84" text-anchor="middle">코드: CSV 근거표·경고</text>
+      <rect class="ai" x="210" y="36" width="165" height="70" rx="8"/><text class="t1" x="292" y="64" text-anchor="middle">2 수요 요약</text><text class="t2" x="292" y="84" text-anchor="middle">AI: 근거 해석</text>
+      <rect class="ai" x="400" y="36" width="165" height="70" rx="8"/><text class="t1" x="482" y="64" text-anchor="middle">3 코스 작성</text><text class="t2" x="482" y="84" text-anchor="middle">AI 주문서(A·B안) → 코드 조립</text>
+      <rect class="cd" x="590" y="36" width="165" height="70" rx="8"/><text class="t1" x="672" y="64" text-anchor="middle">4 결과 검사</text><text class="t2" x="672" y="84" text-anchor="middle">코드: 시간·운영·형식</text>
+      <rect class="cd" x="780" y="36" width="165" height="70" rx="8"/><text class="t1" x="862" y="64" text-anchor="middle">5 보완·검증</text><text class="t2" x="862" y="84" text-anchor="middle">총괄 루프 (아래)</text>
+      <!-- 총괄 루프 -->
+      <rect class="lay" x="130" y="130" width="815" height="170" rx="12" stroke-dasharray="5 4"/>
+      <text class="tl" x="146" y="152">5 보완·검증 상세 — 최대 20걸음, 한 안은 최대 4버전</text>
+      <rect class="cd" x="410" y="185" width="190" height="72" rx="36"/><text class="t1" x="505" y="213" text-anchor="middle">총괄 (규칙 코드)</text><text class="t2" x="505" y="233" text-anchor="middle">다음 할 일 하나 고르기</text>
+      <rect class="ai" x="160" y="168" width="200" height="44" rx="8"/><text class="t1" x="260" y="195" text-anchor="middle">고쳐 쓰기 (코스 주문 AI)</text>
+      <rect class="ai off" x="160" y="232" width="200" height="44" rx="8"/><text class="t1" x="260" y="259" text-anchor="middle">자료 수집 AI (꺼짐)</text>
+      <rect class="cd" x="650" y="168" width="200" height="44" rx="8"/><text class="t1" x="750" y="195" text-anchor="middle">점검 (코드 검사)</text>
+      <rect class="ai" x="650" y="232" width="200" height="44" rx="8"/><text class="t1" x="750" y="259" text-anchor="middle">검증 AI (만든 쪽과 분리)</text>
+      <g stroke="currentColor" stroke-width="1.5" fill="none">
+        <line x1="862" y1="108" x2="862" y2="128" marker-end="url(#ar2)"/>
+        <line x1="185" y1="71" x2="208" y2="71" marker-end="url(#ar2)"/>
+        <line x1="565" y1="71" x2="588" y2="71" marker-end="url(#ar2)"/><line x1="755" y1="71" x2="778" y2="71" marker-end="url(#ar2)"/>
+        <line x1="408" y1="210" x2="362" y2="192" marker-end="url(#ar2)" marker-start="url(#ar2)"/>
+        <line x1="408" y1="234" x2="362" y2="252" marker-end="url(#ar2)" marker-start="url(#ar2)"/>
+        <line x1="602" y1="210" x2="648" y2="192" marker-end="url(#ar2)" marker-start="url(#ar2)"/>
+        <line x1="602" y1="234" x2="648" y2="252" marker-end="url(#ar2)" marker-start="url(#ar2)"/>
+        <path d="M505 259 V 318 H 102 V 338" marker-end="url(#ar2)"/>
+      </g>
+      <text class="t2" x="514" y="312">담당자에게 (마침)</text>
+      <!-- 3행 -->
+      <rect class="cd" x="20" y="340" width="165" height="62" rx="8"/><text class="t1" x="102" y="366" text-anchor="middle">담당자 확정</text><text class="t2" x="102" y="386" text-anchor="middle">지도 검토·수정·버전 선택</text>
+      <rect class="ai" x="210" y="340" width="165" height="62" rx="8"/><text class="t1" x="292" y="366" text-anchor="middle">6 홍보 검토</text><text class="t2" x="292" y="386" text-anchor="middle">AI: 장면 문구·번역</text>
+      <rect class="cd" x="400" y="340" width="165" height="62" rx="8"/><text class="t1" x="482" y="366" text-anchor="middle">7 표현·형식 검사</text><text class="t2" x="482" y="386" text-anchor="middle">코드 (걸리면 1회 재호출)</text>
+      <rect class="cd" x="590" y="340" width="165" height="62" rx="8"/><text class="t1" x="672" y="366" text-anchor="middle">8 산출물 묶기</text><text class="t2" x="672" y="386" text-anchor="middle">코드: 묶고 서로 대조</text>
+      <rect class="cd" x="780" y="340" width="165" height="62" rx="8"/><text class="t1" x="862" y="366" text-anchor="middle">다운로드</text><text class="t2" x="862" y="386" text-anchor="middle">결재·제안서·홍보물</text>
+      <g stroke="currentColor" stroke-width="1.5" fill="none">
+        <line x1="185" y1="371" x2="208" y2="371" marker-end="url(#ar2)"/><line x1="375" y1="371" x2="398" y2="371" marker-end="url(#ar2)"/>
+        <line x1="565" y1="371" x2="588" y2="371" marker-end="url(#ar2)"/><line x1="755" y1="371" x2="778" y2="371" marker-end="url(#ar2)"/>
+      </g>
+    </svg>
+    <figcaption>그림 2 · 기획 한 번의 흐름. 1~4는 정해진 순서라 코드가 진행하고, 5에서 총괄이 다음 일을 고른다. 12/1부터 웹 앱은 AI 총괄 대신 규칙 총괄(<code>다음_할일</code>)을 쓴다: 모든 안 점검·검증 → 고칠 것이 있고 버전이 남았으면 그 안 고쳐 쓰기 → 아니면 담당자에게. B안이 빠지면 3에서 한 번만 다시 요청한다. 단계마다 서버가 화면에 "지금 일하는 에이전트"를 실시간으로 보낸다.</figcaption>
+  </figure>
+
+  <h3>흐름을 말로 풀면</h3>
+  <div class="grid">
+    <div class="card"><b>① 새 코스 만들기 (기획 실행기)</b><ol>
+      <li>담당자가 계절·언어권·지역·체류 기간(당일/1박2일)과 코스 조건을 넣고 시작.</li>
+      <li>코드가 CSV에서 조건에 맞는 근거표·경고를 고름. 기관 파일은 미리보기 확인 후에만 적용.</li>
+      <li>수요 요약 AI와 코스 주문 AI를 <b>동시에</b> 부름. 코스는 근거표로 짜고, 요약은 도착하면 결과 파일에 채움.</li>
+      <li>코스 주문서(P번호·머무는 시간)를 코드가 시간표·이동·경고까지 완성 코스로 조립.</li>
+      <li>B안이 빠졌으면 A안은 두고 B안만 한 번 다시 요청.</li>
+      <li>코드 검사 후 총괄 루프로 넘어가 A/B안을 보완·검증.</li>
+    </ol></div>
+    <div class="card"><b>② 총괄 루프 규칙</b><ul>
+      <li>할 수 있는 일 6가지: 코스·수집·점검·검증·대안·담당자에게. 웹 앱은 수집·대안 고쳐 쓰기를 끄고 씀.</li>
+      <li>웹 앱은 규칙 총괄로 판단(AI 총괄은 CLI에서만).</li>
+      <li>무엇을 고르든 실행·한도·권한 검사는 코드가 함. 총괄 자신의 호출도 한도에 들어감.</li>
+      <li>점검·검증 같은 정해진 일은 AI 판단 없이 바로 진행(빠른 진행).</li>
+      <li>한 안을 검증하는 동안 다른 안의 검증 호출을 미리 보내 기다림을 줄임.</li>
+      <li>모든 결정·실패 이유를 <code>runs/</code> 기획 기록에 남김.</li>
+    </ul></div>
+    <div class="card"><b>③ 확정과 홍보</b><ul>
+      <li>담당자가 지도에서 검토·부분 수정(바꿀 칸만 다시 짜기)·버전 선택 후 확정.</li>
+      <li>확정본 사본을 새 폴더에 두고 홍보 검토 AI를 한 번 부름. 일정은 다시 묻지 않음.</li>
+      <li>코드 검사(장면 ID·후보 식당·번역 표기·출처 ID·표현 필터)에 걸리면 한 번만 다시 부름.</li>
+      <li><code>디자인.py</code>가 문구를 만들지 않고 포스터·리플릿·SNS·QR 랜딩에 배치만 함.</li>
+    </ul></div>
+    <div class="card"><b>④ 산출물과 관광객 화면</b><ul>
+      <li>결재 파일·제안서·홍보물 묶음을 코드가 만들고 코스·수치·경고가 세 파일에서 같은지 대조.</li>
+      <li>관광객 화면(<code>/tour</code>)은 확정 코스로 캐릭터 지도를 보여 주고 실제 길찾기는 지도 앱으로 연결.</li>
+      <li>내부 경고·출처·검토 메모는 직원 화면에만 두고 홍보물·구매자 화면에는 내보내지 않음.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="codes"><div class="wrap">
+  <h2>3. 코드 구분 표</h2>
+  <p class="sec-note">모두 <code>app/</code> 아래. 실행: <code>python app/관리자조회.py --port 8790</code>. "AI" 칸은 그 코드가 AI 에이전트를 부르는지.</p>
+  <table class="stack">
+    <thead><tr><th>구분</th><th>폴더</th><th>주요 파일</th><th>한 줄 역할</th><th>AI</th></tr></thead>
+    <tbody>
+      <tr><td>화면</td><td><code>담당자화면/</code></td><td>plan.js · 편집.js · promo.js · tour-map.js · kakao-map.js · three-map.js</td><td>담당자 기획·코스 편집·홍보 화면, 관광객 캐릭터 지도</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>화면</td><td><code>관리자화면/</code></td><td>app.js · 로그.js · 운영확인.js · 장소위치.js · 코스조건.js</td><td>실행 로그, 운영 확인, 장소 좌표 확인</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>서버</td><td><code>서버/</code></td><td>관리자조회.py · 관리자실행.py · 담당자요약.py · 코스산책.py · 운영진단.py</td><td>HTTP API·실시간 알림, 화면용 요약, 오류 안내</td><td><span class="tag">간접</span></td></tr>
+      <tr><td>공통</td><td><code>공통/</code></td><td>기획실행.py · 총괄.py</td><td>기획 전체 진행, 총괄 루프</td><td><span class="tag y">부름</span></td></tr>
+      <tr><td>공통</td><td><code>공통/</code></td><td>에이전트실행.py · run_stage.py · 제미나이자료.py</td><td>AI 호출 창구(한도·재시도·JSON), Gemini/Claude 연결</td><td><span class="tag y">부름</span></td></tr>
+      <tr><td>공통</td><td><code>공통/</code></td><td>기획기록.py · 검사분류.py · 흐름.py · 단계연결.py · 화면알림.py · 설정.py · 저장창구.py 등</td><td>기록·한도, 검사 결과 분류, 단계 넘김, 알림 버스, .env 설정</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>1단계</td><td><code>단계1_기획조건/</code></td><td>기획기준.py</td><td>조건 기준·필수 조건 반영</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>2단계</td><td><code>단계2_수요근거/</code></td><td>근거추출.py · 기관업로드.py · upload.py</td><td>CSV 근거표·경고, 기관 파일 미리보기·적용</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>3단계</td><td><code>단계3_코스검토/</code></td><td>처리기.py · 코스조립.py</td><td>코스·검증·수집 처리, 주문서 → 완성 코스</td><td><span class="tag y">부름</span></td></tr>
+      <tr><td>3단계</td><td><code>단계3_코스검토/</code></td><td>낮구성 · 시간조정 · 시간표검사 · 운영검토 · 저녁동선 · 식사선택 · 대안비교 · 코스수정 · 코스편집</td><td>시간표 규칙·검사, 저녁 후보 동선, A/B 비교, 부분 수정</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>3단계</td><td><code>단계3_코스검토/</code></td><td>장소정보 · 장소위치 · 좌표받기 · 공식좌표 · 좌표보완</td><td>장소 CSV 읽기, 좌표 찾기(카카오)·확인</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>3단계</td><td><code>단계3_코스검토/</code></td><td>보행경로 · 도로경로 · 대중교통경로 · 보행시간수집 · 이동일괄계산 · 이동캐시 · 도보판정</td><td>걷는 길(TMAP)·대중교통(ODsay) 수집과 캐시, 도보 15/20분 판정</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>4단계</td><td><code>단계4_홍보검토/</code></td><td>홍보실행.py</td><td>홍보·산출물 진행 관리</td><td><span class="tag y">부름</span></td></tr>
+      <tr><td>4단계</td><td><code>단계4_홍보검토/</code></td><td>홍보검사.py · 디자인.py · 판매시안.py · 여행자식사.py</td><td>표현 검사, 홍보물·QR 랜딩 배치, 판매 시안, 관광객 식사 목록</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>5단계</td><td><code>단계5_산출물/</code></td><td>산출물.py · 공개자료.py</td><td>결재·제안서·홍보물 묶음과 대조, 관광객 공개 자료</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>CLI</td><td><code>app/</code></td><td>orchestrator.py (→ 공통/orchestrator.py)</td><td>터미널에서 번호로 고르는 1→2단계 실행, <code>--통합시험</code>은 3→4까지</td><td><span class="tag y">부름</span></td></tr>
+      <tr><td>시험</td><td><code>시험/</code></td><td>test_*.py · test_*.cjs (81개)</td><td>단계별 자동 시험 (파이썬·화면 JS)</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>규칙</td><td><code>지침/</code> · <code>.claude/</code></td><td>지침 48개 · agents 10개 · skills/홍보문구</td><td>AI가 따르는 규칙 본문과 에이전트 정의</td><td>—</td></tr>
+      <tr><td>자료</td><td><code>research/data/</code></td><td>장소운영정보·이동시간 CSV, 관광 통계 CSV</td><td>코드가 읽는 사실 자료 (파일명은 .env로 교체 가능)</td><td>—</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section class="band alt" id="explain"><div class="wrap">
+  <h2>4. 코드별 설명</h2>
+  <div class="grid">
+    <div class="card"><b>화면 (담당자화면 · 관리자화면)</b>
+      <p>빌드 없이 쓰는 HTML·CSS·자바스크립트. 서버가 파일을 그대로 내려준다. 담당자 화면은 <code>/api/plan/start</code>로 기획을 시작하고 <code>/api/events</code>를 구독해 단계별 진행을 실시간으로 그린다. 지도는 카카오 지도(JS 키), 길 선은 TMAP 길이나 저장된 OSM 길(<code>road-routes.json</code>)로 그린다. 관광객 화면은 같은 폴더의 <code>tour-map.js</code>가 담당한다.</p></div>
+    <div class="card"><b>서버 (app/서버)</b>
+      <p><code>관리자조회.py</code>는 파이썬 내장 <code>ThreadingHTTPServer</code> 하나로 GET·POST API, 화면 파일, 알림 스트림을 모두 처리한다. 기획·홍보 같은 긴 작업은 실행기에 넘기고 바로 응답하며, 진행은 알림 버스(<code>공통/화면알림.py</code>)로 흘려보낸다. 좌표·길 수집처럼 외부 API를 부르는 일은 뒤쪽 작업에서만 1초에 한 번씩 한다.</p></div>
+    <div class="card"><b>기획 실행기 (공통/기획실행.py)</b>
+      <p>"새 코스 만들기" 버튼 한 번의 전체를 맡는다. 한 번에 한 기획만 돌리고, 진행 상황을 <code>runs/&lt;실행&gt;/01회차/기획_진행.json</code>에 남겨 새로고침해도 다시 볼 수 있다. 터미널판에서 사람이 고르던 중간 선택은 "알림·경고를 남기고 초안까지 진행"에 시작할 때 동의한 것으로 처리하고, 그 사실을 선택 파일에 적는다. 부분 수정(바꿀 칸만 다시 짜기)도 여기서 받는다.</p></div>
+    <div class="card"><b>총괄 (공통/총괄.py)</b>
+      <p>공유 기획 기록을 보고 다음 할 일 하나를 고른다. 두 방식이 있다: AI 총괄(기록 요약을 총괄 AI에게 보여 주고 결정을 받음, 어긋나면 규칙이 대신)과 규칙 총괄(<code>다음_할일</code>). 웹 앱은 12/1부터 규칙 총괄만 쓴다. 결정은 어느 쪽이든 코드가 검사한다(지금 고를 수 없는 일, 없는 안, 버전 4개 초과 등). 실제 일은 <code>단계3_코스검토/처리기.py</code>가 한다.</p></div>
+    <div class="card"><b>AI 호출 창구 (에이전트실행 · run_stage)</b>
+      <p>에이전트 파일 머리의 <code>tools</code>를 읽어 Gemini에서는 제한된 조회 도구(<code>제미나이자료.py</code>, 지침·research 등 허용 폴더만)로, Claude에서는 Agent SDK 도구로 맞춘다. 코스 검토와 홍보 검토는 지침·CSV를 미리 동봉해 AI가 파일을 다시 찾지 않게 한다. 역할별 제한 시간은 총괄 10초부터 홍보 420초까지.</p></div>
+    <div class="card"><b>2단계 근거 추출</b>
+      <p><code>근거추출.py</code>가 조건(계절·언어권·지역)에 맞는 CSV 행을 골라 근거 ID가 붙은 근거표와 약한 근거 경고를 만든다. 기관 데이터는 <code>기관업로드.py</code>가 CSV·XLSX를 읽어 미리보기만 하고, 담당자가 확인해야 근거표에 넣는다.</p></div>
+    <div class="card"><b>3단계 코스 조립과 검사</b>
+      <p><code>코스조립.py</code>: ① 코드가 후보표(P번호 장소·이동·근거·운영 주체)를 만들고 ② AI가 주문서를 쓰고 ③ 코드가 장소명·운영시간·이동시간·시각을 채워 시간표를 완성한다. 이어서 낮구성(오전·오후가 한 곳으로 비지 않게), 운영검토(휴무·운영시간), 저녁동선(가장 먼 후보 기준 도보 15/20분), 시간표검사가 문제를 찾고 <code>검사분류.py</code>가 "자료 보완 / 코스 수정 / 담당자 결정"으로 나눈다.</p></div>
+    <div class="card"><b>4·5단계 홍보와 산출물</b>
+      <p><code>홍보실행.py</code>가 확정 코스를 받아 홍보 검토 AI를 부르고(1박2일은 일차별 동시), <code>홍보검사.py</code>로 표현을 거른다. <code>디자인.py</code>는 AI 문구와 확정 코스만 시안에 배치한다. 5단계 <code>산출물.py</code>는 새 내용을 만들지 않으므로 AI 없이 세 파일을 묶고 대조하며, 결과는 zip으로 내려받는다.</p></div>
+    <div class="card"><b>저장과 설정</b>
+      <p>데이터베이스는 없다. 실행마다 <code>app/runs/</code>(Git 제외)에 JSON·MD 파일로 남기고, 길 캐시는 <code>app/.cache/</code>에 둔다. 키와 자료 파일명은 <code>.env</code>(<code>설정.py</code>가 읽음): Gemini·Claude, 카카오 JS·REST, TMAP, ODsay. 비밀 키는 서버만 쓰고 화면에는 카카오 JS 키만 나간다.</p></div>
+    <div class="card"><b>설계서에 아직 비어 있는 것</b>
+      <ul>
+        <li>배포 환경: 기획 문서에는 Railway가 적혀 있으나 실제 배포 구성은 확인하지 않음.</li>
+        <li>한 건 실행 비용·소요 시간 실측값 없음.</li>
+        <li>화면 설계서(IA·플로우차트)는 민지님 앱 설계 후 별도로 작성.</li>
+      </ul></div>
+  </div>
+</div></section>
+
+</body>
+</html>
