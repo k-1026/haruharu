@@ -72,7 +72,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
     <div><b>4</b><span>웹 앱이 매번 부르는 AI 에이전트</span></div>
     <div><b>2</b><span>만들어 뒀지만 웹 앱에서 끈 에이전트</span></div>
     <div><b>4</b><span>CLI·수동용으로 보존한 에이전트</span></div>
-    <div><b>88</b><span>자동 시험 파일 (app/시험)</span></div>
+    <div><b>999/1,000</b><span>자동 시험 통과 (88파일, 12/4)</span></div>
   </div>
 </div></header>
 
@@ -97,7 +97,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
   <p class="sec-note">총괄 AI·자료 수집 AI는 코드 경로가 남아 있어 CLI(<code>python app/공통/총괄.py &lt;기록id&gt;</code>)에서는 쓸 수 있다. 담당자 화면에는 여전히 "총괄 에이전트"라는 이름으로 진행이 표시되지만, 실제 판단은 규칙 코드(<code>다음_할일</code>)가 한다.</p>
 
   <h3>보존 중인 에이전트 (4개) — 앱 자동 경로에서는 코드가 대신함</h3>
-  <p class="sec-note">홍보 검토(4단계)는 웹 앱이 그대로 쓰므로 보존 목록이 아니라 위 주요 에이전트 표에 있다.</p>
+  <p class="sec-note">4단계 홍보 검토는 처음 설계 그대로 웹 앱이 쓰고 있어서 보존 대상이 아니다(위 표 참고).</p>
   <table class="stack">
     <thead><tr><th>에이전트</th><th>파일</th><th>원래 역할</th><th>앱에서 대신하는 코드</th></tr></thead>
     <tbody>
@@ -288,7 +288,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
       <tr><td>5단계</td><td><code>단계5_산출물/</code></td><td>산출물.py · 공개자료.py · 워드.py · 메일보내기.py</td><td>결재·제안서·홍보물 묶음과 대조, 관광객 공개 자료, Word 변환, 메일(Resend) 발송</td><td><span class="tag">없음</span></td></tr>
       <tr><td>CLI</td><td><code>app/</code></td><td>orchestrator.py (→ 공통/orchestrator.py)</td><td>터미널에서 번호로 고르는 1→2단계 실행, <code>--통합시험</code>은 3→4까지</td><td><span class="tag y">부름</span></td></tr>
       <tr><td>배포</td><td>저장소 루트</td><td>Dockerfile · railway.json · requirements.txt</td><td>Railway 배포 이미지, 상태 확인(/healthz), 설치 부품</td><td><span class="tag">없음</span></td></tr>
-      <tr><td>시험</td><td><code>시험/</code></td><td>test_*.py · test_*.cjs (88개)</td><td>단계별 자동 시험 (파이썬·화면 JS)</td><td><span class="tag">없음</span></td></tr>
+      <tr><td>시험</td><td><code>시험/</code></td><td>test_*.py 76 · test_*.cjs 12 (88파일, 시험 1,000개)</td><td>단계별 자동 시험. 12/4 <code>bd17668</code>에서 실행: 파이썬 837개 모두 통과, 화면 JS 163개 중 162 통과 · 1 실패(옛 화면의 "기록" 칸을 찾는 시험 — 그 칸이 "팀 검토용 상세" 접기로 옮겨져서 생김, 앱 고장 아님)</td><td><span class="tag">없음</span></td></tr>
       <tr><td>규칙</td><td><code>지침/</code> · <code>.claude/</code></td><td>지침 48개 · agents 10개 · skills/홍보문구</td><td>AI가 따르는 규칙 본문과 에이전트 정의</td><td>—</td></tr>
       <tr><td>자료</td><td><code>research/data/</code></td><td>장소운영정보·이동시간 CSV, 관광 통계 CSV</td><td>코드가 읽는 사실 자료 (파일명은 .env로 교체 가능)</td><td>—</td></tr>
     </tbody>
@@ -321,7 +321,7 @@ pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html
         <li>배포 상태: 12/4 오후 Railway에 배포했고 지금은 잠시 막아 둠(민지님 확인 대기).</li>
         <li>코드 설명 표기: <code>원격보관.py</code>·<code>이동캐시.py</code> 설명에는 배포처가 Vercel로 적혀 있으나 실제 배포 설정은 Railway.</li>
         <li>한 건 실행 비용·소요 시간 실측값 없음.</li>
-        <li>화면 설계서(IA·플로우차트)는 민지님 앱 설계 후 별도로 작성.</li>
+        <li>화면 설계서(IA·플로우차트)는 별도 문서 화면설계서 v0.3(<code>bd17668</code> 화면 캡처 기준)에 있음.</li>
       </ul></div>
   </div>
 </div></section>
