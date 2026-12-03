@@ -330,12 +330,14 @@ test('12/01 코스 화면은 단계 칸으로 나뉘고 처음엔 코스 비교 
   const html=render();
   assert.match(html,/<nav class="guide-bar" aria-label="작업 순서">/);   // 12/02: 모든 화면과 같은 작업 순서 띠
   assert.doesNotMatch(html,/class="course-steps"/);
-  for(const k of ['비교','수정','홍보','기록'])assert.match(html,new RegExp(`data-panel="${k}"`));
+  for(const k of ['비교','수정','홍보'])assert.match(html,new RegExp(`data-panel="${k}"`));
   assert.match(html,/data-panel="비교" aria-labelledby="tab-비교">/);
   assert.match(html,/<aside class="course-panel edit-side"[^>]*data-panel="수정"[^>]*hidden>/);
   assert.match(html,/id="courseWork" data-editing="false"/);
   assert.match(html,/data-open-edit/);
-  assert.match(html,/data-panel="기록" aria-labelledby="tab-기록" hidden>[\s\S]*class="card technical"/);
+  // 12/04: '기록' 칸은 없어지고 수정 이력·검사 기록은 칸 밖 '팀 검토용 상세' 접기로 옮겨짐
+  assert.doesNotMatch(html,/data-panel="기록"/);
+  assert.match(html,/<details class="card technical"><summary>팀 검토용 상세/);
   assert.ok(html.indexOf('코스 제안')<html.indexOf('data-panel="수정"'));
 });
 
