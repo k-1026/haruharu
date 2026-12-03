@@ -307,6 +307,13 @@ class 디자인시험(unittest.TestCase):
         for t in h.get('번역목록', []):
             t['말풍선'] = {'여울이': '한글 섞인 吹き出し'}
         self.assertTrue(any('말풍선 번역에 한글이 섞임' in p for p in 내용검사(h, 코스())))
+        # 12/03: 규칙대로 쓴 식당 상호(국문 상호 + 로마자)는 한글이어도 걸지 않는다(이 충돌로 매번 AI가 두 날을 다시 썼음)
+        for t in h.get('번역목록', []):
+            t['말풍선'] = {'여울이': 'Dinner option: 산호찜갈비 (Sanhojjimgalbi).'}
+        self.assertFalse(any('말풍선 번역에 한글이 섞임' in p for p in 내용검사(h, 코스())))
+        for t in h.get('번역목록', []):
+            t['말풍선'] = {'여울이': '산호찜갈비 맛있어 (Sanhojjimgalbi).'}
+        self.assertTrue(any('말풍선 번역에 한글이 섞임' in p for p in 내용검사(h, 코스())))
         for t in h.get('번역목록', []):
             t['말풍선'] = '포롱이: 글'
         self.assertTrue(any('말풍선은 {"포롱이": 글' in p for p in 내용검사(h, 코스())))

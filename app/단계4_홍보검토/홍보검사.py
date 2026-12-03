@@ -108,6 +108,12 @@ def 상호표기안내(course,languages):
     return '; '.join(rows)
 
 
+def _상호빼기(text,names):
+    for name in sorted((n for n in names if n),key=len,reverse=True):
+        text=text.replace(name,' ')
+    return text
+
+
 def _읽기있음(reading,text):
     key=lambda s:re.sub(r'[\s\-·・\'’.]','',str(s)).lower()
     return key(reading) in key(text)
@@ -181,7 +187,8 @@ def 내용검사(promo,course,evidence=None):
         if bub is not None:
             if not isinstance(bub,dict) or not all(isinstance(v,str) for v in bub.values()):
                 problems.append(f'번역목록: {row.get("장면ID")} {row.get("언어")} 말풍선은 {{"포롱이": 글, "여울이": 글}} 객체여야 함')
-            elif any(re.search(r'[가-힣]',v) for v in bub.values()):
+            # 12/03: 식당 상호는 규칙상 '국문 상호 (로마자)'로 쓰므로 그 상호 글자는 빼고 본다(예전엔 이 충돌로 두 날을 통째로 다시 써 2분 넘게 더 걸렸음)
+            elif any(re.search(r'[가-힣]',_상호빼기(v,known|set(코스식당(course)))) for v in bub.values()):
                 problems.append(f'번역목록: {row.get("장면ID")} {row.get("언어")} 말풍선 번역에 한글이 섞임')
         # 12/02: 식당 상호는 읽기 표기가 있어야 하고, 상호 안의 장소 낱말(동성로점의 '동성로')은 용어집 거리 이름으로 보지 않는다.
         for name in sorted((n for n in known|set(코스식당(course)) if n and n in original),key=len,reverse=True):

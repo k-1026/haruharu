@@ -9,7 +9,8 @@ const 그림=n=>캐릭터(n)==='너구리'?'raccoon':'weasel';
 function 재생성설정(p,ctx){
   const previous=ctx.이전확인||{};
   return {기본값:{...p.기본값},
-    톤앤매너:previous.톤앤매너||'A+B',홍보물:previous.홍보물||p.선택지.홍보물.slice(0,2)};
+    // 12/03 사용자: 테마는 SNS·리플릿·포스터 한 벌. 새로 만들 때 기본으로 세 가지를 체크한다(예전엔 앞의 둘뿐이라 포스터가 빠졌음)
+    톤앤매너:previous.톤앤매너||'A+B',홍보물:previous.홍보물||p.선택지.홍보물.filter(x=>['SNS 카드뉴스','리플릿','포스터'].includes(x))};
 }
 function 확정요약(p){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

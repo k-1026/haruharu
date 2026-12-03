@@ -17,6 +17,11 @@ test('코스 버전이 바뀌면 새 일정 기본값을 쓰고 디자인 선택
   assert.equal(actual.기본값.시작시각,'09:00');assert.equal(actual.톤앤매너,'B');assert.deepEqual(actual.홍보물,['SNS']);
 });
 
+test('12/03 새로 만들 때 기본 홍보물은 SNS 카드뉴스·리플릿·포스터 세 가지(스탬프 투어 북은 직접 고름)',()=>{
+  const p={버전:1,기본값:{},선택지:{홍보물:['SNS 카드뉴스','리플릿','포스터','스탬프 투어 북']}};
+  assert.deepEqual(재생성설정(p,{}).홍보물,['SNS 카드뉴스','리플릿','포스터']);
+});
+
 test("홍보 코스 요약은 읽기 전용이며 일정 선택 폼이 없다",()=>{const html=확정요약({안id:"B",버전:2,기본값:{코스이름:"테스트"},코스요약:[{일차:1,시간칸:"낮",장소명:"<script>bad</script>"}]});assert.match(html,/B안 · 2버전/);assert.doesNotMatch(html,/<input|<select|<script>/);assert.match(html,/&lt;script&gt;/);});
 
 test('홍보 작성판 장면 카드는 실제 홍보물 톤대로 낮·저녁·밤 색을 고른다',()=>{
