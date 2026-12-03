@@ -207,7 +207,7 @@ def 내용검사(promo,course,evidence=None):
             choices=[re.sub(r'\s*\([^)]*\)\s*$','',x).strip('` ') for x in expected.split(' / ')]
             if not any(x and x in translated for x in choices):
                 problems.append(f'번역 용어집 표기 불일치: {name} / {row.get("언어")} = {expected}'
-                                f' ({row.get("장면ID")} 번역에 이 이름이 없음 → "이 장면 문구 고치기"로 넣어 주세요)')
+                                f' ({row.get("장면ID")} 번역에 이 이름이 없음 → 이 장면의 "고치기"로 넣어 주세요)')
     story=(ROOT/'지침/4_홍보검토/11_스토리_검증.md').read_text(encoding='utf-8')
     story_ids=set(re.findall(r'^\|\s*([A-Z]+-[A-Z0-9-]+)\s*\|',story,re.M))
     references={'가정값','연결문장','미정'}|story_ids

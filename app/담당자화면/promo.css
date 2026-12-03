@@ -34,20 +34,7 @@
 .check-box summary{font-weight:700;cursor:pointer}
 .ok-line{background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:8px 14px;font-size:14px}
 .lang-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
-.scenes{display:grid;gap:12px}
-.scene{display:grid;grid-template-columns:150px 1fr;gap:16px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:#fff}
-.scene.night{background:var(--night);color:#f4efe6;border-color:var(--night)}
-.scene.night .note,.scene.night .meta{color:#c8c4d8}.scene.night .tags span{background:#363f63;color:#f2c14e}
-.chars{position:relative;height:140px}
-.chars img{position:absolute;bottom:0;object-fit:contain;object-position:bottom}
-.chars .lead{height:128px;width:100px;left:0;z-index:2}.chars .side{height:84px;width:66px;right:0}
-.chars .both{height:104px;width:76px}.chars .both.r{left:0}.chars .both.w{right:0}
 .tags{display:flex;gap:6px;flex-wrap:wrap}.tags span{font-size:13px;border-radius:99px;padding:1px 9px;background:var(--gold-soft);color:var(--hh-green)}
-.scene h4{margin:8px 0 4px;font-size:17px}.scene p{margin:4px 0}
-.scene .meta{font-size:13px;color:var(--sub);margin-top:8px}
-.bubble{border-radius:12px;padding:6px 10px;margin:6px 0;font-size:14px;background:var(--gold-soft);color:var(--ink);max-width:560px}
-.bubble.b-w{background:#eef0f8}.bubble b{font-size:13px;margin-right:6px}
-@media (max-width:640px){.scene{grid-template-columns:1fr}.chars{height:110px;width:150px}}
 .tbl{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 12px}
 .tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.tbl th{background:var(--gold-soft)}
 .tbl tr.r-다름 td{background:var(--err-soft)}.tbl tr.r-미확인 td:nth-child(2){color:var(--hh-green);font-weight:700}
@@ -171,14 +158,10 @@
 
 /* 12/02 문구 직접 고치기 */
 .edited-badge{display:inline-block;padding:1px 8px;border-radius:999px;background:#DFE6E1;color:#345645;font-size:13px;font-weight:700}
-.text-edit{margin-top:8px}
 .text-form{display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid #BBCBC0;border-radius:10px;background:#FBFCFB;color:#202a49}
 .text-form label{display:grid;gap:4px;font-weight:600}
 .text-form input,.text-form textarea{width:100%;box-sizing:border-box;font:inherit;padding:6px 8px;border:1px solid #29855A;border-radius:6px}
 .text-form .go{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.short-texts{margin:0 0 14px;padding:10px 12px;border:1px dashed #BBCBC0;border-radius:10px}
-.short-texts ul{margin:6px 0 0;padding-left:18px}.short-texts li{margin:4px 0}
-.short-name{color:#6b6253;font-size:13px}
 .edit-msg{margin:0 0 8px}
 .insta-box{padding:16px;border:1px solid #BBCBC0;border-radius:12px;margin:0 0 16px;background:#FBFCFB}.insta-box h4{margin:0 0 8px}.insta-caption{white-space:pre-wrap;font:inherit;background:#ECF1EE;border-radius:8px;padding:10px;max-height:260px;overflow:auto;margin:4px 0 10px}.insta-box .warn-line{color:#345645}.insta-done{margin:0;color:#24663d}.insta-late{margin:0;color:#345645}
 /* 12/02 최종 산출물 → 메일로 보내기. 편지지처럼 위에 받는 사람·제목, 아래에 첨부 파일 목록과 보내기 줄 */
@@ -256,3 +239,54 @@ div.doc{display:flex;flex-direction:column}.doc-acts{margin-top:auto;padding-top
 .review .card-warn{margin:10px 0}.review h3{margin:18px 0 4px}
 .remake-zone{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:8px 0 24px;padding:14px 18px;border:1px dashed #2A885C;border-radius:14px;color:var(--sub)}
 .remake-zone .note{margin:4px 0 0;max-width:560px}
+
+/* 12/04 동그라미 색 = 코스 비교 화면의 안 색(A안 초록·B안 파랑). 예전 주황·시간대별 색을 덮는다 */
+#promoBoard{--plan-c:var(--ab-a,#16884C);--plan-soft:#16884C33;--plan-line:#9FD1B2}
+#promoBoard[data-plan="B"]{--plan-c:var(--ab-b,#2F6FD0);--plan-soft:#2F6FD033;--plan-line:#A9C4EE}
+#promoBoard .pl-stop.has .sp-dot,#promoBoard .pl-stop.has.slot-eve .sp-dot,#promoBoard .pl-stop.has.slot-night .sp-dot{background:var(--plan-c);border-color:var(--plan-c)}
+#promoBoard .pl-stop.has:not(:last-child)::after{border-top-color:var(--plan-line)}
+#promoBoard .pl-stop.now .sp-dot{box-shadow:0 0 0 5px var(--plan-soft)}
+#promoBoard .pl-stop.look-ahead .sp-dot{border-color:var(--plan-c)}
+
+/* 12/04 ⑭ ② 검토 '문구·번역 고치기': 캐릭터 그림·밤 배경을 빼고 한 줄 목록으로.
+   왼쪽 언제·어디 | 가운데 문구 | 오른쪽 고치기. 고칠 문제가 걸린 줄만 빨간 표시. */
+.scenes{display:block;border-top:1px solid var(--line)}
+.sc-group{margin:18px 0 0;padding:0 0 8px;font-size:13px;font-weight:700;color:var(--sub);border-bottom:1px solid var(--line)}
+.short-texts .sc-group{margin-top:14px}
+.short-texts ul{list-style:none;margin:0;padding:0}
+.short-texts li,.scene{display:grid;grid-template-columns:168px minmax(0,1fr) auto;gap:4px 20px;align-items:start;padding:14px 4px;border-bottom:1px solid var(--line)}
+.short-texts li{padding:10px 4px;align-items:center}
+.short-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:14px;font-weight:600;color:var(--ink)}
+.short-name small{font-size:13px;font-weight:400;color:var(--sub)}
+.short-text{font-size:15px;line-height:1.5;white-space:pre-line;max-width:68ch}
+.sc-when{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.sc-when>b{font-size:14px;color:var(--ink)}
+.sc-place{color:var(--ink)}
+.sc-when .sc-flag,.sc-when .edited-badge{margin-top:6px}
+.sc-flag{display:inline-block;padding:1px 8px;border-radius:999px;background:#fdecea;color:var(--err);font-size:13px;font-weight:700}
+.scene-body{min-width:0;max-width:70ch}
+.scene h4{margin:0 0 4px;font-size:16px;line-height:1.4}
+.scene .sc-text{margin:0 0 8px;font-size:15px;line-height:1.6}
+.sc-line{display:grid;grid-template-columns:3.6em 1fr;gap:8px;margin:2px 0;font-size:14px;line-height:1.5}
+.sc-line b{font-size:13px;color:var(--sub);font-weight:600}
+.sc-ref{display:grid;grid-template-columns:5.6em 1fr;gap:8px;margin:6px 0 0;font-size:13px;color:var(--sub);line-height:1.5}
+.sc-ref span{font-weight:600}
+.scene .meta{margin:8px 0 0;font-size:13px;color:var(--sub)}
+/* 주의(자료 근거 메모)는 모든 장면에 붙어 빨갛게 두면 진짜 고칠 문제가 묻힌다 → 갈색 글씨로 낮춘다 */
+.scene .meta .warn{color:#8a5a2b}.scene-body>.warn{color:var(--err)}
+body .dv-edit .short-texts{background:none;border:0;padding:0;margin:0;border-radius:0}
+.text-form .form-why{margin:0;padding:8px 10px;border-radius:8px;background:#fdecea;color:var(--err);font-size:14px;font-weight:600}
+.scene.has-problem{background:#fdf6f5}
+.scene .text-edit,.short-texts .text-edit{justify-self:end}
+.scene .text-edit .btn,.short-texts .text-edit .btn{padding:6px 14px;font-size:14px;min-height:0}
+.scene>.text-form,.short-texts li>.text-form{grid-column:2 / -1;margin:8px 0 0}
+.scene .edit-msg{margin:0 0 10px}
+@media (max-width:720px){
+  .short-texts li,.scene{grid-template-columns:minmax(0,1fr) auto}
+  .sc-when{grid-column:1;flex-direction:row;flex-wrap:wrap;gap:2px 10px}
+  .scene .text-edit{grid-column:2;grid-row:1}
+  .scene-body,.short-text{grid-column:1 / -1}
+  .short-texts .text-edit{grid-column:2;grid-row:1}
+  .scene>.text-form,.short-texts li>.text-form{grid-column:1 / -1}
+}
+.text-form input,.text-form textarea{font-weight:400;line-height:1.5}

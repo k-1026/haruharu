@@ -225,7 +225,7 @@ function 진행화면(r,ctx){
   // 12/02 3차 정리: 가운데 '무대'에는 지금 AI가 쓰는 장면 하나만 크게(캐릭터·말풍선·제목·본문),
   // 아래 '장면 타일 줄'에는 코스 순서대로 작은 타일만. 한 화면에서 전체 진행과 지금 장면이 함께 보인다.
   const 톤=r.확인?.톤앤매너||'A+B';
-  $('main').innerHTML=`${guide(4)}<section class="card promo-live" id="promoBoard" data-id="${esc(p.홍보id)}" data-tone="${esc(톤)}" aria-label="AI가 쓰는 홍보물 작성판">
+  $('main').innerHTML=`${guide(4)}<section class="card promo-live" id="promoBoard" data-id="${esc(p.홍보id)}" data-tone="${esc(톤)}" data-plan="${esc(p.안id||ctx?.rec?.안id||'A')}" aria-label="AI가 쓰는 홍보물 작성판">
     <button class="btn link" id="backCourse">← 코스로 돌아가기</button>
     <div class="pl-head"><span class="lb-dot" aria-hidden="true"></span><div class="pl-headtext"><h2 id="plTitle">AI가 홍보물을 쓰고 있어요</h2><p id="plNote" class="note"></p></div><span class="pl-time" id="plTime" aria-live="off"></span></div>
     <ol class="pl-steps" id="plSteps" aria-label="진행 단계"></ol>
@@ -458,9 +458,9 @@ function 알림(종류,v){
 function 번역나누기(raw){raw=String(raw||'');const m=raw.match(/^\s*[【\[][^】\]]+[】\]]\s*([\s\S]*?)\s*[【\[][^】\]]+[】\]]\s*([\s\S]*)$/)||raw.match(/^\s*(?:タイトル|見出し|제목|Title|标题|標題)\s*[：:]\s*([\s\S]*?)\s*\/?\s*(?:本文|본문|Body|正文|內文|内文)\s*[：:]\s*([\s\S]*)$/i)||raw.match(/^\s*([^\n]{1,80}?)\s*\n\s*(\S[\s\S]*)$/);return m?[m[1],m[2]]:['',raw.trim()];}
 // 12/02 홍보물 짧은 글(표지 한 줄 등) 보기 · 고치기 버튼
 function 짧은글목록(h,lang){const rows=(h.홍보물문구||[]);if(!rows.length)return '';
-  return `<div class="short-texts"><h4>홍보물에 들어가는 짧은 글</h4><ul>${rows.map((row,i)=>{const v=lang==='한국어'?row.문구:(row.번역||{})[lang];if(v==null)return '';
+  return `<div class="short-texts"><h4 class="sc-group">홍보물에 들어가는 짧은 글</h4><ul>${rows.map((row,i)=>{const v=lang==='한국어'?row.문구:(row.번역||{})[lang];if(v==null)return '';
     const 글=Array.isArray(v)?v.join(' '):v;const 고친=(row.담당자수정||[]).includes(lang);
-    return `<li data-i="${i}"><span class="short-name">${esc(row.홍보물)} · ${esc(row.칸)}</span> <span${lang==='한국어'?'':` lang="${언어코드(lang)||'zh'}"`}>${esc(글)}</span>${고친?' <span class="edited-badge">직접 고침</span>':''} <button type="button" class="btn link edit-open" data-kind="짧은글" data-i="${i}" data-lang="${esc(lang)}">고치기</button></li>`;}).join('')}</ul></div>`;}
+    return `<li data-i="${i}"><span class="short-name">${esc(row.홍보물)}<small>${esc(row.칸)}</small>${고친?'<span class="edited-badge">직접 고침</span>':''}</span><span class="short-text"${lang==='한국어'?'':` lang="${언어코드(lang)||'zh'}"`}>${esc(글)}</span><span class="text-edit"><button type="button" class="btn edit-open" data-kind="짧은글" data-i="${i}" data-lang="${esc(lang)}">고치기</button></span></li>`;}).join('')}</ul></div>`;}
 // 12/02 문구 직접 고치기: 장면·짧은 글 아래에 입력칸을 열고 저장하면 서버가 앱 검사를 다시 돌린다(AI 실행 없음).
 function 문구고치기연결(box,h,홍보id,ctx){
   box.onclick=e=>{const open=e.target.closest('.edit-open');if(!open)return;
@@ -476,10 +476,10 @@ function 문구고치기연결(box,h,홍보id,ctx){
     else{const row=(h.홍보물문구||[])[Number(open.dataset.i)];const v=lang==='한국어'?row.문구:(row.번역||{})[lang];
       고친=(row.담당자수정||[]).includes(lang);base={종류:'짧은글',홍보물:row.홍보물,칸:row.칸,언어:lang};
       body=`<label>${esc(row.홍보물)} · ${esc(row.칸)}${row.칸==='해시태그'?' (띄어쓰기로 나눠요)':''} <input name="글" maxlength="120" required value="${esc(Array.isArray(v)?v.join(' '):v)}"></label>`;}
-    open.insertAdjacentHTML('afterend',`<form class="text-form">${body}
+    const 줄=open.closest('.scene,li')||open.parentElement;줄.insertAdjacentHTML('beforeend',`<form class="text-form">${body}
       <p class="note">${lang==='한국어'?'한국어를 고쳐도 번역본은 저절로 바뀌지 않아요. 번역본도 언어 버튼을 눌러 따로 고쳐 주세요.':esc(lang)+' 번역본만 바뀌어요.'} 글자만 바꿀 수 있고, 배치·사진·색은 그대로예요. 저장하면 앱 검사를 다시 하고, 홍보물·관광객 화면·내려받기에 바로 반영돼요.</p>
       <div class="go"><button class="btn primary" type="submit">저장</button><button class="btn link edit-cancel" type="button">취소</button>${고친?'<button class="btn link edit-reset" type="button">AI가 쓴 원래 문구로 되돌리기</button>':''}<span class="err" role="alert"></span></div></form>`);
-    const f=open.nextElementSibling;f.querySelector('input,textarea')?.focus();
+    const f=줄.lastElementChild;f.scrollIntoView?.({block:'nearest'});f.querySelector('input,textarea')?.focus();
     f.querySelector('.edit-cancel').onclick=()=>f.remove();
     const 보내기=async 값=>{f.querySelectorAll('button').forEach(x=>x.disabled=true);f.querySelector('.err').textContent='';
       try{const res=await post('/api/promo/text',{홍보id,...base,...값});
@@ -498,27 +498,50 @@ function 문구고치기연결(box,h,홍보id,ctx){
 // 12/04 덜 급한 5가지 ②: 장면 카드 아래 '사실 근거 가정값 · 경고 근거 없음 · 주연 너구리 · 발견' 같은 내부 말을 직원이 읽는 말로.
 // 출처 ID(KTO-CR 등)는 직원 검토용으로 남기고, 배치세트 이름(발견·설명·엔딩)은 화면에서 뺀다.
 const 캐릭터이름={너구리:'포롱이',족제비:'여울이'};
-function 장면설명(c,주연,시안){
-  const f=factText(c.사실근거);const 근거=!f||/^(가정값|미정)$/.test(f.trim())?'<span class="warn">확인된 자료 없음</span>':'근거 자료 '+esc(f);
-  const w=text(c.경고);const 주의=!w||w==='없음'?'주의할 점 없음':`<span class="warn">주의: ${esc(w==='근거 없음'?'자료로 확인되지 않은 내용이 있어요':근거줄임(w).replace(/^N-[^:]+:\s*/,''))}</span>`;
-  const 앞=주연==='동등'?'포롱이·여울이 함께':(캐릭터이름[주연]||주연)+'가 앞에';
-  return `${근거} · ${주의} · 그림: ${esc(앞)}${시안?.포즈?' · '+esc(시안.포즈):''}`;
+// 12/04 ⑮ 사용자 "W1 이런건 안나와야지, 교차값 아님 이런건 직원이 볼 내용이 아니지 않아?"
+// + "운영일·시각·식당 확인 같은 건 홍보가 아니라 코스 검증할 때 떠야 하는 거 아냐?":
+// 운영 정보·시각·기존 상품 겹침·숙소는 코스 화면(plan.js 보완할 점)에서 이미 확인하므로 여기서는 뺀다.
+// 홍보 칸에는 직원이 문구 자체를 봐야 하는 것만 남긴다(지금은 용어집에 없는 번역 표기). 원문은 '자세한 기록'·저장 파일에 남음.
+const 장면주의규칙=[
+  [/용어집/,'번역 표기를 확인해 주세요(용어집에 없는 이름)'],
+];
+function 장면주의(w){
+  const 마디=String(w??'').replace(/자동 조회값\s*\([^)]*\)/g,'자동 조회값').replace(/[()]/g,' · ').split(/\.\s|\.$|\s[·/]\s|,\s|:\s|;\s/).map(s=>s.trim()).filter(Boolean);
+  const out=[];
+  for(const m of 마디){
+    const 규칙=장면주의규칙.find(([re])=>re.test(m));
+    if(규칙&&규칙[1]&&!out.includes(규칙[1]))out.push(규칙[1]);
+  }
+  return out;
 }
-function 장면카드(c,시안,칸,번역,lang,톤){
-  const 주연=캐릭터(시안&&시안.주연)||'동등';const 밤=['저녁','밤','숙박'].includes(칸?.시간칸);
-  const cls=톤==='B'||(톤==='A+B'&&밤)?'night':'';
-  const img=(n,k)=>`<img class="${k}" src="/plan/characters/promo/${그림(n)}-front.png" alt="${n}">`;
-  const chars=주연==='너구리'?img('너구리','lead')+img('족제비','side'):주연==='족제비'?img('족제비','lead')+img('너구리','side'):img('너구리','both r')+img('족제비','both w');
+function 장면설명(c,주연,시안){
+  const f=factText(c.사실근거).trim();
+  const 없음=!f||/^(가정값|미정)$/.test(f);
+  // 출처 번호(KTO-GD · R63)는 직원 검토용이라 지우지 않고 마우스를 올리면 보이게, 화면엔 개수만.
+  const ids=f.split(/\s·\s|,\s/).filter(Boolean);
+  const 근거=없음?'<span class="warn">확인된 자료 없음</span>':f==='연결문장'?'장면을 잇는 문장':`<span title="${esc(f)}">근거 자료 ${ids.length}건</span>`;
+  const 주의=장면주의(text(c.경고));
+  // 12/04 ⑭ '그림: 포롱이가 앞에 · 포즈' 는 문구 검토와 상관없어 뺀다(그림은 ① 홍보물에서 본다).
+  return 주의.length?`${근거} · <span class="warn">주의: ${esc(주의.join(' · '))}</span>`:근거;
+}
+// 12/04 ⑭ 검토 칸 다시 짜기(사용자 요청 "캐릭터만 계속 보여 조잡, 확인·수정이 어려움"):
+// 장면마다 반복되던 캐릭터 그림·밤 배경을 빼고 '언제·어디 | 문구 | 고치기' 한 줄로. 고칠 문제가 걸린 장면은 표시한다.
+// 번역을 볼 때는 한국어 원문 제목을 함께 보여 줘 원문과 대조하기 쉽게 한다.
+function 장면카드(c,시안,칸,번역,lang,톤,문제){
+  const 주연=캐릭터(시안&&시안.주연)||'동등';
   const tr=lang!=='한국어'?번역.find(t=>t.언어===lang):null;
-  const 풍선=o=>o&&typeof o==='object'?Object.entries(o).filter(([,v])=>v).map(([k,v])=>`<div class="bubble b-${캐릭터(k)==='너구리'?'r':'w'}"><b>${esc(k)}</b>${esc(v)}</div>`).join(''):'';
-  const bubble=풍선(c.말풍선);
-  const 고친=tr?tr.담당자수정:c.담당자수정;
-  return `<article class="scene ${cls}" data-k="${esc((c.안||'공통')+'|'+c.장면ID)}"><div class="chars">${chars}</div><div class="scene-body">
-    <div class="tags"><span>${esc(c.장면ID)}</span><span>${esc(칸?.시간칸||'')}${칸?.시각?' · 약 '+esc(칸.시각):''}</span><span>${esc((칸?.장소명||'').replace(/\s*\(.*?\)/g,''))}</span>${고친?'<span class="edited-badge">직접 고침</span>':''}</div>
-    ${tr?(()=>{const [제목,본문]=번역나누기(tr.번역);const l=언어코드(lang)||'zh';return (제목?`<h4 lang="${l}">${esc(제목)}</h4><p lang="${l}">${esc(본문)}</p>`:`<h4 lang="${l}">${esc(본문)}</h4>`)+`<div lang="${l}">${풍선(tr.말풍선)}</div>`;})()+`<p class="note">역번역(참고): ${esc(tr.역번역||'')} · <b>${esc(tr.상태||'AI 초안')}</b>${tr.담당자수정?' · 담당자가 직접 고침(역번역은 고치기 전 기준)':''}</p>`
-      :tr===undefined&&lang!=='한국어'?`<p class="warn">이 장면의 ${esc(lang)} 번역이 없어요.</p>`:`<h4>${esc(c.제목)}</h4><p>${esc(c.본문)}</p>${bubble}`}
-    ${tr===undefined&&lang!=='한국어'?'':`<div class="text-edit"><button type="button" class="btn edit-open" data-kind="장면" data-lang="${esc(lang)}">이 장면 문구 고치기</button></div>`}
-    <p class="meta">${장면설명(c,주연,시안)}</p></div></article>`;
+  const 풍선=o=>o&&typeof o==='object'?Object.entries(o).filter(([,v])=>v).map(([k,v])=>`<p class="sc-line"><b>${esc(k)}</b><span>${esc(v)}</span></p>`).join(''):'';
+  const 고친=tr?tr.담당자수정:c.담당자수정;const 없음=tr===undefined&&lang!=='한국어';
+  const 장소=(칸?.장소명||'').replace(/\s*\(.*?\)/g,'');
+  const 글=tr?(()=>{const [제목,본문]=번역나누기(tr.번역);const l=언어코드(lang)||'zh';
+      return `<div lang="${l}">${제목?`<h4>${esc(제목)}</h4><p class="sc-text">${esc(본문)}</p>`:`<p class="sc-text">${esc(본문)}</p>`}${풍선(tr.말풍선)}</div>`
+        +`<p class="sc-ref"><span>한국어 원문</span>${esc(c.제목)}</p><p class="sc-ref"><span>역번역</span>${esc(tr.역번역||'없음')} · ${esc(tr.상태||'AI 초안')}${tr.담당자수정?' (직접 고치기 전 기준)':''}</p>`;})()
+    :없음?`<p class="warn">이 장면의 ${esc(lang)} 번역이 없어요.</p>`:`<h4>${esc(c.제목)}</h4><p class="sc-text">${esc(c.본문)}</p>${풍선(c.말풍선)}`;
+  return `<article class="scene${문제?' has-problem':''}" data-k="${esc((c.안||'공통')+'|'+c.장면ID)}">
+    <div class="sc-when"><b>${esc(c.장면ID)}</b><span>${esc(칸?.시간칸||'')}${칸?.시각?' · 약 '+esc(칸.시각):''}</span>${장소?`<span class="sc-place">${esc(장소)}</span>`:''}
+      ${문제?'<span class="sc-flag">고칠 문제</span>':''}${고친?'<span class="edited-badge">직접 고침</span>':''}</div>
+    <div class="scene-body">${글}<p class="meta">${장면설명(c,주연,시안)}</p></div>
+    <div class="text-edit">${없음?'':`<button type="button" class="btn${문제?' primary':''} edit-open" data-kind="장면" data-lang="${esc(lang)}">고치기</button>`}</div></article>`;
 }
 // 12/03 산출물 화면 다시 짜기(기획자 흐름): ① 홍보물 확인 → ② 검토 → ③ 파일 받기·보내기.
 // - 맨 위에 '이 코스로 만든 홍보물' 버전 줄: 다른 버전 첫 장을 나란히 보고 눌러서 바꾼다.
@@ -539,7 +562,13 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('.dv-jump');if(
   if(pill&&pill.getAttribute('aria-pressed')!=='true')pill.click();
   const box=document.getElementById('reviewBox');if(box)box.open=true;
   const art=[...document.querySelectorAll('#scenes .scene')].find(x=>x.dataset.k===b.dataset.k);if(!art)return;
-  art.scrollIntoView({behavior:'smooth',block:'center'});art.classList.remove('dv-flash');void art.offsetWidth;art.classList.add('dv-flash');});
+  art.classList.remove('dv-flash');void art.offsetWidth;art.classList.add('dv-flash');
+  // 12/04 ⑭ 장면으로 가기만 하지 않고 그 장면의 고치기 칸을 바로 연다
+  if(!art.querySelector('.text-form'))art.querySelector('.edit-open')?.click();
+  // 무엇을 고쳐야 하는지 입력칸 바로 위에 같이 보여 준다(위의 문제 상자까지 다시 올라가지 않게)
+  const 왜=b.closest('li')?.querySelector('span')?.textContent,f=art.querySelector('.text-form');
+  if(왜&&f&&!f.querySelector('.form-why'))f.insertAdjacentHTML('afterbegin',`<p class="form-why" role="note">고칠 점: ${esc(왜)}</p>`);
+  art.scrollIntoView({behavior:덜움직임()?'auto':'smooth',block:'center'});});
 // 12/04 덜 급한 5가지 ①: '(적용 근거: R01 · R02 · … R332)' 긴 번호 나열을 '근거 자료 N개'로 줄인다(원본은 저장 기록에 그대로).
 const 근거줄임=s=>String(s??'').replace(/\s*\(적용 근거:([^)]*)\)/g,(m,ids)=>{const n=ids.split(/[·,]/).filter(x=>x.trim()).length;return n?` (근거 자료 ${n}개)`:'';});
 const 날짜글=s=>{const m=String(s||'').match(/\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d)/);return m?`${+m[1]}/${+m[2]} ${m[3]}`:'';};
@@ -555,10 +584,13 @@ function 홍보화면(홍보id,r,ctx){
   // ③ 세 파일 대조의 '다름'이 '자세한 기록' 안에 숨어 있던 것. 파일 만들기는 예전처럼 막지 않는다(검사 문제는 경고로 넘기는 설계).
   const 대조다름=(산?.대조?.항목||[]).filter(x=>x.결과==='다름');
   const 남은문제=검사.length+대조다름.length;
-  const 장면바로=msg=>문제장면(msg,h,langs).map(([k,L])=>`<button type="button" class="btn link dv-jump" data-k="${esc(k)}" data-lang="${esc(L)}">${esc(k.split('|')[1])}${L!=='한국어'?' · '+esc(L):''} 장면 열기</button>`).join('');
-  const 문제줄=msg=>`<li><span>${esc(msg)}</span>${장면바로(msg)}</li>`;
+  const 장면바로=msg=>문제장면(msg,h,langs).map(([k,L])=>`<button type="button" class="btn link dv-jump" data-k="${esc(k)}" data-lang="${esc(L)}">${esc(k.split('|')[1])}${L!=='한국어'?' · '+esc(L):''} 고치기</button>`).join('');
+  // 12/04 ⑭ 버튼 이름이 '고치기'로 짧아져 예전에 저장된 검사 문장의 안내도 맞춰 보여 준다(저장 원문은 그대로)
+  const 문제줄=msg=>`<li><span>${esc(String(msg).replace('→ "이 장면 문구 고치기"로','→ 이 장면의 "고치기"로'))}</span>${장면바로(msg)}</li>`;
   const 제목=card.코스이름&&card.코스이름!=='미정'?card.코스이름:(확인.코스이름||'코스 이름 미정');
-  const render=lang=>짧은글목록(h,lang)+(h.문구목록||[]).map(c=>{const k=(c.안||'공통')+'|'+c.장면ID;return 장면카드(c,시안[k],칸[k],(h.번역목록||[]).filter(t=>(t.안||'공통')+'|'+t.장면ID===k),lang,톤);}).join('');
+  // 12/04 ⑭ 고칠 문제가 걸린 장면(언어별)을 목록에서 바로 표시한다
+  const 문제키=new Set([...검사,...대조다름.map(x=>`${x.항목}: ${x.다른곳}`)].flatMap(m=>문제장면(m,h,langs).map(([k,L])=>k+'@'+L)));
+  const render=lang=>짧은글목록(h,lang)+`<h4 class="sc-group">장면별 문구</h4>`+(h.문구목록||[]).map(c=>{const k=(c.안||'공통')+'|'+c.장면ID;return 장면카드(c,시안[k],칸[k],(h.번역목록||[]).filter(t=>(t.안||'공통')+'|'+t.장면ID===k),lang,톤,문제키.has(k+'@'+lang));}).join('');
   const 막힘=r.다시확인필요||!r.코스확정;
   const 톤이름=(톤설명[톤]||[톤])[0];
   const 만들기양식=`<form id="deliverForm" class="order dv-make">
@@ -598,10 +630,10 @@ function 홍보화면(홍보id,r,ctx){
            '공개에서 빠지는 안내'(대부분 1~2단계 자료 근거 경고)는 직원 검토용으로 보존해 '자세한 기록' 안에 둔다. */''}
       ${남은문제?`<div class="dv-problem" role="alert">${검사.length?`<b>홍보물에 나가기 전에 고칠 문제 ${검사.length}건</b><ul>${검사.map(문제줄).join('')}</ul>`:''}
           ${대조다름.length?`<b>세 파일(결재·제안서·홍보물) 대조에서 다른 곳 ${대조다름.length}건</b><ul>${대조다름.map(x=>문제줄(`${x.항목}: ${x.다른곳}`)).join('')}</ul>`:''}
-          <p class="note"><b>장면 열기</b>를 누르면 그 장면으로 가요. <b>이 장면 문구 고치기</b>로 고치면 다시 검사해요.${산?' 고친 뒤 ③의 <b>파일 다시 만들기</b>를 눌러야 파일에도 들어가요.':''}</p></div>`
+          <p class="note">버튼을 누르면 그 장면의 고치기 칸이 바로 열려요. 저장하면 앱이 다시 검사해요.${산?' 고친 뒤 ③의 <b>파일 다시 만들기</b>를 눌러야 파일에도 들어가요.':''}</p></div>`
         :`<p class="dv-pass"><span class="dv-dot" aria-hidden="true"></span><b>앱 검사 통과</b><span class="note">장면 ID·후보 식당·용어집 표기·출처 ID를 확인했어요. 번역이 자연스러운지는 사람이 봐 주세요.</span></p>`}
-      <details class="dv-edit" id="reviewBox"><summary><b>문구·번역 고치기</b><small>장면 ${(h.문구목록||[]).length}개 · 글자만 바꾸고 AI는 다시 돌리지 않아요</small></summary>
-        <p class="note">① 칸의 언어 버튼을 따라 바뀌어요. 장면마다 <b>이 장면 문구 고치기</b>를 눌러요.</p>
+      <details class="dv-edit" id="reviewBox"${남은문제?' open':''}><summary><b>문구·번역 고치기</b><small>장면 ${(h.문구목록||[]).length}개 · 글자만 바꾸고 AI는 다시 돌리지 않아요</small></summary>
+        <p class="note">① 홍보물 확인의 언어 버튼을 누르면 여기 문구도 그 언어로 바뀌어요.</p>
         <div class="scenes" id="scenes">${render('한국어')}</div></details>
       <details class="dv-more"><summary>자세한 기록 <small>공개에서 빠지는 안내 ${빠짐.length}건 · 장면별 홍보물 표${산?' · 세 파일 대조':''}${r.디자인?' · 예전 디자인':''}</small></summary>
         <h4>공개에서 빠지는 안내 ${빠짐.length}건</h4><p class="note">앞 단계(자료·코스)에서 나온 확인 사항이에요. 직원 검토용으로만 남기고 홍보물·공개 화면·제출 파일에는 넣지 않아요.</p>
