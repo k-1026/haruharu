@@ -33,7 +33,7 @@ class 원격읽기시험(unittest.TestCase):
     def test_로컬에_없으면_supabase_표를_읽는다(self):
         행 = [{'from_place': '가', 'to_place': '나', 'walk_min': 8, 'distance_m': 416, 'method': 'OSM 거리×1.2',
               'computed_at': datetime.now().astimezone().isoformat(), 'check_status': '자동'}]
-        설정 = dict(HARUHARU_TRAVEL_STORE='supabase', SUPABASE_URL='https://x.supabase.co', SUPABASE_ANON_KEY='k')
+        설정 = dict(HARUHARU_STORE='supabase', SUPABASE_URL='https://x.supabase.co', SUPABASE_ANON_KEY='k')
         with self._설정(**설정), mock.patch('urllib.request.urlopen',
                                           return_value=_응답(json.dumps(행).encode())) as 열기:
             self.assertEqual(이동캐시.읽기('가', '나', 파일=self.파일)['도보분'], 8)
@@ -41,8 +41,14 @@ class 원격읽기시험(unittest.TestCase):
             self.assertEqual(열기.call_count, 1)  # 10분 동안 다시 부르지 않음
             self.assertIn('/rest/v1/travel_auto', 열기.call_args[0][0].full_url)
 
+    def test_서버전용_키만_있어도_같은_스위치로_읽는다(self):
+        설정 = dict(HARUHARU_STORE='supabase', SUPABASE_URL='https://x.supabase.co', SUPABASE_SECRET_KEY='s')
+        with self._설정(**설정), mock.patch('urllib.request.urlopen', return_value=_응답(b'[]')) as 열기:
+            self.assertIsNone(이동캐시.읽기('가', '나', 파일=self.파일))
+            self.assertEqual(열기.call_args[0][0].get_header('Apikey'), 's')
+
     def test_원격이_실패해도_멈추지_않고_미확인(self):
-        설정 = dict(HARUHARU_TRAVEL_STORE='supabase', SUPABASE_URL='https://x.supabase.co', SUPABASE_ANON_KEY='k')
+        설정 = dict(HARUHARU_STORE='supabase', SUPABASE_URL='https://x.supabase.co', SUPABASE_ANON_KEY='k')
         with self._설정(**설정), mock.patch('urllib.request.urlopen', side_effect=OSError('끊김')):
             self.assertIsNone(이동캐시.읽기('가', '나', 파일=self.파일))
 

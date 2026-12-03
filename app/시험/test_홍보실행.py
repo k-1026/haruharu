@@ -754,14 +754,17 @@ class 홍보시험(unittest.TestCase):
             self.assertNotIn('<script', text)
         self.assertIn('인기', (폴더 / '산출물/5단계_묶음.json').read_text(encoding='utf-8'))  # 내부 기록은 보존
 
-    def test_검사에_걸리면_한번만_다시_부름(self):
+    def test_용어집_표기만_걸리면_다시_부르지_않고_담당자_확인으로_남김(self):
+        # 12/03: 단어 하나 때문에 두 날을 통째로 다시 쓰느라 약 3분이 더 걸렸다.
         fn = 가짜홍보(번역='近代の路地')  # 용어집 표기 大邱近代通り 없음
         s = self.서비스(fn)
         hid = s.시작(self.값())['홍보id']
         st = self.기다리기(s, hid)
-        self.assertEqual(fn.호출, 2)
+        self.assertEqual(fn.호출, 1)
         self.assertEqual(st['상태'], '홍보완료')
+        self.assertIn('1건이 남았습니다', st['안내'])
         self.assertTrue(any('용어집' in x for x in s.결과(hid)['검사']['검사결과']))
+        self.assertFalse((self.runs / hid / '4단계_결과_2회.md').exists())
 
     def test_대조는_빠진_장면과_근거없음_경고를_찾음(self):
         홍보 = json.loads(가짜홍보(경고='없음')('', '입력 JSON:\n' + json.dumps({'확정코스': 코스(), '담당자선택': {'코스이름': 'x'}})).split('\n', 1)[1].rsplit('\n', 1)[0])

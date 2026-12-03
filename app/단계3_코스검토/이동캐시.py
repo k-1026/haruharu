@@ -3,7 +3,8 @@
 - 출발→도착 한 쌍에 한 줄만 두고 다시 계산하면 덮어쓴다. 90일이 지난 값은 없는 것으로 본다.
 - 사람이 확인한 공식 이동표(CSV)를 대신하지 않는다. 공식 값이 없을 때만 쓰는 임시 값이다.
 - 로컬은 JSON 파일(git 제외)에 쓰고 읽는다. 배포(Vercel)는 파일을 남길 수 없어 Supabase 표 travel_auto를 읽기만 한다.
-  HARUHARU_TRAVEL_STORE=supabase와 SUPABASE_URL·SUPABASE_ANON_KEY가 모두 있을 때만 원격을 읽는다(쓰기 없음).
+  HARUHARU_STORE=supabase(저장창구·원격저장과 같은 스위치)와 SUPABASE_URL, 키(SUPABASE_ANON_KEY 또는 서버 전용
+  SUPABASE_SECRET_KEY)가 모두 있을 때만 원격을 읽는다(쓰기 없음).
 - 배포판은 요청마다 외부 길찾기를 부르지 않도록 HARUHARU_TRAVEL_AUTOCALC=off로 두고 미리 계산한 값만 읽는다.
 - 원격 표 만들기: 이동캐시_supabase표.sql · 올릴 자료: python -m app.단계3_코스검토.이동캐시 --내보내기
 """
@@ -43,8 +44,10 @@ _원격={'시각':0.0,'행':{}}
 def _원격설정():
     from app.공통.설정 import 설정_읽기
     s=설정_읽기()
-    if str(s.get('HARUHARU_TRAVEL_STORE','')).strip().lower()!='supabase':return None
-    url,key=s.get('SUPABASE_URL','').rstrip('/'),s.get('SUPABASE_ANON_KEY','')
+    if str(s.get('HARUHARU_STORE','')).strip().lower()!='supabase':return None
+    # 읽기만 하므로 공개 키가 있으면 그것을, 없으면 원격저장이 쓰는 서버 전용 키를 쓴다(브라우저로 보내지 않음).
+    url=s.get('SUPABASE_URL','').strip().rstrip('/')
+    key=(s.get('SUPABASE_ANON_KEY','') or s.get('SUPABASE_SECRET_KEY','')).strip()
     return (url,key) if url.startswith('https://') and key else None
 
 
