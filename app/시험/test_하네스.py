@@ -207,7 +207,7 @@ class 수요산출물하네스시험(unittest.TestCase):
         r = _결과(회)
         self.assertEqual(r['요약에 근거 밖 숫자 없음'], '실패')
         self.assertEqual(r['기관 자료 반영(가상설문 행 적용)'], '통과')
-        self.assertEqual(r['시간(요약 30초 이하)'], '통과')
+        self.assertEqual(r['시간(요약 60초 이하)'], '통과')
 
     def test_2단계_엉뚱한_답은_형식_실패(self):
         with tempfile.TemporaryDirectory() as d:

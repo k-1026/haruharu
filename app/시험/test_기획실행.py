@@ -193,8 +193,36 @@ class 끝까지시험(unittest.TestCase):
         self.기다리기()
         p = self.서비스.상태(첫['기획id'])
         self.assertEqual(p['상태'], '멈춤')
-        self.assertEqual(p['단계'][1]['상태'], '실패')
-        self.assertIn('응답하지 않아 중단', p['안내'])   # 기다리기만 하지 않고 이유를 보여 줌
+        # 12/04: 요약만 늦은 것은 경고로 남기고, 멈춘 곳은 코스 작성(이 시험은 코스 AI도 없음)
+        self.assertEqual(p['단계'][1]['상태'], '완료')
+        self.assertIn('응답하지 않아 중단', p['단계'][1]['경고'])   # 기다리기만 하지 않고 이유를 남김
+        self.assertEqual(p['단계'][2]['상태'], '실패')
+
+    def test_수요요약만_늦어도_멈추지_않고_코스까지_완료(self):
+        # 12/04 배포 사이트: 수요 요약 AI가 제한 시간을 넘겨 코스가 다 됐는데도 기획 전체가 멈췄던 일
+        def 단계(에이전트, 입력):
+            if 에이전트.endswith('수요요약.md'):
+                raise TimeoutError('AI(gemini)가 60초 동안 응답하지 않아 중단했습니다.')
+            if 에이전트.endswith('검증.md'):
+                return '{"통과":true,"문제":[]}'
+            if 에이전트.endswith('총괄.md'):
+                return '{"행동":"담당자에게","대상":"A","이유":"모의 검증 완료"}'
+            raise AssertionError('예상하지 않은 에이전트: ' + 에이전트)
+
+        def 코스(에이전트, 요청):
+            칸 = lambda id, 일차, 시간칸, p: {'칸ID': id, '일차': 일차, '시간칸': 시간칸, '장소': p, '머무는분': 60, '근거': [], '운영': [], '이유': ''}
+            return json.dumps({'A': {'칸': [칸('낮-1', 1, '낮', 'P1'), 칸('저녁-1', 1, '저녁', 'P6'), 칸('낮-2', 2, '낮', 'P11')], '식사': []}}, ensure_ascii=False)
+        self.준비(단계, 코스)
+        시작 = self.서비스.시작(좋은입력)
+        self.기다리기()
+        p = self.서비스.상태(시작['기획id'])
+        self.assertEqual(p['상태'], '완료', p.get('안내'))
+        self.assertEqual([s['상태'] for s in p['단계']], ['완료'] * 5)
+        self.assertIn('응답하지 않아', p['단계'][1]['경고'])
+        self.assertIn('응답하지 않아', p['수요요약경고'])
+        self.assertTrue(p.get('기록id'))
+        결과2 = (Path(self.d.name) / 시작['기획id'] / '2단계_결과.md').read_text(encoding='utf-8')
+        self.assertIn('받지 못해', 결과2)
 
     def test_서버가_다시_켜지면_진행중은_중단됨으로_보인다(self):
         self.준비(lambda a, i: '', None)

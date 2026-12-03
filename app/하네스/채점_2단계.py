@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 
-제한초 = 30  # 제품 설정 run_stage.역할_제한초['수요요약.md']
+제한초 = 60  # 제품 설정 run_stage.역할_제한초['수요요약.md']
 
 
 def _읽기(폴더, 이름):
