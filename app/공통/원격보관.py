@@ -183,30 +183,39 @@ def _목록():
         시작 += 1000
 
 
-def 되살리기():
-    """Supabase에는 있는데 runs 폴더에 없는 파일만 내려받는다. 있는 파일은 그대로 둔다."""
+def 되살리기(묶음=50):
+    """Supabase에는 있는데 runs 폴더에 없는 파일만 내려받는다. 있는 파일은 그대로 둔다.
+    여러 파일을 한 번에 받아(묶음) 켜지는 시간을 줄인다. 임시 파일에 쓴 뒤 이름을 바꿔 반쯤 쓴 파일이 보이지 않게 한다."""
     루트 = _상태['루트']
+    필요 = [k for k in _목록() if _열쇠(루트 / k) == k and not (루트 / k).exists()]
     수 = 0
-    for 열쇠 in _목록():
-        path = (루트 / 열쇠)
-        if _열쇠(path) != 열쇠 or path.exists():
-            continue
-        rows = _요청('GET', f'{표}?select=encoding,content&path=eq.' + urllib.parse.quote(열쇠, safe=''))
-        if not rows:
-            continue
-        r = rows[0]
-        값 = base64.b64decode(r['content']) if r.get('encoding') == 'base64' else r['content'].encode('utf-8')
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(값)
-        with _잠금:
-            _상태['본것'][열쇠] = _표시(path)
-        수 += 1
+    for i in range(0, len(필요), 묶음):
+        조각 = 필요[i:i + 묶음]
+        안 = ','.join(json.dumps(k, ensure_ascii=False) for k in 조각)  # PostgREST in.("a","b") 모양
+        rows = _요청('GET', f'{표}?select=path,encoding,content&path=in.(' + urllib.parse.quote(안, safe='') + ')', 시간=120)
+        for r in rows or []:
+            열쇠 = r.get('path')
+            if 열쇠 not in 조각:
+                continue
+            path = 루트 / 열쇠
+            if path.exists():
+                continue
+            값 = base64.b64decode(r['content']) if r.get('encoding') == 'base64' else r['content'].encode('utf-8')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            임시 = path.with_name(path.name + '.되살림.tmp')
+            임시.write_bytes(값)
+            os.replace(임시, path)
+            with _잠금:
+                _상태['본것'][열쇠] = _표시(path)
+            수 += 1
+            _상태['되살림'] = 수
     _상태['되살림'] = 수
     return 수
 
 
-def 연결(루트, 둘러보기켜기=True, 되살리기켜기=True):
-    """서버가 켜질 때 한 번 부른다. 설정이 없으면 False(지금처럼 파일만 씀)."""
+def 연결(루트, 둘러보기켜기=True, 되살리기켜기=True, 뒤에서=False):
+    """서버가 켜질 때 한 번 부른다. 설정이 없으면 False(지금처럼 파일만 씀).
+    뒤에서=True면 되살리기를 따로 돌려 서버가 바로 문을 연다(배포 서버가 깨어날 때 기다리지 않게)."""
     conf = _설정()
     if not conf:
         return False
@@ -217,11 +226,18 @@ def 연결(루트, 둘러보기켜기=True, 되살리기켜기=True):
         열쇠 = _열쇠(p) if p.is_file() else None
         if 열쇠:
             _상태['본것'][열쇠] = _표시(p)
-    try:
-        if 되살리기켜기:
+    def 되살리기_안전():
+        try:
             되살리기()
-    except (OSError, ValueError, KeyError, urllib.error.URLError):
-        _상태['오류'] += 1
+            if 뒤에서:
+                print(f"기록 복사: 되살리기 끝 ({_상태['되살림']}개)", flush=True)
+        except (OSError, ValueError, KeyError, urllib.error.URLError):
+            _상태['오류'] += 1
+    if 되살리기켜기:
+        if 뒤에서:
+            threading.Thread(target=되살리기_안전, name='원격보관-되살리기', daemon=True).start()
+        else:
+            되살리기_안전()
     if not _일꾼['시작']:
         _일꾼['시작'] = True
         threading.Thread(target=_일하기, name='원격보관-올리기', daemon=True).start()

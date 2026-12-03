@@ -1,5 +1,6 @@
 """원격보관(기획 기록 Supabase 복사) 시험. 실제 네트워크 대신 가짜 표(사전)를 쓴다."""
 import base64
+import json
 import tempfile
 import unittest
 import urllib.parse
@@ -23,6 +24,9 @@ class _가짜표:
         if 방법 == 'DELETE':
             self.행.pop(q['path'][3:], None)
             return None
+        if q.get('path', '').startswith('in.('):
+            이름들 = json.loads('[' + q['path'][4:-1] + ']')
+            return [dict(self.행[n]) for n in 이름들 if n in self.행]
         if 'path' in q:
             r = self.행.get(q['path'][3:])
             return [r] if r else []
@@ -99,6 +103,16 @@ class 원격보관시험(unittest.TestCase):
         self.assertEqual(원격보관.상태()['되살림'], 1)
         원격보관.둘러보기(); 원격보관._줄.join()  # 되살린 파일을 다시 올리지 않는다
         self.assertEqual(self.표.행['기획/b/기획기록.json']['size'], 1)
+
+    def test_뒤에서_되살려도_파일이_생긴다(self):
+        for i in range(120):  # 묶음(50개)을 여러 번 넘기게
+            k = f'기획/c/{i}.md'
+            self.표.행[k] = {'path': k, 'encoding': 'utf8', 'content': f'내용{i}', 'size': 1}
+        self.assertTrue(원격보관.연결(self.루트, 둘러보기켜기=False, 뒤에서=True))
+        for t in [t for t in __import__('threading').enumerate() if t.name == '원격보관-되살리기']:
+            t.join(10)
+        self.assertEqual((self.루트 / '기획' / 'c' / '119.md').read_text(encoding='utf-8'), '내용119')
+        self.assertEqual(원격보관.상태()['되살림'], 120)
 
     def test_올리기가_실패해도_앱은_계속되고_다음에_다시_올린다(self):
         self._켜기()
