@@ -5,7 +5,7 @@
 // - 걷기 재생(캐릭터가 길을 따라 걷기)은 이 지도에 넣지 않는다. 직원 지도는 원래 재생을 막았고, 관광객 화면은 정류장 점프(tour-map.js)를 쓴다.
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const M=()=>globalThis.코스지도모델;
-const ROUTE={ink:'#167F7B',edge:'#FFFCF4',transit:'#80619D',free:'#b77a29'};
+const ROUTE={ink:'#167F7B',edge:'#FFFCF4',transit:'#80619D',free:'#174A31'};
 const SLOT_MINUTES={오전:600,낮:780,점심:750,오후:900,저녁:1110,밤:1230,숙박:1320};
 const CREDIT='<p class="note map-credit">지도 © Kakao · 걷는 길 선 TMAP · 일부 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">FOSSGIS OSRM</a></p>';
 const routeDetails=legs=>legs.map(leg=>({from:leg.from.순번,to:leg.to.순번,mode:leg.mode,canWalk:leg.canWalk,
@@ -104,7 +104,7 @@ export async function mount(host,stops,options={}){
   }
 
   // 점심 자유 권역(원)과 앞뒤 관광 연결(점선, 실제 경로 아님)
-  for(const item of model.freeAreas||[])keep(new kakao.maps.Circle({center:L(item.point),radius:item.자유권역?.반경m||500,strokeWeight:2,strokeColor:ROUTE.free,strokeOpacity:.8,strokeStyle:'dash',fillColor:'#e6ae56',fillOpacity:.18}));
+  for(const item of model.freeAreas||[])keep(new kakao.maps.Circle({center:L(item.point),radius:item.자유권역?.반경m||500,strokeWeight:2,strokeColor:ROUTE.free,strokeOpacity:.8,strokeStyle:'dash',fillColor:'#4E8A68',fillOpacity:.10}));
   for(const link of model.freeLinks||[])keep(new kakao.maps.Polyline({path:[L(link.from.point),L(link.to.point)],strokeWeight:3,strokeColor:ROUTE.free,strokeOpacity:.85,strokeStyle:'shortdash'}));
   // 이동 선: 걷기는 청록, 버스·지하철은 보라(도로 선이 없으면 두 곳을 점선 직선으로)
   const label=(text,point,className,onClick)=>{
@@ -232,7 +232,7 @@ export async function mount(host,stops,options={}){
 // 한 안에만 있는 장소는 그 안 색의 큰 번호 핀, 두 안에 다 있는 장소는 작은 회색 핀.
 // 걷는 길 선은 이미 저장된 TMAP 길만 쓴다(/api/walk-route?saved=1, 밖에 새로 묻지 않음). 없으면 두 곳을 점선 직선으로 잇는다.
 // 점심 자유시간·숙소 미정처럼 장소가 정해지지 않은 칸은 핀·선을 그리지 않는다.
-const PLAN_COLORS=['#D9771B','#2F6FD0'];
+const PLAN_COLORS=['#174A31','#2F6FD0'];
 export async function mountCompare(host,plans,{show='all'}={}){
   const ticket={};host.routeMount=ticket;
   const 짧은=n=>String(n||'').replace(/^(대구광역시\s*)?(중구|동구)\s+/,'');

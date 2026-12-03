@@ -395,6 +395,33 @@
   footer{background:var(--g-deep)}
   .cands .pin{color:var(--g)}
   .cands .pin:active{background:#EAF2EC}
+
+  /* 12/03 v2 마무리: 치킨 이야기·후보 칸에 남은 주황·노랑 → 초록·크림, 너무 작은 글씨 키우기 */
+  .ck-link,.ck-one,.ck-talk{background:#EAF2EC}
+  .ck-link .ck-ic,.ck-one .ck-ic,.ck-pass .ck-q .ic,.ck-say img,.route .via .nd{background:#F8F3C9;color:#174A31}
+  .route .via .nd{box-shadow:0 0 0 4px #EAF2EC}
+  .route .via .lab,.ck-link .more,.ck-one a,.ck-route .yr,.ck-say b{color:#174A31}
+  .ck-one small{color:#5E6A63;font-size:13px}
+  .ck-one p,.ck-pass .ck-lead{color:#3B4540}
+  .route .nd{border-color:#174A31}
+  .ck-route .now .nd{background:#174A31;border-color:#174A31}
+  .dot.c{background:#174A31}
+  .dot:not(.c){background:transparent;box-shadow:inset 0 0 0 2px #5E6A63}
+  .pick-foot{border-top-color:#E3E8E4}
+  .ck-say b{font-size:13px}
+  .ck-route .note{font-size:13px;color:#5E6A63}
+  .route .lab,.hero .route .lab,.hero .route .via .lab{font-size:13px}
+  .hero .pass-photo figcaption{font-size:11.5px}
+  .hero-credit{font-size:12px}
+  .place .sub,.opt-row button small,.cand-key,#srcList,#credits,footer ul,.hero .route small{font-size:13px}
+  .opt-row .go{font-size:13px;min-height:36px}
+  /* 관광객 첫 화면의 목표 = 캐릭터와 저녁·밤 고르러 가기 → 그 버튼을 맨 위 큰 크림 버튼으로, 일정·지도는 테두리 버튼으로 */
+  .hero .cta a[href*="/tour/walk"]{order:-1;justify-content:center;min-height:56px;padding:0 16px;border-radius:6px;background:var(--cream);color:var(--g-deep);font-size:17px;font-weight:800}
+  .hero .cta a[href*="/tour/walk"]::after{width:16px;height:16px;margin-left:6px;
+    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E");
+            mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E")}
+  .hero .cta:has(a[href*="/tour/walk"]) a[data-t="go"],.hero .cta:has(a[href*="/tour/walk"]) a[data-t="openMap"]{min-height:48px;background:#0b1f1566;border-color:#ffffff80;color:#fff;font-size:15px}
+  .hero .cta a:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -889,6 +916,8 @@ function renderPass(){
     $('#heroImg').src = hp.photo;
     $('#heroCredit').textContent = [t('heroPhoto')+' '+nm(hp), c2.author ? `${t('photo')} ${c2.author}` : ''].filter(Boolean).join(' · ');
   } else $('#heroCredit').textContent = '';
+  // 표지와 티켓이 같은 사진이면 출처는 아래 한 줄만(같은 글이 두 번 보이지 않게)
+  $('#passCredit').hidden = !!(hp && hp===ph);
   // 점심 후보가 있는 코스는 캐릭터 화면에서 점심도 고른다(서버 버튼 이름 '캐릭터와 식사·밤 고르기'와 같은 말)
   $('#passHint').textContent = t((PICKS.lunch||[]).length ? 'passPickHintMeal' : 'passPickHint');
   const ch = $('#passChar'); ch.src = isNight ? IMG.charNight : IMG.charDay; ch.alt = `${t('porong')} · ${t('yeouri')}`;

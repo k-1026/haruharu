@@ -11,7 +11,7 @@ const MEALS=[...(data.저녁||[]),...(data.점심||[])];
 const mealOf=s=>MEALS.find(m=>m.id===s.칸ID)||(s.시간칸==='저녁'?(data.저녁||[]).find(m=>m.day===s.일차):null);
 const days=[...new Set(steps.map(s=>s.일차))];
 const IMG={day:'/랜딩_이미지/캐릭터_낮_크로스백.webp',night:'/랜딩_이미지/캐릭터_밤_크로스백_별랜턴.webp'};
-const COLOR={day:'#D97718',점심:'#c9b99c',저녁:'#C2551F',밤:'#252D4A',숙박:'#8d8aa6'};
+const COLOR={day:'#174A31',점심:'#9DB3A6',저녁:'#4E8A68',밤:'#1F2A44',숙박:'#6B7A86'};
 let controller=null,current=null,day=null,mountToken=0,choices={},prevStop=null;
 try{choices=JSON.parse(localStorage.getItem(data.메모키)||'{}')||{};if(typeof choices!=='object'||Array.isArray(choices))choices={};}catch{choices={};}
 const backToken=new URL(location.href).searchParams.get('c');

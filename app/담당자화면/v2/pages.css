@@ -152,7 +152,7 @@ body .ab-plans .ab-plan{border-color:var(--hh-line)}
 /* AI가 만드는 중: 캐릭터가 걷는 띠도 첫 화면과 같은 초록 · 크림 점선 길 */
 body .progress-walk{background:linear-gradient(150deg,#1A5E40 0%,#134A32 50%,#0C3624 100%)}
 body .progress-walk .pw-path{border-top-color:#F8F3C9b3}
-body .progress .working{background:none;border:0;border-left:3px solid var(--hh-green);border-radius:0;color:var(--hh-ink)}
+body .progress .working{background:var(--hh-mint);border:0;border-radius:10px;color:var(--hh-ink)}
 body .agent.now .ic{background:var(--hh-green);color:#fff}
 body .agent.now .st,body .agent.now .st span{color:var(--hh-green)}
 body .agent.now{box-shadow:0 0 0 4px #174A311f}
