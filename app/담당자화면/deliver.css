@@ -153,3 +153,13 @@ p.dv-under{display:block}
 .dv-makebox .dv-make .q{justify-content:start}
 .dv-makebox .dv-make .q select{margin:0;justify-self:stretch}
 .dv-makebox .go .btn.big{padding:11px 20px;font-size:15px;min-height:0}
+
+/* 12/04 산출물 화면 급한 3가지: 문제가 남은 파일 표시 · 장면 열기 · 대조 다름 */
+.dv-meta .dv-state.warn{background:#fdecea;color:var(--err)}
+.dv-problem>b+ul+b{display:block;margin-top:10px}
+.dv-problem li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.dv-problem .dv-jump{font-size:13px;padding:0;font-weight:700}
+.dv-warnline{margin:0 0 10px;padding:10px 14px;border-radius:12px;background:#fdecea;color:var(--err);font-size:14px}
+.scene.dv-flash{animation:dvFlash 2.4s ease-out}
+@keyframes dvFlash{0%,40%{box-shadow:0 0 0 3px var(--err)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.scene.dv-flash{animation:none;box-shadow:0 0 0 3px var(--err)}}

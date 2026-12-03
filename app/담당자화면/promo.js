@@ -516,6 +516,21 @@ function 장면카드(c,시안,칸,번역,lang,톤){
 // - ① SNS 카드뉴스는 모든 장을 작은 그림으로 한눈에(누르면 크게). 내려받기 링크는 ③ 한 곳에만.
 // - ② 검토는 파일을 만들기 전에 보는 자리로 앞당긴다(예전엔 받기 뒤에 있었다).
 // - ③ '홍보물 그림 ZIP'과 '홍보물 묶음'은 같은 홍보물이라 한 줄로 합친다.
+// 12/04 검사·대조 문장에서 장면과 언어를 찾는다 → [['안|장면ID', 언어], …]. 장면ID가 없는 옛 문장(용어집 표기)은 그 이름이 든 장면을 찾는다.
+function 문제장면(msg,h,langs){
+  const 목록=h.문구목록||[];const L=langs.find(l=>l!=='한국어'&&String(msg).includes(l))||'한국어';
+  const 키=c=>(c.안||'공통')+'|'+c.장면ID;
+  let 찾음=목록.filter(c=>new RegExp('(^|[^가-힣A-Za-z0-9-])'+String(c.장면ID).replace(/[-]/g,'\\-')+'(?![0-9])').test(msg));
+  if(!찾음.length){const m=String(msg).match(/^번역 용어집 표기 불일치: (.+?) \//);if(m)찾음=목록.filter(c=>JSON.stringify([c.제목,c.본문,c.말풍선]).includes(m[1]));}
+  return [...new Set(찾음.map(키))].slice(0,4).map(k=>[k,L]);
+}
+// 장면 열기: 언어를 맞추고 '문구·번역 고치기'를 펼쳐 그 장면으로 간다.
+document.addEventListener('click',e=>{const b=e.target.closest?.('.dv-jump');if(!b)return;
+  const L=b.dataset.lang,pill=[...document.querySelectorAll('.lang-tabs .pill')].find(x=>x.dataset.lang===L);
+  if(pill&&pill.getAttribute('aria-pressed')!=='true')pill.click();
+  const box=document.getElementById('reviewBox');if(box)box.open=true;
+  const art=[...document.querySelectorAll('#scenes .scene')].find(x=>x.dataset.k===b.dataset.k);if(!art)return;
+  art.scrollIntoView({behavior:'smooth',block:'center'});art.classList.remove('dv-flash');void art.offsetWidth;art.classList.add('dv-flash');});
 const 날짜글=s=>{const m=String(s||'').match(/\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d)/);return m?`${+m[1]}/${+m[2]} ${m[3]}`:'';};
 function 홍보화면(홍보id,r,ctx){
   const h=r.홍보,확인=r.확인||{},card=h.코스카드||{};const 톤=확인.톤앤매너||'A';
@@ -525,6 +540,12 @@ function 홍보화면(홍보id,r,ctx){
   const 검사=(r.검사?.검사결과||[]).filter(x=>x!=='통과');
   const 필터=h.표현필터||[];const 산=r.산출물;
   const 빠짐=r.검토사항||[];
+  // 12/04 산출물 화면 급한 3가지: ① 문제가 남았는데 '파일 완성'으로만 보이던 것 ② 문제가 어느 장면·언어인지 몰라 11장면을 뒤지던 것
+  // ③ 세 파일 대조의 '다름'이 '자세한 기록' 안에 숨어 있던 것. 파일 만들기는 예전처럼 막지 않는다(검사 문제는 경고로 넘기는 설계).
+  const 대조다름=(산?.대조?.항목||[]).filter(x=>x.결과==='다름');
+  const 남은문제=검사.length+대조다름.length;
+  const 장면바로=msg=>문제장면(msg,h,langs).map(([k,L])=>`<button type="button" class="btn link dv-jump" data-k="${esc(k)}" data-lang="${esc(L)}">${esc(k.split('|')[1])}${L!=='한국어'?' · '+esc(L):''} 장면 열기</button>`).join('');
+  const 문제줄=msg=>`<li><span>${esc(msg)}</span>${장면바로(msg)}</li>`;
   const 제목=card.코스이름&&card.코스이름!=='미정'?card.코스이름:(확인.코스이름||'코스 이름 미정');
   const render=lang=>짧은글목록(h,lang)+(h.문구목록||[]).map(c=>{const k=(c.안||'공통')+'|'+c.장면ID;return 장면카드(c,시안[k],칸[k],(h.번역목록||[]).filter(t=>(t.안||'공통')+'|'+t.장면ID===k),lang,톤);}).join('');
   const 막힘=r.다시확인필요||!r.코스확정;
@@ -547,7 +568,7 @@ function 홍보화면(홍보id,r,ctx){
     <section class="card dv-head"><button class="btn link" id="backCourse">← 코스로 돌아가기</button>
       ${r.다시확인필요?`<p class="warn" role="alert">${esc(r.진행.재확인안내)}</p>`:''}
       <div class="dv-title"><h2>${esc(제목)}</h2><button type="button" class="btn link name-toggle" id="nameToggle" aria-expanded="${!r.코스확정}" aria-controls="resultNameForm">제목 고치기</button></div>
-      <p class="dv-meta"><span>${esc(r.진행.안id)}안 ${esc(r.진행.버전)}번째 초안</span><span>톤 · ${esc(톤이름)}</span><span>${esc(langs.join(', '))}</span><span class="dv-state ${산?'done':''}">${산?'파일 완성':'파일 만들기 전'}</span></p>
+      <p class="dv-meta"><span>${esc(r.진행.안id)}안 ${esc(r.진행.버전)}번째 초안</span><span>톤 · ${esc(톤이름)}</span><span>${esc(langs.join(', '))}</span><span class="dv-state ${산?(남은문제?'warn':'done'):''}">${산?(남은문제?`파일 있음 · 확인할 문제 ${남은문제}건`:'파일 완성'):'파일 만들기 전'}</span></p>
       <form id="resultNameForm" class="name-confirm" ${r.코스확정?'hidden':''}><label>코스 제목 <input name="코스이름" maxlength="40" value="${esc(확인.코스이름||'')}" placeholder="홍보물과 랜딩에 쓸 이름"></label><button class="btn" type="submit" ${r.다시확인필요?'disabled':''}>${r.코스확정?'제목 바꾸기':'이 코스로 확정'}</button><span class="err" id="nameErr" role="alert"></span><p class="note">${r.코스확정?'제목만 바뀌어요. 홍보물과 랜딩에 새 제목이 들어가요.':'이 코스로 확정하면 홍보물과 랜딩에 반영돼요. 제목은 비워도 돼요.'}</p></form>
       <details class="dv-course"><summary>코스 한눈에 보기</summary><p class="who">${esc(text(card.대상문장))}</p><p class="flow">${esc(text(card.한눈에))}</p><p class="note">식사는 개별 선택·개별 결제예요.</p></details>
       <div class="dv-versions" id="dvVersions" hidden></div>
@@ -564,7 +585,9 @@ function 홍보화면(홍보id,r,ctx){
       ${/* 12/03 사용자 결정: 검토 칸은 '실제 홍보물에 틀린 글이 나갈 수 있는 앱 검사 문제'만 앞에 둔다.
            '남은 경고'는 W1·W2 같은 번호뿐이고 같은 내용이 '공개에서 빠지는 안내'에 설명과 함께 있어 화면에서 뺀다.
            '공개에서 빠지는 안내'(대부분 1~2단계 자료 근거 경고)는 직원 검토용으로 보존해 '자세한 기록' 안에 둔다. */''}
-      ${검사.length?`<div class="dv-problem" role="alert"><b>홍보물에 나가기 전에 고칠 문제 ${검사.length}건</b><ul>${검사.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="note">아래 <b>문구·번역 고치기</b>에서 해당 장면 글을 고치면 다시 검사해요.</p></div>`
+      ${남은문제?`<div class="dv-problem" role="alert">${검사.length?`<b>홍보물에 나가기 전에 고칠 문제 ${검사.length}건</b><ul>${검사.map(문제줄).join('')}</ul>`:''}
+          ${대조다름.length?`<b>세 파일(결재·제안서·홍보물) 대조에서 다른 곳 ${대조다름.length}건</b><ul>${대조다름.map(x=>문제줄(`${x.항목}: ${x.다른곳}`)).join('')}</ul>`:''}
+          <p class="note"><b>장면 열기</b>를 누르면 그 장면으로 가요. <b>이 장면 문구 고치기</b>로 고치면 다시 검사해요.${산?' 고친 뒤 ③의 <b>파일 다시 만들기</b>를 눌러야 파일에도 들어가요.':''}</p></div>`
         :`<p class="dv-pass"><span class="dv-dot" aria-hidden="true"></span><b>앱 검사 통과</b><span class="note">장면 ID·후보 식당·용어집 표기·출처 ID를 확인했어요. 번역이 자연스러운지는 사람이 봐 주세요.</span></p>`}
       <details class="dv-edit" id="reviewBox"><summary><b>문구·번역 고치기</b><small>장면 ${(h.문구목록||[]).length}개 · 글자만 바꾸고 AI는 다시 돌리지 않아요</small></summary>
         <p class="note">① 칸의 언어 버튼을 따라 바뀌어요. 장면마다 <b>이 장면 문구 고치기</b>를 눌러요.</p>
@@ -580,6 +603,7 @@ function 홍보화면(홍보id,r,ctx){
 
     <section class="card promo-step dv-step deliver" id="stepGet">
       <div class="dv-step-head"><h2><span class="step-num">3</span>파일 받기 · 보내기</h2>${산?`<p class="note">${esc(날짜글(산.만든시각))}에 만든 파일이에요. AI는 다시 돌리지 않아요.</p>`:''}</div>
+      ${산&&남은문제?`<p class="dv-warnline" role="note">② 검토에 확인할 문제 ${남은문제}건이 남아 있어요. 보내기 전에 고치고 아래 <b>파일 다시 만들기</b>를 눌러 주세요.</p>`:''}
       <ul class="dv-files">${홍보줄}${문서줄}${구매자줄}</ul>
       ${산?'':`<div class="dv-makebox"><p class="lead">결재 파일과 제안서는 검토를 마친 뒤 한 번 만들면 위 목록에 생겨요.</p>${만들기양식}</div>`}
       <div class="dv-send"><b>보내기</b><div class="dv-send-btns"><button class="btn" type="button" id="mailGo" aria-expanded="false" aria-controls="mailBox" ${!산?'disabled':r.다시확인필요?'disabled title="최신 코스로 파일을 다시 만든 뒤 보낼 수 있어요"':''}>메일로 보내기</button>${r.디자인?`<button class="btn" type="button" id="instaGo" ${막힘?'disabled title="확정한 최신 코스만 보낼 수 있어요"':''}>인스타에 올리기</button>`:''}</div>${산?'':'<small class="note">메일은 결재 파일·제안서를 만든 뒤 보낼 수 있어요.</small>'}</div>
