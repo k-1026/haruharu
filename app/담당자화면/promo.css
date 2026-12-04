@@ -80,13 +80,15 @@
 @keyframes pl-stamp{0%{opacity:0;transform:rotate(-30deg) scale(2.3)}60%{opacity:1}100%{opacity:1;transform:rotate(-12deg) scale(1)}}
 
 /* 무대: 지금 쓰는 장면 하나 */
-.pl-stage{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center;min-height:210px;padding:16px 22px;border:1.5px solid var(--line);border-radius:18px;background:#FBFCFB;transition:background .4s,color .4s,border-color .4s}
+.pl-stage{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center;min-height:360px;padding:16px 22px;border:1.5px solid var(--line);border-radius:18px;background:#FBFCFB;transition:background .4s,color .4s,border-color .4s}
 .pl-stage.dark{background:var(--night);border-color:var(--night);color:#EBEFEC}
 .st-chars{align-self:end;display:flex;justify-content:center}
 .st-pair{width:200px;height:150px;object-fit:contain;object-position:bottom}
 .pl-stage.typing .st-pair{animation:st-bob .9s ease-in-out infinite}
 @keyframes st-bob{50%{transform:translateY(-4px)}}
-.st-body{min-width:0;display:grid;gap:6px}
+/* 12/04 제목·본문 길이가 바뀌어도 말풍선이 위아래로 움직이지 않게: 글 칸은 위에서부터, 말풍선 두 줄은 무대 바닥에 붙인다 */
+.st-body{min-width:0;display:grid;gap:6px;align-self:stretch;grid-template-rows:auto auto auto 1fr}
+.st-body>.st-bubbles{align-self:end}
 .st-meta{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:700;color:var(--sub)}
 .pl-stage.dark .st-meta{color:#c8c4d8}
 .st-when:empty+.st-place:empty::before{content:'AI가 장면을 쓰면 여기에 하나씩 크게 보여요'}
@@ -103,12 +105,15 @@
 /* 무대 제목·본문은 깜빡이는 글자 막대만으로 '쓰는 중'을 보여 준다(코스 작성판의 노란 띠 규칙 .writing이 번지지 않게) */
 .pl-stage .st-title.writing,.pl-stage .st-text.writing{background:none;border-color:transparent}
 .pl-stage.dark .st-text{color:#e4e0ee}
-.st-bubbles{display:flex;flex-wrap:wrap;gap:8px}
-.st-bub{position:relative;margin:0 0 0 8px;font-size:15px;padding:7px 12px;border-radius:14px;background:var(--gold-soft);color:var(--ink);max-width:100%}
-.st-bub::before{content:'';position:absolute;left:-7px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:0;border-right:8px solid var(--gold-soft)}
+/* 12/04 말풍선 틀·이름 고정: 여울이·포롱이 각 한 줄, 폭·높이가 글자 길이에 따라 움직이지 않고 틀 안에서 글자만 바뀐다 */
+.st-bubbles{display:grid;grid-template-columns:1fr;gap:8px}
+.st-bub{position:relative;margin:0 0 0 8px;font-size:15px;line-height:1.5;padding:7px 12px;border-radius:14px;background:var(--gold-soft);color:var(--ink);display:flex;align-items:flex-start;min-height:calc(3em + 14px);box-sizing:border-box}
+.st-bub b{flex:none;white-space:nowrap}
+.st-bub .pl-v{flex:1;min-width:0}
+.st-bub .pl-v:empty::before{content:'…';color:#a8977f}
+.st-bub::before{content:'';position:absolute;left:-7px;top:18px;margin-top:-6px;border:6px solid transparent;border-left:0;border-right:8px solid var(--gold-soft)}
 .st-bub.w::before{border-right-color:#eef0f8}
 .st-bub.w{background:#eef0f8}.st-bub b{font-size:14px;margin-right:6px;color:var(--hh-green)}.st-bub.w b{color:var(--night)}
-.st-bub:has(.pl-v:empty){display:none}
 .pl-f.writing .pl-v::after{content:'';display:inline-block;width:2px;height:1.05em;margin-left:2px;background:currentColor;vertical-align:-2px;animation:lb-caret .7s steps(1) infinite}
 .pl-tag{font-size:14px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .pl-tag:empty{display:none}
