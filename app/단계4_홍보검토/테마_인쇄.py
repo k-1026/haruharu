@@ -683,7 +683,7 @@ def _톤면(tone, c, k):
     return root
 
 
-def _리플릿_톤(tone, b, c, 칸, cards):
+def _리플릿_톤(tone, b, c, 칸, cards, scenes=(), rows=()):
     """바깥 = [여행 전 확인 | 하루 코스 | 표지 카드], 안쪽 = 장소 카드(+ 소개 · 마지막 카드)를 면마다.
     카드 = 그 톤 SNS 카드 그대로라 SNS · 리플릿 · 포스터가 같은 틀(톤별 한 벌, 지침 7_시안_캐릭터 1-4)."""
     L = c['L']
@@ -700,39 +700,19 @@ def _리플릿_톤(tone, b, c, 칸, cards):
     # 바깥 1: 여행 전 확인(톤 A+B는 낮 면이라 남색 글씨)
     o1 = 면[0]
     띠글씨(o1, 200, L('여행 전 확인해요'))
-    y = 420
+    y = 380
     for t in _안내줄(L):
         D._추가(o1, 'circle', cx=110, cy=y - 13, r=12, fill=강조)
         for q, line in enumerate(D._단어줄(t, 820, 40)[:2]):
             D._d글(o1, 145, y + q * 58, line, 40, ink, '700')
-        y += 58 * min(2, len(D._단어줄(t, 820, 40))) + 70
-    # 바깥 2: 하루 코스(톤 표시: A 발자국 점선 · B 작은 액자 · C 번호 칩 표 · A+B 시간줄 점)
+        y += 58 * min(2, len(D._단어줄(t, 820, 40))) + 46
+    # 바깥 1 아래: 소개 카드(12/04 사용자: 빈 면 채우기). 식사 권역 메모는 공개 묶음에서 빠지는 내부 글이라 쓰지 않는다.
+    _넣기(o1, cards[1], 905, 90, 1140, 900, 1125)
+    # 바깥 2: 하루 코스 = 소개 장과 같은 일차별 일정표(시각 · 머무는 시간, 12/04 사용자)
     o2 = 면[1]
-    ink2 = ink
     띠글씨(o2, 200, L('하루 코스'))
-    줄 = _코스줄들(c, *칸)
-    y, h = 420, min(150, 1500 / max(1, len(줄)))
-    for i, (day, slot, name, 표) in enumerate(줄):
-        yy = y + i * h
-        if tone == 'B':
-            D._추가(o2, 'rect', x=80, y=yy, width=FW - 160, height=h - 20, rx=8, fill=D._B크림, stroke='#FED665', stroke_width=4)
-            nc = D._V3['NAVY']
-        elif tone == 'C':
-            D._추가(o2, 'rect', x=80, y=yy, width=FW - 160, height=h - 20, rx=14, fill='#fff')
-            D._추가(o2, 'rect', x=80, y=yy, width=150, height=h - 20, rx=14, fill='#FED665')
-            nc = D._V3['NAVY']
-        else:
-            nc = ink2
-            if i < len(줄) - 1:
-                D._추가(o2, 'line', x1=150, y1=yy + h * .5, x2=150, y2=yy + h * 1.5, stroke=ink2, stroke_width=4, opacity='.6',
-                        stroke_dasharray='14 12' if tone == 'A' else '1 13', stroke_linecap='round')
-            D._추가(o2, 'circle', cx=150, cy=yy + h * .5 - 10, r=22, fill=강조 if 표 else '#fff', stroke=ink2, stroke_width=4)
-        칸글 = L('다음 날') if day > 1 else slot
-        if tone == 'C':
-            D._d글(o2, 155, yy + h * .5 + 2, 칸글, 30, D._V3['NAVY'], '800', 'middle')
-        else:
-            D._d글(o2, 200, yy + h * .5 + 2, 칸글, 30, nc, '700')
-        D._d글(o2, 260 if tone == 'C' else 300, yy + h * .5 + 4, name, D._d맞춤(name, 44, 640, 26), nc, '900')
+    D._일정목록(o2, c, D._틀판(c)[1], scenes, rows, D._SNS장소칸(scenes), len({((r or {}).get('일차') or 1) for r in rows}) > 1,
+              360, FH - 160, 크기=1.6, 머무름=True)
     # 바깥 3(표지): 그 톤의 SNS 표지 카드
     o3 = 면[2]
     _넣기(o3, cards[0], 900, 0, (FH - 1350) / 2 - 40, 1080, 1350)
@@ -741,15 +721,18 @@ def _리플릿_톤(tone, b, c, 칸, cards):
     # 안쪽: 장소 카드(없으면 소개 · 마지막 카드로 채움). 면마다 카드 1장, 장소가 많으면 2장씩.
     장소 = cards[2:-1]
     # shortcut: 장소 카드는 6장까지만(3면 × 2장), 더 긴 코스의 나머지 장소는 SNS · 포스터 · 바깥 코스 줄에서 봄
-    속 = 장소[:6] if len(장소) >= 3 else ([cards[1]] + 장소 + [cards[-1]])[:3]
+    속 = 장소[:6] if len(장소) >= 6 else (장소 + [cards[-1]])[:6]   # 소개 카드는 바깥 1면에 있다
     안 = [_톤면(tone, c, k) for k in range(3)]
-    per = 1 if len(속) <= 3 else 2
-    for k, card in enumerate(속[:3 * per]):
-        root = 안[k // per]
-        if per == 1:
-            _넣기(root, card, 910 + k, 0, (FH - 1350) / 2, 1080, 1350)
-        else:
-            _넣기(root, card, 910 + k, 90, 40 + (k % per) * 1110, 900, 1125)
+    # 12/04 사용자: 가운데 떠 있는 빈칸 대신 면마다 카드 2장씩 위아래(6장보다 적으면 앞 면부터 2장, 나머지 면은 한 장 가운데)
+    n = len(속)
+    크기들 = [1] * n if n <= 3 else [2] * (n - 3) + [1] * (6 - n)
+    for p, 수 in enumerate(크기들):
+        for q in range(수):
+            k = sum(크기들[:p]) + q
+            if 수 == 1:
+                _넣기(안[p], 속[k], 910 + k, 0, (FH - 1350) / 2, 1080, 1350)
+            else:
+                _넣기(안[p], 속[k], 910 + k, 90, 20 + q * 1135, 900, 1125)
     return 면, 안
 
 
@@ -762,7 +745,7 @@ def 리플릿(tone, b, language, scenes, rows):
     칸 = _칸들(c, scenes, rows)
     크레딧 = []
     if tone in 톤4:
-        바깥, 안쪽 = _리플릿_톤(tone, b, c, 칸, 카드(tone, b, language, scenes, rows))
+        바깥, 안쪽 = _리플릿_톤(tone, b, c, 칸, 카드(tone, b, language, scenes, rows), scenes, rows)
     else:
         그리기 = {'에디토리얼': _리플릿_A, '여행계정': _리플릿_B}.get(tone, _리플릿_T)
         바깥, 안쪽 = 그리기(b, c, 칸, 크레딧)

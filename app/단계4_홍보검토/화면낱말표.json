@@ -1691,6 +1691,12 @@
       "en": "Starlight note",
       "zh-Hans": "星光记录",
       "zh-Hant": "星光記錄"
+    },
+    "도착": {
+      "ja": "到着",
+      "en": "Arrive",
+      "zh-Hans": "到达",
+      "zh-Hant": "抵達"
     }
   },
   "랜딩": {
