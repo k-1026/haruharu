@@ -665,9 +665,10 @@ class 지시문시험(unittest.TestCase):
         self.assertNotIn('첨부 CSV 데이터', 본문)
         self.assertIn('"A"', 본문)
 
-    def test_주문지침_제한초는_60(self):
+    def test_주문지침_제한초는_120(self):
+        # 12/04: 평소 24~56초, AI가 느릴 때 60초를 넘겨 멈춰서 120초로 늘림
         from app.공통 import run_stage
-        self.assertEqual(run_stage.제한초_읽기({'AI_TIMEOUT_SECONDS': '900'}, 코스조립.주문지침), 60)
+        self.assertEqual(run_stage.제한초_읽기({'AI_TIMEOUT_SECONDS': '900'}, 코스조립.주문지침), 120)
 
     def test_요청글에는_후보표와_조건이_있고_형식을_알린다(self):
         입력 = 시험입력(); 표 = 후보(입력)
