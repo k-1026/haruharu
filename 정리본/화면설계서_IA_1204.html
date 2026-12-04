@@ -1,0 +1,1547 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하루하루 · 화면설계서 (IA·화면 흐름) 1204</title>
+<style>
+:root{--ink:#1f2430;--sub:#5b6272;--line:#dfe3ea;--bg:#f7f8fa;--card:#fff;--blue:#2f6fd6;--blue-bg:#eaf2ff;--green:#2f8a6b;--green-bg:#e9f7f1;--purple:#7a55b8;--purple-bg:#f3eefd;--amber:#b7791f;--amber-bg:#fff6e5;--red:#c0444f;--red-bg:#fdeeee;--gray-bg:#f1f3f6}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;font-size:16px}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:22px;margin:56px 0 12px;padding-top:12px;border-top:2px solid var(--ink)}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:6px 0}
+.meta{color:var(--sub);font-size:14px}
+.easy{background:var(--amber-bg);border-left:5px solid var(--amber);padding:12px 16px;border-radius:8px;margin:12px 0 18px}
+.easy b:first-child{display:block;color:var(--amber);font-size:13px;letter-spacing:.04em;margin-bottom:2px}
+.toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin:22px 0}
+.toc ol{margin:6px 0 0;padding-left:20px;columns:2}
+.toc a{color:var(--blue);text-decoration:none}
+table{width:100%;border-collapse:collapse;background:var(--card);margin:10px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+th{background:var(--gray-bg)}
+code{background:var(--gray-bg);padding:1px 5px;border-radius:4px;font-size:13px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;font-weight:700;white-space:nowrap}
+.t-ok{background:var(--green-bg);color:var(--green)}.t-warn{background:var(--amber-bg);color:var(--amber)}.t-no{background:var(--red-bg);color:var(--red)}.t-info{background:var(--blue-bg);color:var(--blue)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}
+/* IA 나무 */
+.tree,.tree ul{list-style:none;margin:0;padding-left:22px;position:relative}
+.tree{padding-left:0}
+.tree li{position:relative;padding:3px 0 3px 18px}
+.tree li::before{content:"";position:absolute;left:0;top:15px;width:12px;border-top:1.5px solid #b8bfcc}
+.tree ul::before{content:"";position:absolute;left:6px;top:0;bottom:12px;border-left:1.5px solid #b8bfcc}
+.tree>li{padding-left:0}.tree>li::before{display:none}
+.node{display:inline-block;padding:3px 10px;border-radius:8px;border:1.5px solid var(--line);background:#fff;font-size:14px}
+.n-root{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:800}
+.n-staff{background:var(--blue-bg);border-color:var(--blue)}
+.n-tour{background:var(--green-bg);border-color:var(--green)}
+.n-admin{background:var(--purple-bg);border-color:var(--purple)}
+.id{font-size:11.5px;font-weight:800;color:var(--sub);margin-right:4px}
+.tree small{color:var(--sub);margin-left:6px}
+.ia-cols{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px}
+@media(max-width:860px){.ia-cols{grid-template-columns:1fr}}
+/* 화면 카드 */
+.screen{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0;display:grid;grid-template-columns:330px 1fr;gap:20px}
+@media(max-width:860px){.screen{grid-template-columns:1fr}}
+.screen .head{grid-column:1/-1;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px}
+.screen .head .sid{font-weight:800;color:#fff;background:var(--blue);padding:1px 8px;border-radius:6px;font-size:13px}
+.screen.tour .head .sid{background:var(--green)}.screen.admin .head .sid{background:var(--purple)}
+.screen .head .url{color:var(--sub);font-size:13px}
+.wf{border:2px solid #c9ced8;border-radius:10px;background:#fafbfc;padding:8px;font-size:12px;color:#4a5160;min-height:200px;display:flex;flex-direction:column;gap:6px}
+.wf .bar{background:#e4e7ee;border-radius:5px;padding:4px 7px;font-weight:700}
+.wf .blk{border:1.5px dashed #b8bfcc;border-radius:6px;padding:6px 7px;background:#fff}
+.wf .btn{display:inline-block;background:var(--ink);color:#fff;border-radius:5px;padding:2px 8px;font-weight:700;font-size:11.5px}
+.wf .btn.alt{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+.wf .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wf .two.r{grid-template-columns:1fr 1.25fr}
+.wf.phone{max-width:200px;margin:0 auto;border-radius:22px;padding:14px 8px}
+.desc dl{margin:0;display:grid;grid-template-columns:72px 1fr;gap:4px 10px;font-size:14.5px}
+.desc dt{font-weight:800;color:var(--sub)}
+.desc dd{margin:0}
+.desc ul{margin:0;padding-left:18px}
+.easyline{background:var(--amber-bg);border-radius:6px;padding:6px 10px;font-size:14px;margin-bottom:8px}
+.review li{margin:7px 0}
+footer{margin-top:60px;color:var(--sub);font-size:13px}
+.fig-t{margin:26px 0 4px;font-size:16px}
+svg.flow{min-width:900px;display:block}
+svg text{font-family:"Pretendard","Malgun Gothic",sans-serif}
+@media print{body{background:#fff}.screen,.panel,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>하루하루 · 화면설계서</h1>
+<p class="meta">IA(메뉴 구조) · 화면 흐름도 · 화면별 UI와 동작 · 작성 2026-12-04 · 기준: 지금 배포된 코드(커밋 524f742)와 12/03~12/04 사용자 결정</p>
+<div class="easy"><b>쉽게 말하면</b>
+이 문서는 “<b>어떤 방(화면)이 있고, 어느 문(버튼)으로 어디로 가는지</b>”를 정리한 안내도예요. 집 설계로 치면 방 배치도입니다. 서버·바깥 연결은 <a href="시스템아키텍처_설계서_1204.html">시스템 아키텍처 설계서</a>를 보세요. 저장하는 표(ERD·테이블 정의서)는 <a href="DB설계서_1204.html">DB 설계서</a>에 있어요.</div>
+
+<nav class="toc"><b>목차</b><ol>
+<li><a href="#s1">누가 어떤 화면을 쓰나</a></li>
+<li><a href="#s2">IA · 메뉴 구조</a></li>
+<li><a href="#s3">화면 흐름도(플로우차트)</a></li>
+<li><a href="#s4">직원 화면별 UI·동작</a></li>
+<li><a href="#s5">관광객·판매 화면</a></li>
+<li><a href="#s6">운영자 화면</a></li>
+<li><a href="#s7">모든 화면 공통 규칙</a></li>
+<li><a href="#s8">검토: 빠진 것·잘못된 것</a></li>
+</ol></nav>
+
+<!-- 1 -->
+<h2 id="s1">1. 누가 어떤 화면을 쓰나</h2>
+<div class="easy"><b>쉽게 말하면</b>
+화면은 <b>세 묶음</b>입니다. 기획 직원이 일하는 화면, 관광객이 휴대폰으로 보는 화면, 팀이 뒤에서 고장을 살피는 화면. 서로 섞이지 않게 주소부터 나눠 놨어요.</div>
+<table>
+<tr><th style="width:18%">사용자</th><th style="width:16%">기기</th><th style="width:16%">시작 주소</th><th>이 화면에서 하는 일</th></tr>
+<tr><td><b>기획 직원</b><br><small>대구시·구청 관광 기획</small></td><td>PC</td><td><code>/plan/</code></td><td>조건 고르기 → AI 코스 받기 → A·B 비교·수정 → 확정 → 홍보물 → 제출 파일</td></tr>
+<tr><td><b>관광객(구매자)</b><br><small>외국인 먼저</small></td><td>휴대폰</td><td><code>/tour</code></td><td>일정 보기, 점심·저녁 후보 고르기(내 폰에만 기억), 캐릭터 지도로 하루 미리보기</td></tr>
+<tr><td><b>여행사</b></td><td>PC·휴대폰</td><td><code>/product</code></td><td>상품 소개 시안 보기(결제 없음)</td></tr>
+<tr><td><b>팀 운영자</b></td><td>PC</td><td><code>/admin/</code></td><td>실행 기록·오류·홍보 실행 결과, 장소 위치 검토</td></tr>
+</table>
+
+<!-- 2 -->
+<h2 id="s2">2. IA · 메뉴 구조</h2>
+<div class="easy"><b>쉽게 말하면</b>
+IA(정보 구조)는 “화면들의 가족 나무”예요. 위에서 아래로 갈수록 더 안쪽 화면입니다. 앞의 번호(S-01 등)는 이 문서에서 화면을 부르는 이름이에요.<br>직원 화면은 위쪽 <b>4칸 안내 막대</b>(① 조건 고르기 ② AI가 코스 만들기 ③ 코스 검토·확정 ④ 홍보물·제출 파일)로 지금 어디쯤인지 보여 줍니다.</div>
+<div class="panel ia-cols">
+<ul class="tree">
+<li><span class="node n-root">직원 · /plan/</span>
+<ul>
+<li><span class="node n-staff"><span class="id">S-00</span>로그인</span><small>/login</small></li>
+<li><span class="node n-staff"><span class="id">S-01</span>시작 화면</span>
+  <ul><li><span class="node n-staff"><span class="id">S-01a</span>지난 코스 서랍</span><small>꺼내기·보관·삭제</small></li></ul></li>
+<li><span class="node n-staff"><span class="id">S-02</span>① 조건 고르기</span>
+  <ul><li><span class="node n-staff">자료 올리기 · 미리보기</span></li></ul></li>
+<li><span class="node n-staff"><span class="id">S-03</span>② AI가 코스 만들기(진행)</span>
+  <ul><li><span class="node n-staff">AI 작업 과정 보기</span></li></ul></li>
+<li><span class="node n-staff"><span class="id">S-04</span>③ 코스 비교(A·B)</span>
+  <ul>
+  <li><span class="node n-staff"><span class="id">S-04a</span>코스 수정하기 창</span></li>
+  <li><span class="node n-staff"><span class="id">S-04b</span>점심·저녁 후보 확인·수정</span></li>
+  <li><span class="node n-staff"><span class="id">S-05</span>큰 지도 · 구간 고치기</span></li>
+  <li><span class="node n-staff"><span class="id">S-04c</span>관광객 화면 미리보기 ↗</span></li>
+  </ul></li>
+<li><span class="node n-staff"><span class="id">S-06</span>④ 홍보물 디자인 고르기</span></li>
+<li><span class="node n-staff"><span class="id">S-07</span>AI가 홍보물 쓰는 중</span></li>
+<li><span class="node n-staff"><span class="id">S-08</span>홍보물 확인·검토</span>
+  <ul>
+  <li><span class="node n-staff">장면별 문구 · 고치기</span></li>
+  <li><span class="node n-staff">공개에서 뺀 안내</span></li>
+  <li><span class="node n-staff">휴대폰으로 보기</span></li>
+  <li><span class="node n-staff">인스타에 올리기</span></li>
+  </ul></li>
+<li><span class="node n-staff"><span class="id">S-09</span>파일 받기·보내기</span>
+  <ul><li><span class="node n-staff">세 파일 대조</span></li><li><span class="node n-staff">메일로 보내기</span></li></ul></li>
+</ul></li>
+</ul>
+<ul class="tree">
+<li><span class="node n-root">관광객 · 공개</span>
+<ul>
+<li><span class="node n-tour"><span class="id">T-01</span>여행 안내</span><small>/tour</small>
+  <ul>
+  <li><span class="node n-tour">언어 바꾸기</span></li>
+  <li><span class="node n-tour">점심 고르기</span></li>
+  <li><span class="node n-tour">저녁 고르기</span></li>
+  </ul></li>
+<li><span class="node n-tour"><span class="id">T-02</span>캐릭터 지도</span><small>/tour/walk</small>
+  <ul><li><span class="node n-tour">지도 앱으로 길찾기 ↗</span></li></ul></li>
+<li><span class="node n-tour"><span class="id">T-03</span>판매 소개 시안</span><small>/product</small></li>
+</ul></li>
+</ul>
+<ul class="tree">
+<li><span class="node n-root">운영자 · /admin/</span>
+<ul>
+<li><span class="node n-admin"><span class="id">A-01</span>운영 로그</span>
+  <ul>
+  <li><span class="node n-admin">운영 진단</span></li>
+  <li><span class="node n-admin">홍보 실행 기록</span></li>
+  <li><span class="node n-admin">원본 로그 파일</span></li>
+  </ul></li>
+<li><span class="node n-admin"><span class="id">A-02</span>장소 위치 검토</span><small>/admin/places-review</small></li>
+</ul></li>
+</ul>
+</div>
+
+<!-- 3 -->
+<h2 id="s3">3. 화면 흐름도(플로우차트)</h2>
+<div class="easy"><b>쉽게 말하면</b>
+화살표를 따라가면 일하는 순서예요. <b>마름모</b>는 “~했나?” 하고 묻는 갈림길이고, <b>흰 상자</b>는 거기서 막혔을 때 화면이 보여 주는 안내예요. 점선은 되돌아가는 길입니다. 그림이 한 화면에 다 들어오도록 그림 1은 세 장(1-1~1-3), 그림 2는 두 장(2-1~2-2)으로 나눴어요. 파란 글씨 “이어짐”을 따라가면 다음 장으로 넘어갑니다.<br>
+괄호 속 숫자(400·401·413 등)는 서버가 거절할 때 보내는 번호예요. 400 = “입력이 규칙에 안 맞아요”, 401 = “로그인이 필요해요”, 413 = “파일이 너무 커요”, 202 = “받았어요, 지금 만드는 중”.</div>
+<p class="meta">기준: <code>app/서버/관리자조회.py</code>(응답 번호) · <code>입구잠금.py</code>(로그인) · <code>단계2_수요근거/기관업로드.py</code>(자료 규칙) · <code>공통/에이전트실행.py</code>·<code>run_stage.py</code>(AI 다시 묻기) · <code>공통/기획실행.py</code>·<code>단계3_코스검토</code>(B안·수정) · <code>단계4_홍보검토/홍보실행.py</code>·<code>인스타보내기.py</code> · <code>담당자화면/plan.js</code>·<code>promo.js</code>·<code>kakao-map.js</code>·<code>tour-map.js</code>에서 확인한 것만 넣었어요.</p>
+
+<h3 class="fig-t">그림 1-1 · 직원: 로그인 → 조건 고르기 → 자료 올리기 (S-00 ~ S-02)</h3>
+<div class="panel"><svg class="flow" viewBox="0 0 1400 520" width="100%" role="img" aria-label="그림 1-1 로그인부터 자료 올리기까지"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a5160"/></marker></defs><rect x="15.0" y="63.0" width="120" height="54" rx="27.0" fill="#1f2430"/>
+<text x="75" y="86.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">시작</text>
+<text x="75" y="102.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">직원 화면 /plan/</text>
+<polygon points="245,46.0 315.0,90 245,134.0 175.0,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="245" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">입구 잠금</text>
+<text x="245" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">켜져 있나?</text>
+<rect x="345.0" y="63.0" width="150" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="420" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-00 로그인</text>
+<text x="420" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">팀 공용 비밀번호</text>
+<polygon points="590,46.0 655.0,90 590,134.0 525.0,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="590" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">비밀번호</text>
+<text x="590" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">맞나?</text>
+<rect x="685.0" y="63.0" width="150" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="760" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-01 시작 화면</text>
+<text x="760" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">새 코스 · 지난 코스</text>
+<rect x="860.0" y="63.0" width="170" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="945" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-02 ① 조건 고르기</text>
+<text x="945" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">계절·언어권·지역·기간</text>
+<polygon points="1125,46.0 1195.0,90 1125,134.0 1055.0,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="1125" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">필수 조건</text>
+<text x="1125" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">다 골랐나?</text>
+<rect x="1220.0" y="55.0" width="170" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="1305" y="78.0" font-size="12.5" fill="#1f2430" text-anchor="middle">‘코스 만들기’ 버튼 잠김</text>
+<text x="1305" y="94.5" font-size="11.5" fill="#5b6272" text-anchor="middle">빠진 조건을 표시</text>
+<text x="1305" y="111.0" font-size="11.5" fill="#5b6272" text-anchor="middle">(서버도 400으로 거절)</text>
+<path d="M135 90 L175 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M315 90 L345 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="320" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M495 90 L525 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M655 90 L685 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="680" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M835 90 L860 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1030 90 L1055 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1195 90 L1220 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1205" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M245 46 L245 26 L760 26 L760 63" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="380" y="20" font-size="11.5" fill="#5b6272" text-anchor="start">아니오 (내 컴퓨터 실행 · 잠금 없음) → 바로 시작 화면</text>
+<path d="M1305 55 L1305 16 L945 16 L945 63" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1120" y="32" font-size="11.5" fill="#5b6272" text-anchor="middle">조건 채우기</text>
+<rect x="502.5" y="188.0" width="175" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="590" y="211.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘비밀번호가 맞지 않아요’</text>
+<text x="590" y="227.8" font-size="11.5" fill="#5b6272" text-anchor="middle">1초 뒤 다시 입력 (401)</text>
+<path d="M590 134 L590 188" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="598" y="160" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M502 215 L420 215 L420 117" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="428" y="200" font-size="11.5" fill="#5b6272" text-anchor="start">다시 입력</text>
+<rect x="690.0" y="188.0" width="150" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="765" y="211.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-01a 지난 코스 서랍</text>
+<text x="765" y="227.8" font-size="11.5" fill="#5b6272" text-anchor="middle">꺼내면 S-04로 바로</text>
+<path d="M760 117 L765 188" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<polygon points="1125,286.0 1200.0,330 1125,374.0 1050.0,330" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="1125" y="326.5" font-size="12.5" font-weight="800" text-anchor="middle">기관 자료를</text>
+<text x="1125" y="342.5" font-size="12.5" font-weight="800" text-anchor="middle">올리나? (선택)</text>
+<path d="M1125 134 L1125 286" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1133" y="160" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<rect x="847.5" y="303.0" width="175" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="935" y="326.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">자료 미리보기</text>
+<text x="935" y="342.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/upload</text>
+<polygon points="750,286.0 820.0,330 750,374.0 680.0,330" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="750" y="326.5" font-size="12.5" font-weight="800" text-anchor="middle">파일 규칙</text>
+<text x="750" y="342.5" font-size="12.5" font-weight="800" text-anchor="middle">맞나?</text>
+<rect x="487.5" y="303.0" width="165" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="570" y="326.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">시트 고르고 [적용]</text>
+<text x="570" y="342.8" font-size="11.5" fill="#5b6272" text-anchor="middle">미리보기만으론 안 씀</text>
+<rect x="305.0" y="303.0" width="170" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="390" y="326.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">[코스 만들기] 누름</text>
+<text x="390" y="342.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/start</text>
+<polygon points="200,286.0 275.0,330 200,374.0 125.0,330" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="200" y="326.5" font-size="12.5" font-weight="800" text-anchor="middle">방금 시작한</text>
+<text x="200" y="342.5" font-size="12.5" font-weight="800" text-anchor="middle">기획이 있나?</text>
+<path d="M1050 330 L1022 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1040" y="322" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M848 330 L820 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M680 330 L652 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="660" y="322" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M488 330 L475 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M305 330 L275 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1200 330 L1240 330 L1240 262 L390 262 L390 303" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1115" y="256" font-size="11.5" fill="#5b6272" text-anchor="end">자료 없이 바로 코스 만들기</text><text x="1248" y="300" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<rect x="642.5" y="435.0" width="215" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="750" y="458.0" font-size="12.5" fill="#1f2430" text-anchor="middle">이유 안내 (413 · 400)</text>
+<text x="750" y="474.5" font-size="11.5" fill="#5b6272" text-anchor="middle">1MB 이하 · CSV/XLSX만 · UTF-8</text>
+<text x="750" y="491.0" font-size="11.5" fill="#5b6272" text-anchor="middle">10시트 · 25열 · 100행까지</text>
+<path d="M750 374 L750 435" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="758" y="400" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M858 470 L935 470 L935 357" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="943" y="420" font-size="11.5" fill="#5b6272" text-anchor="start">다른 파일로</text>
+<rect x="107.5" y="443.0" width="185" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="200" y="466.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘방금 시작한 기획이 있어요’</text>
+<text x="200" y="482.8" font-size="11.5" fill="#5b6272" text-anchor="middle">잠시 뒤 다시 누르기 (400)</text>
+<path d="M200 374 L200 443" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="208" y="400" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<rect x="72.5" y="593.0" width="185" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="165" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-03 ② AI가 코스 만들기</text>
+<text x="165" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">배포는 Gemini · 끝나면 자동 이동</text>
+<path d="M125 330 L30 330 L30 620 L72 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="36" y="400" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<polygon points="365,576.0 430.0,620 365,664.0 300.0,620" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="365" y="616.5" font-size="12.5" font-weight="800" text-anchor="middle">AI가</text>
+<text x="365" y="632.5" font-size="12.5" font-weight="800" text-anchor="middle">답했나?</text>
+<rect x="467.5" y="593.0" width="185" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="560" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">코드 검사 + 검증 AI</text>
+<text x="560" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">시간·운영·도보·표현</text>
+<polygon points="755,576.0 820.0,620 755,664.0 690.0,620" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="755" y="616.5" font-size="12.5" font-weight="800" text-anchor="middle">B안도</text>
+<text x="755" y="632.5" font-size="12.5" font-weight="800" text-anchor="middle">나왔나?</text>
+<rect x="857.5" y="593.0" width="175" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="945" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">버전 1 저장</text>
+<text x="945" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">run_files (Supabase)</text>
+<rect x="1075.0" y="593.0" width="210" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="2.6"/>
+<text x="1180" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-04 ③ A·B 코스 비교</text>
+<text x="1180" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">표 + 지도 나란히</text>
+<path d="M258 620 L300 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M430 620 L468 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="448" y="612" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M652 620 L690 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M820 620 L858 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="838" y="612" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M1032 620 L1075 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<polygon points="365,721.0 440.0,765 365,809.0 290.0,765" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="365" y="761.5" font-size="12.5" font-weight="800" text-anchor="middle">붐빔</text>
+<text x="365" y="777.5" font-size="12.5" font-weight="800" text-anchor="middle">(503·429)인가?</text>
+<path d="M365 664 L365 721" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="373" y="700" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<rect x="455.0" y="738.0" width="210" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="560" y="761.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">5 · 15 · 45초 쉬고 다시</text>
+<text x="560" y="777.8" font-size="11.5" fill="#5b6272" text-anchor="middle">최대 4번 → 예비 키·모델·Groq</text>
+<path d="M440 765 L455 765" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="448" y="757" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M560 738 L560 647" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="568" y="705" font-size="11.5" fill="#5b6272" text-anchor="start">다시 받으면</text>
+<rect x="270.0" y="863.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="365" y="886.2" font-size="12.5" fill="#1f2430" text-anchor="middle">바로 멈춤 · 이유 표시</text>
+<text x="365" y="902.8" font-size="11.5" fill="#5b6272" text-anchor="middle">(키 · 형식 오류 등)</text>
+<path d="M365 809 L365 863" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="373" y="830" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<rect x="472.5" y="863.0" width="195" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="570" y="886.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘AI 서버가 붐벼요’</text>
+<text x="570" y="902.8" font-size="11.5" fill="#5b6272" text-anchor="middle">1~2분 뒤 다시 시작</text>
+<path d="M560 792 L570 863" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="578" y="830" font-size="11.5" fill="#5b6272" text-anchor="start">그래도 실패</text>
+<rect x="675.0" y="738.0" width="160" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="755" y="761.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">B안 한 번 더 요청</text>
+<text x="755" y="777.8" font-size="11.5" fill="#5b6272" text-anchor="middle">(빠진 B안만)</text>
+<path d="M755 664 L755 738" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="763" y="700" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M835 765 L945 765 L945 647" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="953" y="720" font-size="11.5" fill="#5b6272" text-anchor="start">나오면</text>
+<rect x="670.0" y="863.0" width="200" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="770" y="886.2" font-size="12.5" fill="#1f2430" text-anchor="middle">그래도 없으면 A안만</text>
+<text x="770" y="902.8" font-size="11.5" fill="#5b6272" text-anchor="middle">B 자리에 이유 (A 복제 안 함)</text>
+<path d="M755 792 L770 863" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="763" y="830" font-size="11.5" fill="#5b6272" text-anchor="start">없으면</text>
+<path d="M870 890 L1010 890 L1010 645" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1018" y="860" font-size="11.5" fill="#5b6272" text-anchor="start">A안만 저장</text>
+<path d="M1180 647 L1180 975" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<path d="M230 975 L1180 975" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<path d="M230 975 L230 1010" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M690 975 L690 1010" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1110 975 L1110 1010" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1188" y="820" font-size="12" font-weight="800" fill="#5b6272" text-anchor="start">세 갈래로 나뉨</text>
+<rect x="135.0" y="1013.0" width="190" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="230" y="1036.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-04a 코스 수정하기</text>
+<text x="230" y="1052.8" font-size="11.5" fill="#5b6272" text-anchor="middle">바꿀 칸 · 요청 적기</text>
+<polygon points="230,1114.0 315.0,1160 230,1206.0 145.0,1160" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="230" y="1156.5" font-size="12.5" font-weight="800" text-anchor="middle">최신 버전이고</text>
+<text x="230" y="1172.5" font-size="12.5" font-weight="800" text-anchor="middle">다른 작업 없나?</text>
+<rect x="335.0" y="1133.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="430" y="1156.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘최신 코스를 다시 열어’</text>
+<text x="430" y="1172.8" font-size="11.5" fill="#5b6272" text-anchor="middle">‘다른 작업 끝난 뒤’ (400)</text>
+<rect x="125.0" y="1258.0" width="210" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="230" y="1281.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">AI가 고치고 다시 검사</text>
+<text x="230" y="1297.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/revise (202)</text>
+<rect x="130.0" y="1363.0" width="200" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="230" y="1386.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">새 버전 저장</text>
+<text x="230" y="1402.8" font-size="11.5" fill="#5b6272" text-anchor="middle">예전 버전 보존 · 되돌리기 가능</text>
+<path d="M230 1067 L230 1114" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M315 1160 L335 1160" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="330" y="1152" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M430 1133 L430 1040 L325 1040" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="438" y="1100" font-size="11.5" fill="#5b6272" text-anchor="start">다시 열기</text>
+<path d="M230 1206 L230 1258" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="238" y="1225" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M230 1312 L230 1363" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="230" y="1440" font-size="11.5" fill="#5b6272" text-anchor="middle">→ S-04에 새 버전으로 보임</text>
+<rect x="582.5" y="1013.0" width="215" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="690" y="1036.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-05 큰 지도 · S-04b 식사 후보</text>
+<text x="690" y="1052.8" font-size="11.5" fill="#5b6272" text-anchor="middle">구간 보기 · 후보 빼기·순서</text>
+<polygon points="690,1116.0 760.0,1160 690,1204.0 620.0,1160" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="690" y="1156.5" font-size="12.5" font-weight="800" text-anchor="middle">카카오 지도</text>
+<text x="690" y="1172.5" font-size="12.5" font-weight="800" text-anchor="middle">열렸나?</text>
+<rect x="790.0" y="1133.0" width="180" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="880" y="1156.2" font-size="12.5" fill="#1f2430" text-anchor="middle">바탕 지도 없는 그림으로</text>
+<text x="880" y="1172.8" font-size="11.5" fill="#5b6272" text-anchor="middle">대신 · 도메인 확인 안내</text>
+<polygon points="690,1242.0 780.0,1290 690,1338.0 600.0,1290" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="690" y="1286.5" font-size="12.5" font-weight="800" text-anchor="middle">저녁→밤, 가장 먼</text>
+<text x="690" y="1302.5" font-size="12.5" font-weight="800" text-anchor="middle">후보까지 걸어서?</text>
+<path d="M690 1067 L690 1116" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M760 1160 L790 1160" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="775" y="1152" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M690 1204 L690 1242" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="698" y="1225" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M880 1187 L880 1290 L780 1290" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="888" y="1250" font-size="11.5" fill="#5b6272" text-anchor="start">판정은 계속</text>
+<rect x="501.0" y="1381.0" width="118" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="560" y="1404.2" font-size="12.5" fill="#1f2430" text-anchor="middle">15분 이하</text>
+<text x="560" y="1420.8" font-size="11.5" fill="#5b6272" text-anchor="middle">통과</text>
+<path d="M690 1338 L690 1360 L560 1360 L560 1385" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="631.0" y="1381.0" width="118" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="690" y="1404.2" font-size="12.5" fill="#1f2430" text-anchor="middle">20분까지</text>
+<text x="690" y="1420.8" font-size="11.5" fill="#5b6272" text-anchor="middle">주의</text>
+<path d="M690 1338 L690 1360 L690 1360 L690 1385" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="761.0" y="1381.0" width="118" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="820" y="1404.2" font-size="12.5" fill="#1f2430" text-anchor="middle">20분 넘음</text>
+<text x="820" y="1420.8" font-size="11.5" fill="#5b6272" text-anchor="middle">대중교통 확인</text>
+<path d="M690 1338 L690 1360 L820 1360 L820 1385" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="1005.0" y="1013.0" width="210" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="1110" y="1036.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">‘이 안으로 홍보물 만들기’</text>
+<text x="1110" y="1052.8" font-size="11.5" fill="#5b6272" text-anchor="middle">사용할 코스 확정</text>
+<polygon points="1110,1114.0 1190.0,1160 1110,1206.0 1030.0,1160" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="1110" y="1156.5" font-size="12.5" font-weight="800" text-anchor="middle">수정 끝났고</text>
+<text x="1110" y="1172.5" font-size="12.5" font-weight="800" text-anchor="middle">최신 버전인가?</text>
+<rect x="1215.0" y="1133.0" width="170" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="1300" y="1156.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘코스가 바뀌었어요’</text>
+<text x="1300" y="1172.8" font-size="11.5" fill="#5b6272" text-anchor="middle">최신 확인 뒤 확정 (400)</text>
+<rect x="1010.0" y="1258.0" width="200" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="1110" y="1281.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">확정 기록 저장</text>
+<text x="1110" y="1297.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/confirm</text>
+<rect x="1025.0" y="1358.0" width="170" height="54" rx="27.0" fill="#1f2430"/>
+<text x="1110" y="1381.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">그림 2로</text>
+<text x="1110" y="1397.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">홍보물 만들기</text>
+<path d="M1110 1067 L1110 1114" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1190 1160 L1215 1160" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1205" y="1152" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M1110 1206 L1110 1258" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1118" y="1225" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M1110 1312 L1110 1358" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="1150" y="1420" width="18" height="13" rx="2" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.4"/>
+<text x="1175" y="1431" font-size="11.5" fill="#5b6272" text-anchor="start">사용자 화면</text>
+<rect x="1270" y="1420" width="18" height="13" rx="2" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.4"/>
+<text x="1295" y="1431" font-size="11.5" fill="#5b6272" text-anchor="start">서버 · AI</text>
+<rect x="1150" y="1444" width="18" height="13" rx="2" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.4"/>
+<text x="1175" y="1455" font-size="11.5" fill="#5b6272" text-anchor="start">저장</text>
+<rect x="1270" y="1444" width="18" height="13" rx="2" fill="#ffffff" stroke="#1f2430" stroke-width="1.4"/>
+<text x="1295" y="1455" font-size="11.5" fill="#5b6272" text-anchor="start">막힘 · 안내</text>
+<polygon points="1159,1468 1168,1475 1159,1482 1150,1475" fill="#fbe7a1" stroke="#c39a1e"/>
+<text x="1175" y="1479" font-size="11.5" fill="#5b6272" text-anchor="start">판단 (예/아니오)</text>
+<path d="M1270 1475h28" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1304" y="1479" font-size="11.5" fill="#5b6272" text-anchor="start">되돌아가기</text><g transform="translate(0,-990)"><rect x="1150" y="1420" width="18" height="13" rx="2" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.4"/>
+<text x="1175" y="1431" font-size="11.5" fill="#5b6272" text-anchor="start">사용자 화면</text>
+<rect x="1270" y="1420" width="18" height="13" rx="2" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.4"/>
+<text x="1295" y="1431" font-size="11.5" fill="#5b6272" text-anchor="start">서버 · AI</text>
+<rect x="1150" y="1444" width="18" height="13" rx="2" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.4"/>
+<text x="1175" y="1455" font-size="11.5" fill="#5b6272" text-anchor="start">저장</text>
+<rect x="1270" y="1444" width="18" height="13" rx="2" fill="#ffffff" stroke="#1f2430" stroke-width="1.4"/>
+<text x="1295" y="1455" font-size="11.5" fill="#5b6272" text-anchor="start">막힘 · 안내</text>
+<polygon points="1159,1468 1168,1475 1159,1482 1150,1475" fill="#fbe7a1" stroke="#c39a1e"/>
+<text x="1175" y="1479" font-size="11.5" fill="#5b6272" text-anchor="start">판단 (예/아니오)</text>
+<path d="M1270 1475h28" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1304" y="1479" font-size="11.5" fill="#5b6272" text-anchor="start">되돌아가기</text></g><text x="40" y="513" font-size="12.5" font-weight="800" fill="#2f6fd6" text-anchor="start">↓ 그림 1-2로 이어짐</text></svg></div>
+
+<h3 class="fig-t">그림 1-2 · 직원: AI가 A·B 코스 만들기 (S-03 → S-04)</h3>
+<div class="panel"><svg class="flow" viewBox="0 548 1400 400" width="100%" role="img" aria-label="그림 1-2 AI가 A·B 코스 만들기"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a5160"/></marker></defs><rect x="15.0" y="63.0" width="120" height="54" rx="27.0" fill="#1f2430"/>
+<text x="75" y="86.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">시작</text>
+<text x="75" y="102.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">직원 화면 /plan/</text>
+<polygon points="245,46.0 315.0,90 245,134.0 175.0,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="245" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">입구 잠금</text>
+<text x="245" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">켜져 있나?</text>
+<rect x="345.0" y="63.0" width="150" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="420" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-00 로그인</text>
+<text x="420" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">팀 공용 비밀번호</text>
+<polygon points="590,46.0 655.0,90 590,134.0 525.0,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="590" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">비밀번호</text>
+<text x="590" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">맞나?</text>
+<rect x="685.0" y="63.0" width="150" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="760" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-01 시작 화면</text>
+<text x="760" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">새 코스 · 지난 코스</text>
+<rect x="860.0" y="63.0" width="170" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="945" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-02 ① 조건 고르기</text>
+<text x="945" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">계절·언어권·지역·기간</text>
+<polygon points="1125,46.0 1195.0,90 1125,134.0 1055.0,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="1125" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">필수 조건</text>
+<text x="1125" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">다 골랐나?</text>
+<rect x="1220.0" y="55.0" width="170" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="1305" y="78.0" font-size="12.5" fill="#1f2430" text-anchor="middle">‘코스 만들기’ 버튼 잠김</text>
+<text x="1305" y="94.5" font-size="11.5" fill="#5b6272" text-anchor="middle">빠진 조건을 표시</text>
+<text x="1305" y="111.0" font-size="11.5" fill="#5b6272" text-anchor="middle">(서버도 400으로 거절)</text>
+<path d="M135 90 L175 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M315 90 L345 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="320" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M495 90 L525 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M655 90 L685 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="680" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M835 90 L860 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1030 90 L1055 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1195 90 L1220 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1205" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M245 46 L245 26 L760 26 L760 63" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="380" y="20" font-size="11.5" fill="#5b6272" text-anchor="start">아니오 (내 컴퓨터 실행 · 잠금 없음) → 바로 시작 화면</text>
+<path d="M1305 55 L1305 16 L945 16 L945 63" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1120" y="32" font-size="11.5" fill="#5b6272" text-anchor="middle">조건 채우기</text>
+<rect x="502.5" y="188.0" width="175" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="590" y="211.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘비밀번호가 맞지 않아요’</text>
+<text x="590" y="227.8" font-size="11.5" fill="#5b6272" text-anchor="middle">1초 뒤 다시 입력 (401)</text>
+<path d="M590 134 L590 188" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="598" y="160" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M502 215 L420 215 L420 117" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="428" y="200" font-size="11.5" fill="#5b6272" text-anchor="start">다시 입력</text>
+<rect x="690.0" y="188.0" width="150" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="765" y="211.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-01a 지난 코스 서랍</text>
+<text x="765" y="227.8" font-size="11.5" fill="#5b6272" text-anchor="middle">꺼내면 S-04로 바로</text>
+<path d="M760 117 L765 188" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<polygon points="1125,286.0 1200.0,330 1125,374.0 1050.0,330" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="1125" y="326.5" font-size="12.5" font-weight="800" text-anchor="middle">기관 자료를</text>
+<text x="1125" y="342.5" font-size="12.5" font-weight="800" text-anchor="middle">올리나? (선택)</text>
+<path d="M1125 134 L1125 286" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1133" y="160" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<rect x="847.5" y="303.0" width="175" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="935" y="326.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">자료 미리보기</text>
+<text x="935" y="342.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/upload</text>
+<polygon points="750,286.0 820.0,330 750,374.0 680.0,330" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="750" y="326.5" font-size="12.5" font-weight="800" text-anchor="middle">파일 규칙</text>
+<text x="750" y="342.5" font-size="12.5" font-weight="800" text-anchor="middle">맞나?</text>
+<rect x="487.5" y="303.0" width="165" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="570" y="326.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">시트 고르고 [적용]</text>
+<text x="570" y="342.8" font-size="11.5" fill="#5b6272" text-anchor="middle">미리보기만으론 안 씀</text>
+<rect x="305.0" y="303.0" width="170" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="390" y="326.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">[코스 만들기] 누름</text>
+<text x="390" y="342.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/start</text>
+<polygon points="200,286.0 275.0,330 200,374.0 125.0,330" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="200" y="326.5" font-size="12.5" font-weight="800" text-anchor="middle">방금 시작한</text>
+<text x="200" y="342.5" font-size="12.5" font-weight="800" text-anchor="middle">기획이 있나?</text>
+<path d="M1050 330 L1022 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1040" y="322" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M848 330 L820 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M680 330 L652 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="660" y="322" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M488 330 L475 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M305 330 L275 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1200 330 L1240 330 L1240 262 L390 262 L390 303" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1115" y="256" font-size="11.5" fill="#5b6272" text-anchor="end">자료 없이 바로 코스 만들기</text><text x="1248" y="300" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<rect x="642.5" y="435.0" width="215" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="750" y="458.0" font-size="12.5" fill="#1f2430" text-anchor="middle">이유 안내 (413 · 400)</text>
+<text x="750" y="474.5" font-size="11.5" fill="#5b6272" text-anchor="middle">1MB 이하 · CSV/XLSX만 · UTF-8</text>
+<text x="750" y="491.0" font-size="11.5" fill="#5b6272" text-anchor="middle">10시트 · 25열 · 100행까지</text>
+<path d="M750 374 L750 435" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="758" y="400" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M858 470 L935 470 L935 357" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="943" y="420" font-size="11.5" fill="#5b6272" text-anchor="start">다른 파일로</text>
+<rect x="107.5" y="443.0" width="185" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="200" y="466.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘방금 시작한 기획이 있어요’</text>
+<text x="200" y="482.8" font-size="11.5" fill="#5b6272" text-anchor="middle">잠시 뒤 다시 누르기 (400)</text>
+<path d="M200 374 L200 443" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="208" y="400" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<rect x="72.5" y="593.0" width="185" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="165" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-03 ② AI가 코스 만들기</text>
+<text x="165" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">배포는 Gemini · 끝나면 자동 이동</text>
+<path d="M125 330 L30 330 L30 620 L72 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="36" y="400" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<polygon points="365,576.0 430.0,620 365,664.0 300.0,620" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="365" y="616.5" font-size="12.5" font-weight="800" text-anchor="middle">AI가</text>
+<text x="365" y="632.5" font-size="12.5" font-weight="800" text-anchor="middle">답했나?</text>
+<rect x="467.5" y="593.0" width="185" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="560" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">코드 검사 + 검증 AI</text>
+<text x="560" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">시간·운영·도보·표현</text>
+<polygon points="755,576.0 820.0,620 755,664.0 690.0,620" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="755" y="616.5" font-size="12.5" font-weight="800" text-anchor="middle">B안도</text>
+<text x="755" y="632.5" font-size="12.5" font-weight="800" text-anchor="middle">나왔나?</text>
+<rect x="857.5" y="593.0" width="175" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="945" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">버전 1 저장</text>
+<text x="945" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">run_files (Supabase)</text>
+<rect x="1075.0" y="593.0" width="210" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="2.6"/>
+<text x="1180" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-04 ③ A·B 코스 비교</text>
+<text x="1180" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">표 + 지도 나란히</text>
+<path d="M258 620 L300 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M430 620 L468 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="448" y="612" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M652 620 L690 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M820 620 L858 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="838" y="612" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M1032 620 L1075 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<polygon points="365,721.0 440.0,765 365,809.0 290.0,765" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="365" y="761.5" font-size="12.5" font-weight="800" text-anchor="middle">붐빔</text>
+<text x="365" y="777.5" font-size="12.5" font-weight="800" text-anchor="middle">(503·429)인가?</text>
+<path d="M365 664 L365 721" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="373" y="700" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<rect x="455.0" y="738.0" width="210" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="560" y="761.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">5 · 15 · 45초 쉬고 다시</text>
+<text x="560" y="777.8" font-size="11.5" fill="#5b6272" text-anchor="middle">최대 4번 → 예비 키·모델·Groq</text>
+<path d="M440 765 L455 765" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="448" y="757" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M560 738 L560 647" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="568" y="705" font-size="11.5" fill="#5b6272" text-anchor="start">다시 받으면</text>
+<rect x="270.0" y="863.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="365" y="886.2" font-size="12.5" fill="#1f2430" text-anchor="middle">바로 멈춤 · 이유 표시</text>
+<text x="365" y="902.8" font-size="11.5" fill="#5b6272" text-anchor="middle">(키 · 형식 오류 등)</text>
+<path d="M365 809 L365 863" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="373" y="830" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<rect x="472.5" y="863.0" width="195" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="570" y="886.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘AI 서버가 붐벼요’</text>
+<text x="570" y="902.8" font-size="11.5" fill="#5b6272" text-anchor="middle">1~2분 뒤 다시 시작</text>
+<path d="M560 792 L570 863" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="578" y="830" font-size="11.5" fill="#5b6272" text-anchor="start">그래도 실패</text>
+<rect x="675.0" y="738.0" width="160" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="755" y="761.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">B안 한 번 더 요청</text>
+<text x="755" y="777.8" font-size="11.5" fill="#5b6272" text-anchor="middle">(빠진 B안만)</text>
+<path d="M755 664 L755 738" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="763" y="700" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M835 765 L945 765 L945 647" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="953" y="720" font-size="11.5" fill="#5b6272" text-anchor="start">나오면</text>
+<rect x="670.0" y="863.0" width="200" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="770" y="886.2" font-size="12.5" fill="#1f2430" text-anchor="middle">그래도 없으면 A안만</text>
+<text x="770" y="902.8" font-size="11.5" fill="#5b6272" text-anchor="middle">B 자리에 이유 (A 복제 안 함)</text>
+<path d="M755 792 L770 863" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="763" y="830" font-size="11.5" fill="#5b6272" text-anchor="start">없으면</text>
+<path d="M870 890 L1010 890 L1010 645" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1018" y="860" font-size="11.5" fill="#5b6272" text-anchor="start">A안만 저장</text>
+<path d="M1180 647 L1180 975" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<path d="M230 975 L1180 975" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<path d="M230 975 L230 1010" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M690 975 L690 1010" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1110 975 L1110 1010" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1188" y="820" font-size="12" font-weight="800" fill="#5b6272" text-anchor="start">세 갈래로 나뉨</text>
+<rect x="135.0" y="1013.0" width="190" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="230" y="1036.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-04a 코스 수정하기</text>
+<text x="230" y="1052.8" font-size="11.5" fill="#5b6272" text-anchor="middle">바꿀 칸 · 요청 적기</text>
+<polygon points="230,1114.0 315.0,1160 230,1206.0 145.0,1160" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="230" y="1156.5" font-size="12.5" font-weight="800" text-anchor="middle">최신 버전이고</text>
+<text x="230" y="1172.5" font-size="12.5" font-weight="800" text-anchor="middle">다른 작업 없나?</text>
+<rect x="335.0" y="1133.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="430" y="1156.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘최신 코스를 다시 열어’</text>
+<text x="430" y="1172.8" font-size="11.5" fill="#5b6272" text-anchor="middle">‘다른 작업 끝난 뒤’ (400)</text>
+<rect x="125.0" y="1258.0" width="210" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="230" y="1281.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">AI가 고치고 다시 검사</text>
+<text x="230" y="1297.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/revise (202)</text>
+<rect x="130.0" y="1363.0" width="200" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="230" y="1386.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">새 버전 저장</text>
+<text x="230" y="1402.8" font-size="11.5" fill="#5b6272" text-anchor="middle">예전 버전 보존 · 되돌리기 가능</text>
+<path d="M230 1067 L230 1114" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M315 1160 L335 1160" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="330" y="1152" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M430 1133 L430 1040 L325 1040" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="438" y="1100" font-size="11.5" fill="#5b6272" text-anchor="start">다시 열기</text>
+<path d="M230 1206 L230 1258" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="238" y="1225" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M230 1312 L230 1363" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="230" y="1440" font-size="11.5" fill="#5b6272" text-anchor="middle">→ S-04에 새 버전으로 보임</text>
+<rect x="582.5" y="1013.0" width="215" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="690" y="1036.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-05 큰 지도 · S-04b 식사 후보</text>
+<text x="690" y="1052.8" font-size="11.5" fill="#5b6272" text-anchor="middle">구간 보기 · 후보 빼기·순서</text>
+<polygon points="690,1116.0 760.0,1160 690,1204.0 620.0,1160" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="690" y="1156.5" font-size="12.5" font-weight="800" text-anchor="middle">카카오 지도</text>
+<text x="690" y="1172.5" font-size="12.5" font-weight="800" text-anchor="middle">열렸나?</text>
+<rect x="790.0" y="1133.0" width="180" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="880" y="1156.2" font-size="12.5" fill="#1f2430" text-anchor="middle">바탕 지도 없는 그림으로</text>
+<text x="880" y="1172.8" font-size="11.5" fill="#5b6272" text-anchor="middle">대신 · 도메인 확인 안내</text>
+<polygon points="690,1242.0 780.0,1290 690,1338.0 600.0,1290" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="690" y="1286.5" font-size="12.5" font-weight="800" text-anchor="middle">저녁→밤, 가장 먼</text>
+<text x="690" y="1302.5" font-size="12.5" font-weight="800" text-anchor="middle">후보까지 걸어서?</text>
+<path d="M690 1067 L690 1116" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M760 1160 L790 1160" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="775" y="1152" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M690 1204 L690 1242" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="698" y="1225" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M880 1187 L880 1290 L780 1290" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="888" y="1250" font-size="11.5" fill="#5b6272" text-anchor="start">판정은 계속</text>
+<rect x="501.0" y="1381.0" width="118" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="560" y="1404.2" font-size="12.5" fill="#1f2430" text-anchor="middle">15분 이하</text>
+<text x="560" y="1420.8" font-size="11.5" fill="#5b6272" text-anchor="middle">통과</text>
+<path d="M690 1338 L690 1360 L560 1360 L560 1385" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="631.0" y="1381.0" width="118" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="690" y="1404.2" font-size="12.5" fill="#1f2430" text-anchor="middle">20분까지</text>
+<text x="690" y="1420.8" font-size="11.5" fill="#5b6272" text-anchor="middle">주의</text>
+<path d="M690 1338 L690 1360 L690 1360 L690 1385" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="761.0" y="1381.0" width="118" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="820" y="1404.2" font-size="12.5" fill="#1f2430" text-anchor="middle">20분 넘음</text>
+<text x="820" y="1420.8" font-size="11.5" fill="#5b6272" text-anchor="middle">대중교통 확인</text>
+<path d="M690 1338 L690 1360 L820 1360 L820 1385" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="1005.0" y="1013.0" width="210" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="1110" y="1036.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">‘이 안으로 홍보물 만들기’</text>
+<text x="1110" y="1052.8" font-size="11.5" fill="#5b6272" text-anchor="middle">사용할 코스 확정</text>
+<polygon points="1110,1114.0 1190.0,1160 1110,1206.0 1030.0,1160" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="1110" y="1156.5" font-size="12.5" font-weight="800" text-anchor="middle">수정 끝났고</text>
+<text x="1110" y="1172.5" font-size="12.5" font-weight="800" text-anchor="middle">최신 버전인가?</text>
+<rect x="1215.0" y="1133.0" width="170" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="1300" y="1156.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘코스가 바뀌었어요’</text>
+<text x="1300" y="1172.8" font-size="11.5" fill="#5b6272" text-anchor="middle">최신 확인 뒤 확정 (400)</text>
+<rect x="1010.0" y="1258.0" width="200" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="1110" y="1281.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">확정 기록 저장</text>
+<text x="1110" y="1297.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/confirm</text>
+<rect x="1025.0" y="1358.0" width="170" height="54" rx="27.0" fill="#1f2430"/>
+<text x="1110" y="1381.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">그림 2로</text>
+<text x="1110" y="1397.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">홍보물 만들기</text>
+<path d="M1110 1067 L1110 1114" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1190 1160 L1215 1160" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1205" y="1152" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M1110 1206 L1110 1258" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1118" y="1225" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M1110 1312 L1110 1358" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="1150" y="1420" width="18" height="13" rx="2" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.4"/>
+<text x="1175" y="1431" font-size="11.5" fill="#5b6272" text-anchor="start">사용자 화면</text>
+<rect x="1270" y="1420" width="18" height="13" rx="2" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.4"/>
+<text x="1295" y="1431" font-size="11.5" fill="#5b6272" text-anchor="start">서버 · AI</text>
+<rect x="1150" y="1444" width="18" height="13" rx="2" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.4"/>
+<text x="1175" y="1455" font-size="11.5" fill="#5b6272" text-anchor="start">저장</text>
+<rect x="1270" y="1444" width="18" height="13" rx="2" fill="#ffffff" stroke="#1f2430" stroke-width="1.4"/>
+<text x="1295" y="1455" font-size="11.5" fill="#5b6272" text-anchor="start">막힘 · 안내</text>
+<polygon points="1159,1468 1168,1475 1159,1482 1150,1475" fill="#fbe7a1" stroke="#c39a1e"/>
+<text x="1175" y="1479" font-size="11.5" fill="#5b6272" text-anchor="start">판단 (예/아니오)</text>
+<path d="M1270 1475h28" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1304" y="1479" font-size="11.5" fill="#5b6272" text-anchor="start">되돌아가기</text><g transform="translate(-1120,-552)"><rect x="1150" y="1420" width="18" height="13" rx="2" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.4"/>
+<text x="1175" y="1431" font-size="11.5" fill="#5b6272" text-anchor="start">사용자 화면</text>
+<rect x="1270" y="1420" width="18" height="13" rx="2" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.4"/>
+<text x="1295" y="1431" font-size="11.5" fill="#5b6272" text-anchor="start">서버 · AI</text>
+<rect x="1150" y="1444" width="18" height="13" rx="2" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.4"/>
+<text x="1175" y="1455" font-size="11.5" fill="#5b6272" text-anchor="start">저장</text>
+<rect x="1270" y="1444" width="18" height="13" rx="2" fill="#ffffff" stroke="#1f2430" stroke-width="1.4"/>
+<text x="1295" y="1455" font-size="11.5" fill="#5b6272" text-anchor="start">막힘 · 안내</text>
+<polygon points="1159,1468 1168,1475 1159,1482 1150,1475" fill="#fbe7a1" stroke="#c39a1e"/>
+<text x="1175" y="1479" font-size="11.5" fill="#5b6272" text-anchor="start">판단 (예/아니오)</text>
+<path d="M1270 1475h28" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1304" y="1479" font-size="11.5" fill="#5b6272" text-anchor="start">되돌아가기</text></g><text x="40" y="567" font-size="12.5" font-weight="800" fill="#2f6fd6" text-anchor="start">그림 1-1에서 이어짐 ↓</text><text x="1190" y="941" font-size="12.5" font-weight="800" fill="#2f6fd6" text-anchor="start">↓ 그림 1-3으로 이어짐</text></svg></div>
+
+<h3 class="fig-t">그림 1-3 · 직원: A·B 비교 뒤 세 갈래 — 수정 · 큰 지도 · 확정 (S-04 ~ S-05)</h3>
+<div class="panel"><svg class="flow" viewBox="0 945 1400 555" width="100%" role="img" aria-label="그림 1-3 A·B 비교 뒤 세 갈래"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a5160"/></marker></defs><rect x="15.0" y="63.0" width="120" height="54" rx="27.0" fill="#1f2430"/>
+<text x="75" y="86.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">시작</text>
+<text x="75" y="102.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">직원 화면 /plan/</text>
+<polygon points="245,46.0 315.0,90 245,134.0 175.0,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="245" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">입구 잠금</text>
+<text x="245" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">켜져 있나?</text>
+<rect x="345.0" y="63.0" width="150" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="420" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-00 로그인</text>
+<text x="420" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">팀 공용 비밀번호</text>
+<polygon points="590,46.0 655.0,90 590,134.0 525.0,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="590" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">비밀번호</text>
+<text x="590" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">맞나?</text>
+<rect x="685.0" y="63.0" width="150" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="760" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-01 시작 화면</text>
+<text x="760" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">새 코스 · 지난 코스</text>
+<rect x="860.0" y="63.0" width="170" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="945" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-02 ① 조건 고르기</text>
+<text x="945" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">계절·언어권·지역·기간</text>
+<polygon points="1125,46.0 1195.0,90 1125,134.0 1055.0,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="1125" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">필수 조건</text>
+<text x="1125" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">다 골랐나?</text>
+<rect x="1220.0" y="55.0" width="170" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="1305" y="78.0" font-size="12.5" fill="#1f2430" text-anchor="middle">‘코스 만들기’ 버튼 잠김</text>
+<text x="1305" y="94.5" font-size="11.5" fill="#5b6272" text-anchor="middle">빠진 조건을 표시</text>
+<text x="1305" y="111.0" font-size="11.5" fill="#5b6272" text-anchor="middle">(서버도 400으로 거절)</text>
+<path d="M135 90 L175 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M315 90 L345 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="320" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M495 90 L525 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M655 90 L685 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="680" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M835 90 L860 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1030 90 L1055 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1195 90 L1220 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1205" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M245 46 L245 26 L760 26 L760 63" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="380" y="20" font-size="11.5" fill="#5b6272" text-anchor="start">아니오 (내 컴퓨터 실행 · 잠금 없음) → 바로 시작 화면</text>
+<path d="M1305 55 L1305 16 L945 16 L945 63" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1120" y="32" font-size="11.5" fill="#5b6272" text-anchor="middle">조건 채우기</text>
+<rect x="502.5" y="188.0" width="175" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="590" y="211.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘비밀번호가 맞지 않아요’</text>
+<text x="590" y="227.8" font-size="11.5" fill="#5b6272" text-anchor="middle">1초 뒤 다시 입력 (401)</text>
+<path d="M590 134 L590 188" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="598" y="160" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M502 215 L420 215 L420 117" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="428" y="200" font-size="11.5" fill="#5b6272" text-anchor="start">다시 입력</text>
+<rect x="690.0" y="188.0" width="150" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="765" y="211.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-01a 지난 코스 서랍</text>
+<text x="765" y="227.8" font-size="11.5" fill="#5b6272" text-anchor="middle">꺼내면 S-04로 바로</text>
+<path d="M760 117 L765 188" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<polygon points="1125,286.0 1200.0,330 1125,374.0 1050.0,330" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="1125" y="326.5" font-size="12.5" font-weight="800" text-anchor="middle">기관 자료를</text>
+<text x="1125" y="342.5" font-size="12.5" font-weight="800" text-anchor="middle">올리나? (선택)</text>
+<path d="M1125 134 L1125 286" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1133" y="160" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<rect x="847.5" y="303.0" width="175" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="935" y="326.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">자료 미리보기</text>
+<text x="935" y="342.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/upload</text>
+<polygon points="750,286.0 820.0,330 750,374.0 680.0,330" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="750" y="326.5" font-size="12.5" font-weight="800" text-anchor="middle">파일 규칙</text>
+<text x="750" y="342.5" font-size="12.5" font-weight="800" text-anchor="middle">맞나?</text>
+<rect x="487.5" y="303.0" width="165" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="570" y="326.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">시트 고르고 [적용]</text>
+<text x="570" y="342.8" font-size="11.5" fill="#5b6272" text-anchor="middle">미리보기만으론 안 씀</text>
+<rect x="305.0" y="303.0" width="170" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="390" y="326.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">[코스 만들기] 누름</text>
+<text x="390" y="342.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/start</text>
+<polygon points="200,286.0 275.0,330 200,374.0 125.0,330" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="200" y="326.5" font-size="12.5" font-weight="800" text-anchor="middle">방금 시작한</text>
+<text x="200" y="342.5" font-size="12.5" font-weight="800" text-anchor="middle">기획이 있나?</text>
+<path d="M1050 330 L1022 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1040" y="322" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M848 330 L820 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M680 330 L652 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="660" y="322" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M488 330 L475 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M305 330 L275 330" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1200 330 L1240 330 L1240 262 L390 262 L390 303" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1115" y="256" font-size="11.5" fill="#5b6272" text-anchor="end">자료 없이 바로 코스 만들기</text><text x="1248" y="300" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<rect x="642.5" y="435.0" width="215" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="750" y="458.0" font-size="12.5" fill="#1f2430" text-anchor="middle">이유 안내 (413 · 400)</text>
+<text x="750" y="474.5" font-size="11.5" fill="#5b6272" text-anchor="middle">1MB 이하 · CSV/XLSX만 · UTF-8</text>
+<text x="750" y="491.0" font-size="11.5" fill="#5b6272" text-anchor="middle">10시트 · 25열 · 100행까지</text>
+<path d="M750 374 L750 435" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="758" y="400" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M858 470 L935 470 L935 357" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="943" y="420" font-size="11.5" fill="#5b6272" text-anchor="start">다른 파일로</text>
+<rect x="107.5" y="443.0" width="185" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="200" y="466.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘방금 시작한 기획이 있어요’</text>
+<text x="200" y="482.8" font-size="11.5" fill="#5b6272" text-anchor="middle">잠시 뒤 다시 누르기 (400)</text>
+<path d="M200 374 L200 443" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="208" y="400" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<rect x="72.5" y="593.0" width="185" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="165" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-03 ② AI가 코스 만들기</text>
+<text x="165" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">배포는 Gemini · 끝나면 자동 이동</text>
+<path d="M125 330 L30 330 L30 620 L72 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="36" y="400" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<polygon points="365,576.0 430.0,620 365,664.0 300.0,620" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="365" y="616.5" font-size="12.5" font-weight="800" text-anchor="middle">AI가</text>
+<text x="365" y="632.5" font-size="12.5" font-weight="800" text-anchor="middle">답했나?</text>
+<rect x="467.5" y="593.0" width="185" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="560" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">코드 검사 + 검증 AI</text>
+<text x="560" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">시간·운영·도보·표현</text>
+<polygon points="755,576.0 820.0,620 755,664.0 690.0,620" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="755" y="616.5" font-size="12.5" font-weight="800" text-anchor="middle">B안도</text>
+<text x="755" y="632.5" font-size="12.5" font-weight="800" text-anchor="middle">나왔나?</text>
+<rect x="857.5" y="593.0" width="175" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="945" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">버전 1 저장</text>
+<text x="945" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">run_files (Supabase)</text>
+<rect x="1075.0" y="593.0" width="210" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="2.6"/>
+<text x="1180" y="616.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-04 ③ A·B 코스 비교</text>
+<text x="1180" y="632.8" font-size="11.5" fill="#5b6272" text-anchor="middle">표 + 지도 나란히</text>
+<path d="M258 620 L300 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M430 620 L468 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="448" y="612" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M652 620 L690 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M820 620 L858 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="838" y="612" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M1032 620 L1075 620" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<polygon points="365,721.0 440.0,765 365,809.0 290.0,765" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="365" y="761.5" font-size="12.5" font-weight="800" text-anchor="middle">붐빔</text>
+<text x="365" y="777.5" font-size="12.5" font-weight="800" text-anchor="middle">(503·429)인가?</text>
+<path d="M365 664 L365 721" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="373" y="700" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<rect x="455.0" y="738.0" width="210" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="560" y="761.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">5 · 15 · 45초 쉬고 다시</text>
+<text x="560" y="777.8" font-size="11.5" fill="#5b6272" text-anchor="middle">최대 4번 → 예비 키·모델·Groq</text>
+<path d="M440 765 L455 765" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="448" y="757" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M560 738 L560 647" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="568" y="705" font-size="11.5" fill="#5b6272" text-anchor="start">다시 받으면</text>
+<rect x="270.0" y="863.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="365" y="886.2" font-size="12.5" fill="#1f2430" text-anchor="middle">바로 멈춤 · 이유 표시</text>
+<text x="365" y="902.8" font-size="11.5" fill="#5b6272" text-anchor="middle">(키 · 형식 오류 등)</text>
+<path d="M365 809 L365 863" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="373" y="830" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<rect x="472.5" y="863.0" width="195" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="570" y="886.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘AI 서버가 붐벼요’</text>
+<text x="570" y="902.8" font-size="11.5" fill="#5b6272" text-anchor="middle">1~2분 뒤 다시 시작</text>
+<path d="M560 792 L570 863" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="578" y="830" font-size="11.5" fill="#5b6272" text-anchor="start">그래도 실패</text>
+<rect x="675.0" y="738.0" width="160" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="755" y="761.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">B안 한 번 더 요청</text>
+<text x="755" y="777.8" font-size="11.5" fill="#5b6272" text-anchor="middle">(빠진 B안만)</text>
+<path d="M755 664 L755 738" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="763" y="700" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M835 765 L945 765 L945 647" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="953" y="720" font-size="11.5" fill="#5b6272" text-anchor="start">나오면</text>
+<rect x="670.0" y="863.0" width="200" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="770" y="886.2" font-size="12.5" fill="#1f2430" text-anchor="middle">그래도 없으면 A안만</text>
+<text x="770" y="902.8" font-size="11.5" fill="#5b6272" text-anchor="middle">B 자리에 이유 (A 복제 안 함)</text>
+<path d="M755 792 L770 863" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="763" y="830" font-size="11.5" fill="#5b6272" text-anchor="start">없으면</text>
+<path d="M870 890 L1010 890 L1010 645" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1018" y="860" font-size="11.5" fill="#5b6272" text-anchor="start">A안만 저장</text>
+<path d="M1180 647 L1180 975" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<path d="M230 975 L1180 975" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<path d="M230 975 L230 1010" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M690 975 L690 1010" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1110 975 L1110 1010" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1188" y="820" font-size="12" font-weight="800" fill="#5b6272" text-anchor="start">세 갈래로 나뉨</text>
+<rect x="135.0" y="1013.0" width="190" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="230" y="1036.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-04a 코스 수정하기</text>
+<text x="230" y="1052.8" font-size="11.5" fill="#5b6272" text-anchor="middle">바꿀 칸 · 요청 적기</text>
+<polygon points="230,1114.0 315.0,1160 230,1206.0 145.0,1160" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="230" y="1156.5" font-size="12.5" font-weight="800" text-anchor="middle">최신 버전이고</text>
+<text x="230" y="1172.5" font-size="12.5" font-weight="800" text-anchor="middle">다른 작업 없나?</text>
+<rect x="335.0" y="1133.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="430" y="1156.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘최신 코스를 다시 열어’</text>
+<text x="430" y="1172.8" font-size="11.5" fill="#5b6272" text-anchor="middle">‘다른 작업 끝난 뒤’ (400)</text>
+<rect x="125.0" y="1258.0" width="210" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="230" y="1281.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">AI가 고치고 다시 검사</text>
+<text x="230" y="1297.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/revise (202)</text>
+<rect x="130.0" y="1363.0" width="200" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="230" y="1386.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">새 버전 저장</text>
+<text x="230" y="1402.8" font-size="11.5" fill="#5b6272" text-anchor="middle">예전 버전 보존 · 되돌리기 가능</text>
+<path d="M230 1067 L230 1114" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M315 1160 L335 1160" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="330" y="1152" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M430 1133 L430 1040 L325 1040" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="438" y="1100" font-size="11.5" fill="#5b6272" text-anchor="start">다시 열기</text>
+<path d="M230 1206 L230 1258" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="238" y="1225" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M230 1312 L230 1363" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="230" y="1440" font-size="11.5" fill="#5b6272" text-anchor="middle">→ S-04에 새 버전으로 보임</text>
+<rect x="582.5" y="1013.0" width="215" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="690" y="1036.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-05 큰 지도 · S-04b 식사 후보</text>
+<text x="690" y="1052.8" font-size="11.5" fill="#5b6272" text-anchor="middle">구간 보기 · 후보 빼기·순서</text>
+<polygon points="690,1116.0 760.0,1160 690,1204.0 620.0,1160" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="690" y="1156.5" font-size="12.5" font-weight="800" text-anchor="middle">카카오 지도</text>
+<text x="690" y="1172.5" font-size="12.5" font-weight="800" text-anchor="middle">열렸나?</text>
+<rect x="790.0" y="1133.0" width="180" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="880" y="1156.2" font-size="12.5" fill="#1f2430" text-anchor="middle">바탕 지도 없는 그림으로</text>
+<text x="880" y="1172.8" font-size="11.5" fill="#5b6272" text-anchor="middle">대신 · 도메인 확인 안내</text>
+<polygon points="690,1242.0 780.0,1290 690,1338.0 600.0,1290" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="690" y="1286.5" font-size="12.5" font-weight="800" text-anchor="middle">저녁→밤, 가장 먼</text>
+<text x="690" y="1302.5" font-size="12.5" font-weight="800" text-anchor="middle">후보까지 걸어서?</text>
+<path d="M690 1067 L690 1116" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M760 1160 L790 1160" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="775" y="1152" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M690 1204 L690 1242" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="698" y="1225" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M880 1187 L880 1290 L780 1290" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="888" y="1250" font-size="11.5" fill="#5b6272" text-anchor="start">판정은 계속</text>
+<rect x="501.0" y="1381.0" width="118" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="560" y="1404.2" font-size="12.5" fill="#1f2430" text-anchor="middle">15분 이하</text>
+<text x="560" y="1420.8" font-size="11.5" fill="#5b6272" text-anchor="middle">통과</text>
+<path d="M690 1338 L690 1360 L560 1360 L560 1385" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="631.0" y="1381.0" width="118" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="690" y="1404.2" font-size="12.5" fill="#1f2430" text-anchor="middle">20분까지</text>
+<text x="690" y="1420.8" font-size="11.5" fill="#5b6272" text-anchor="middle">주의</text>
+<path d="M690 1338 L690 1360 L690 1360 L690 1385" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="761.0" y="1381.0" width="118" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="820" y="1404.2" font-size="12.5" fill="#1f2430" text-anchor="middle">20분 넘음</text>
+<text x="820" y="1420.8" font-size="11.5" fill="#5b6272" text-anchor="middle">대중교통 확인</text>
+<path d="M690 1338 L690 1360 L820 1360 L820 1385" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="1005.0" y="1013.0" width="210" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="1110" y="1036.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">‘이 안으로 홍보물 만들기’</text>
+<text x="1110" y="1052.8" font-size="11.5" fill="#5b6272" text-anchor="middle">사용할 코스 확정</text>
+<polygon points="1110,1114.0 1190.0,1160 1110,1206.0 1030.0,1160" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="1110" y="1156.5" font-size="12.5" font-weight="800" text-anchor="middle">수정 끝났고</text>
+<text x="1110" y="1172.5" font-size="12.5" font-weight="800" text-anchor="middle">최신 버전인가?</text>
+<rect x="1215.0" y="1133.0" width="170" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="1300" y="1156.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘코스가 바뀌었어요’</text>
+<text x="1300" y="1172.8" font-size="11.5" fill="#5b6272" text-anchor="middle">최신 확인 뒤 확정 (400)</text>
+<rect x="1010.0" y="1258.0" width="200" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="1110" y="1281.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">확정 기록 저장</text>
+<text x="1110" y="1297.8" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/plan/confirm</text>
+<rect x="1025.0" y="1358.0" width="170" height="54" rx="27.0" fill="#1f2430"/>
+<text x="1110" y="1381.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">그림 2로</text>
+<text x="1110" y="1397.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">홍보물 만들기</text>
+<path d="M1110 1067 L1110 1114" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1190 1160 L1215 1160" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1205" y="1152" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M1110 1206 L1110 1258" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1118" y="1225" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M1110 1312 L1110 1358" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="1150" y="1420" width="18" height="13" rx="2" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.4"/>
+<text x="1175" y="1431" font-size="11.5" fill="#5b6272" text-anchor="start">사용자 화면</text>
+<rect x="1270" y="1420" width="18" height="13" rx="2" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.4"/>
+<text x="1295" y="1431" font-size="11.5" fill="#5b6272" text-anchor="start">서버 · AI</text>
+<rect x="1150" y="1444" width="18" height="13" rx="2" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.4"/>
+<text x="1175" y="1455" font-size="11.5" fill="#5b6272" text-anchor="start">저장</text>
+<rect x="1270" y="1444" width="18" height="13" rx="2" fill="#ffffff" stroke="#1f2430" stroke-width="1.4"/>
+<text x="1295" y="1455" font-size="11.5" fill="#5b6272" text-anchor="start">막힘 · 안내</text>
+<polygon points="1159,1468 1168,1475 1159,1482 1150,1475" fill="#fbe7a1" stroke="#c39a1e"/>
+<text x="1175" y="1479" font-size="11.5" fill="#5b6272" text-anchor="start">판단 (예/아니오)</text>
+<path d="M1270 1475h28" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1304" y="1479" font-size="11.5" fill="#5b6272" text-anchor="start">되돌아가기</text><text x="1190" y="966" font-size="12.5" font-weight="800" fill="#2f6fd6" text-anchor="start">그림 1-2의 S-04에서 이어짐 ↓</text></svg></div>
+
+<h3 class="fig-t">그림 2-1 · 직원: 홍보물 만들기 (S-06 ~ S-08)</h3>
+<div class="panel"><svg class="flow" viewBox="0 0 1400 312" width="100%" role="img" aria-label="그림 2-1 홍보물 만들기"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a5160"/></marker></defs><rect x="15.0" y="63.0" width="140" height="54" rx="27.0" fill="#1f2430"/>
+<text x="85" y="86.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">시작</text>
+<text x="85" y="102.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">확정한 코스(그림 1)</text>
+<rect x="195.0" y="63.0" width="170" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="280" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-06 ④ 디자인 고르기</text>
+<text x="280" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">톤 · 홍보물 종류</text>
+<polygon points="480,44.0 562.5,90 480,136.0 397.5,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="480" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">톤·종류 골랐고</text>
+<text x="480" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">코스 최신·확정?</text>
+<rect x="600.0" y="55.0" width="200" height="70" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="700" y="78.0" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-07 AI 홍보 작성</text>
+<text x="700" y="94.5" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/promo/start (202)</text>
+<text x="700" y="111.0" font-size="11.5" fill="#5b6272" text-anchor="middle">붐비면 쉬고 다시(최대 4번)</text>
+<polygon points="905,46.0 972.5,90 905,134.0 837.5,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="905" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">홍보 AI</text>
+<text x="905" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">성공?</text>
+<rect x="1007.5" y="63.0" width="155" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="1085" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">홍보 기록 저장</text>
+<text x="1085" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">run_files</text>
+<rect x="1185.0" y="63.0" width="190" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="2.6"/>
+<text x="1280" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-08 홍보물 확인·검토</text>
+<text x="1280" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">장면별 문구 고치기</text>
+<path d="M155 90 L195 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M365 90 L398 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M562 90 L600 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="590" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M800 90 L838 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M972 90 L1008 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="990" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M1162 90 L1185 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="372.5" y="190.0" width="215" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="480" y="213.0" font-size="12.5" fill="#1f2430" text-anchor="middle">‘톤앤매너를 골라 주세요’</text>
+<text x="480" y="229.5" font-size="11.5" fill="#5b6272" text-anchor="middle">‘최신 코스를 먼저 확정’</text>
+<text x="480" y="246.0" font-size="11.5" fill="#5b6272" text-anchor="middle">코스 만드는 중이면 끝난 뒤 (400)</text>
+<path d="M480 136 L480 190" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="488" y="165" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M372 225 L280 225 L280 117" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="288" y="200" font-size="11.5" fill="#5b6272" text-anchor="start">다시 고르기</text>
+<rect x="795.0" y="190.0" width="220" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="905" y="213.0" font-size="12.5" fill="#1f2430" text-anchor="middle">‘홍보물을 만들지 못했어요’</text>
+<text x="905" y="229.5" font-size="11.5" fill="#5b6272" text-anchor="middle">이유 + [다시 만들기]</text>
+<text x="905" y="246.0" font-size="11.5" fill="#5b6272" text-anchor="middle">운영 로그(/admin/)에 실패 기록</text>
+<path d="M905 134 L905 190" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="913" y="165" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M795 225 L700 225 L700 125" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="708" y="205" font-size="11.5" fill="#5b6272" text-anchor="start">다시 만들기</text>
+<path d="M1280 117 L1280 320" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<path d="M230 320 L1280 320" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<path d="M230 320 L230 352" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M700 320 L700 352" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1288" y="300" font-size="12" font-weight="800" fill="#5b6272" text-anchor="start">다섯 갈래로 나뉨</text>
+<rect x="130.0" y="353.0" width="200" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="230" y="376.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-09 [최종 파일 만들기]</text>
+<text x="230" y="392.8" font-size="11.5" fill="#5b6272" text-anchor="middle">결재 · 제안서 · 홍보물</text>
+<polygon points="230,458.0 317.5,505 230,552.0 142.5,505" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="230" y="501.5" font-size="12.5" font-weight="800" text-anchor="middle">확인 체크 했고</text>
+<text x="230" y="517.5" font-size="12.5" font-weight="800" text-anchor="middle">코스 재검토 끝?</text>
+<rect x="345.0" y="478.0" width="200" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="445" y="501.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘문구·번역 확인 체크 필요’</text>
+<text x="445" y="517.8" font-size="11.5" fill="#5b6272" text-anchor="middle">코스가 바뀌었으면 먼저 고치기</text>
+<polygon points="230,593.0 317.5,640 230,687.0 142.5,640" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="230" y="636.5" font-size="12.5" font-weight="800" text-anchor="middle">수정 필요 표현이</text>
+<text x="230" y="652.5" font-size="12.5" font-weight="800" text-anchor="middle">남았나?</text>
+<rect x="345.0" y="605.0" width="200" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="445" y="628.0" font-size="12.5" fill="#1f2430" text-anchor="middle">최종 파일 막힘 (400)</text>
+<text x="445" y="644.5" font-size="11.5" fill="#5b6272" text-anchor="middle">문구를 고치거나</text>
+<text x="445" y="661.0" font-size="11.5" fill="#5b6272" text-anchor="middle">근거 확인한 표현만 사용</text>
+<rect x="130.0" y="738.0" width="200" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="230" y="761.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">세 파일 만들기 · 대조</text>
+<text x="230" y="777.8" font-size="11.5" fill="#5b6272" text-anchor="middle">HTML · Word · ZIP</text>
+<rect x="130.0" y="833.0" width="200" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="230" y="856.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">메일로 보내기</text>
+<text x="230" y="872.8" font-size="11.5" fill="#5b6272" text-anchor="middle">받는 사람 · 파일 고르기</text>
+<polygon points="230,929.0 312.5,975 230,1021.0 147.5,975" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="230" y="971.5" font-size="12.5" font-weight="800" text-anchor="middle">보낼 파일을</text>
+<text x="230" y="987.5" font-size="12.5" font-weight="800" text-anchor="middle">1개 이상 골랐나?</text>
+<rect x="347.5" y="948.0" width="195" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="445" y="971.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘보낼 파일을 하나 이상</text>
+<text x="445" y="987.8" font-size="11.5" fill="#5b6272" text-anchor="middle">골라 주세요’ (400)</text>
+<rect x="135.0" y="1058.0" width="190" height="54" rx="27.0" fill="#1f2430"/>
+<text x="230" y="1081.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">끝</text>
+<text x="230" y="1097.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">인쇄 · PDF · ZIP · 메일</text>
+<path d="M230 407 L230 458" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M318 505 L345 505" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="330" y="497" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M230 552 L230 593" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="238" y="573" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M318 640 L345 640" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="330" y="632" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M445 605 L445 570 L545 570 L545 380 L330 380" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="553" y="470" font-size="11.5" fill="#5b6272" text-anchor="start">고친 뒤 다시</text>
+<path d="M230 687 L230 738" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="238" y="706" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M230 792 L230 833" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M230 887 L230 929" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M312 975 L348 975" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="330" y="967" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M230 1021 L230 1058" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="238" y="1035" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<rect x="605.0" y="353.0" width="190" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="700" y="376.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">인스타에 올리기</text>
+<text x="700" y="392.8" font-size="11.5" fill="#5b6272" text-anchor="middle">카드뉴스 그림</text>
+<polygon points="700,460.0 780.0,505 700,550.0 620.0,505" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="700" y="501.5" font-size="12.5" font-weight="800" text-anchor="middle">확정한 코스</text>
+<text x="700" y="517.5" font-size="12.5" font-weight="800" text-anchor="middle">인가?</text>
+<rect x="800.0" y="478.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="895" y="501.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘확정한 코스만 인스타에</text>
+<text x="895" y="517.8" font-size="11.5" fill="#5b6272" text-anchor="middle">보낼 수 있어요’ (400)</text>
+<rect x="600.0" y="598.0" width="200" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="700" y="621.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">GitHub 저장소로</text>
+<text x="700" y="637.8" font-size="11.5" fill="#5b6272" text-anchor="middle">그림 파일 보내기</text>
+<polygon points="700,699.0 782.5,745 700,791.0 617.5,745" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="700" y="741.5" font-size="12.5" font-weight="800" text-anchor="middle">같은 이름 폴더가</text>
+<text x="700" y="757.5" font-size="12.5" font-weight="800" text-anchor="middle">이미 있나?</text>
+<rect x="800.0" y="718.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="895" y="741.2" font-size="12.5" fill="#1f2430" text-anchor="middle">보내지 않음</text>
+<text x="895" y="757.8" font-size="11.5" fill="#5b6272" text-anchor="middle">(같은 게시 두 번 막기)</text>
+<polygon points="700,829.0 782.5,875 700,921.0 617.5,875" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="700" y="871.5" font-size="12.5" font-weight="800" text-anchor="middle">바로 올리기</text>
+<text x="700" y="887.5" font-size="12.5" font-weight="800" text-anchor="middle">신호 성공?</text>
+<rect x="800.0" y="848.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="895" y="871.2" font-size="12.5" fill="#1f2430" text-anchor="middle">파일은 보냄</text>
+<text x="895" y="887.8" font-size="11.5" fill="#5b6272" text-anchor="middle">다음 오전 10시에 게시</text>
+<rect x="610.0" y="963.0" width="180" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="700" y="986.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">3~5분 뒤</text>
+<text x="700" y="1002.8" font-size="11.5" fill="#5b6272" text-anchor="middle">인스타에 게시</text>
+<path d="M700 407 L700 460" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M780 505 L800 505" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="795" y="497" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M700 550 L700 598" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="708" y="568" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M700 652 L700 699" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M782 745 L800 745" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="795" y="737" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M700 791 L700 829" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="708" y="810" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M782 875 L800 875" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="795" y="867" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M700 921 L700 963" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="708" y="940" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M1060 320 L1060 640" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<rect x="1085.0" y="373.0" width="230" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="1200" y="396.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">다시 만들기 · 톤 바꾸기</text>
+<text x="1200" y="412.8" font-size="11.5" fill="#5b6272" text-anchor="middle">→ S-06으로 돌아감</text>
+<path d="M1060 400 L1085 400" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="1085.0" y="473.0" width="230" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="1200" y="496.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">휴대폰으로 보기</text>
+<text x="1200" y="512.8" font-size="11.5" fill="#5b6272" text-anchor="middle">→ 그림 3 관광객 화면</text>
+<path d="M1060 500 L1085 500" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="1085.0" y="573.0" width="230" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="1200" y="596.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">← 코스로 돌아가기</text>
+<text x="1200" y="612.8" font-size="11.5" fill="#5b6272" text-anchor="middle">→ 그림 1 S-04</text>
+<path d="M1060 600 L1085 600" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1200" y="668" font-size="11.5" fill="#5b6272" text-anchor="middle">이 셋은 다른 화면으로 옮겨 가는 길</text>
+<rect x="1150" y="1050" width="18" height="13" rx="2" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.4"/>
+<text x="1175" y="1061" font-size="11.5" fill="#5b6272" text-anchor="start">사용자 화면</text>
+<rect x="1270" y="1050" width="18" height="13" rx="2" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.4"/>
+<text x="1295" y="1061" font-size="11.5" fill="#5b6272" text-anchor="start">서버 · AI</text>
+<rect x="1150" y="1074" width="18" height="13" rx="2" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.4"/>
+<text x="1175" y="1085" font-size="11.5" fill="#5b6272" text-anchor="start">저장</text>
+<rect x="1270" y="1074" width="18" height="13" rx="2" fill="#ffffff" stroke="#1f2430" stroke-width="1.4"/>
+<text x="1295" y="1085" font-size="11.5" fill="#5b6272" text-anchor="start">막힘 · 안내</text>
+<polygon points="1159,1098 1168,1105 1159,1112 1150,1105" fill="#fbe7a1" stroke="#c39a1e"/>
+<text x="1175" y="1109" font-size="11.5" fill="#5b6272" text-anchor="start">판단 (예/아니오)</text>
+<path d="M1270 1105h28" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1304" y="1109" font-size="11.5" fill="#5b6272" text-anchor="start">되돌아가기</text><g transform="translate(-100,-890)"><rect x="1150" y="1050" width="18" height="13" rx="2" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.4"/>
+<text x="1175" y="1061" font-size="11.5" fill="#5b6272" text-anchor="start">사용자 화면</text>
+<rect x="1270" y="1050" width="18" height="13" rx="2" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.4"/>
+<text x="1295" y="1061" font-size="11.5" fill="#5b6272" text-anchor="start">서버 · AI</text>
+<rect x="1150" y="1074" width="18" height="13" rx="2" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.4"/>
+<text x="1175" y="1085" font-size="11.5" fill="#5b6272" text-anchor="start">저장</text>
+<rect x="1270" y="1074" width="18" height="13" rx="2" fill="#ffffff" stroke="#1f2430" stroke-width="1.4"/>
+<text x="1295" y="1085" font-size="11.5" fill="#5b6272" text-anchor="start">막힘 · 안내</text>
+<polygon points="1159,1098 1168,1105 1159,1112 1150,1105" fill="#fbe7a1" stroke="#c39a1e"/>
+<text x="1175" y="1109" font-size="11.5" fill="#5b6272" text-anchor="start">판단 (예/아니오)</text>
+<path d="M1270 1105h28" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1304" y="1109" font-size="11.5" fill="#5b6272" text-anchor="start">되돌아가기</text></g><text x="1270" y="300" font-size="12.5" font-weight="800" fill="#2f6fd6" text-anchor="end">그림 2-2로 이어짐 ↓</text></svg></div>
+
+<h3 class="fig-t">그림 2-2 · 직원: 홍보물 확인 뒤 다섯 갈래 — 최종 파일 · 인스타 (S-08 ~ S-09)</h3>
+<div class="panel"><svg class="flow" viewBox="0 306 1400 844" width="100%" role="img" aria-label="그림 2-2 확인 뒤 다섯 갈래와 최종 파일"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a5160"/></marker></defs><rect x="15.0" y="63.0" width="140" height="54" rx="27.0" fill="#1f2430"/>
+<text x="85" y="86.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">시작</text>
+<text x="85" y="102.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">확정한 코스(그림 1)</text>
+<rect x="195.0" y="63.0" width="170" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="280" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-06 ④ 디자인 고르기</text>
+<text x="280" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">톤 · 홍보물 종류</text>
+<polygon points="480,44.0 562.5,90 480,136.0 397.5,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="480" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">톤·종류 골랐고</text>
+<text x="480" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">코스 최신·확정?</text>
+<rect x="600.0" y="55.0" width="200" height="70" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="700" y="78.0" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-07 AI 홍보 작성</text>
+<text x="700" y="94.5" font-size="11.5" fill="#5b6272" text-anchor="middle">POST /api/promo/start (202)</text>
+<text x="700" y="111.0" font-size="11.5" fill="#5b6272" text-anchor="middle">붐비면 쉬고 다시(최대 4번)</text>
+<polygon points="905,46.0 972.5,90 905,134.0 837.5,90" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="905" y="86.5" font-size="12.5" font-weight="800" text-anchor="middle">홍보 AI</text>
+<text x="905" y="102.5" font-size="12.5" font-weight="800" text-anchor="middle">성공?</text>
+<rect x="1007.5" y="63.0" width="155" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="1085" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">홍보 기록 저장</text>
+<text x="1085" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">run_files</text>
+<rect x="1185.0" y="63.0" width="190" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="2.6"/>
+<text x="1280" y="86.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-08 홍보물 확인·검토</text>
+<text x="1280" y="102.8" font-size="11.5" fill="#5b6272" text-anchor="middle">장면별 문구 고치기</text>
+<path d="M155 90 L195 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M365 90 L398 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M562 90 L600 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="590" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M800 90 L838 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M972 90 L1008 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="990" y="82" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M1162 90 L1185 90" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="372.5" y="190.0" width="215" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="480" y="213.0" font-size="12.5" fill="#1f2430" text-anchor="middle">‘톤앤매너를 골라 주세요’</text>
+<text x="480" y="229.5" font-size="11.5" fill="#5b6272" text-anchor="middle">‘최신 코스를 먼저 확정’</text>
+<text x="480" y="246.0" font-size="11.5" fill="#5b6272" text-anchor="middle">코스 만드는 중이면 끝난 뒤 (400)</text>
+<path d="M480 136 L480 190" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="488" y="165" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M372 225 L280 225 L280 117" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="288" y="200" font-size="11.5" fill="#5b6272" text-anchor="start">다시 고르기</text>
+<rect x="795.0" y="190.0" width="220" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="905" y="213.0" font-size="12.5" fill="#1f2430" text-anchor="middle">‘홍보물을 만들지 못했어요’</text>
+<text x="905" y="229.5" font-size="11.5" fill="#5b6272" text-anchor="middle">이유 + [다시 만들기]</text>
+<text x="905" y="246.0" font-size="11.5" fill="#5b6272" text-anchor="middle">운영 로그(/admin/)에 실패 기록</text>
+<path d="M905 134 L905 190" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="913" y="165" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M795 225 L700 225 L700 125" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="708" y="205" font-size="11.5" fill="#5b6272" text-anchor="start">다시 만들기</text>
+<path d="M1280 117 L1280 320" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<path d="M230 320 L1280 320" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<path d="M230 320 L230 352" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M700 320 L700 352" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1288" y="300" font-size="12" font-weight="800" fill="#5b6272" text-anchor="start">다섯 갈래로 나뉨</text>
+<rect x="130.0" y="353.0" width="200" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="230" y="376.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">S-09 [최종 파일 만들기]</text>
+<text x="230" y="392.8" font-size="11.5" fill="#5b6272" text-anchor="middle">결재 · 제안서 · 홍보물</text>
+<polygon points="230,458.0 317.5,505 230,552.0 142.5,505" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="230" y="501.5" font-size="12.5" font-weight="800" text-anchor="middle">확인 체크 했고</text>
+<text x="230" y="517.5" font-size="12.5" font-weight="800" text-anchor="middle">코스 재검토 끝?</text>
+<rect x="345.0" y="478.0" width="200" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="445" y="501.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘문구·번역 확인 체크 필요’</text>
+<text x="445" y="517.8" font-size="11.5" fill="#5b6272" text-anchor="middle">코스가 바뀌었으면 먼저 고치기</text>
+<polygon points="230,593.0 317.5,640 230,687.0 142.5,640" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="230" y="636.5" font-size="12.5" font-weight="800" text-anchor="middle">수정 필요 표현이</text>
+<text x="230" y="652.5" font-size="12.5" font-weight="800" text-anchor="middle">남았나?</text>
+<rect x="345.0" y="605.0" width="200" height="70" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="445" y="628.0" font-size="12.5" fill="#1f2430" text-anchor="middle">최종 파일 막힘 (400)</text>
+<text x="445" y="644.5" font-size="11.5" fill="#5b6272" text-anchor="middle">문구를 고치거나</text>
+<text x="445" y="661.0" font-size="11.5" fill="#5b6272" text-anchor="middle">근거 확인한 표현만 사용</text>
+<rect x="130.0" y="738.0" width="200" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="230" y="761.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">세 파일 만들기 · 대조</text>
+<text x="230" y="777.8" font-size="11.5" fill="#5b6272" text-anchor="middle">HTML · Word · ZIP</text>
+<rect x="130.0" y="833.0" width="200" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="230" y="856.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">메일로 보내기</text>
+<text x="230" y="872.8" font-size="11.5" fill="#5b6272" text-anchor="middle">받는 사람 · 파일 고르기</text>
+<polygon points="230,929.0 312.5,975 230,1021.0 147.5,975" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="230" y="971.5" font-size="12.5" font-weight="800" text-anchor="middle">보낼 파일을</text>
+<text x="230" y="987.5" font-size="12.5" font-weight="800" text-anchor="middle">1개 이상 골랐나?</text>
+<rect x="347.5" y="948.0" width="195" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="445" y="971.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘보낼 파일을 하나 이상</text>
+<text x="445" y="987.8" font-size="11.5" fill="#5b6272" text-anchor="middle">골라 주세요’ (400)</text>
+<rect x="135.0" y="1058.0" width="190" height="54" rx="27.0" fill="#1f2430"/>
+<text x="230" y="1081.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">끝</text>
+<text x="230" y="1097.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">인쇄 · PDF · ZIP · 메일</text>
+<path d="M230 407 L230 458" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M318 505 L345 505" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="330" y="497" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M230 552 L230 593" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="238" y="573" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M318 640 L345 640" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="330" y="632" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M445 605 L445 570 L545 570 L545 380 L330 380" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="553" y="470" font-size="11.5" fill="#5b6272" text-anchor="start">고친 뒤 다시</text>
+<path d="M230 687 L230 738" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="238" y="706" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M230 792 L230 833" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M230 887 L230 929" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M312 975 L348 975" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="330" y="967" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M230 1021 L230 1058" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="238" y="1035" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<rect x="605.0" y="353.0" width="190" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="700" y="376.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">인스타에 올리기</text>
+<text x="700" y="392.8" font-size="11.5" fill="#5b6272" text-anchor="middle">카드뉴스 그림</text>
+<polygon points="700,460.0 780.0,505 700,550.0 620.0,505" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="700" y="501.5" font-size="12.5" font-weight="800" text-anchor="middle">확정한 코스</text>
+<text x="700" y="517.5" font-size="12.5" font-weight="800" text-anchor="middle">인가?</text>
+<rect x="800.0" y="478.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="895" y="501.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘확정한 코스만 인스타에</text>
+<text x="895" y="517.8" font-size="11.5" fill="#5b6272" text-anchor="middle">보낼 수 있어요’ (400)</text>
+<rect x="600.0" y="598.0" width="200" height="54" rx="8" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.5"/>
+<text x="700" y="621.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">GitHub 저장소로</text>
+<text x="700" y="637.8" font-size="11.5" fill="#5b6272" text-anchor="middle">그림 파일 보내기</text>
+<polygon points="700,699.0 782.5,745 700,791.0 617.5,745" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="700" y="741.5" font-size="12.5" font-weight="800" text-anchor="middle">같은 이름 폴더가</text>
+<text x="700" y="757.5" font-size="12.5" font-weight="800" text-anchor="middle">이미 있나?</text>
+<rect x="800.0" y="718.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="895" y="741.2" font-size="12.5" fill="#1f2430" text-anchor="middle">보내지 않음</text>
+<text x="895" y="757.8" font-size="11.5" fill="#5b6272" text-anchor="middle">(같은 게시 두 번 막기)</text>
+<polygon points="700,829.0 782.5,875 700,921.0 617.5,875" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="700" y="871.5" font-size="12.5" font-weight="800" text-anchor="middle">바로 올리기</text>
+<text x="700" y="887.5" font-size="12.5" font-weight="800" text-anchor="middle">신호 성공?</text>
+<rect x="800.0" y="848.0" width="190" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="895" y="871.2" font-size="12.5" fill="#1f2430" text-anchor="middle">파일은 보냄</text>
+<text x="895" y="887.8" font-size="11.5" fill="#5b6272" text-anchor="middle">다음 오전 10시에 게시</text>
+<rect x="610.0" y="963.0" width="180" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="700" y="986.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">3~5분 뒤</text>
+<text x="700" y="1002.8" font-size="11.5" fill="#5b6272" text-anchor="middle">인스타에 게시</text>
+<path d="M700 407 L700 460" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M780 505 L800 505" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="795" y="497" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M700 550 L700 598" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="708" y="568" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M700 652 L700 699" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M782 745 L800 745" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="795" y="737" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M700 791 L700 829" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="708" y="810" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<path d="M782 875 L800 875" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="795" y="867" font-size="11.5" fill="#5b6272" text-anchor="middle">아니오</text>
+<path d="M700 921 L700 963" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="708" y="940" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<path d="M1060 320 L1060 640" fill="none" stroke="#4a5160" stroke-width="1.5"/>
+<rect x="1085.0" y="373.0" width="230" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="1200" y="396.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">다시 만들기 · 톤 바꾸기</text>
+<text x="1200" y="412.8" font-size="11.5" fill="#5b6272" text-anchor="middle">→ S-06으로 돌아감</text>
+<path d="M1060 400 L1085 400" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="1085.0" y="473.0" width="230" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="1200" y="496.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">휴대폰으로 보기</text>
+<text x="1200" y="512.8" font-size="11.5" fill="#5b6272" text-anchor="middle">→ 그림 3 관광객 화면</text>
+<path d="M1060 500 L1085 500" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="1085.0" y="573.0" width="230" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="1200" y="596.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">← 코스로 돌아가기</text>
+<text x="1200" y="612.8" font-size="11.5" fill="#5b6272" text-anchor="middle">→ 그림 1 S-04</text>
+<path d="M1060 600 L1085 600" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1200" y="668" font-size="11.5" fill="#5b6272" text-anchor="middle">이 셋은 다른 화면으로 옮겨 가는 길</text>
+<rect x="1150" y="1050" width="18" height="13" rx="2" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.4"/>
+<text x="1175" y="1061" font-size="11.5" fill="#5b6272" text-anchor="start">사용자 화면</text>
+<rect x="1270" y="1050" width="18" height="13" rx="2" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.4"/>
+<text x="1295" y="1061" font-size="11.5" fill="#5b6272" text-anchor="start">서버 · AI</text>
+<rect x="1150" y="1074" width="18" height="13" rx="2" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.4"/>
+<text x="1175" y="1085" font-size="11.5" fill="#5b6272" text-anchor="start">저장</text>
+<rect x="1270" y="1074" width="18" height="13" rx="2" fill="#ffffff" stroke="#1f2430" stroke-width="1.4"/>
+<text x="1295" y="1085" font-size="11.5" fill="#5b6272" text-anchor="start">막힘 · 안내</text>
+<polygon points="1159,1098 1168,1105 1159,1112 1150,1105" fill="#fbe7a1" stroke="#c39a1e"/>
+<text x="1175" y="1109" font-size="11.5" fill="#5b6272" text-anchor="start">판단 (예/아니오)</text>
+<path d="M1270 1105h28" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="1304" y="1109" font-size="11.5" fill="#5b6272" text-anchor="start">되돌아가기</text><text x="1270" y="316" font-size="12.5" font-weight="800" fill="#2f6fd6" text-anchor="end">그림 2-1의 S-08에서 이어짐 ↓</text></svg></div>
+
+<h3 class="fig-t">그림 3 · 관광객: 휴대폰 여행 안내 (T-01 ~ T-02)</h3>
+<div class="panel"><svg class="flow" viewBox="0 0 1400 400" width="100%" role="img" aria-label="그림 3 관광객 휴대폰 흐름"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a5160"/></marker></defs><rect x="15.0" y="83.0" width="160" height="54" rx="27.0" fill="#1f2430"/>
+<text x="95" y="106.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">시작</text>
+<text x="95" y="122.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">구매자가 /tour 주소 받음</text>
+<text x="95" y="52" font-size="11.5" font-weight="800" fill="#b7791f" text-anchor="middle">주소를 건네는 방법은 아직 미정</text>
+<polygon points="290,66.0 360.0,110 290,154.0 220.0,110" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="290" y="106.5" font-size="12.5" font-weight="800" text-anchor="middle">코스 링크가</text>
+<text x="290" y="122.5" font-size="12.5" font-weight="800" text-anchor="middle">맞나?</text>
+<rect x="390.0" y="83.0" width="170" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="475" y="106.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">T-01 여행 안내</text>
+<text x="475" y="122.8" font-size="11.5" fill="#5b6272" text-anchor="middle">언어 · 일정 보기</text>
+<rect x="577.5" y="83.0" width="175" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="665" y="106.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">점심·저녁 후보 고르기</text>
+<text x="665" y="122.8" font-size="11.5" fill="#5b6272" text-anchor="middle">다른 곳을 골라도 됨</text>
+<rect x="770.0" y="83.0" width="180" height="54" rx="8" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.5"/>
+<text x="860" y="106.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">내 휴대폰 기기 메모</text>
+<text x="860" y="122.8" font-size="11.5" fill="#5b6272" text-anchor="middle">서버로 보내지 않음</text>
+<rect x="970.0" y="83.0" width="170" height="54" rx="8" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.5"/>
+<text x="1055" y="106.2" font-size="12.5" font-weight="800" fill="#1f2430" text-anchor="middle">T-02 캐릭터 지도</text>
+<text x="1055" y="122.8" font-size="11.5" fill="#5b6272" text-anchor="middle">정류장 점프 미리보기</text>
+<polygon points="1240,66.0 1310.0,110 1240,154.0 1170.0,110" fill="#fbe7a1" stroke="#c39a1e" stroke-width="1.5"/>
+<text x="1240" y="106.5" font-size="12.5" font-weight="800" text-anchor="middle">지도가</text>
+<text x="1240" y="122.5" font-size="12.5" font-weight="800" text-anchor="middle">열렸나?</text>
+<path d="M175 110 L220 110" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M360 110 L390 110" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="375" y="102" font-size="11.5" fill="#5b6272" text-anchor="middle">예</text>
+<path d="M560 110 L578 110" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M752 110 L770 110" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M950 110 L970 110" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1140 110 L1170 110" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect x="190.0" y="223.0" width="200" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="290" y="246.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘코스 링크를 확인하세요’</text>
+<text x="290" y="262.8" font-size="11.5" fill="#5b6272" text-anchor="middle">(없는 링크 · 400)</text>
+<path d="M290 154 L290 223" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="298" y="185" font-size="11.5" fill="#5b6272" text-anchor="start">아니오</text>
+<rect x="1135.0" y="223.0" width="210" height="54" rx="27.0" fill="#2f8a6b"/>
+<text x="1240" y="246.2" font-size="12.5" font-weight="800" fill="#ffffff" text-anchor="middle">실제 길찾기</text>
+<text x="1240" y="262.8" font-size="11.5" fill="#e4e7ee" text-anchor="middle">카카오맵 · 네이버지도 앱 ↗</text>
+<path d="M1240 154 L1240 223" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1248" y="185" font-size="11.5" fill="#5b6272" text-anchor="start">예</text>
+<rect x="882.5" y="223.0" width="215" height="54" rx="4" fill="#ffffff" stroke="#1f2430" stroke-width="1.5"/>
+<text x="990" y="246.2" font-size="12.5" fill="#1f2430" text-anchor="middle">‘지도를 불러오지 못했어요’</text>
+<text x="990" y="262.8" font-size="11.5" fill="#5b6272" text-anchor="middle">정류장 목록 · 지도 앱 링크로</text>
+<path d="M1310 110 L1360 110 L1360 292 L990 292 L990 277" fill="none" stroke="#4a5160" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1352" y="200" font-size="11.5" fill="#5b6272" text-anchor="end">아니오</text>
+<path d="M1098 250 L1135 250" fill="none" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="600" y="316" font-size="11.5" fill="#5b6272" text-anchor="middle">※ 실제 위치 추적·걸음 안내는 하지 않아요(여행 전 미리보기). 고른 것은 그 휴대폰에만 남아요.</text>
+<rect x="40" y="330" width="18" height="13" rx="2" fill="#fdf8d6" stroke="#c4b04a" stroke-width="1.4"/>
+<text x="65" y="341" font-size="11.5" fill="#5b6272" text-anchor="start">사용자 화면</text>
+<rect x="160" y="330" width="18" height="13" rx="2" fill="#fdecf2" stroke="#d08aa5" stroke-width="1.4"/>
+<text x="185" y="341" font-size="11.5" fill="#5b6272" text-anchor="start">서버 · AI</text>
+<rect x="40" y="354" width="18" height="13" rx="2" fill="#e6f4ea" stroke="#78b08d" stroke-width="1.4"/>
+<text x="65" y="365" font-size="11.5" fill="#5b6272" text-anchor="start">저장</text>
+<rect x="160" y="354" width="18" height="13" rx="2" fill="#ffffff" stroke="#1f2430" stroke-width="1.4"/>
+<text x="185" y="365" font-size="11.5" fill="#5b6272" text-anchor="start">막힘 · 안내</text>
+<polygon points="49,378 58,385 49,392 40,385" fill="#fbe7a1" stroke="#c39a1e"/>
+<text x="65" y="389" font-size="11.5" fill="#5b6272" text-anchor="start">판단 (예/아니오)</text>
+<path d="M160 385h28" stroke="#4a5160" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="194" y="389" font-size="11.5" fill="#5b6272" text-anchor="start">되돌아가기</text></svg></div>
+
+<table>
+<tr><th style="width:22%">막히는 곳</th><th style="width:36%">언제 막히나</th><th>화면이 하는 일</th></tr>
+<tr><td>로그인</td><td>배포 서버에서 비밀번호가 틀림 (401)</td><td>“비밀번호가 맞지 않아요” · 1초 뒤 다시 입력. 내 컴퓨터 실행(비밀번호 설정 없음)은 잠금 없이 바로 들어감</td></tr>
+<tr><td>조건 고르기</td><td>필수 조건(계절·언어권·지역·기간)이 빠짐</td><td>[코스 만들기] 버튼이 눌리지 않음. 서버도 “빠진 조건”으로 거절(400)</td></tr>
+<tr><td>자료 올리기</td><td>1MB 넘음(413) · CSV/XLSX가 아님 · UTF-8 아님 · 10시트·25열·100행 넘음(400)</td><td>이유를 그대로 보여 줌. 미리보기만 하고 [적용]을 안 누르면 코스에 쓰지 않음</td></tr>
+<tr><td>코스 만들기</td><td>방금 시작한 기획이 있음 (400)</td><td>“잠시 뒤 다시 누르세요”</td></tr>
+<tr><td>AI 응답</td><td>AI 서버 붐빔(503·429 등)</td><td>5·15·45초 쉬며 최대 4번 다시 → 예비 키·예비 모델·Groq 차례로 → 그래도 안 되면 “1~2분 뒤 다시”. 키·형식 오류는 기다리지 않고 바로 멈춤·이유 표시</td></tr>
+<tr><td>B안</td><td>B안이 빠짐</td><td>B안만 한 번 더 요청 → 그래도 없으면 A안만 보여 주고 B 자리에 이유(A를 베끼지 않음)</td></tr>
+<tr><td>코스 수정</td><td>보는 코스가 최신이 아님 · 다른 작업 중 (400)</td><td>“최신 코스를 다시 열어 수정” / “끝난 뒤 다시”. 성공하면 새 버전, 예전 버전은 남아 되돌리기 가능</td></tr>
+<tr><td>지도</td><td>카카오 지도 못 불러옴</td><td>바탕 지도 없는 동선 그림으로 대신 + 도메인 등록 확인 안내</td></tr>
+<tr><td>저녁→밤 도보</td><td>가장 먼 저녁 후보 기준</td><td>15분 이하 통과 · 20분까지 주의 · 넘으면 대중교통 확인 (막지 않고 알려 줌)</td></tr>
+<tr><td>코스 확정</td><td>수정 중 · 코스가 바뀜 (400)</td><td>“최신 버전을 확인한 뒤 확정”</td></tr>
+<tr><td>홍보 시작</td><td>톤·종류 안 고름 · 최신 확정 코스 아님 · 코스 만드는 중 (400)</td><td>이유 안내 후 다시 고르기</td></tr>
+<tr><td>홍보 AI</td><td>AI 실패</td><td>“홍보물을 만들지 못했어요” + 이유 + [다시 만들기]. 운영 로그에도 실패로 남음</td></tr>
+<tr><td>최종 파일</td><td>확인 체크 안 함 · 코스 재검토 안 끝남 · 수정 필요 표현 남음 (400)</td><td>파일을 만들지 않음. 문구를 고치거나 근거 확인한 표현만 쓰도록 안내</td></tr>
+<tr><td>인스타</td><td>확정 코스 아님(400) · 같은 이름 폴더 있음 · 바로 올리기 신호 실패</td><td>안 보냄 / 안 보냄(중복 막기) / 파일은 보냈고 다음 오전 10시 게시</td></tr>
+<tr><td>메일</td><td>최종 파일 전 · 보낼 파일 0개 (400)</td><td>“최종 산출물을 만든 뒤” / “하나 이상 골라 주세요”</td></tr>
+<tr><td>관광객 링크</td><td>없는 코스 링크 (400)</td><td>“코스 링크를 확인하세요”</td></tr>
+<tr><td>관광객 지도</td><td>지도 못 불러옴</td><td>정류장 목록과 지도 앱 링크로 대신</td></tr>
+</table>
+
+<!-- 4 -->
+<h2 id="s4">4. 직원 화면별 UI·동작</h2>
+<div class="easy"><b>쉽게 말하면</b>
+화면마다 왼쪽은 <b>대략의 생김새(뼈대 그림)</b>, 오른쪽은 <b>무엇이 있고 누르면 무슨 일이 생기는지</b>예요. “막힐 때”는 오류나 예외 상황에서 화면이 어떻게 안내하는지입니다.</div>
+
+<!-- S-00 -->
+<section class="screen"><div class="head"><span class="sid">S-00</span><h3>로그인</h3><span class="url">/login</span></div>
+<div class="wf"><div class="bar">하루하루</div><div class="blk">팀 비밀번호 [ ●●●●● ]</div><div><span class="btn">들어가기</span></div></div>
+<div class="desc"><div class="easyline">직원 화면 문 앞의 자물쇠예요.</div><dl>
+<dt>UI</dt><dd>비밀번호 칸 1개, 들어가기 버튼</dd>
+<dt>동작</dt><dd>맞으면 14일 동안 기억(쿠키) → 원래 가려던 화면으로. 틀리면 다시 입력 안내</dd>
+<dt>예외</dt><dd>설정에 비밀번호가 비어 있으면(내 컴퓨터) 이 화면 없이 바로 들어감</dd>
+</dl></div></section>
+
+<!-- S-01 -->
+<section class="screen"><div class="head"><span class="sid">S-01</span><h3>시작 화면</h3><span class="url">/plan/</span></div>
+<div class="wf"><div class="bar">하루하루 · [지난 코스] [새 코스]</div><div class="blk" style="min-height:58px"><b>하나의 여행으로</b><br>소개 문장</div><div><span class="btn">새 코스 기획하기</span> <span class="btn alt">지난 코스 전체</span></div><div class="blk">이어서 보기 · 최근 코스 카드 3~4개</div></div>
+<div class="desc"><div class="easyline">현관이에요. 새로 시작할지, 하던 걸 이어 할지 고릅니다.</div><dl>
+<dt>UI</dt><dd>소개 문구, 새 코스 기획하기, 지난 코스 전체, 이어서 보기(최근 코스), 위쪽 AI 작업 상태 칩</dd>
+<dt>동작</dt><dd><ul><li>새 코스 → S-02</li><li>최근 카드·지난 코스 → S-04(저장된 코스 그대로, 조회만으로 바뀌지 않음)</li><li>AI 작업 중 칩 → S-03</li></ul></dd>
+<dt>S-01a</dt><dd>지난 코스 서랍: 꺼내기 · 보관함으로 · 완전히 삭제(확인 후)</dd>
+</dl></div></section>
+
+<!-- S-02 -->
+<section class="screen"><div class="head"><span class="sid">S-02</span><h3>① 조건 고르기</h3><span class="url">/plan/ · 안내 막대 1칸</span></div>
+<div class="wf"><div class="bar">① 조건 ▸ ② AI ▸ ③ 검토 ▸ ④ 홍보</div><div class="blk"><b>여행 조건 · 꼭 골라요</b><br>계절 [봄|여름|가을|겨울]<br>언어권 [영어|일본어|간체|번체]<br>지역 [중구|동구] · 기간 [당일|1박2일]</div><div class="blk"><b>바라는 점 · 선택</b><br>목표 / 희망 사항</div><div class="blk"><b>가지고 있는 자료 · 선택</b><br>CSV·엑셀 끌어다 놓기 → 미리보기</div><div><span class="btn">코스 만들기 시작</span></div></div>
+<div class="desc"><div class="easyline">주문서 쓰는 곳이에요. “꼭 지킬 것”과 “되면 좋은 것”을 나눠 적습니다.</div><dl>
+<dt>UI</dt><dd><ul><li>여행 조건(필수): 계절·언어권·지역(여러 개)·체류 기간</li><li>바라는 점(선택): 목표, 희망 사항</li><li>가지고 있는 자료(선택): 파일 고르기, 시트 미리보기, <b>내용 확인 · 이 자료 적용</b>, 자료 빼기, 예시 파일(CSV·엑셀) 받기</li><li>만들어질 코스 요약, <b>코스 만들기 시작</b></li></ul></dd>
+<dt>동작</dt><dd>시작 → AI 기획을 뒤에서 시작하고 S-03으로. 올린 파일은 <b>적용을 눌러야만</b> 쓰임</dd>
+<dt>막힐 때</dt><dd>필수 조건 빠짐 → 버튼 막고 안내 / 파일 1MB 초과·형식 오류 → 이유 표시 / 이미 만드는 코스가 있으면 알려 줌</dd>
+</dl></div></section>
+
+<!-- S-03 -->
+<section class="screen"><div class="head"><span class="sid">S-03</span><h3>② AI가 코스 만들기 (진행 화면)</h3><span class="url">안내 막대 2칸</span></div>
+<div class="wf"><div class="bar">② AI가 코스 만들기</div><div class="blk">수요 근거 정리 ✓<br>A안 만드는 중 ●<br>B안 · 검사 · 검증 ○</div><div class="blk">걸린 시간 · 지금 하는 일 한 줄</div><div><span class="btn alt">과정 자세히 보기</span></div></div>
+<div class="desc"><div class="easyline">AI가 일하는 동안 보는 대기실이에요. 몇 분 걸려요.</div><dl>
+<dt>UI</dt><dd>단계별 진행 표시, 걸린 시간, 만드는 과정 자세히 보기</dd>
+<dt>동작</dt><dd><b>다 끝나면 자동으로 S-04로 이동</b>(12/03 결정: 첫 코스 먼저 보기는 없앰). 다른 화면으로 가도 작업은 계속, 위쪽 칩으로 돌아옴</dd>
+<dt>막힐 때</dt><dd>AI 붐빔 → 자동 재시도 후 “1~2분 뒤 다시 시작” / 그 밖 오류 → 이유와 다음 행동</dd>
+</dl></div></section>
+
+<!-- S-04 -->
+<section class="screen"><div class="head"><span class="sid">S-04</span><h3>③ A·B 코스 비교 · 확정</h3><span class="url">안내 막대 3칸 · 핵심 화면</span></div>
+<div class="wf"><div class="bar">③ 코스 검토 · 확정</div><div class="two r"><div class="blk">시간표 표<br>A안 | B안<br>오전 A1 · B1<br>점심(자유·후보)<br>오후 A2 · B2<br>저녁 후보<br>밤</div><div class="blk" style="background:#eef5ef">지도<br>[A안][B안][둘 다]<br>번호 핀 A1 B1…<br><small>(표를 내려도 붙어 있음)</small></div></div><div><span class="btn">A안으로 홍보물 만들기</span> <span class="btn alt">B안으로…</span></div><div><span class="btn alt">코스 수정하기</span> <span class="btn alt">지도 크게 보기 ↗</span></div></div>
+<div class="desc"><div class="easyline">두 코스를 나란히 놓고 비교해서 하나를 고르는 곳이에요.</div><dl>
+<dt>UI</dt><dd><ul><li>A·B 시간표 표(지도와 같은 색·번호 A1·B2) + 오른쪽 지도(표:지도 = 1:1.25)</li><li>B안: A와 <b>다른 볼거리</b>로 구성, 빠지면 한 번 더 요청, 그래도 없으면 이유 표시(표 모양은 유지)</li><li>점심·저녁 후보, 오전·오후 구성, 요청 반영 이유, 팀 검토용 상세·수정 이력</li></ul></dd>
+<dt>동작</dt><dd><ul><li><b>○안으로 홍보물 만들기</b>: 그 안을 확정 기록으로 남기고 바로 S-06. 이미 정한 안은 ✓ 표시</li><li>코스 수정하기 → S-04a / 지도 크게 보기 → S-05 / 관광객 걷기 화면 미리보기 ↗ → T-02</li></ul></dd>
+<dt>S-04a</dt><dd>수정 범위(일정 하나·하루·전체) 고르고 바라는 점 적기 → 요청대로 수정하기 → S-03 → 새 버전 + “이번 수정 내역”. 예전 버전은 보존, 되돌리기 가능</dd>
+<dt>S-04b</dt><dd>저녁 후보 확인·수정: 먼 후보 빼기·순서 바꾸기·변경 저장·자동 추천으로 되돌리기. 저녁→밤은 가장 먼 후보 기준 도보 15분 통과 / 20분 주의 / 초과 대중교통 확인</dd>
+<dt>막힐 때</dt><dd>720px 이하 화면에서는 지도가 표 아래로 내려감. 저장 안 된 확정은 바꾸기 전 확인</dd>
+</dl></div></section>
+
+<!-- S-05 -->
+<section class="screen"><div class="head"><span class="sid">S-05</span><h3>큰 지도 · 구간 고치기</h3><span class="url">S-04에서 ↗</span></div>
+<div class="wf"><div class="bar">← 코스 비교 · ⓘ 지도 읽는 법</div><div style="display:grid;grid-template-columns:.8fr 2fr 1fr;gap:6px;min-height:130px"><div class="blk">방문 순서<br>구간 칩</div><div class="blk" style="background:#eef5ef">큰 지도</div><div class="blk">자세히<br>이 구간 고치기</div></div><div><span class="btn alt">A안 고치기</span></div></div>
+<div class="desc"><div class="easyline">동선을 크게 펼쳐 보고, 이상한 구간만 바로 고치는 곳이에요.</div><dl>
+<dt>UI</dt><dd>왼쪽 방문 순서(300px), 가운데 지도, 오른쪽 자세히(380px), 구간 칩(색으로 도보·주의·대중교통), 지도 읽는 법, 위치가 이상해요(관리자에게 알리기)</dd>
+<dt>동작</dt><dd>구간 고르기 → 이 구간 고치기 / 일정 시간 조정 요청 → AI 수정. ← 코스 비교로 돌아감</dd>
+<dt>주의</dt><dd>동선 검토용이지 실제 길 안내가 아님. 900px 이하면 옆 칸이 지도를 덮는 방식</dd>
+</dl></div></section>
+
+<!-- S-06 -->
+<section class="screen"><div class="head"><span class="sid">S-06</span><h3>④ 홍보물 디자인 고르기</h3><span class="url">안내 막대 4칸</span></div>
+<div class="wf"><div class="bar">홍보물 디자인을 골라 주세요</div><div class="blk">코스 한눈에 보기(읽기 전용)</div><div class="two"><div class="blk">에디토리얼</div><div class="blk">여행계정</div><div class="blk">탑승권</div><div class="blk">인쇄형</div></div><div class="blk">종류: SNS 카드뉴스 · 포스터 · 리플릿</div><div><span class="btn">이 시안으로 정하기</span></div></div>
+<div class="desc"><div class="easyline">홍보물 옷을 고르는 곳이에요. 일정은 다시 묻지 않아요.</div><dl>
+<dt>UI</dt><dd>확정 코스 요약(읽기 전용), 테마 미리보기(앞 장/다음 장), 홍보물 종류, 코스 제목(선택)</dd>
+<dt>동작</dt><dd>이 시안으로 정하기 / 홍보물·번역 만들기 → S-07. 언어는 ①에서 고른 언어권을 따름</dd>
+<dt>막힐 때</dt><dd>코스 미확정 → “이 코스로 확정 · 홍보 준비” 먼저. 옛 버전·다른 안으로는 못 만듦</dd>
+</dl></div></section>
+
+<!-- S-07 -->
+<section class="screen"><div class="head"><span class="sid">S-07</span><h3>AI가 홍보물을 쓰고 있어요</h3></div>
+<div class="wf"><div class="bar">AI가 홍보물을 쓰고 있어요</div><div class="blk">장면 나누기 ✓ · 문구 ● · 번역 ○</div><div><span class="btn alt">그만두기</span></div></div>
+<div class="desc"><div class="easyline">홍보 문구를 쓰는 대기실이에요.</div><dl>
+<dt>동작</dt><dd>끝나면 S-08. 그만두기 가능</dd>
+<dt>막힐 때</dt><dd>“홍보물을 만들지 못했어요” + 이유 + 다시 만들기. 실패 기록은 목록에서 빠지지 않음(운영 로그에도 남음)</dd>
+</dl></div></section>
+
+<!-- S-08 -->
+<section class="screen"><div class="head"><span class="sid">S-08</span><h3>홍보물 확인 · 검토</h3></div>
+<div class="wf"><div class="bar">홍보물 확인 · [1 확인] [2 검토]</div><div class="two"><div class="blk" style="min-height:90px">시안 미리보기<br>‹ 앞 장 · 다음 장 ›</div><div class="blk">장면별 문구<br>[고치기] [원래 문구로]</div></div><div class="blk">검토: 주의 줄 · 공개에서 뺀 안내</div><div><span class="btn alt">휴대폰으로 보기</span> <span class="btn alt">인스타에 올리기</span> <span class="btn alt">톤 바꿔 다시 만들기…</span></div><div><span class="btn">결재 파일 · 제안서 만들기</span></div></div>
+<div class="desc"><div class="easyline">AI가 쓴 홍보물을 사람이 확인하고 고치는 곳이에요.</div><dl>
+<dt>UI</dt><dd>시안 넘겨 보기, 장면 → 홍보물, 장면별 문구(고치기·저장·AI 원래 문구로 되돌리기), 홍보물에 들어가는 짧은 글, 검토 칸(직원이 볼 주의만 한 줄 목록), 공개에서 뺀 안내</dd>
+<dt>동작</dt><dd><ul><li>휴대폰으로 보기 → 관광객 화면 미리보기(T-01)</li><li>인스타에 올리기 → 확인 창 → 3~5분 뒤 게시</li><li>다시 만들기·톤 바꾸기 → S-07 / ← 코스로 돌아가기 → S-04</li><li>결재 파일·제안서 만들기 → S-09</li></ul></dd>
+<dt>규칙</dt><dd>내부 경고·출처 메모는 여기만. 홍보물에는 구매자 QR·주소를 넣지 않음</dd>
+</dl></div></section>
+
+<!-- S-09 -->
+<section class="screen"><div class="head"><span class="sid">S-09</span><h3>파일 받기 · 보내기</h3></div>
+<div class="wf"><div class="bar">파일 받기 · 보내기</div><div class="blk">결재 파일 · 제안서 · 홍보물 묶음 [열기]</div><div class="blk">디자인 ZIP [받기]</div><div class="blk">세 파일 대조 ✓</div><div><span class="btn">메일로 보내기</span></div></div>
+<div class="desc"><div class="easyline">마지막 결과물을 받아 가거나 메일로 보내는 곳이에요. 여기서는 AI를 부르지 않아요.</div><dl>
+<dt>UI</dt><dd>문서 3종 열기(인쇄→PDF), 디자인 ZIP, 세 파일 대조 결과, 메일로 보내기(받는 사람·첨부할 파일 고르기·미리보기)</dd>
+<dt>동작</dt><dd>저장된 결과만 코드가 묶고, 세 파일의 코스·수치·경고가 같은지 대조. 메일은 Resend로 발송</dd>
+<dt>막힐 때</dt><dd>수정 필요 표현이 남아 있으면 새 최종 파일을 막음 / 메일 실패 시 이유 표시</dd>
+</dl></div></section>
+
+<!-- 5 -->
+<h2 id="s5">5. 관광객·판매 화면</h2>
+<div class="easy"><b>쉽게 말하면</b>
+관광객은 로그인 없이 휴대폰으로 봅니다. 고른 것은 <b>그 휴대폰에만</b> 기억돼요(서버로 안 감). 캐릭터 지도는 “미리 둘러보기”이지 실제 길 안내가 아니에요.</div>
+
+<section class="screen tour"><div class="head"><span class="sid">T-01</span><h3>여행 안내</h3><span class="url">/tour?id=… · 공개</span></div>
+<div class="wf phone"><div class="bar">코스 이름 · [KO|JA|…]</div><div class="blk">오전 · 관광지</div><div class="blk">점심 · 내 점심을 골라보세요</div><div class="blk">저녁 고르기 · 치킨 포함 후보</div><div class="blk">밤</div><div><span class="btn">캐릭터와 코스 둘러보기</span></div></div>
+<div class="desc"><div class="easyline">관광객의 여행 안내서예요.</div><dl>
+<dt>UI</dt><dd>일정(시간대·순서), 언어 단추(①에서 고른 언어만), 점심 후보, 저녁 후보(치킨 포함, 다른 곳도 자유), 지도 앱 링크</dd>
+<dt>동작</dt><dd>후보 고르기 → 이 휴대폰 메모에 저장 · 개인 선택 초기화 가능. 캐릭터와 코스 둘러보기 → T-02</dd>
+<dt>규칙</dt><dd>식사는 개별 결제, 예약·쿠폰 아님. 가족 코스는 술 없이</dd>
+</dl></div></section>
+
+<section class="screen tour"><div class="head"><span class="sid">T-02</span><h3>캐릭터 지도</h3><span class="url">/tour/walk · 공개</span></div>
+<div class="wf phone"><div class="blk" style="min-height:120px;background:#eef5ef">3D 지도<br>포롱이·여울이<br>정류장 점프</div><div class="blk">지금 칸 카드 · 저녁/밤 고르기</div><div><span class="btn alt">이전</span> <span class="btn">다음 정류장</span></div><div><span class="btn alt">지도 앱 ↗</span></div></div>
+<div class="desc"><div class="easyline">캐릭터가 하루를 미리 걸어 보여 주는 화면이에요.</div><dl>
+<dt>UI</dt><dd>정류장 점프, 낮엔 크로스백·저녁/밤엔 별랜턴, 장소 카드, 점심은 쉬는 캐릭터·자유 권역</dd>
+<dt>동작</dt><dd>다음 정류장 / 다음 관광부터 보기 / 저녁·밤 칸 미리 고르기(T-01과 같은 메모) / 실제 길은 지도 앱</dd>
+<dt>규칙</dt><dd>내 위치 추적·실시간 안내 아님. 대중교통·식사 구간을 걷기로 재생하지 않음</dd>
+</dl></div></section>
+
+<section class="screen tour"><div class="head"><span class="sid">T-03</span><h3>판매 소개 시안</h3><span class="url">/product · 공개</span></div>
+<div class="wf"><div class="bar">상품 소개</div><div class="blk">코스 요약 · 숙박 항목(미정)</div><div class="blk">결제 버튼 없음</div></div>
+<div class="desc"><div class="easyline">여행사가 팔 때 쓸 소개 페이지의 시안이에요.</div><dl>
+<dt>규칙</dt><dd>숙소·가격·포함 혜택·계약은 정하지 않음. 결제 기능 없음</dd>
+</dl></div></section>
+
+<!-- 6 -->
+<h2 id="s6">6. 운영자 화면</h2>
+<section class="screen admin"><div class="head"><span class="sid">A-01</span><h3>운영 로그</h3><span class="url">/admin/</span></div>
+<div class="wf"><div class="bar">운영 로그 · [담당자 화면 ↗]</div><div class="blk">운영 진단(지금 상태)</div><div class="blk">기획 실행 목록 · 홍보 실행(성공·실패·이유·시간)</div><div class="blk">원본 로그 파일 열기</div></div>
+<div class="desc"><div class="easyline">고장이 났을 때 원인을 찾는 정비실이에요.</div><dl>
+<dt>UI</dt><dd>운영 진단, 실행 목록, 홍보 실행 기록, 원본 로그(AI_오류.json 등)</dd>
+<dt>동작</dt><dd>읽기만 함. 기획·코스를 바꾸지 않음</dd>
+</dl></div></section>
+<section class="screen admin"><div class="head"><span class="sid">A-02</span><h3>장소 위치 검토</h3><span class="url">/admin/places-review</span></div>
+<div class="wf"><div class="two"><div class="blk">신고된 장소 목록</div><div class="blk" style="background:#eef5ef">지도 핀</div></div><div><span class="btn">위치 확정</span></div></div>
+<div class="desc"><div class="easyline">직원이 “위치가 이상해요”로 알린 장소를 확인해 고치는 곳이에요.</div><dl>
+<dt>동작</dt><dd>신고 확인 → 좌표 확정(<code>/api/place-review/confirm</code>)</dd>
+</dl></div></section>
+
+<!-- 7 -->
+<h2 id="s7">7. 모든 화면 공통 규칙</h2>
+<table>
+<tr><th style="width:22%">규칙</th><th>내용</th></tr>
+<tr><td>오류 안내</td><td>문제를 보일 때는 <b>원인 + 다음에 할 일</b>을 같이. 앱이 계산한 가정 시각은 막지 않고 “뒤로 미는” 안내, 확정 시각만 약속으로</td></tr>
+<tr><td>오래 걸리는 일</td><td>AI 작업은 진행 표시 + 다른 화면 이동 가능 + 위쪽 칩으로 복귀</td></tr>
+<tr><td>저장·버전</td><td>조회만으로 저장된 코스를 바꾸지 않음. 수정하면 새 버전, 예전 버전 보존</td></tr>
+<tr><td>공개·내부 분리</td><td>경고·출처·검토 메모는 직원 화면에만. 홍보물·관광객 화면·제출 파일에는 공개 사본만</td></tr>
+<tr><td>화면 크기</td><td>직원 화면 PC 기준(900px·720px 이하 접힘). 관광객 화면 휴대폰 우선</td></tr>
+<tr><td>지도 실패</td><td>카카오 지도가 안 뜨면 점·선만 그린 대체 그림</td></tr>
+<tr><td>언어</td><td>직원 화면 한국어. 관광객 화면·홍보물은 ①에서 고른 언어권(외국인 먼저)</td></tr>
+</table>
+
+<!-- 8 -->
+<h2 id="s8">8. 검토: 빠진 것·잘못된 것</h2>
+<div class="easy"><b>쉽게 말하면</b>
+코드와 기존 문서를 맞대 보고 찾은 구멍이에요. <span class="tag t-no">꼭</span>은 팀이 먼저 정하거나 고칠 것, <span class="tag t-warn">보완</span>은 화면에 더 필요한 것, <span class="tag t-info">문서</span>는 설명만 맞추면 되는 것입니다.</div>
+<ol class="review">
+<li><span class="tag t-no">꼭</span> <b>점심 규칙이 문서끼리 서로 다름.</b> CLAUDE.md·결정사항 문서는 “점심은 식당 후보 없이 자유시간”인데, 12/03 결정과 실제 화면은 <b>점심 후보를 보여 줍니다</b>(“내 점심을 골라보세요”). 기준 문서를 12/03 결정으로 고쳐야 발표·심사에서 말이 엇갈리지 않아요. (CLAUDE.md는 공용 파일이라 팀에 알리고 고치기)</li>
+<li><span class="tag t-no">꼭</span> <b>유저플로우 v2(11/29)가 지금 화면과 다름.</b> ①“이 코스로 확정” 뒤 “홍보 준비”가 따로 → 지금은 <b>“○안으로 홍보물 만들기” 한 버튼</b> ②첫 코스 먼저 보기 → 지금은 다 끝나면 자동 이동 ③인스타 올리기·메일 보내기·로그인이 v2에 없음. 이 문서를 기준으로 v3를 내거나 v2에 “바뀐 점” 표를 붙이는 게 좋아요.</li>
+<li><span class="tag t-warn">보완</span> <b>관광객이 <code>/tour</code> 주소를 받는 화면·방법이 없음.</b> 홍보물에서 QR을 뺐기 때문에, 구매자에게 링크를 주는 길이 흐름도에서 끊겨 있어요(점선 상자). 발표에서 질문받을 수 있으니 “여행사가 구매 확인 뒤 문자·메일로 전달(운영 검토)”처럼 한 줄 설명이 필요합니다.</li>
+<li><span class="tag t-warn">보완</span> <b>로그아웃 위치·로그인 실패 화면이 설계에 없음.</b> 공용 PC에서 쓸 수 있으니 로그아웃 버튼 위치를 정해 두세요.</li>
+<li><span class="tag t-warn">보완</span> <b>빈 화면(처음 쓰는 사람)·404 화면.</b> 지난 코스가 0개일 때, 지워진 코스 주소로 들어왔을 때 보여 줄 화면이 정해져 있지 않아요(지금은 서버 글자 “없는 페이지”).</li>
+<li><span class="tag t-warn">보완</span> <b>인스타 올리기는 되돌릴 수 없는 일.</b> 확인 창은 있지만, “누가 언제 올렸는지” 기록과 잘못 올렸을 때 내리는 방법이 화면에 없어요.</li>
+<li><span class="tag t-warn">보완</span> <b>관광객 화면 언어 검수.</b> 일본어는 검수표가 있지만 영어·중국어(간체·번체)는 원어민 검토 전입니다. 화면설계에 “검수 전” 상태를 표시할지 정해야 해요.</li>
+<li><span class="tag t-info">문서</span> <b>화면 번호(ID)가 없었음.</b> 이 문서에서 S-00~S-09, T-01~T-03, A-01~A-02를 새로 붙였어요. 팀이 이 번호로 부르면 대화가 쉬워집니다.</li>
+<li><span class="tag t-info">문서</span> <b>쓰지 않는 옛 관리자 화면 파일.</b> <code>app/관리자화면/index.html</code>(옛 ‘코스 기획 관리자 창’)은 더 이상 열리지 않아요. <code>/admin/</code>은 운영 로그입니다. 헷갈리지 않게 보관 폴더로 옮기는 걸 추천해요.</li>
+<li><span class="tag t-info">문서</span> <b>“치킨의 수도”는 제목에만.</b> 12/03 결정(외국인 먼저)에 따라 화면 문구에서 치킨을 앞세우지 않는지 홍보 화면 검토 때 함께 보면 좋아요.</li>
+</ol>
+
+<footer>근거: app/담당자화면/plan.js · promo.js · tour-map.js · app/서버/관리자조회.py · 입구잠금.py · app/작업현황.md(12/04) · inventory/유저플로우/v2 · 12/03~12/04 사용자 결정 메모. 뼈대 그림은 실제 화면을 단순하게 그린 것이며 크기·색은 실제와 다를 수 있습니다.</footer>
+</div>
+</body>
+</html>

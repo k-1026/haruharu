@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하루하루 · 시스템 아키텍처 설계서 (1204)</title>
+<style>
+:root{--ink:#1f2430;--sub:#5b6272;--line:#dfe3ea;--bg:#f7f8fa;--card:#fff;--blue:#2f6fd6;--blue-bg:#eaf2ff;--green:#2f8a6b;--green-bg:#e9f7f1;--purple:#7a55b8;--purple-bg:#f3eefd;--amber:#b7791f;--amber-bg:#fff6e5;--red:#c0444f;--red-bg:#fdeeee;--gray-bg:#f1f3f6}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;font-size:16px}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:22px;margin:56px 0 12px;padding-top:12px;border-top:2px solid var(--ink);letter-spacing:-.01em}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:6px 0}
+.meta{color:var(--sub);font-size:14px}
+.easy{background:var(--amber-bg);border-left:5px solid var(--amber);padding:12px 16px;border-radius:8px;margin:12px 0 18px}
+.easy b:first-child{display:block;color:var(--amber);font-size:13px;letter-spacing:.04em;margin-bottom:2px}
+.toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin:22px 0}
+.toc ol{margin:6px 0 0;padding-left:20px;columns:2}
+.toc a{color:var(--blue);text-decoration:none}
+table{width:100%;border-collapse:collapse;background:var(--card);margin:10px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+th{background:var(--gray-bg);font-weight:700}
+code{background:var(--gray-bg);padding:1px 5px;border-radius:4px;font-size:13px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;font-weight:700;white-space:nowrap}
+.t-ok{background:var(--green-bg);color:var(--green)}.t-warn{background:var(--amber-bg);color:var(--amber)}.t-no{background:var(--red-bg);color:var(--red)}.t-info{background:var(--blue-bg);color:var(--blue)}
+/* 구성도 */
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:14px 0;overflow-x:auto}
+.layer{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:stretch;margin:0 0 10px;min-width:860px}
+.layer>.lbl{display:flex;flex-direction:column;justify-content:center;font-weight:800;font-size:14px;padding:10px;border-radius:10px;background:var(--gray-bg);text-align:center}
+.layer>.lbl small{font-weight:500;color:var(--sub);font-size:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.box{flex:1;min-width:150px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:13.5px}
+.box b{display:block;font-size:14.5px}
+.box small{color:var(--sub)}
+.b-user{border-color:var(--blue);background:var(--blue-bg)}
+.b-srv{border-color:var(--green);background:var(--green-bg)}
+.b-ai{border-color:var(--purple);background:var(--purple-bg)}
+.b-ext{border-color:var(--amber);background:var(--amber-bg)}
+.b-db{border-color:#4a7f9d;background:#e8f3f8}
+.arrow{min-width:860px;text-align:center;color:var(--sub);font-size:13px;margin:-2px 0 8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid}
+.l-user::before{background:var(--blue-bg);border-color:var(--blue)!important}.l-srv::before{background:var(--green-bg);border-color:var(--green)!important}.l-ai::before{background:var(--purple-bg);border-color:var(--purple)!important}.l-ext::before{background:var(--amber-bg);border-color:var(--amber)!important}.l-db::before{background:#e8f3f8;border-color:#4a7f9d!important}
+.flow{display:flex;align-items:stretch;gap:0;overflow-x:auto;margin:10px 0}
+.flow .st{flex:1;min-width:150px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px}
+.flow .st b{display:block}
+.flow .ar{align-self:center;padding:0 6px;color:var(--sub);font-weight:700}
+.review li{margin:6px 0}
+.sev{font-weight:800}
+.spec td{font-size:13.5px;padding:6px 10px}.spec small{color:var(--sub)}h4{font-size:15px;margin:22px 0 6px}.erd{min-width:900px;display:block}
+footer{margin-top:60px;color:var(--sub);font-size:13px}
+@media print{body{background:#fff}.wrap{padding:0}h2{break-before:auto}.diagram,.spec{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>하루하루 · 시스템 아키텍처 설계서</h1>
+<p class="meta">대구 체류관광 기획 AI 에이전트 · 작성 2026-12-04 · 기준: 브랜치 <code>codex/faster-planning-1124</code> 최근 커밋 524f742의 실제 코드</p>
+<div class="easy"><b>쉽게 말하면</b>
+이 문서는 “하루하루가 <b>어디에서 돌아가고</b>, <b>무엇과 연결돼 있고</b>, <b>무엇으로 만들었는지</b>”를 그린 지도입니다. 집으로 치면 설계 도면이에요. 방(화면)이 어떻게 생겼는지는 <a href="화면설계서_IA_1204.html">화면설계서</a>, 저장하는 표(ERD·테이블 정의서)는 <a href="DB설계서_1204.html">DB 설계서</a>, 주고받는 요청은 <a href="인터페이스_API_설계서_1204.html">인터페이스(API) 설계서</a>에 따로 있습니다.</div>
+
+<nav class="toc"><b>목차</b><ol>
+<li><a href="#s1">한눈에 보는 전체 구성도</a></li>
+<li><a href="#s2">서버 구성</a></li>
+<li><a href="#s3">네트워크와 접속 주소</a></li>
+<li><a href="#s4">AI 에이전트 구성</a></li>
+<li><a href="#s5">외부 연계(바깥 서비스)</a></li>
+<li><a href="#s6">데이터 저장 구조</a></li>
+<li><a href="#s7">기술 스택</a></li>
+<li><a href="#s8">보안·비밀값</a></li>
+<li><a href="#s9">장애 대비·운영</a></li>
+<li><a href="#s10">검토: 빠진 것·잘못된 것</a></li>
+</ol></nav>
+
+<!-- 1 -->
+<h2 id="s1">1. 한눈에 보는 전체 구성도</h2>
+<div class="easy"><b>쉽게 말하면</b>
+위에서 아래로 읽으세요. <b>사람</b>이 브라우저로 들어오면 → <b>우리 서버</b> 하나가 받아서 → 필요하면 <b>AI</b>에게 묻고, <b>지도·길찾기 회사</b>에 묻고 → 결과를 <b>저장소</b>에 적어 둡니다. 서버는 딱 하나이고, 나머지는 모두 “빌려 쓰는 바깥 서비스”예요.</div>
+
+<div class="diagram" role="img" aria-label="전체 시스템 구성도">
+  <div class="layer"><div class="lbl">① 쓰는 사람<small>브라우저</small></div>
+    <div class="row">
+      <div class="box b-user"><b>기획 직원</b>PC 브라우저 · <code>/plan/</code><br><small>팀 공용 비밀번호로 로그인</small></div>
+      <div class="box b-user"><b>팀 운영자</b>PC 브라우저 · <code>/admin/</code><br><small>로그·오류·장소 위치 확인</small></div>
+      <div class="box b-user"><b>관광객(구매자)</b>휴대폰 브라우저 · <code>/tour</code><br><small>로그인 없음, 공개</small></div>
+      <div class="box b-user"><b>여행사</b>판매 소개 시안 · <code>/product</code><br><small>결제 없는 미리보기</small></div>
+    </div></div>
+  <div class="arrow">▼ 인터넷(HTTPS) — Railway가 주는 주소로 들어옴 ▼</div>
+  <div class="layer"><div class="lbl">② 우리 서버<small>Railway 1대</small></div>
+    <div class="row">
+      <div class="box b-srv"><b>입구 잠금</b><small>입구잠금.py</small><br>직원 화면은 비밀번호, 관광객 화면은 열어 둠</div>
+      <div class="box b-srv"><b>웹 서버</b><small>관리자조회.py (Python 기본 웹서버)</small><br>화면 파일 주기 + <code>/api/…</code> 요청 받기</div>
+      <div class="box b-srv"><b>5단계 일꾼</b><small>단계1~5 폴더</small><br>조건 → 수요 → 코스 → 홍보 → 산출물</div>
+      <div class="box b-srv"><b>코드 검사</b><small>시간표·운영·이동·표현 검사</small><br>AI가 쓴 것을 코드가 다시 확인</div>
+    </div></div>
+  <div class="arrow">▼ 필요할 때만 바깥에 물어봄 ▼</div>
+  <div class="layer"><div class="lbl">③ AI<small>글 쓰고 판단</small></div>
+    <div class="row">
+      <div class="box b-ai"><b>Google Gemini</b>배포 서버의 주 AI<br><small>수요 요약·코스·검증·홍보 문구·번역</small></div>
+      <div class="box b-ai"><b>Groq</b>예비 AI(설정으로 바꿈)</div>
+      <div class="box b-ai"><b>Claude</b>내 컴퓨터 시험용(설정으로 바꿈)</div>
+    </div></div>
+  <div class="layer"><div class="lbl">④ 바깥 서비스<small>빌려 씀</small></div>
+    <div class="row">
+      <div class="box b-ext"><b>카카오</b>지도 그리기 · 주소→좌표</div>
+      <div class="box b-ext"><b>TMAP</b>걷는 길·도보 시간</div>
+      <div class="box b-ext"><b>ODsay</b>버스·지하철 길</div>
+      <div class="box b-ext"><b>Resend</b>메일 보내기</div>
+      <div class="box b-ext"><b>GitHub → 인스타</b>카드뉴스 자동 게시</div>
+    </div></div>
+  <div class="layer"><div class="lbl">⑤ 저장소<small>기억하는 곳</small></div>
+    <div class="row">
+      <div class="box b-db"><b>Supabase</b>기획 기록 <code>run_files</code> · 이동시간 <code>travel_auto</code> · 걷는 길 <code>tmap_routes</code></div>
+      <div class="box b-db"><b>Git 저장소 안 자료</b>장소 목록 CSV · 지침 · 조사자료<br><small>코드와 함께 서버에 올라감(읽기 전용)</small></div>
+      <div class="box b-db"><b>서버 임시 폴더</b><code>.cache</code> 등<br><small>서버가 다시 켜지면 사라짐</small></div>
+    </div></div>
+  <div class="legend"><span class="l-user">사람·화면</span><span class="l-srv">우리 서버</span><span class="l-ai">AI</span><span class="l-ext">바깥 서비스</span><span class="l-db">저장소</span></div>
+</div>
+
+<!-- 2 -->
+<h2 id="s2">2. 서버 구성</h2>
+<div class="easy"><b>쉽게 말하면</b>
+서버(24시간 켜져 있는 컴퓨터)는 <b>Railway</b>라는 회사에서 빌린 <b>한 대</b>뿐입니다. GitHub에 코드를 올리면 Railway가 알아서 새 판으로 바꿔 켜 줍니다(자동 배포). 내 컴퓨터에서도 똑같은 서버를 켜서 시험할 수 있어요.</div>
+<table>
+<tr><th style="width:22%">항목</th><th>내용</th><th style="width:30%">왜 이렇게 했나</th></tr>
+<tr><td>호스팅(서버 빌리기)</td><td>Railway · Docker 상자(<code>python:3.15-slim</code>) 하나</td><td>설치 없이 GitHub와 연결만 하면 배포됨</td></tr>
+<tr><td>켜는 명령</td><td><code>python -m app.서버.관리자조회 --자동수집끄기</code></td><td>켤 때마다 바깥 API를 부르지 않게 해 비용·시간 절약</td></tr>
+<tr><td>살아 있나 확인</td><td><code>/healthz</code> — Railway가 120초 안에 답을 기다림, 실패하면 최대 3번 다시 켬</td><td>서버가 멈추면 자동으로 되살리기</td></tr>
+<tr><td>웹 서버 방식</td><td>Python 기본 <code>ThreadingHTTPServer</code> — 요청마다 일꾼(스레드)을 하나씩 붙임</td><td>바깥 부품 없이 가볍게. 대신 많은 사람이 동시에 쓰는 데는 약함</td></tr>
+<tr><td>오래 걸리는 일</td><td>AI 기획·홍보 만들기는 뒤에서 돌리고, 화면은 <code>/api/plan/status</code>·<code>/api/events</code>로 진행 상황을 받아 봄</td><td>몇 분 걸리는 AI 작업 중에도 화면이 멈추지 않게</td></tr>
+<tr><td>배포 흐름</td><td>내 컴퓨터 → GitHub 브랜치 push → Railway 자동 빌드·배포</td><td>사람이 서버에 직접 들어가지 않아도 됨</td></tr>
+</table>
+
+<h3>서버 안의 부품(폴더)</h3>
+<table>
+<tr><th style="width:24%">폴더</th><th>하는 일</th></tr>
+<tr><td><code>app/서버</code></td><td>웹 서버, 입구 잠금, 관리자 조회·운영 진단, 관광객 걷기 화면</td></tr>
+<tr><td><code>app/공통</code></td><td>AI 부르기(Gemini·Groq·Claude), 기획 실행 순서, 총괄, 저장 창구(파일/Supabase), 오류 기록</td></tr>
+<tr><td><code>app/단계1_기획조건</code></td><td>계절·언어권·지역·기간 조건 정리</td></tr>
+<tr><td><code>app/단계2_수요근거</code></td><td>CSV·XLSX 올리기, 근거 뽑기</td></tr>
+<tr><td><code>app/단계3_코스검토</code></td><td>코스 조립, 시간표·운영·도보 검사, 길찾기(TMAP·ODsay·카카오), 식사 후보, 코스 수정</td></tr>
+<tr><td><code>app/단계4_홍보검토</code></td><td>홍보 문구·번역, 디자인 테마 4종, 표현 검사, 판매 시안, 인스타 보내기</td></tr>
+<tr><td><code>app/단계5_산출물</code></td><td>결재 파일·제안서·홍보물 묶음(HTML/워드), 공개 자료, 메일 보내기</td></tr>
+<tr><td><code>app/담당자화면</code> · <code>app/관리자화면</code></td><td>브라우저가 받아 가는 화면 파일(HTML·CSS·JS)</td></tr>
+<tr><td><code>app/시험</code> · <code>app/하네스</code></td><td>자동 시험(약 850개), AI 결과 점수표</td></tr>
+</table>
+
+<!-- 3 -->
+<h2 id="s3">3. 네트워크와 접속 주소</h2>
+<div class="easy"><b>쉽게 말하면</b>
+주소마다 “문”이 다릅니다. <b>직원 문</b>은 비밀번호로 잠겨 있고, <b>관광객 문</b>은 누구나 열 수 있어요. 서버는 정해진 주소 이름(Host)으로 들어온 요청만 받아서 엉뚱한 주소로 흉내 내는 접근을 막습니다.</div>
+<table>
+<tr><th style="width:22%">문(주소)</th><th>누가</th><th>잠금</th><th>설명</th></tr>
+<tr><td><code>/plan/</code></td><td>기획 직원</td><td><span class="tag t-warn">비밀번호</span></td><td>기획 → 코스 → 홍보 → 파일까지 하는 메인 화면</td></tr>
+<tr><td><code>/admin/</code>, <code>/admin/places-review</code></td><td>팀 운영자</td><td><span class="tag t-warn">비밀번호</span></td><td>운영 로그(기획·홍보 실행, 오류, 진단)와 장소 위치 검토</td></tr>
+<tr><td><code>/api/…</code></td><td>화면이 내부에서 부름</td><td><span class="tag t-warn">비밀번호</span></td><td>기획 시작·상태·확정·홍보·메일·인스타 등 약 60개 (단, <code>/api/walk-route</code>만 공개)</td></tr>
+<tr><td><code>/tour</code>, <code>/tour/walk</code></td><td>관광객</td><td><span class="tag t-ok">공개</span></td><td>휴대폰 여행 안내·캐릭터 지도</td></tr>
+<tr><td><code>/product</code></td><td>여행사·누구나</td><td><span class="tag t-ok">공개</span></td><td>결제 없는 판매 소개 시안</td></tr>
+<tr><td><code>/login</code>, <code>/logout</code>, <code>/healthz</code></td><td>모두</td><td><span class="tag t-ok">공개</span></td><td>로그인, 로그아웃, 살아 있나 확인</td></tr>
+</table>
+<ul>
+<li><b>로그인 방식:</b> 팀 공용 비밀번호 1개. 맞으면 서명된 쿠키(브라우저가 기억하는 출입증)를 14일 동안 줍니다. 비밀번호를 바꾸면 예전 출입증은 모두 무효가 돼요.</li>
+<li><b>허용 주소:</b> <code>localhost</code>, Railway 주소(<code>RAILWAY_PUBLIC_DOMAIN</code>), 따로 적은 주소(<code>HARUHARU_PUBLIC_HOST</code>)만 받습니다.</li>
+<li><b>암호화(HTTPS):</b> Railway가 앞단에서 처리합니다. 우리 서버 안에서는 일반 HTTP로 받습니다.</li>
+</ul>
+
+<!-- 4 -->
+<h2 id="s4">4. AI 에이전트 구성</h2>
+<div class="easy"><b>쉽게 말하면</b>
+AI는 한 명이 아니라 <b>역할을 나눈 여러 명</b>입니다. 각자 정해진 일만 하고, <b>사실(시간·거리·장소 이름)은 코드가 채우고 다시 검사</b>해요. AI가 지어낸 내용이 그대로 나가지 않게 하는 장치입니다. 1~5단계 순서를 지휘하는 오케스트레이터는 <a href="에이전트_구성도_오케스트레이터_1204.html">오케스트레이터 구성도</a>, 에이전트별 역할은 <a href="에이전트_구성도_1204.html">에이전트 구성도</a>에 있어요.</div>
+<div class="flow">
+<div class="st"><b>1 기획 조건</b>계절·언어권·지역·기간 정리<br><small>주로 코드</small></div><div class="ar">→</div>
+<div class="st"><b>2 수요 근거</b>수요 요약 AI<br><small>코드가 고른 근거만 읽음</small></div><div class="ar">→</div>
+<div class="st"><b>3 코스</b>코스 주문서 AI · 독립 검증 AI<br><small>+ 코드 검사 · 총괄은 웹에선 규칙 코드(자료수집 꺼짐)</small></div><div class="ar">→</div>
+<div class="st"><b>4 홍보</b>홍보 검토 AI<br><small>문구·번역·장면</small></div><div class="ar">→</div>
+<div class="st"><b>5 산출물</b>AI 없음<br><small>저장된 결과를 코드가 묶고 대조</small></div>
+</div>
+<table>
+<tr><th style="width:22%">설정</th><th>내용</th></tr>
+<tr><td>AI 고르기</td><td><code>AI_PROVIDER</code> = gemini / groq / claude. 배포 서버는 Gemini + 예비 Groq, Claude는 로컬 실행용</td></tr>
+<tr><td>모델</td><td><code>GEMINI_MODEL</code>(예비 <code>GEMINI_MODEL_2</code>, 예비 열쇠 <code>GEMINI_API_KEY_2</code>)</td></tr>
+<tr><td>붐빌 때(503)</td><td>5·15·45초 쉬고 최대 4번 다시 물음. 그래도 안 되면 “1~2분 뒤 다시 시작” 안내</td></tr>
+<tr><td>제한 시간</td><td><code>AI_TIMEOUT_SECONDS</code></td></tr>
+<tr><td>AI가 볼 수 있는 것</td><td>저장소의 지침·조사자료 읽기·찾기만(쓰기 불가)</td></tr>
+</table>
+
+<!-- 5 -->
+<h2 id="s5">5. 외부 연계(바깥 서비스)</h2>
+<div class="easy"><b>쉽게 말하면</b>
+우리가 직접 만들지 않고 <b>빌려 쓰는 서비스</b> 목록입니다. 각각 열쇠(API 키 = 사용 허가 번호)가 필요하고, 하나가 고장 나도 앱 전체가 멈추지 않게 만들어 두었습니다.</div>
+<table>
+<tr><th style="width:15%">서비스</th><th style="width:24%">무엇에 쓰나</th><th style="width:22%">열쇠(설정 이름)</th><th>고장 나면</th></tr>
+<tr><td><b>Google Gemini</b></td><td>수요 요약·코스·검증·홍보 문구·번역</td><td><code>GEMINI_API_KEY</code></td><td>재시도 후 멈춤 안내. AI가 필요한 단계만 못 함</td></tr>
+<tr><td><b>Groq</b></td><td>예비 AI</td><td><code>GROQ_API_KEY</code></td><td>설정으로 바꿔 쓸 때만 영향</td></tr>
+<tr><td><b>카카오 지도</b></td><td>직원·관광객 지도 그리기(브라우저에서)</td><td><code>KAKAO_JS_KEY</code></td><td>바탕 지도 없이 점·선만 그린 대체 그림으로 보여 줌</td></tr>
+<tr><td><b>카카오 로컬</b></td><td>주소·장소 이름 → 좌표</td><td><code>KAKAO_REST_API_KEY</code></td><td>저장된 좌표 사용</td></tr>
+<tr><td><b>TMAP(SK)</b></td><td>걷는 길·도보 시간</td><td><code>TMAP_APP_KEY</code></td><td>저장된 길 사용, 없으면 직선 거리로 어림</td></tr>
+<tr><td><b>ODsay</b></td><td>버스·지하철 길</td><td><code>ODSAY_API_KEY</code></td><td>“지도 앱에서 확인” 안내</td></tr>
+<tr><td><b>Supabase</b></td><td>기록·이동시간 저장(데이터베이스)</td><td><code>SUPABASE_URL</code>, <code>SUPABASE_SECRET_KEY</code></td><td>저장 실패 기록, 앱은 계속</td></tr>
+<tr><td><b>Resend</b></td><td>결과 파일을 메일로 보내기</td><td><code>RESEND_API_KEY</code>, <code>RESEND_FROM</code></td><td>메일만 실패 안내</td></tr>
+<tr><td><b>GitHub → 인스타</b></td><td>카드뉴스를 별도 저장소에 올리고 게시 신호 보내기(그쪽 자동 실행이 인스타에 게시)</td><td><code>INSTA_GITHUB_TOKEN</code></td><td>파일만 올라가면 다음 날 오전 10시 게시로 안내</td></tr>
+<tr><td><b>지도 앱 링크</b></td><td>실제 길찾기는 카카오맵·네이버지도로 넘김</td><td>필요 없음</td><td>—</td></tr>
+<tr><td><b>Google Fonts</b></td><td>일부 홍보물 글꼴</td><td>필요 없음</td><td>기본 글꼴로 보임</td></tr>
+</table>
+
+<!-- 6 -->
+<h2 id="s6">6. 데이터 저장 구조</h2>
+<div class="easy"><b>쉽게 말하면</b>
+기억할 것은 세 군데에 나눠 둡니다. <b>오래 남길 기록</b>은 Supabase(인터넷 데이터베이스)에, <b>바뀌지 않는 자료</b>(장소 목록·지침)는 코드와 함께, <b>잠깐 쓰는 것</b>은 서버 임시 폴더에. 임시 폴더는 서버가 다시 켜지면 지워져요.</div>
+<table>
+<tr><th style="width:24%">저장 위치</th><th>무엇을</th><th style="width:18%">상태</th></tr>
+<tr><td>Supabase <code>run_files</code></td><td>기획 한 건의 모든 파일(조건·근거·코스 버전·홍보·산출물·AI 오류)</td><td><span class="tag t-ok">사용 중</span></td></tr>
+<tr><td>Supabase <code>travel_auto</code></td><td>자동 계산한 이동시간</td><td><span class="tag t-ok">사용 중</span></td></tr>
+<tr><td>Supabase <code>tmap_routes</code></td><td>TMAP 걷는 길(941구간, 12/04 올림)</td><td><span class="tag t-ok">사용 중</span></td></tr>
+<tr><td>Git 저장소(코드와 함께)</td><td>장소 목록 CSV, 지침, 조사자료, 기존 상품 목록, 캐릭터 그림</td><td><span class="tag t-ok">읽기 전용</span></td></tr>
+<tr><td>서버 임시 폴더</td><td><code>.cache</code>(걷는 길 등 — 걷는 길은 Supabase에도 있어 다시 받아 옴), 만든 파일 임시본</td><td><span class="tag t-warn">재시작 시 사라짐</span></td></tr>
+<tr><td>관광객 휴대폰</td><td>저녁·밤 고른 것(기기 메모, localStorage)</td><td><span class="tag t-info">서버에 안 감</span></td></tr>
+</table>
+<p>저장 방식은 <code>HARUHARU_STORE</code>로 고릅니다. <code>supabase</code>면 Supabase, 아니면 내 컴퓨터 파일(<code>app/runs</code>).</p>
+<p>Supabase 표 15개의 연결(ERD)과 칸 설명(테이블 정의서)은 <a href="DB설계서_1204.html">DB 설계서</a>에 있습니다.</p>
+
+<!-- 7 -->
+<h2 id="s7">7. 기술 스택</h2>
+<div class="easy"><b>쉽게 말하면</b>
+“무슨 재료로 만들었나”입니다. 일부러 <b>바깥 부품을 아주 적게</b> 썼어요. 부품이 적으면 고장 날 곳도 적고 설치도 쉽기 때문입니다.</div>
+<table>
+<tr><th style="width:18%">구분</th><th>쓴 것</th><th style="width:34%">한 줄 설명</th></tr>
+<tr><td>서버 언어</td><td>Python 3.15</td><td>읽기 쉬운 프로그래밍 언어</td></tr>
+<tr><td>웹 서버</td><td>Python 기본 <code>http.server</code></td><td>Flask 같은 큰 도구 없이 직접</td></tr>
+<tr><td>추가 부품</td><td><code>google-genai</code>(Gemini), <code>openpyxl</code>(엑셀 읽기), <code>qrcode</code>(QR 그림)</td><td>딱 3개</td></tr>
+<tr><td>화면</td><td>HTML · CSS · 순수 JavaScript</td><td>React 같은 틀 없이</td></tr>
+<tr><td>지도</td><td>카카오 지도 SDK, Three.js(관광객 3D 캐릭터 지도), Leaflet(홍보 시안 지도)</td><td>2D 지도 + 캐릭터 지도</td></tr>
+<tr><td>글꼴</td><td>Pretendard, 동해독도체(홍보물)</td><td>무료 글꼴</td></tr>
+<tr><td>AI</td><td>Gemini(주), Groq·Claude(바꿔 쓰기)</td><td>설정 한 줄로 교체</td></tr>
+<tr><td>데이터베이스</td><td>Supabase(PostgreSQL)</td><td>인터넷 표 저장소</td></tr>
+<tr><td>배포</td><td>Docker + Railway, GitHub</td><td>push하면 자동 배포</td></tr>
+<tr><td>시험</td><td>Python unittest(약 850개), Node 시험(화면 표시)</td><td>고친 뒤 망가진 곳 찾기</td></tr>
+<tr><td>산출물 형식</td><td>HTML(인쇄→PDF), Word, SVG, PNG, ZIP</td><td>HWP는 아직 없음</td></tr>
+</table>
+
+<!-- 8 -->
+<h2 id="s8">8. 보안·비밀값</h2>
+<div class="easy"><b>쉽게 말하면</b>
+열쇠(API 키·비밀번호)는 코드에 적지 않고 <b>Railway 설정 칸</b>(내 컴퓨터에서는 <code>.env</code> 파일)에만 둡니다. 화면·로그에는 절대 찍지 않아요.</div>
+<ul>
+<li><b>비밀값 위치:</b> Railway 환경변수 / 로컬 <code>.env</code>(Git에 안 올라감).</li>
+<li><b>직원 잠금:</b> 팀 공용 비밀번호 1개 + 서명 쿠키 14일. 사람별 계정은 없음.</li>
+<li><b>공개 범위:</b> 관광객·판매 화면과 그 그림·지도 파일만 공개.</li>
+<li><b>공개용 자료 분리:</b> 내부 경고·출처 메모·검토 기록은 직원 화면에만, 홍보물·관광객 화면·제출 파일에는 공개 사본만.</li>
+<li><b>화면 보호 규칙(CSP):</b> 직원·관광객 화면에 “허락한 곳의 글자·그림만 불러오기” 규칙과 다른 사이트 안에 끼워 넣기 금지를 걸어 둠.</li>
+<li><b>Supabase 열쇠:</b> 서버만 비밀 열쇠 사용. 표 만들기는 공개 열쇠로 막혀 있음.</li>
+</ul>
+
+<!-- 9 -->
+<h2 id="s9">9. 장애 대비·운영</h2>
+<table>
+<tr><th style="width:28%">상황</th><th>지금 어떻게 하나</th></tr>
+<tr><td>서버가 멈춤</td><td><code>/healthz</code> 실패 → Railway가 최대 3번 다시 켬</td></tr>
+<tr><td>AI가 붐빔(503)</td><td>최대 4번 재시도 → 쉬운 안내 문구</td></tr>
+<tr><td>AI가 실패</td><td><code>AI_오류.json</code>을 Supabase에 남기고 <code>/admin/</code> 운영 로그에서 확인</td></tr>
+<tr><td>지도·길찾기 실패</td><td>저장된 값 → 어림값 → “지도 앱에서 확인” 순서로 물러섬</td></tr>
+<tr><td>홍보 실행 기록</td><td>성공·실패·이유·걸린 시간을 운영 로그에 표시</td></tr>
+</table>
+
+<!-- 10 -->
+<h2 id="s10">10. 검토: 빠진 것·잘못된 것</h2>
+<div class="easy"><b>쉽게 말하면</b>
+코드를 직접 보고 찾은 <b>구멍</b>입니다. <span class="tag t-no">꼭</span>은 발표·시연 전에 확인할 것, <span class="tag t-warn">보완</span>은 다음에 채울 것, <span class="tag t-info">문서</span>는 설명을 맞출 것이에요.</div>
+<ol class="review">
+<li><span class="tag t-info">문서</span> <b>AI 기본값이 Claude인 것은 내 컴퓨터용.</b> 코드에서 <code>AI_PROVIDER</code>가 비어 있으면 Claude를 고르는데, 이는 로컬에서 쉽게 돌리려는 설정입니다. 배포 서버는 이미 Gemini(예비로 Groq)로 설정되어 있어요(12/04 사용자 확인).</li>
+<li><span class="tag t-ok">해결</span> <b>걷는 길 저장 표(<code>tmap_routes</code>) — 12/04 만들고 941구간 올림.</b> 표에서 다시 읽어 941개를 확인했어요. 이제 서버가 다시 켜져도 같은 길을 TMAP에 또 묻지 않습니다. 남은 확인: 배포 서버(Railway)에서 지도 선이 나오는지(설정에 <code>HARUHARU_STORE=supabase</code> 필요).</li>
+<li><span class="tag t-warn">보완</span> <b>서버가 1대·동시 처리 약함.</b> 여러 직원이 동시에 AI 기획을 돌리면 느려질 수 있어요. 시연은 괜찮지만 실제 운영 전에는 동시 사용 시험이 필요합니다.</li>
+<li><span class="tag t-warn">보완</span> <b>사람별 계정·기록이 없음.</b> 공용 비밀번호 하나라 “누가 확정했는지”가 남지 않아요. 관공서 결재 흐름에는 사람 이름 기록이 필요할 수 있습니다.</li>
+<li><span class="tag t-warn">보완</span> <b>인스타 게시가 개인 GitHub 저장소에 기대고 있음.</b> 팀원 개인 계정의 저장소와 토큰을 쓰므로, 그 사람이 빠지면 끊깁니다. 팀·기관 계정으로 옮길지 정해야 해요.</li>
+<li><span class="tag t-warn">보완</span> <b>바깥 서비스 사용 한도 확인 없음.</b> 카카오·TMAP·ODsay·Gemini는 하루 사용 한도와 요금이 있습니다. 한도·요금표를 한 곳에 적어 두는 것이 좋아요.</li>
+<li><span class="tag t-warn">보완</span> <b>카카오 지도는 도메인 등록이 필요.</b> 주소(도메인)를 바꾸면 카카오 개발자 사이트에 새 주소를 등록해야 지도가 뜹니다.</li>
+<li><span class="tag t-warn">보완</span> <b>메일 보내는 주소 인증.</b> Resend는 보내는 사람 도메인 인증이 없으면 스팸함으로 가거나 막힐 수 있어요.</li>
+<li><span class="tag t-warn">보완</span> <b>백업 계획 없음.</b> Supabase 자동 백업 여부와 복구 방법이 문서에 없습니다.</li>
+<li><span class="tag t-info">문서</span> <b>관광객 링크 전달 방식 미정.</b> <code>/tour</code>는 주소만 알면 누구나 열려요. 구매자에게 어떻게 주소를 줄지(운영 검토 대상)가 아직 정해지지 않았습니다.</li>
+<li><span class="tag t-info">문서</span> <b>HWP(한글 파일) 미지원.</b> 관공서 제출 양식이 HWP라면 지금은 HTML·Word로만 낼 수 있다고 분명히 적어야 해요.</li>
+<li><span class="tag t-info">문서</span> <b>쓰지 않는 옛 화면 파일.</b> <code>app/관리자화면/index.html</code>(옛 ‘코스 기획 관리자 창’)과 <code>app.js</code>·코스조건 파일은 서버가 더 이상 열어 주지 않습니다. <code>/admin/</code>은 운영 로그 화면이에요. 지울지, 보관 폴더로 옮길지 정하면 헷갈림이 줄어요.</li>
+<li><span class="tag t-info">문서</span> <b>“실제 503 상황 시험 못 함”.</b> 재시도는 만들었지만 진짜 붐빌 때 확인은 아직입니다.</li>
+</ol>
+
+<footer>근거: Dockerfile · railway.json · requirements.txt · app/서버/입구잠금.py · app/서버/관리자조회.py · app/공통/설정.py · run_stage.py · app/단계4_홍보검토/인스타보내기.py · app/작업현황.md (12/04). 실제 운영·계약·사용 한도는 확인한 값이 아닙니다.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하루하루 · DB 설계서 (1204)</title>
+<style>
+:root{--ink:#1f2430;--sub:#5b6272;--line:#dfe3ea;--bg:#f7f8fa;--card:#fff;--blue:#2f6fd6;--blue-bg:#eaf2ff;--green:#2f8a6b;--green-bg:#e9f7f1;--purple:#7a55b8;--purple-bg:#f3eefd;--amber:#b7791f;--amber-bg:#fff6e5;--red:#c0444f;--red-bg:#fdeeee;--gray-bg:#f1f3f6}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);line-height:1.65;font-size:16px}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:22px;margin:56px 0 12px;padding-top:12px;border-top:2px solid var(--ink);letter-spacing:-.01em}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:6px 0}
+.meta{color:var(--sub);font-size:14px}
+.easy{background:var(--amber-bg);border-left:5px solid var(--amber);padding:12px 16px;border-radius:8px;margin:12px 0 18px}
+.easy b:first-child{display:block;color:var(--amber);font-size:13px;letter-spacing:.04em;margin-bottom:2px}
+.toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin:22px 0}
+.toc ol{margin:6px 0 0;padding-left:20px;columns:2}
+.toc a{color:var(--blue);text-decoration:none}
+table{width:100%;border-collapse:collapse;background:var(--card);margin:10px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+th{background:var(--gray-bg);font-weight:700}
+code{background:var(--gray-bg);padding:1px 5px;border-radius:4px;font-size:13px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;font-weight:700;white-space:nowrap}
+.t-ok{background:var(--green-bg);color:var(--green)}.t-warn{background:var(--amber-bg);color:var(--amber)}.t-no{background:var(--red-bg);color:var(--red)}.t-info{background:var(--blue-bg);color:var(--blue)}
+/* 구성도 */
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:14px 0;overflow-x:auto}
+.layer{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:stretch;margin:0 0 10px;min-width:860px}
+.layer>.lbl{display:flex;flex-direction:column;justify-content:center;font-weight:800;font-size:14px;padding:10px;border-radius:10px;background:var(--gray-bg);text-align:center}
+.layer>.lbl small{font-weight:500;color:var(--sub);font-size:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.box{flex:1;min-width:150px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:13.5px}
+.box b{display:block;font-size:14.5px}
+.box small{color:var(--sub)}
+.b-user{border-color:var(--blue);background:var(--blue-bg)}
+.b-srv{border-color:var(--green);background:var(--green-bg)}
+.b-ai{border-color:var(--purple);background:var(--purple-bg)}
+.b-ext{border-color:var(--amber);background:var(--amber-bg)}
+.b-db{border-color:#4a7f9d;background:#e8f3f8}
+.arrow{min-width:860px;text-align:center;color:var(--sub);font-size:13px;margin:-2px 0 8px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid}
+.l-user::before{background:var(--blue-bg);border-color:var(--blue)!important}.l-srv::before{background:var(--green-bg);border-color:var(--green)!important}.l-ai::before{background:var(--purple-bg);border-color:var(--purple)!important}.l-ext::before{background:var(--amber-bg);border-color:var(--amber)!important}.l-db::before{background:#e8f3f8;border-color:#4a7f9d!important}
+.flow{display:flex;align-items:stretch;gap:0;overflow-x:auto;margin:10px 0}
+.flow .st{flex:1;min-width:150px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px}
+.flow .st b{display:block}
+.flow .ar{align-self:center;padding:0 6px;color:var(--sub);font-weight:700}
+.review li{margin:6px 0}
+.sev{font-weight:800}
+.spec td{font-size:13.5px;padding:6px 10px}.spec small{color:var(--sub)}h4{font-size:15px;margin:22px 0 6px}.erd{min-width:900px;display:block}
+footer{margin-top:60px;color:var(--sub);font-size:13px}
+@media print{body{background:#fff}.wrap{padding:0}h2{break-before:auto}.diagram,.spec{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>하루하루 · DB 설계서</h1>
+<p class="meta">대구 체류관광 기획 AI 에이전트 · 작성 2026-12-04 · 기준: 브랜치 <code>codex/faster-planning-1124</code>의 실제 표 정의(SQL)와 Supabase 표</p>
+<div class="easy"><b>쉽게 말하면</b>
+이 문서는 하루하루가 <b>무엇을 어떤 표에 저장하는지</b>를 정리한 서랍 목록입니다. 표끼리 어떻게 이어지는지는 ERD(표 연결 그림)로, 표마다 어떤 칸이 있는지는 테이블 정의서로 보여 줘요. 전체 구성은 <a href="시스템아키텍처_설계서_1204.html">시스템 아키텍처 설계서</a>, 화면은 <a href="화면설계서_IA_1204.html">화면설계서</a>, 주고받는 요청은 <a href="인터페이스_API_설계서_1204.html">인터페이스(API) 설계서</a>에 있습니다.</div>
+<nav class="toc"><b>목차</b><ol>
+<li><a href="#s1">표 목록</a></li>
+<li><a href="#s2">ERD — 표끼리 어떻게 이어지나</a></li>
+<li><a href="#s3">테이블 정의서 — 표마다 열 설명</a></li>
+</ol></nav>
+<div class="easy"><b>한눈에</b>
+Supabase(인터넷 데이터베이스)에 표가 <b>15개</b> 있어요. 그중 앱이 지금 실제로 읽고 쓰는 표는 <b>3개</b>뿐입니다 — 기획 기록 파일을 통째로 복사해 두는 <code>run_files</code>, 걷는 시간을 담은 <code>travel_auto</code>, 지도에 그릴 걷는 길 선을 담은 <code>tmap_routes</code>(12/04 추가). 나머지 <b>12개</b>는 <code>run_files</code>에 쌓인 기록을 “기획 · 안 · 버전 · 칸 · 근거 · 경고 · 홍보”로 <b>나눠 담은 정리본</b>이에요(12/03 결정, ERD 제출용). 정리본은 <code>python -m app.공통.기획표_채우기</code>로 채우고, 여러 번 돌려도 결과가 같습니다. 정리본이 틀려도 앱 동작에는 영향이 없어요.</div>
+
+<p>기준: 저장소의 <code>app/공통/기록복사_supabase표.sql</code>(run_files), <code>app/공통/기획표_supabase표.sql</code>(정리본 12개), Supabase에서 내려받은 표 정의(travel_auto), <code>app/단계3_코스검토/보행경로_supabase표.sql</code>(tmap_routes). 모든 표는 <b>공개 키로 못 읽게 잠금</b>(RLS 켬, 규칙 없음) — 서버만 비밀 키로 씁니다.</p>
+
+
+<!-- 1 -->
+<h2 id="s1">1. 표 목록</h2>
+<table>
+<tr><th style="width:5%">#</th><th style="width:21%">표 이름</th><th>무엇을 담나</th><th style="width:22%">기본 키</th><th style="width:12%">상태</th></tr>
+<tr><td>1</td><td><code>run_files</code></td><td>기획 기록 파일 복사본 — 파일 하나 = 한 줄</td><td><code>path</code></td><td><span class="tag t-ok">앱 사용 중</span></td></tr>
+<tr><td>2</td><td><code>travel_auto</code></td><td>자동 계산한 걷는 시간 — 두 장소 한 쌍 = 한 줄</td><td><code>from_place, to_place</code></td><td><span class="tag t-ok">앱 사용 중</span></td></tr>
+<tr><td>3</td><td><code>plans</code></td><td>기획 1건 — 조건·목표·정책</td><td><code>id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>4</td><td><code>plan_options</code></td><td>A·B 안 — 같은 기획 안에서 조건을 달리한 안</td><td><code>plan_id, option_id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>5</td><td><code>course_versions</code></td><td>코스 버전 — 안마다 버전을 지우지 않고 쌓음</td><td><code>id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>6</td><td><code>course_stops</code></td><td>코스 칸 — 장소 한 곳 = 한 줄</td><td><code>course_version_id, slot_id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>7</td><td><code>course_meals</code></td><td>식사 칸 — 점심 자유 권역 · 저녁 선택형 후보</td><td><code>course_version_id, slot_id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>8</td><td><code>course_confirmations</code></td><td>직원이 확정한 안·버전 — 홍보에 쓸 코스</td><td><code>id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>9</td><td><code>evidence</code></td><td>수요 근거 — 출처 ID·원문 수치를 그대로 보존</td><td><code>plan_id, local_id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>10</td><td><code>warnings</code></td><td>경고 — 직원 검토용 (홍보·구매자 화면에는 안 나감)</td><td><code>plan_id, local_id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>11</td><td><code>decision_log</code></td><td>결정 이력 — 누가 무엇을 왜 바꿨나</td><td><code>id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>12</td><td><code>agent_runs</code></td><td>AI·코드 실행 기록 — AI 호출 수 측정</td><td><code>plan_id, local_id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>13</td><td><code>promotions</code></td><td>홍보 — 확정 코스로 만든 홍보 · 관광객 링크</td><td><code>id</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>14</td><td><code>stage_outputs</code></td><td>단계별 결과 파일 — 어느 기획·단계 것인지 이어 줌</td><td><code>path</code></td><td><span class="tag t-info">정리본</span></td></tr>
+<tr><td>15</td><td><code>tmap_routes</code></td><td>TMAP 걷는 길 선 — 두 좌표 한 쌍 = 한 줄 (12/04 만듦, 941구간)</td><td><code>route_key</code></td><td><span class="tag t-ok">앱 사용 중</span></td></tr>
+</table>
+
+<!-- 2 -->
+<h2 id="s2">2. ERD — 표끼리 어떻게 이어지나</h2>
+<div class="diagram" style="padding:12px 16px"><svg class="erd" viewBox="0 0 1180 775" width="100%" role="img" aria-label="ERD: Supabase 표 14개와 연결">
+<defs><marker id="one" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="10" markerHeight="10" orient="auto"><path d="M5 0 L5 10" stroke="#3b4252" stroke-width="1.6"/></marker>
+<marker id="many" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0 6 L12 0 M0 6 L12 6 M0 6 L12 12" fill="none" stroke="#3b4252" stroke-width="1.4"/></marker></defs>
+<style>.erd text{font-family:inherit}</style>
+<path d="M920 160 L550 160" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M1030 178 L1030 300" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M1140 100 L1160 100 L1160 560 L1140 560" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#one)"/>
+<path d="M430 178 L430 230" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M430 328 L430 380" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M530 178 L530 205 L885 205 L885 330 L920 330" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M550 400 L620 400" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M550 485 L620 485" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M500 498 L500 690 L620 690" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M550 454 L920 454" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M310 490 L250 490" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M1030 458 L1030 520" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/>
+<path d="M310 100 L280 100 L280 740" fill="none" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)"/>
+<path d="M280 110 L250 110" fill="none" stroke="#3b4252" stroke-width="1.4" marker-end="url(#many)"/>
+<circle cx="280" cy="110" r="3.2" fill="#3b4252"/>
+<path d="M280 270 L250 270" fill="none" stroke="#3b4252" stroke-width="1.4" marker-end="url(#many)"/>
+<circle cx="280" cy="270" r="3.2" fill="#3b4252"/>
+<path d="M280 420 L250 420" fill="none" stroke="#3b4252" stroke-width="1.4" marker-end="url(#many)"/>
+<circle cx="280" cy="420" r="3.2" fill="#3b4252"/>
+<path d="M280 600 L250 600" fill="none" stroke="#3b4252" stroke-width="1.4" marker-end="url(#many)"/>
+<circle cx="280" cy="600" r="3.2" fill="#3b4252"/>
+<path d="M280 740 L620 740" fill="none" stroke="#3b4252" stroke-width="1.4" marker-end="url(#many)"/>
+<circle cx="280" cy="740" r="3.2" fill="#3b4252"/>
+<path d="M885 330 L885 580 L920 580" fill="none" stroke="#3b4252" stroke-width="1.4" marker-end="url(#many)"/>
+<circle cx="885" cy="330" r="3.2" fill="#3b4252"/>
+<path d="M740 138 L740 300" fill="none" stroke="#3b4252" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="748" y="252" font-size="11.5" fill="#5b6272">장소 이름으로 맞춰 봄</text><text x="748" y="268" font-size="11.5" fill="#5b6272">(키 연결 없음)</text>
+<text x="900" y="198" font-size="11.5" fill="#5b6272" text-anchor="end">기획 → 홍보</text>
+<rect x="620" y="20" width="240" height="118" rx="6" fill="#fff" stroke="#2f8a6b" stroke-width="1.5"/>
+<path d="M620 26 a6 6 0 0 1 6 -6 h228 a6 6 0 0 1 6 6 v24 h-240 z" fill="#2f8a6b"/>
+<text x="630" y="40" font-size="13" font-weight="800" fill="#fff">travel_auto</text>
+<text x="850" y="40" font-size="11" fill="#e8eefc" text-anchor="end">자동 계산한 걷는 시간</text>
+<text x="630" y="65" font-size="12" fill="#1f2430">from_place</text>
+<text x="850" y="65" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="630" y="85" font-size="12" fill="#1f2430">to_place</text>
+<text x="850" y="85" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="630" y="105" font-size="12" fill="#1f2430">walk_min</text>
+<text x="630" y="125" font-size="12" fill="#1f2430">check_status</text>
+<rect x="920" y="20" width="220" height="138" rx="6" fill="#fff" stroke="#2f8a6b" stroke-width="1.5"/>
+<path d="M920 26 a6 6 0 0 1 6 -6 h208 a6 6 0 0 1 6 6 v24 h-220 z" fill="#2f8a6b"/>
+<text x="930" y="40" font-size="13" font-weight="800" fill="#fff">run_files</text>
+<text x="1130" y="40" font-size="11" fill="#e8eefc" text-anchor="end">기획 기록 파일 복사본</text>
+<text x="930" y="65" font-size="12" fill="#1f2430">path</text>
+<text x="1130" y="65" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="930" y="85" font-size="12" fill="#1f2430">encoding</text>
+<text x="930" y="105" font-size="12" fill="#1f2430">content</text>
+<text x="930" y="125" font-size="12" fill="#1f2430">size</text>
+<text x="930" y="145" font-size="12" fill="#1f2430">updated_at</text>
+<rect x="310" y="20" width="240" height="158" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M310 26 a6 6 0 0 1 6 -6 h228 a6 6 0 0 1 6 6 v24 h-240 z" fill="#2f6fd6"/>
+<text x="320" y="40" font-size="13" font-weight="800" fill="#fff">plans</text>
+<text x="540" y="40" font-size="11" fill="#e8eefc" text-anchor="end">기획 1건</text>
+<text x="320" y="65" font-size="12" fill="#1f2430">id</text>
+<text x="540" y="65" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="320" y="85" font-size="12" fill="#1f2430">season</text>
+<text x="320" y="105" font-size="12" fill="#1f2430">regions · languages</text>
+<text x="320" y="125" font-size="12" fill="#1f2430">stay · goal</text>
+<text x="320" y="145" font-size="12" fill="#1f2430">conditions (JSON)</text>
+<text x="320" y="165" font-size="12" fill="#1f2430">source_path</text>
+<text x="540" y="165" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK</text>
+<rect x="310" y="230" width="240" height="98" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M310 236 a6 6 0 0 1 6 -6 h228 a6 6 0 0 1 6 6 v24 h-240 z" fill="#2f6fd6"/>
+<text x="320" y="250" font-size="13" font-weight="800" fill="#fff">plan_options</text>
+<text x="540" y="250" font-size="11" fill="#e8eefc" text-anchor="end">A·B 안</text>
+<text x="320" y="275" font-size="12" fill="#1f2430">plan_id</text>
+<text x="540" y="275" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK FK</text>
+<text x="320" y="295" font-size="12" fill="#1f2430">option_id</text>
+<text x="540" y="295" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="320" y="315" font-size="12" fill="#1f2430">description</text>
+<rect x="310" y="380" width="240" height="118" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M310 386 a6 6 0 0 1 6 -6 h228 a6 6 0 0 1 6 6 v24 h-240 z" fill="#2f6fd6"/>
+<text x="320" y="400" font-size="13" font-weight="800" fill="#fff">course_versions</text>
+<text x="540" y="400" font-size="11" fill="#e8eefc" text-anchor="end">코스 버전</text>
+<text x="320" y="425" font-size="12" fill="#1f2430">id</text>
+<text x="540" y="425" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="320" y="445" font-size="12" fill="#1f2430">plan_id · option_id</text>
+<text x="540" y="445" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK</text>
+<text x="320" y="465" font-size="12" fill="#1f2430">version</text>
+<text x="540" y="465" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">UQ</text>
+<text x="320" y="485" font-size="12" fill="#1f2430">course (JSON)</text>
+<rect x="620" y="300" width="240" height="138" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M620 306 a6 6 0 0 1 6 -6 h228 a6 6 0 0 1 6 6 v24 h-240 z" fill="#2f6fd6"/>
+<text x="630" y="320" font-size="13" font-weight="800" fill="#fff">course_stops</text>
+<text x="850" y="320" font-size="11" fill="#e8eefc" text-anchor="end">코스 칸</text>
+<text x="630" y="345" font-size="12" fill="#1f2430">course_version_id</text>
+<text x="850" y="345" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK FK</text>
+<text x="630" y="365" font-size="12" fill="#1f2430">slot_id</text>
+<text x="850" y="365" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="630" y="385" font-size="12" fill="#1f2430">place_name</text>
+<text x="630" y="405" font-size="12" fill="#1f2430">time_slot · start_time</text>
+<text x="630" y="425" font-size="12" fill="#1f2430">stay_min</text>
+<rect x="620" y="470" width="240" height="118" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M620 476 a6 6 0 0 1 6 -6 h228 a6 6 0 0 1 6 6 v24 h-240 z" fill="#2f6fd6"/>
+<text x="630" y="490" font-size="13" font-weight="800" fill="#fff">course_meals</text>
+<text x="850" y="490" font-size="11" fill="#e8eefc" text-anchor="end">식사 칸</text>
+<text x="630" y="515" font-size="12" fill="#1f2430">course_version_id</text>
+<text x="850" y="515" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK FK</text>
+<text x="630" y="535" font-size="12" fill="#1f2430">slot_id</text>
+<text x="850" y="535" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="630" y="555" font-size="12" fill="#1f2430">method · area</text>
+<text x="630" y="575" font-size="12" fill="#1f2430">candidates (JSON)</text>
+<rect x="620" y="620" width="240" height="138" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M620 626 a6 6 0 0 1 6 -6 h228 a6 6 0 0 1 6 6 v24 h-240 z" fill="#2f6fd6"/>
+<text x="630" y="640" font-size="13" font-weight="800" fill="#fff">course_confirmations</text>
+<text x="850" y="640" font-size="11" fill="#e8eefc" text-anchor="end">확정</text>
+<text x="630" y="665" font-size="12" fill="#1f2430">id</text>
+<text x="850" y="665" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="630" y="685" font-size="12" fill="#1f2430">plan_id</text>
+<text x="850" y="685" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK</text>
+<text x="630" y="705" font-size="12" fill="#1f2430">course_version_id</text>
+<text x="850" y="705" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK</text>
+<text x="630" y="725" font-size="12" fill="#1f2430">option_id · version</text>
+<text x="630" y="745" font-size="12" fill="#1f2430">is_latest</text>
+<rect x="20" y="30" width="230" height="138" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M20 36 a6 6 0 0 1 6 -6 h218 a6 6 0 0 1 6 6 v24 h-230 z" fill="#2f6fd6"/>
+<text x="30" y="50" font-size="13" font-weight="800" fill="#fff">evidence</text>
+<text x="240" y="50" font-size="11" fill="#e8eefc" text-anchor="end">수요 근거</text>
+<text x="30" y="75" font-size="12" fill="#1f2430">plan_id</text>
+<text x="240" y="75" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK FK</text>
+<text x="30" y="95" font-size="12" fill="#1f2430">local_id</text>
+<text x="240" y="95" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="30" y="115" font-size="12" fill="#1f2430">evidence_code</text>
+<text x="30" y="135" font-size="12" fill="#1f2430">value · source</text>
+<text x="30" y="155" font-size="12" fill="#1f2430">year · sample</text>
+<rect x="20" y="370" width="230" height="138" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M20 376 a6 6 0 0 1 6 -6 h218 a6 6 0 0 1 6 6 v24 h-230 z" fill="#2f6fd6"/>
+<text x="30" y="390" font-size="13" font-weight="800" fill="#fff">warnings</text>
+<text x="240" y="390" font-size="11" fill="#e8eefc" text-anchor="end">경고</text>
+<text x="30" y="415" font-size="12" fill="#1f2430">plan_id</text>
+<text x="240" y="415" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK FK</text>
+<text x="30" y="435" font-size="12" fill="#1f2430">local_id</text>
+<text x="240" y="435" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="30" y="455" font-size="12" fill="#1f2430">warning_code</text>
+<text x="30" y="475" font-size="12" fill="#1f2430">course_version_id</text>
+<text x="240" y="475" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK</text>
+<text x="30" y="495" font-size="12" fill="#1f2430">message</text>
+<rect x="20" y="200" width="230" height="138" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M20 206 a6 6 0 0 1 6 -6 h218 a6 6 0 0 1 6 6 v24 h-230 z" fill="#2f6fd6"/>
+<text x="30" y="220" font-size="13" font-weight="800" fill="#fff">decision_log</text>
+<text x="240" y="220" font-size="11" fill="#e8eefc" text-anchor="end">결정 이력</text>
+<text x="30" y="245" font-size="12" fill="#1f2430">id</text>
+<text x="240" y="245" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="30" y="265" font-size="12" fill="#1f2430">plan_id · seq</text>
+<text x="240" y="265" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK UQ</text>
+<text x="30" y="285" font-size="12" fill="#1f2430">actor · action</text>
+<text x="30" y="305" font-size="12" fill="#1f2430">basis</text>
+<text x="30" y="325" font-size="12" fill="#1f2430">summary</text>
+<rect x="20" y="540" width="230" height="118" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M20 546 a6 6 0 0 1 6 -6 h218 a6 6 0 0 1 6 6 v24 h-230 z" fill="#2f6fd6"/>
+<text x="30" y="560" font-size="13" font-weight="800" fill="#fff">agent_runs</text>
+<text x="240" y="560" font-size="11" fill="#e8eefc" text-anchor="end">AI·코드 실행 기록</text>
+<text x="30" y="585" font-size="12" fill="#1f2430">plan_id</text>
+<text x="240" y="585" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK FK</text>
+<text x="30" y="605" font-size="12" fill="#1f2430">local_id</text>
+<text x="240" y="605" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="30" y="625" font-size="12" fill="#1f2430">agent · action</text>
+<text x="30" y="645" font-size="12" fill="#1f2430">ai_calls</text>
+<rect x="920" y="300" width="220" height="158" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M920 306 a6 6 0 0 1 6 -6 h208 a6 6 0 0 1 6 6 v24 h-220 z" fill="#2f6fd6"/>
+<text x="930" y="320" font-size="13" font-weight="800" fill="#fff">promotions</text>
+<text x="1130" y="320" font-size="11" fill="#e8eefc" text-anchor="end">홍보</text>
+<text x="930" y="345" font-size="12" fill="#1f2430">id</text>
+<text x="1130" y="345" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK</text>
+<text x="930" y="365" font-size="12" fill="#1f2430">public_id</text>
+<text x="1130" y="365" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">UQ</text>
+<text x="930" y="385" font-size="12" fill="#1f2430">plan_id</text>
+<text x="1130" y="385" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK</text>
+<text x="930" y="405" font-size="12" fill="#1f2430">course_version_id</text>
+<text x="1130" y="405" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK</text>
+<text x="930" y="425" font-size="12" fill="#1f2430">status · languages</text>
+<text x="930" y="445" font-size="12" fill="#1f2430">source_path</text>
+<text x="1130" y="445" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK</text>
+<rect x="920" y="520" width="220" height="138" rx="6" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>
+<path d="M920 526 a6 6 0 0 1 6 -6 h208 a6 6 0 0 1 6 6 v24 h-220 z" fill="#2f6fd6"/>
+<text x="930" y="540" font-size="13" font-weight="800" fill="#fff">stage_outputs</text>
+<text x="1130" y="540" font-size="11" fill="#e8eefc" text-anchor="end">단계별 결과 파일</text>
+<text x="930" y="565" font-size="12" fill="#1f2430">path</text>
+<text x="1130" y="565" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">PK FK</text>
+<text x="930" y="585" font-size="12" fill="#1f2430">plan_id</text>
+<text x="1130" y="585" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK</text>
+<text x="930" y="605" font-size="12" fill="#1f2430">promotion_id</text>
+<text x="1130" y="605" font-size="10.5" font-weight="800" fill="#b7791f" text-anchor="end">FK</text>
+<text x="930" y="625" font-size="12" fill="#1f2430">stage · run_id</text>
+<text x="930" y="645" font-size="12" fill="#1f2430">name</text>
+<rect x="900" y="689" width="16" height="12" rx="2" fill="#2f8a6b"/><text x="922" y="700" font-size="12" fill="#5b6272">앱이 지금 읽고 쓰는 표</text>
+<rect x="900" y="709" width="16" height="12" rx="2" fill="#2f6fd6"/><text x="922" y="720" font-size="12" fill="#5b6272">run_files에서 나눠 담은 정리본</text>
+<path d="M900 736 L944 736" stroke="#3b4252" stroke-width="1.4" marker-start="url(#one)" marker-end="url(#many)"/><text x="952" y="740" font-size="12" fill="#5b6272">하나(막대) → 여러 개(갈퀴)</text>
+<text x="900" y="760" font-size="12" fill="#5b6272">● 줄기에서 갈라지는 곳</text>
+</svg></div>
+<p>상자 하나가 표 하나, 선은 “이 표의 줄이 저 표의 어느 줄을 가리킨다”는 뜻이에요. 막대 쪽이 <b>하나</b>, 갈퀴 쪽이 <b>여러 개</b>. 상자 안에는 키와 중요한 열만 적었고, 전체 열은 아래 명세에 있습니다.</p>
+<ul>
+<li><b>기획 하나(plans)</b> 아래로 A·B 안(plan_options) → 안마다 코스 버전(course_versions) → 버전마다 장소 칸(course_stops)·식사 칸(course_meals)이 달립니다.</li>
+<li>코스 버전은 지우지 않고 쌓아요. <code>(plan_id, option_id, version)</code> 세 값이 같은 줄은 둘이 될 수 없습니다.</li>
+<li>기획을 지우면 딸린 줄도 <b>같이 지워지고</b>(cascade), 확정·경고·홍보가 가리키던 코스 버전만 지워지면 그 칸만 <b>비워집니다</b>(set null).</li>
+<li><code>travel_auto</code>와 <code>course_stops</code>는 키로 묶여 있지 않고 <b>장소 이름</b>으로만 맞춰 봅니다.</li>
+<li>Supabase 화면에서 내려받은 표 정의에는 <code>course_versions → plan_options</code> 연결이 열 하나씩 두 줄로 보이지만, 실제로는 <code>(plan_id, option_id)</code> <b>두 열을 한 묶음</b>으로 가리키는 연결 하나입니다.</li>
+<li>TMAP 걷는 길 표 <code>tmap_routes</code>(12/04 만듦)는 다른 표와 키로 묶이지 않고 <b>좌표 한 쌍</b>으로만 찾아서 그림에는 넣지 않았어요. 열 설명은 아래 3-15에 있습니다.</li>
+</ul>
+
+<!-- 3 -->
+<h2 id="s3">3. 테이블 정의서 — 표마다 열 설명</h2>
+<p class="meta">형식: <code>text</code> 글 · <code>text[]</code> 글 목록 · <code>jsonb</code> 묶음 자료(JSON) · <code>int</code> 정수 · <code>timestamptz</code> 날짜·시각. 키·규칙: <b>PK</b> 기본 키(줄을 구별하는 값) · <b>FK</b> 다른 표를 가리킴 · <b>NN</b> 반드시 값이 있어야 함.</p>
+<h4>3-1. <code>run_files</code> · 기획 기록 파일 복사본 — 파일 하나 = 한 줄</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>path</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>runs 폴더 안쪽 경로 (예: 기획/…/기획기록.json)</td></tr>
+<tr><td><code>encoding</code></td><td><code>text</code> <small>글</small></td><td>NN · utf8 또는 base64</td><td>글 파일은 utf8, 엑셀·압축 같은 파일은 base64</td></tr>
+<tr><td><code>content</code></td><td><code>text</code> <small>글</small></td><td>NN</td><td>파일 내용 그대로</td></tr>
+<tr><td><code>size</code></td><td><code>bigint</code> <small>큰 정수</small></td><td>NN · 0 이상</td><td>원래 파일 크기(바이트)</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td>NN · 기본 지금</td><td>마지막으로 올린 시각</td></tr>
+</table>
+<h4>3-2. <code>travel_auto</code> · 자동 계산한 걷는 시간 — 두 장소 한 쌍 = 한 줄</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>from_place</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>출발 장소 이름</td></tr>
+<tr><td><code>to_place</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>도착 장소 이름</td></tr>
+<tr><td><code>walk_min</code></td><td><code>int</code> <small>정수</small></td><td>NN · 0보다 큼</td><td>걷는 시간(분)</td></tr>
+<tr><td><code>distance_m</code></td><td><code>int</code> <small>정수</small></td><td></td><td>거리(m)</td></tr>
+<tr><td><code>method</code></td><td><code>text</code> <small>글</small></td><td>NN · 기본 ‘OSM 거리×1.2’</td><td>계산한 방법</td></tr>
+<tr><td><code>computed_at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td>NN</td><td>계산한 시각</td></tr>
+<tr><td><code>check_status</code></td><td><code>text</code> <small>글</small></td><td>NN · 자동/확인 권장/사람확인</td><td>사람이 확인했는지</td></tr>
+</table>
+<h4>3-3. <code>plans</code> · 기획 1건 — 조건·목표·정책</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>id</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>기록 ID (예: 통합시험_103930_595165)</td></tr>
+<tr><td><code>season</code></td><td><code>text</code> <small>글</small></td><td></td><td>계절</td></tr>
+<tr><td><code>regions</code></td><td><code>text[]</code> <small>글 목록</small></td><td>NN · 기본 빈 목록</td><td>지역 (중구·동구)</td></tr>
+<tr><td><code>languages</code></td><td><code>text[]</code> <small>글 목록</small></td><td>NN · 기본 빈 목록</td><td>대상 언어권</td></tr>
+<tr><td><code>stay</code></td><td><code>text</code> <small>글</small></td><td></td><td>체류 기간 (당일·1박2일)</td></tr>
+<tr><td><code>goal</code></td><td><code>text</code> <small>글</small></td><td></td><td>기획 목표</td></tr>
+<tr><td><code>conditions</code></td><td><code>jsonb</code> <small>묶음 자료(JSON)</small></td><td>NN</td><td>코스 작성 조건 전체 (모양이 자주 바뀌어 묶음으로)</td></tr>
+<tr><td><code>wishes</code></td><td><code>jsonb</code> <small>묶음 자료(JSON)</small></td><td>NN</td><td>직원 희망 사항</td></tr>
+<tr><td><code>policy</code></td><td><code>jsonb</code> <small>묶음 자료(JSON)</small></td><td>NN</td><td>실행 정책</td></tr>
+<tr><td><code>limits</code></td><td><code>jsonb</code> <small>묶음 자료(JSON)</small></td><td>NN</td><td>AI 호출 한도</td></tr>
+<tr><td><code>alt_status</code></td><td><code>jsonb</code> <small>묶음 자료(JSON)</small></td><td>NN</td><td>B안 상태</td></tr>
+<tr><td><code>record_format</code></td><td><code>int</code> <small>정수</small></td><td>NN · 기본 1</td><td>기록 형식 버전</td></tr>
+<tr><td><code>source_path</code></td><td><code>text</code> <small>글</small></td><td>FK → run_files.path (지우면 비움)</td><td>원본 기획기록.json 위치</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td></td><td>만든 시각</td></tr>
+</table>
+<h4>3-4. <code>plan_options</code> · A·B 안 — 같은 기획 안에서 조건을 달리한 안</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>plan_id</code></td><td><code>text</code> <small>글</small></td><td>PK · FK → plans.id (같이 지움)</td><td>어느 기획의 안인지</td></tr>
+<tr><td><code>option_id</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>A 또는 B</td></tr>
+<tr><td><code>description</code></td><td><code>text</code> <small>글</small></td><td></td><td>안 설명</td></tr>
+<tr><td><code>changed_conditions</code></td><td><code>jsonb</code> <small>묶음 자료(JSON)</small></td><td>NN</td><td>기본 조건에서 바꾼 것</td></tr>
+<tr><td><code>changed_wishes</code></td><td><code>jsonb</code> <small>묶음 자료(JSON)</small></td><td>NN</td><td>기본 희망에서 바꾼 것</td></tr>
+<tr><td><code>author</code></td><td><code>text</code> <small>글</small></td><td></td><td>만든 사람(직원·AI)</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td></td><td>만든 시각</td></tr>
+</table>
+<h4>3-5. <code>course_versions</code> · 코스 버전 — 안마다 버전을 지우지 않고 쌓음</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>id</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>기록ID:안:버전</td></tr>
+<tr><td><code>plan_id</code></td><td><code>text</code> <small>글</small></td><td>NN · FK(묶음) → plan_options</td><td>어느 기획인지</td></tr>
+<tr><td><code>option_id</code></td><td><code>text</code> <small>글</small></td><td>NN · FK(묶음) → plan_options</td><td>A 또는 B</td></tr>
+<tr><td><code>version</code></td><td><code>int</code> <small>정수</small></td><td>NN · (plan_id, option_id, version) 겹침 금지</td><td>버전 번호 (1, 2, 3…)</td></tr>
+<tr><td><code>source_run</code></td><td><code>text</code> <small>글</small></td><td></td><td>이 버전을 만든 실행 폴더</td></tr>
+<tr><td><code>author</code></td><td><code>text</code> <small>글</small></td><td></td><td>만든 사람(직원·AI)</td></tr>
+<tr><td><code>course</code></td><td><code>jsonb</code> <small>묶음 자료(JSON)</small></td><td>NN</td><td>코스 전체 (칸·식사·근거·경고)</td></tr>
+<tr><td><code>created_at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td></td><td>만든 시각</td></tr>
+</table>
+<h4>3-6. <code>course_stops</code> · 코스 칸 — 장소 한 곳 = 한 줄</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>course_version_id</code></td><td><code>text</code> <small>글</small></td><td>PK · FK → course_versions.id (같이 지움)</td><td>어느 코스 버전인지</td></tr>
+<tr><td><code>slot_id</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>칸 번호 (낮-1, 저녁-1 …)</td></tr>
+<tr><td><code>day</code></td><td><code>int</code> <small>정수</small></td><td></td><td>며칠째</td></tr>
+<tr><td><code>time_slot</code></td><td><code>text</code> <small>글</small></td><td></td><td>낮·저녁·밤</td></tr>
+<tr><td><code>place_name</code></td><td><code>text</code> <small>글</small></td><td>찾기 색인</td><td>장소 이름 (travel_auto와 이름으로 맞춰 봄)</td></tr>
+<tr><td><code>start_time</code></td><td><code>text</code> <small>글</small></td><td></td><td>시작 시각</td></tr>
+<tr><td><code>time_kind</code></td><td><code>text</code> <small>글</small></td><td></td><td>확정 / 가정</td></tr>
+<tr><td><code>stay_min</code></td><td><code>int</code> <small>정수</small></td><td></td><td>머무는 시간(분)</td></tr>
+<tr><td><code>evidence_codes</code></td><td><code>text[]</code> <small>글 목록</small></td><td>NN</td><td>이 칸의 근거 번호들</td></tr>
+</table>
+<h4>3-7. <code>course_meals</code> · 식사 칸 — 점심 자유 권역 · 저녁 선택형 후보</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>course_version_id</code></td><td><code>text</code> <small>글</small></td><td>PK · FK → course_versions.id (같이 지움)</td><td>어느 코스 버전인지</td></tr>
+<tr><td><code>slot_id</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>점심-1, 저녁-1 …</td></tr>
+<tr><td><code>method</code></td><td><code>text</code> <small>글</small></td><td></td><td>자유식 · 선택형 …</td></tr>
+<tr><td><code>area</code></td><td><code>text</code> <small>글</small></td><td></td><td>권역</td></tr>
+<tr><td><code>start_time</code></td><td><code>text</code> <small>글</small></td><td></td><td>시작 시각</td></tr>
+<tr><td><code>candidates</code></td><td><code>jsonb</code> <small>묶음 자료(JSON)</small></td><td>NN · 기본 빈 목록</td><td>추천 후보 목록</td></tr>
+<tr><td><code>meal_cost</code></td><td><code>text</code> <small>글</small></td><td></td><td>식비 포함 여부 (지금은 개별 결제)</td></tr>
+</table>
+<h4>3-8. <code>course_confirmations</code> · 직원이 확정한 안·버전 — 홍보에 쓸 코스</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>id</code></td><td><code>bigint</code> <small>큰 정수</small></td><td>PK · 자동 번호</td><td>확정 기록 번호</td></tr>
+<tr><td><code>plan_id</code></td><td><code>text</code> <small>글</small></td><td>NN · FK → plans.id (같이 지움)</td><td>어느 기획인지</td></tr>
+<tr><td><code>course_version_id</code></td><td><code>text</code> <small>글</small></td><td>FK → course_versions.id (지우면 비움)</td><td>확정한 코스 버전</td></tr>
+<tr><td><code>option_id</code></td><td><code>text</code> <small>글</small></td><td>NN</td><td>A 또는 B</td></tr>
+<tr><td><code>version</code></td><td><code>int</code> <small>정수</small></td><td>NN</td><td>버전 번호</td></tr>
+<tr><td><code>course_name</code></td><td><code>text</code> <small>글</small></td><td></td><td>코스 이름</td></tr>
+<tr><td><code>scope</code></td><td><code>text</code> <small>글</small></td><td></td><td>확정 범위</td></tr>
+<tr><td><code>confirmed_at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td></td><td>확정한 시각 (가장 늦은 줄 = 최신 확정)</td></tr>
+<tr><td><code>is_latest</code></td><td><code>boolean</code> <small>예/아니오</small></td><td>NN · 기본 아니오</td><td>최신 확정인지</td></tr>
+</table>
+<h4>3-9. <code>evidence</code> · 수요 근거 — 출처 ID·원문 수치를 그대로 보존</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>plan_id</code></td><td><code>text</code> <small>글</small></td><td>PK · FK → plans.id (같이 지움)</td><td>어느 기획인지</td></tr>
+<tr><td><code>local_id</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>근거-1 …</td></tr>
+<tr><td><code>evidence_code</code></td><td><code>text</code> <small>글</small></td><td></td><td>근거 번호 (R01 …)</td></tr>
+<tr><td><code>item</code></td><td><code>text</code> <small>글</small></td><td></td><td>항목</td></tr>
+<tr><td><code>raw_item</code></td><td><code>text</code> <small>글</small></td><td></td><td>원문 항목 이름</td></tr>
+<tr><td><code>raw_value_text</code></td><td><code>text</code> <small>글</small></td><td></td><td>원문 수치 (글 그대로)</td></tr>
+<tr><td><code>value</code></td><td><code>numeric</code> <small>숫자</small></td><td></td><td>수치</td></tr>
+<tr><td><code>source</code></td><td><code>text</code> <small>글</small></td><td></td><td>출처</td></tr>
+<tr><td><code>year</code></td><td><code>text</code> <small>글</small></td><td></td><td>기준 연도</td></tr>
+<tr><td><code>sample</code></td><td><code>text</code> <small>글</small></td><td></td><td>표본</td></tr>
+<tr><td><code>limits_note</code></td><td><code>text</code> <small>글</small></td><td></td><td>한계 메모</td></tr>
+<tr><td><code>warning</code></td><td><code>text</code> <small>글</small></td><td></td><td>이 근거의 경고</td></tr>
+<tr><td><code>file_row</code></td><td><code>text</code> <small>글</small></td><td></td><td>원본 파일의 몇째 줄</td></tr>
+</table>
+<h4>3-10. <code>warnings</code> · 경고 — 직원 검토용 (홍보·구매자 화면에는 안 나감)</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>plan_id</code></td><td><code>text</code> <small>글</small></td><td>PK · FK → plans.id (같이 지움)</td><td>어느 기획인지</td></tr>
+<tr><td><code>local_id</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>경고-1 …</td></tr>
+<tr><td><code>warning_code</code></td><td><code>text</code> <small>글</small></td><td></td><td>경고 번호 (W1 …)</td></tr>
+<tr><td><code>kind</code></td><td><code>text</code> <small>글</small></td><td></td><td>종류</td></tr>
+<tr><td><code>message</code></td><td><code>text</code> <small>글</small></td><td></td><td>경고 문장</td></tr>
+<tr><td><code>course_version_id</code></td><td><code>text</code> <small>글</small></td><td>FK → course_versions.id (지우면 비움)</td><td>특정 안·버전의 경고일 때</td></tr>
+<tr><td><code>evidence_codes</code></td><td><code>text[]</code> <small>글 목록</small></td><td>NN</td><td>관련 근거 번호</td></tr>
+</table>
+<h4>3-11. <code>decision_log</code> · 결정 이력 — 누가 무엇을 왜 바꿨나</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>id</code></td><td><code>bigint</code> <small>큰 정수</small></td><td>PK · 자동 번호</td><td>기록 번호</td></tr>
+<tr><td><code>plan_id</code></td><td><code>text</code> <small>글</small></td><td>NN · FK → plans.id (같이 지움)</td><td>어느 기획인지</td></tr>
+<tr><td><code>seq</code></td><td><code>int</code> <small>정수</small></td><td>NN · (plan_id, seq) 겹침 금지</td><td>그 기획 안 순서</td></tr>
+<tr><td><code>at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td></td><td>언제</td></tr>
+<tr><td><code>actor</code></td><td><code>text</code> <small>글</small></td><td></td><td>누가 (직원·AI·코드)</td></tr>
+<tr><td><code>action</code></td><td><code>text</code> <small>글</small></td><td></td><td>무엇을</td></tr>
+<tr><td><code>area</code></td><td><code>text</code> <small>글</small></td><td></td><td>어느 부분</td></tr>
+<tr><td><code>target_id</code></td><td><code>text</code> <small>글</small></td><td></td><td>대상 ID</td></tr>
+<tr><td><code>basis</code></td><td><code>text</code> <small>글</small></td><td></td><td>근거</td></tr>
+<tr><td><code>summary</code></td><td><code>text</code> <small>글</small></td><td></td><td>요약</td></tr>
+</table>
+<h4>3-12. <code>agent_runs</code> · AI·코드 실행 기록 — AI 호출 수 측정</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>plan_id</code></td><td><code>text</code> <small>글</small></td><td>PK · FK → plans.id (같이 지움)</td><td>어느 기획인지</td></tr>
+<tr><td><code>local_id</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>실행-1 …</td></tr>
+<tr><td><code>at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td></td><td>언제</td></tr>
+<tr><td><code>agent</code></td><td><code>text</code> <small>글</small></td><td></td><td>어느 에이전트</td></tr>
+<tr><td><code>action</code></td><td><code>text</code> <small>글</small></td><td></td><td>무엇을 했나</td></tr>
+<tr><td><code>target</code></td><td><code>text</code> <small>글</small></td><td></td><td>대상</td></tr>
+<tr><td><code>reason</code></td><td><code>text</code> <small>글</small></td><td></td><td>왜</td></tr>
+<tr><td><code>result</code></td><td><code>text</code> <small>글</small></td><td></td><td>결과</td></tr>
+<tr><td><code>ai_calls</code></td><td><code>int</code> <small>정수</small></td><td>NN · 기본 0</td><td>AI 호출 수</td></tr>
+<tr><td><code>cost_note</code></td><td><code>text</code> <small>글</small></td><td></td><td>비용 메모</td></tr>
+</table>
+<h4>3-13. <code>promotions</code> · 홍보 — 확정 코스로 만든 홍보 · 관광객 링크</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>id</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>홍보 ID (runs 안 경로)</td></tr>
+<tr><td><code>public_id</code></td><td><code>text</code> <small>글</small></td><td>NN · 겹침 금지</td><td>관광객 링크 /tour?c= 값</td></tr>
+<tr><td><code>plan_id</code></td><td><code>text</code> <small>글</small></td><td>FK → plans.id (같이 지움)</td><td>어느 기획인지</td></tr>
+<tr><td><code>course_version_id</code></td><td><code>text</code> <small>글</small></td><td>FK → course_versions.id (지우면 비움)</td><td>어느 코스 버전으로 만들었나</td></tr>
+<tr><td><code>course_name</code></td><td><code>text</code> <small>글</small></td><td></td><td>코스 이름</td></tr>
+<tr><td><code>status</code></td><td><code>text</code> <small>글</small></td><td></td><td>진행 상태</td></tr>
+<tr><td><code>languages</code></td><td><code>text[]</code> <small>글 목록</small></td><td>NN</td><td>홍보 언어</td></tr>
+<tr><td><code>started_at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td></td><td>시작 시각</td></tr>
+<tr><td><code>completed_at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td></td><td>끝난 시각</td></tr>
+<tr><td><code>source_path</code></td><td><code>text</code> <small>글</small></td><td>FK → run_files.path (지우면 비움)</td><td>원본 홍보_진행.json 위치</td></tr>
+</table>
+<h4>3-14. <code>stage_outputs</code> · 단계별 결과 파일 — 어느 기획·단계 것인지 이어 줌</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>path</code></td><td><code>text</code> <small>글</small></td><td>PK · FK → run_files.path (같이 지움)</td><td>파일 위치 (내용은 run_files에)</td></tr>
+<tr><td><code>plan_id</code></td><td><code>text</code> <small>글</small></td><td>FK → plans.id (같이 지움)</td><td>어느 기획인지</td></tr>
+<tr><td><code>promotion_id</code></td><td><code>text</code> <small>글</small></td><td>FK → promotions.id (같이 지움)</td><td>어느 홍보인지</td></tr>
+<tr><td><code>run_id</code></td><td><code>text</code> <small>글</small></td><td></td><td>실행 폴더/회차</td></tr>
+<tr><td><code>stage</code></td><td><code>int</code> <small>정수</small></td><td></td><td>1~5단계 (모르면 비움)</td></tr>
+<tr><td><code>name</code></td><td><code>text</code> <small>글</small></td><td>NN</td><td>파일 이름</td></tr>
+</table>
+<h4>3-15. <code>tmap_routes</code> · TMAP 걷는 길 — 두 좌표 한 쌍 = 한 줄 (12/04 추가)</h4>
+<table class="spec">
+<tr><th style="width:22%">열 이름</th><th style="width:20%">형식</th><th style="width:26%">키 · 규칙</th><th>뜻</th></tr>
+<tr><td><code>route_key</code></td><td><code>text</code> <small>글</small></td><td>PK</td><td>‘출발위도,출발경도;도착위도,도착경도’ (소수 6자리)</td></tr>
+<tr><td><code>from_lat</code> · <code>from_lng</code></td><td><code>double precision</code> <small>소수</small></td><td>NN</td><td>출발 좌표</td></tr>
+<tr><td><code>to_lat</code> · <code>to_lng</code></td><td><code>double precision</code> <small>소수</small></td><td>NN</td><td>도착 좌표</td></tr>
+<tr><td><code>points</code></td><td><code>jsonb</code> <small>묶음 자료</small></td><td>NN</td><td>걷는 길 선 [[위도,경도], …] — 지도 선 그리기용, 일정의 이동 시간 숫자는 바꾸지 않음</td></tr>
+<tr><td><code>distance_m</code></td><td><code>numeric</code> <small>숫자</small></td><td></td><td>TMAP 총거리(m)</td></tr>
+<tr><td><code>duration_s</code></td><td><code>numeric</code> <small>숫자</small></td><td></td><td>TMAP 총시간(초)</td></tr>
+<tr><td><code>source</code></td><td><code>text</code> <small>글</small></td><td>NN · 기본 ‘TMAP 보행자 경로안내’</td><td>출처</td></tr>
+<tr><td><code>fetched_at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td></td><td>TMAP에서 받은 시각</td></tr>
+<tr><td><code>updated_at</code></td><td><code>timestamptz</code> <small>날짜·시각</small></td><td>NN · 기본 지금</td><td>마지막으로 올린 시각</td></tr>
+</table>
+
+<footer>근거: app/공통/기록복사_supabase표.sql · app/공통/기획표_supabase표.sql · app/단계3_코스검토/보행경로_supabase표.sql · Supabase에서 내려받은 travel_auto 표 정의 · app/공통/기획표_채우기.py (12/04). 저장 위치 전체(파일·임시 폴더·휴대폰 메모)는 시스템 아키텍처 설계서 6절에 있습니다.</footer>
+</div>
+</body>
+</html>

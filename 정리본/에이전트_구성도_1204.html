@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하루하루 · 에이전트 구성도</title>
+<style>
+  :root{
+    --ink:#1f2a24; --sub:#5b6b62; --line:#c9d6cd; --bg:#f6f8f5;
+    --ai:#2f7d4f; --ai-bg:#e6f3ea; --code:#56606a; --code-bg:#eef0f2;
+    --hub:#1d5c3a; --warn:#b5651d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:1180px;margin:0 auto;padding:36px 28px 48px}
+  h1{font-size:28px;margin:0 0 4px;letter-spacing:-.5px}
+  .lead{color:var(--sub);margin:0 0 22px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:26px;font-size:14px;color:var(--sub)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:14px;height:14px;border-radius:4px;display:inline-block}
+  .dot.ai{background:var(--ai-bg);border:2px solid var(--ai)}
+  .dot.code{background:var(--code-bg);border:2px dashed var(--code)}
+
+  .person{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:14px 18px;text-align:center}
+  .person b{font-size:17px}
+  .person small{display:block;color:var(--sub);font-size:13.5px;margin-top:2px}
+  .arrow{text-align:center;color:var(--sub);font-size:13.5px;margin:6px 0}
+  .arrow::before{content:"";display:block;width:2px;height:18px;background:var(--line);margin:0 auto 4px}
+
+  .hubrow{display:grid;grid-template-columns:1fr 1.1fr;gap:16px}
+  .hub{background:var(--hub);color:#fff;border-radius:14px;padding:16px 18px}
+  .hub h2{margin:0 0 6px;font-size:18px}
+  .hub p{margin:0;font-size:14px;opacity:.92}
+  .hub .tag{display:inline-block;background:rgba(255,255,255,.16);border-radius:999px;padding:2px 10px;font-size:12.5px;margin:8px 6px 0 0}
+  .record{background:#fff;border:2px solid var(--hub);border-radius:14px;padding:16px 18px}
+  .record h2{margin:0 0 6px;font-size:18px;color:var(--hub)}
+  .record p{margin:0;font-size:14px;color:var(--sub)}
+
+  .stages{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:6px}
+  .stage{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .stage .no{font-size:12.5px;color:var(--sub);font-weight:700;letter-spacing:.5px}
+  .stage h3{margin:0;font-size:16.5px}
+  .box{border-radius:10px;padding:8px 10px;font-size:13.5px}
+  .box b{display:block;font-size:14.5px}
+  .box em{font-style:normal;color:var(--sub);font-size:13px}
+  .box.ai{background:var(--ai-bg);border:2px solid var(--ai)}
+  .box.ai b{color:var(--ai)}
+  .box.code{background:var(--code-bg);border:2px dashed var(--code)}
+  .box.code b{color:var(--code)}
+  .down{text-align:center;color:var(--line);font-size:16px;line-height:1;margin:-2px 0}
+  .loop{border:2px dashed var(--warn);border-radius:10px;padding:6px 8px;font-size:13px;color:var(--warn);background:#fff8f0}
+  .stage.main{border:2px solid var(--ai)}
+
+  .flowline{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:8px 0 0;font-size:13px;color:var(--sub);text-align:center}
+  .flowline div{border-top:3px solid var(--ai);padding-top:4px}
+
+  .bottom{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+  .note{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:14px}
+  .note h4{margin:0 0 6px;font-size:15.5px}
+  .note ul{margin:0;padding-left:18px}
+  .note li{margin:3px 0}
+  .foot{margin-top:18px;color:var(--sub);font-size:13px}
+  .gate{border-left:4px solid var(--code);background:var(--code-bg);border-radius:8px;padding:7px 10px;font-size:13.5px}
+  .gate b{display:block;font-size:14.5px}
+  .gate em{font-style:normal;color:var(--sub);font-size:13px}
+  .gate .gno{font-size:12px;font-weight:700;color:var(--code)}
+  .gate.person{border-left-color:var(--ink);background:#fff;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .gate.person .gno{color:var(--ink)}
+  .box.plan{background:#fff;border:2px dashed #9aa7a0;color:var(--sub)}
+  .box.plan b{color:var(--sub)}
+  .ptag{display:inline-block;font-size:11.5px;font-weight:700;background:#fff3e3;color:var(--warn);border:1px solid var(--warn);border-radius:999px;padding:0 7px;margin-left:4px;vertical-align:middle}
+  .hubbox{display:block;text-decoration:none;background:var(--hub);color:#fff;border:2px solid var(--hub)}
+  .hubbox b{color:#fff}.hubbox em{color:#dfeee5}
+  .nowbox{background:#fff8f0;border:1.5px solid var(--warn);border-radius:10px;padding:9px 12px;font-size:14px;margin:0 0 16px}
+  .hubbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .hub .en{font-size:13px;font-weight:400;opacity:.75;margin-left:6px}
+  .more{color:#fff;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;padding:6px 14px;text-decoration:none;font-size:13.5px;white-space:nowrap}
+  .fan{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:0}
+  .fan span{text-align:center;color:var(--hub);font-weight:700;font-size:13px;position:relative;padding-top:20px}
+  .fan span::before{content:"";position:absolute;left:50%;top:0;width:2px;height:18px;background:var(--hub)}
+  .record.strip{margin-top:14px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:10px 16px}
+  .record.strip b{color:var(--hub);white-space:nowrap}
+  .record.strip span{color:var(--sub);font-size:14px}
+
+  .coord{margin-top:34px;background:#fff;border:2px solid var(--hub);border-radius:18px;padding:22px 24px}
+  .coord h2{margin:0 0 4px;font-size:22px;color:var(--hub)}
+  .coord h3{margin:22px 0 10px;font-size:16.5px}
+  .cycle{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;align-items:stretch;gap:8px}
+  .step{border-radius:12px;padding:12px;position:relative}
+  .step i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--hub);color:#fff;font-size:12.5px;margin-bottom:4px}
+  .step b{display:block;font-size:15px}
+  .step em{font-style:normal;color:var(--sub);font-size:13.5px}
+  .step.ai{background:var(--ai-bg);border:2px solid var(--ai)}
+  .step.code{background:var(--code-bg);border:2px dashed var(--code)}
+  .to{align-self:center;color:var(--hub);font-size:20px;font-weight:700}
+  .back{margin-top:10px;border:2px dashed var(--warn);color:var(--warn);background:#fff8f0;border-radius:10px;padding:7px 12px;font-size:14px;text-align:center}
+  .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .act{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .act b{font-size:15.5px;margin-right:6px}
+  .act em{display:block;font-style:normal;color:var(--sub);font-size:13.5px;margin-top:4px}
+  .act.end{border:2px solid var(--ink)}
+  .who{display:inline-block;font-size:12.5px;border-radius:999px;padding:1px 9px}
+  .who.ai{background:var(--ai-bg);color:var(--ai);border:1.5px solid var(--ai)}
+  .who.code{background:var(--code-bg);color:var(--code);border:1.5px dashed var(--code)}
+  .who.person{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  @media (max-width:900px){.cycle{grid-template-columns:1fr}.to{transform:rotate(90deg);justify-self:center}.acts,.rules{grid-template-columns:1fr}.fan{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:900px){.stages,.flowline{grid-template-columns:1fr 1fr}.hubrow,.bottom{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>하루하루 · 에이전트 구성도</h1>
+  <p class="lead">대구 체류관광 상품을 기획 → 코스 → 홍보 → 제출 파일까지 만드는 흐름. <b>판단이 필요한 곳만 AI</b>가 하고, 자료 고르기·계산·검사·파일 묶기는 <b>코드</b>가 맡는다.</p>
+  <div class="legend">
+    <span><i class="dot ai"></i>AI 에이전트 (Claude가 판단·글쓰기)</span>
+    <span><i class="dot code"></i>코드 (정해진 규칙대로 자동 처리)</span>
+    <span style="color:var(--warn)">↺ 주황 점선 = 부족하면 되돌려 다시 하기</span>
+    <span><i class="dot" style="border:2px dashed #9aa7a0"></i>회색 점선 = 다음 계획 (아직 없음)</span>
+  </div>
+
+  <div class="person"><b>👩‍💼 대구시 관광부서 기획 직원</b><small>조건 입력 · 자료 업로드 · A/B 비교 · 지도 검토 · 코스 수정·확정 · 홍보·파일 받기</small></div>
+  <div class="arrow">조건과 자료를 넣고, 중간마다 확인·고르기</div>
+
+
+  <div class="stages">
+    <div class="stage">
+      <div class="no">1단계</div><h3>기획 조건</h3>
+      <div class="box code"><b>조건 확인 (코드)</b><em>계절·언어권·지역·기간으로 볼 수 있는 자료 고르기. AI 안 부름</em></div>
+    </div>
+
+    <div class="stage">
+      <div class="no">2단계</div><h3>수요 근거</h3>
+      <div class="box code"><b>근거표·경고 (코드)</b><em>통계에서 조건에 맞는 수치 추출, 표본 작으면 경고</em></div>
+      <div class="down">↓</div>
+      <div class="box ai"><b>수요 요약 AI</b><em>코드가 고른 근거만 읽고 직원용 짧은 해석 (근거 ID 붙임)</em></div>
+    </div>
+
+    <div class="stage main">
+      <div class="no">3단계 · 핵심</div><h3>코스 만들기·검증</h3>
+      <div class="box code"><b>후보표 (코드)</b><em>장소·이동시간·운영정보를 P번호 후보로 정리</em></div>
+      <div class="down">↓</div>
+      <div class="box ai"><b>코스 주문 AI</b><em>A/B안의 장소 순서·머무는 시간·이유만 고름</em></div>
+      <div class="down">↓</div>
+      <div class="box code"><b>조립·결과 검사 (코드)</b><em>시간표·저녁 후보·보행 판정·충돌 검사</em></div>
+      <div class="down">↓</div>
+      <div class="box ai"><b>검증 AI (독립)</b><em>만든 쪽과 따로 점검 → 통과 / 되돌릴 곳</em></div>
+      <div class="down">↓</div>
+      <a class="box hubbox" href="#coord"><b>🧭 총괄 에이전트</b><em>검사·검증 결과를 보고 “고쳐 쓰기 / 직원에게” 중 다음 일 하나를 고름 · 자세히 ↓</em></a>
+      <div class="loop">↺ 고칠 게 있으면 코스 주문 AI에게 다시 쓰게 함 (한 안 최대 4버전)</div>
+    </div>
+
+    <div class="stage">
+      <div class="no">4단계</div><h3>홍보물</h3>
+      <div class="box ai"><b>홍보 검토 AI</b><em>확정 코스를 장면으로 나눠 문구·번역 초안·시안. 1박2일은 일차별로 나눠 동시에</em></div>
+      <div class="box ai" style="border-style:dotted"><b>+ 홍보문구 스킬</b><em>포롱이·여울이 말투, 번역 용어집</em></div>
+      <div class="gate"><span class="gno">검사 ①</span><b>스스로 걸러내기</b><em>위험한 표현을 ‘표현 필터’ 목록으로 따로 뽑음</em></div>
+      <div class="gate"><span class="gno">검사 ②</span><b>홍보 검사 (코드)</b><em>칸·장면·번역 표시·내부 메모 노출 확인</em></div>
+      <div class="loop">↺ 걸리면 문제를 알려 한 번 더 고쳐 쓰기</div>
+      <div class="gate person"><span class="gno">검사 ③</span><b>🚦 직원 관문</b><em>표현 필터 문장마다 “고침 필요 / 그대로 사용”을 다 골라야 최종 파일로 넘어감</em></div>
+      <div class="box plan"><b>＋ 홍보 검증 AI <span class="ptag">다음 계획</span></b><em>만든 쪽과 따로 문구를 읽고 코스에 없는 내용·과장·번역 뜻 차이를 표시</em></div>
+      <div class="loop">↺ 코스를 바꿔야 하면 직접 안 고치고 3단계로 돌려보냄</div>
+    </div>
+
+    <div class="stage">
+      <div class="no">5단계</div><h3>제출 파일</h3>
+      <div class="box code"><b>산출물 묶기 (코드)</b><em>결재 파일·제안서·홍보물 묶음. 세 파일의 코스·수치·경고가 같은지 대조. AI 안 부름</em></div>
+    </div>
+  </div>
+  <div class="flowline"><div>조건</div><div>근거</div><div>A/B 코스 → 직원 확정</div><div>홍보물</div><div>다운로드</div></div>
+
+  <div class="record strip"><b>🗂 공유 기획 기록</b> <span>모든 에이전트가 함께 읽고 쓰는 공책 · 기획 하나 = 파일 하나 · 안별 버전·검사·검증 결과·결정 이유·AI 호출 횟수가 쌓이고, 저장 버전은 지우지 않는다</span></div>
+
+  <div class="arrow" style="margin-top:14px">확정한 코스로 만든 여행 안내</div>
+  <div class="person"><b>🧳 상품 구매 관광객 (휴대폰)</b><small>QR 랜딩 · 캐릭터 지도(포롱이·여울이)로 하루 미리 보기 · 저녁·밤 칸 미리 고르기 · 실제 길은 지도 앱으로</small></div>
+
+  <section id="coord" class="coord">
+    <h2>🧭 3단계 안의 총괄 에이전트 자세히</h2>
+    <p class="lead" style="margin-bottom:10px">총괄은 <b>코스를 만들 때만</b> 일한다. A/B 초안이 나온 뒤 “보완과 대안” 차례에서, <b>한 번에 한 가지 일만</b> 고르고 끝나면 기록을 다시 보고 또 고른다. <b>직원에게 넘길 때까지</b> 되풀이한다.</p>
+    <p class="nowbox">📌 <b>지금 앱 설정 (12/01부터):</b> 속도를 위해 2번 판단을 <b>AI 대신 규칙(코드)</b>으로 한다(AI 판단 한 번에 6~9초 걸려서). 자료 수집과 B안 고쳐 쓰기도 앱에서는 꺼 두었다. <b>총괄 에이전트 구조는 만들어 두었고, 필요하면 설정을 바꿔 AI 판단으로 전환할 수 있다.</b> 저절로 켜지지 않고, 켜는 것은 사람이 정한다. 아래 그림은 AI 판단을 켰을 때의 구조다.</p>
+
+    <div class="cycle">
+      <div class="step code"><i>1</i><b>기록 요약 보기</b><em>안별 최신 버전 · 검사 결과 · 검증 결과 · 희망 반영 · 남은 한도</em></div>
+      <div class="to">→</div>
+      <div class="step ai"><i>2</i><b>다음 할 일 하나 고르기</b><em>총괄 AI가 6가지 중 하나와 이유 한 문장을 냄 (지금은 규칙이 대신)</em></div>
+      <div class="to">→</div>
+      <div class="step code"><i>3</i><b>규칙 검사</b><em>고를 수 없는 일·한도 초과면 거절 → <b>규칙 총괄(코드)</b>이 대신 고름</em></div>
+      <div class="to">→</div>
+      <div class="step code"><i>4</i><b>맡은 쪽이 실행</b><em>아래 표의 에이전트·코드가 일을 하고 결과를 기록에 남김</em></div>
+    </div>
+    <div class="back">↺ 4번이 끝나면 다시 1번으로 · “직원에게”를 고르면 끝</div>
+
+    <h3>고를 수 있는 6가지 일</h3>
+    <div class="acts">
+      <div class="act"><b>점검</b><span class="who code">코드</span><em>최신 안의 시간표·형식·요일 검사. 늘 먼저</em></div>
+      <div class="act"><b>검증</b><span class="who ai">검증 AI</span><em>점검을 마친 안을 만든 쪽과 따로 점검</em></div>
+      <div class="act"><b>코스</b><span class="who ai">코스 주문 AI</span><em>AI가 고칠 수 있는 문제가 있으면 그 안을 다시 쓰게 함</em></div>
+      <div class="act"><b>수집</b><span class="who ai">자료 수집 AI</span><em>자료가 비었을 때 저장소에서 후보 찾기 (확정 아님) · 앱에선 꺼짐</em></div>
+      <div class="act"><b>대안</b><span class="who ai">코스 주문 AI</span><em>희망을 지키기 어려우면 희망만 바꾼 B안 만들기 · 앱에선 꺼짐</em></div>
+      <div class="act end"><b>직원에게</b><span class="who person">기획 직원</span><em>더 할 일이 없거나 사람이 정할 것만 남으면 마침</em></div>
+    </div>
+
+    <div class="rules">
+      <div class="note">
+        <h4>총괄이 지키는 규칙</h4>
+        <ul>
+          <li>순서는 <b>점검 → 검증 → (문제 있으면) 코스·수집 → 다시 점검·검증</b>.</li>
+          <li>시작·종료 시각, 2일차 오전, 식사 방식처럼 <b>사람이 정할 것은 고치지 않고</b> 직원에게 넘긴다.</li>
+          <li>같은 문제가 되풀이되면 더 시도하지 않는다.</li>
+          <li>꼭 지킬 조건(계절·언어권·지역·기간)은 B안에서도 바꾸지 않는다. 희망만 바꾼다.</li>
+          <li>입력에 없는 사실을 지어내지 않는다.</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h4>멈춤 장치 (끝없이 돌지 않게)</h4>
+        <ul>
+          <li>한 안은 최대 <b>4버전</b>까지만 고쳐 쓴다.</li>
+          <li>B안은 <b>1개</b>까지.</li>
+          <li>총괄 자신의 AI 호출도 <b>호출 한도</b>에 들어간다.</li>
+          <li>AI가 답이 없거나 규칙에 어긋나면 <b>규칙 총괄(코드)</b>이 대신 고르고, 그 이유를 기록에 남긴다.</li>
+          <li>1·2단계와 코스 초안·결과 검사까지는 정해진 순서라 코드가 바로 넘긴다. 총괄은 그 뒤 “보완” 차례에만 나온다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="bottom">
+    <div class="note">
+      <h4>왜 이렇게 나눴나</h4>
+      <ul>
+        <li><b>사실 값은 코드가</b> — 장소명·운영시간·이동시간·시각은 AI가 쓰지 않아 지어내기가 없다.</li>
+        <li><b>AI는 판단·글만</b> — 순서 고르기, 해석, 홍보 문구처럼 사람 손이 가던 부분.</li>
+        <li><b>만든 쪽 ≠ 검사하는 쪽</b> — 코스는 검증 AI를 따로 두었고, 홍보는 지금 코드 검사 + 직원 관문으로 막는다. 홍보 독립 검증 AI는 다음 계획.</li>
+        <li><b>한도</b> — 같은 일을 끝없이 반복하지 않게 버전·B안 수를 묶었다.</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h4>에이전트 목록 (총 10개 정의)</h4>
+      <ul>
+        <li>앱에서 AI로 부름(4): 수요 요약 · 코스 주문 · 검증 · 홍보 검토</li>
+        <li>3단계 총괄 구조에 있지만 지금은 꺼 둠(2): 총괄(규칙 코드가 대신) · 자료 수집</li>
+        <li>보관(수동 실행용): 기획 조건 · 수요 근거 · 코스 검토 · 산출물 — 앱에서는 같은 일을 코드가 대신함</li>
+        <li>규칙은 <code>지침/</code> 폴더에만 두고, 에이전트 파일은 그 지침을 읽게만 한다.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="foot">기준: 저장소 <code>.claude/agents/</code> · <code>app/공통/총괄.py</code> · <code>app/단계3_코스검토/처리기.py</code> · <code>app/단계4_홍보검토/홍보실행.py</code> (2026-12-04 확인) · 1~5단계 전체 순서 지휘는 <a href="에이전트_구성도_오케스트레이터_1204.html">오케스트레이터 구성도</a></p>
+</div>
+</body>
+</html>
