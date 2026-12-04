@@ -1,0 +1,52 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>포스터 B 별빛 밤 (틀)</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1123px;height:1587px;overflow:hidden;position:relative;font-family:'Noto Sans KR',sans-serif;color:#FFF3DA;word-break:keep-all}
+#deck{position:absolute;left:0;top:0;width:1123px;height:1587px;background:linear-gradient(#070E33,#14226B 55%,#2E3E9A);overflow:hidden}
+#deck > *{position:absolute}
+h1{left:0;width:1123px;text-align:center;top:150px;font:400 150px/1.06 'Do Hyeon',sans-serif;text-shadow:0 0 40px #FFD66B66;white-space:nowrap}
+h1 em{position:static;font-style:normal;color:#FFD66B}
+.sub{left:0;width:1123px;text-align:center;font-size:42px;font-weight:700;color:#FFE9B8}
+.arch{left:130px;top:610px;width:863px;height:520px;border-radius:432px 432px 30px 30px;border:8px solid #FFD66B;overflow:hidden;box-shadow:0 0 60px #FFD66B55}
+.arch img{position:static;width:100%;height:100%;object-fit:cover;display:block}
+.pills{left:60px;width:1003px;top:1150px;display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.pills b{position:static;background:#FFF3DA22;border:3px solid #FFF3DA66;border-radius:99px;padding:6px 22px;font-size:26px;font-weight:700}
+.pills b i{position:static;font-style:normal;color:#FFD66B;margin-right:8px}
+.duo{width:auto;filter:drop-shadow(0 14px 14px #000a)}
+.cl{left:0;width:1123px;text-align:center;bottom:14px;font-size:16px;color:#C9C4F0}
+.say{left:0;width:1123px;text-align:center;top:1225px;font-size:36px;font-weight:700;color:#FFD66B}
+</style>
+<div id="deck"></div>
+<script src="course.js"></script><script src="common.js"></script><script src="poster-common.js"></script>
+<script>
+var S = P.stops, C = P.C, cv = C.cover || {}, hl = (cv.highlight && cv.highlight[cv.highlight.length - 1]) || '밤';
+var lines = P.headline.split('\n');
+var h1 = lines.map(function (l, i) { var t = T.esc(l); return i === lines.length - 1 ? t.replace(hl, '<em>' + hl + '</em>') : t; }).join('<br>');
+// 별: 자리를 고정해서 렌더할 때마다 같게
+var seed = 7, stars = '';
+function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+for (var i = 0; i < 90; i++) { var r = 1 + rnd() * 3; stars += '<circle cx="' + (rnd() * 1123).toFixed(0) + '" cy="' + (rnd() * 700).toFixed(0) + '" r="' + r.toFixed(1) + '" fill="#FFF3DA" opacity="' + (0.35 + rnd() * 0.6).toFixed(2) + '"/>'; }
+var bulbs = '', b;
+for (b = 0; b <= 12; b++) { var bx = b * 93.6, by = 40 + 36 * Math.sin(b / 12 * Math.PI); bulbs += '<circle cx="' + bx.toFixed(0) + '" cy="' + (by + 22).toFixed(0) + '" r="14" fill="#FFD66B"/><circle cx="' + bx.toFixed(0) + '" cy="' + (by + 22).toFixed(0) + '" r="30" fill="#FFD66B" opacity=".25"/>'; }
+var ns = P.nightPhoto() || {}, rows = S.length <= 4 ? 1 : 2, archH = rows === 1 ? 520 : 470, pillsTop = 610 + archH + 20, sayTop = pillsTop + rows * 56 + 22;
+var credits = P.credits([ns]);
+var html =
+  '<svg width="1123" height="700" style="left:0;top:0" aria-hidden="true">' + stars + '<path d="M0 62 Q561 150 1123 62" fill="none" stroke="#FFF3DA66" stroke-width="3"/>' + bulbs + '</svg>' +
+  '<svg id="moon" width="140" height="140" viewBox="0 0 140 140" style="left:900px;top:200px" aria-hidden="true"><path d="M90 10a60 60 0 1 0 40 90A50 50 0 0 1 90 10z" fill="#FFD66B"/></svg>' +
+  '<h1>' + h1 + '</h1><p class="sub" style="top:' + (150 + lines.length * 160 + 10) + 'px">' + T.esc(P.sub) + '</p>' +
+  (ns.photo ? '<div class="arch" style="height:' + archH + 'px"><img src="' + T.asset(ns.photo) + '" alt="' + T.esc(ns.photo_alt) + '" style="object-position:' + T.photoPos(ns) + '"></div>' : '') +
+  '<div class="pills" style="top:' + pillsTop + 'px">' + S.map(function (s) { return '<b><i>' + T.esc(s.time) + '</i>' + T.esc(s.short || s.place) + '</b>'; }).join('') + '</div>' +
+  '<p class="say" style="top:' + sayTop + 'px">' + T.flat((C.closing || {}).title || '') + '</p>' +
+  T.one('porong', true, 310, 250, 1535) + T.one('yeouri', true, 540, 220, 1535) + P.qr('right:50px;bottom:60px') +
+  (credits ? '<p class="cl">' + T.esc(credits) + '</p>' : '');
+P.mount(html);
+// 제목이 넓어지면(긴 문장·일본어) 달이 글자를 덮으니, 제목 오른쪽 끝이 달 자리(900px 안쪽 여유 포함 940px)를 넘을 때만 달을 위쪽 모서리로 옮겨 작게 둔다
+document.fonts.ready.then(function () {
+  var h = document.querySelector('h1'), r = document.createRange(), right = 0, i, rects;
+  r.selectNodeContents(h); rects = r.getClientRects();
+  for (i = 0; i < rects.length; i++) right = Math.max(right, rects[i].right);
+  if (right > 940) { var m = document.getElementById('moon'); m.setAttribute('width', 84); m.setAttribute('height', 84); m.style.left = '985px'; m.style.top = '94px'; }
+});
+</script>
+</html>

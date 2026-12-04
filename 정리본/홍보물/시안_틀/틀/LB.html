@@ -1,0 +1,76 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>리플릿 B 하루의 길 (틀)</title>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1123px;overflow:hidden;position:relative;font-family:'Noto Sans KR',sans-serif;color:#3B1B52;word-break:keep-all}
+#deck{position:absolute;left:0;top:0;width:1123px}
+.face{display:grid;grid-template-columns:1fr 1fr 1fr;width:1123px;height:794px}
+.panel{position:relative;overflow:hidden;padding:34px 28px;background:#FFF1F3}
+.panel.sky{background:linear-gradient(#FFF7F5,#FFDCE8 55%,#FFCFE0)}
+.panel.navy{background:linear-gradient(#3C2172,#241352);color:#FFF6FA}
+.ser{font-family:'Gowun Batang',serif;font-weight:700;letter-spacing:-2px}
+.tag{display:inline-block;background:#3B1B52;color:#fff;border-radius:99px;padding:6px 18px;font-size:17px;font-weight:900}
+h1{font-size:54px;line-height:1.15;margin:16px 0 10px}
+.sub{font-size:19px;font-weight:700}
+.band{position:absolute;left:0;bottom:0;width:100%;height:150px}
+.arch{position:absolute;left:28px;top:340px;width:318px;height:206px;border-radius:159px 159px 16px 16px;overflow:hidden}
+.arch img{width:100%;height:100%;object-fit:cover;display:block}
+.cr{font-size:10px;margin-top:4px}
+.abs{position:absolute}
+.duo{position:absolute;width:auto;filter:drop-shadow(0 8px 8px #1a104066)}
+h2{font-size:32px;line-height:1.2;margin-bottom:22px}
+.tip{display:flex;align-items:center;gap:14px;background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:14px;font-size:17px;font-weight:700;line-height:1.4;box-shadow:0 6px 14px #3b1b5220}
+.tip i{flex:none;width:46px;height:46px;border-radius:50%;background:#FFDCE8;color:#C2255C;display:flex;align-items:center;justify-content:center}
+.head{font-size:26px;margin-bottom:8px;display:block}
+.line{position:absolute;left:50px;top:84px;bottom:30px;border-left:6px dotted #3B1B52}
+.stop{position:relative;padding-left:52px;margin-bottom:18px}
+.pin{position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;background:#E8457C;color:#fff;border:5px solid #FFF1F3;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.pin.nt{background:#FFE27A;color:#3B1B52;border-color:#FFF1F3}
+.sh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.tm{font-size:13px;font-weight:900;color:#C2255C}
+.pl{font-size:22px;font-weight:900}
+.hl{font-size:14px;font-weight:700;margin-bottom:8px;opacity:.85}
+.ph img,.ph .hold{width:100%;object-fit:cover;display:block;border-radius:14px}
+.hold{border:3px dashed #3B1B5255;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.5;opacity:.8}
+.say{background:#fff;border-radius:16px;padding:9px 14px;font-size:14px;line-height:1.5;font-weight:700;margin-top:8px;box-shadow:0 5px 12px #3b1b5222}
+.say b{display:block;color:#C2255C;font-size:12px}
+.flap-title{font-size:38px;line-height:1.2;margin:10px 0 18px}
+.flap-save{font-size:16px;font-weight:700;color:#FFE27A;border:2px solid #FFE27A;border-radius:99px;padding:8px 18px;display:inline-block}
+.qr{position:absolute;left:28px;top:330px;width:130px;height:130px;background:#fff;border-radius:12px;padding:8px}
+.qr.hold{display:flex;color:#3B1B52}
+.route{list-style:none;margin-top:8px;border-left:5px dotted #3B1B52;margin-left:15px;padding-left:22px}
+.route li{position:relative;margin-bottom:12px;font-size:18px;font-weight:900}
+.route b{position:absolute;left:-42px;top:-3px;width:30px;height:30px;border-radius:50%;background:#E8457C;color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;border:3px solid #FFF1F3}
+.route i{font-style:normal;font-size:13px;color:#C2255C;margin-right:8px}
+.sec{font-size:24px;margin:26px 0 8px}
+</style>
+<div id="deck"></div>
+<script src="course.js"></script><script src="common.js"></script><script src="leaflet-common.js"></script>
+<script>
+var cv = T.C.cover, S = T.C.stops, cl = T.C.closing, lf = T.C.leaflet || {};
+var G = L.groups(S, 3), n = 0;
+function stop(s, H) {
+  n++;
+  var ph = s.photo ? '<img src="' + T.asset(s.photo) + '" alt="' + T.esc(s.photo_alt) + '" style="' + (s.photo_style === 'frame' ? 'width:206px;height:166px;' : 'height:' + H + 'px;') + 'object-position:' + T.photoPos(s) + '">'
+                   : '<div class="hold" style="height:' + H + 'px">' + T.br(s.photo_note || '사진 자리') + '</div>';
+  return '<div class="stop"><span class="pin' + (s.time === '밤' ? ' nt' : '') + '">' + n + '</span><div class="sh"><span class="tm">' + T.esc(s.time) + '</span><span class="pl">' + T.esc(s.short || s.place) + '</span></div>' +
+    '<p class="hl">' + T.flat(s.title) + '</p><div class="ph">' + ph + '</div>' + (s.credit ? '<p class="cr">' + T.esc(s.credit) + '</p>' : '') +
+    '<div class="say"><b>여울이</b>' + T.esc(s.fact) + '</div></div>';
+}
+var back = '<div class="panel"><h2 class="ser">이것만 기억해요</h2>' +
+  (lf.tips || []).map(function (t, i) { return '<div class="tip"><i>' + L.icon(i, 28) + '</i><span>' + T.esc(t) + '</span></div>'; }).join('') +
+  '<h2 class="sec ser">오늘의 순서</h2>' + L.route() +
+  '<p class="cr abs" style="left:28px;bottom:30px;font-size:11px">' + T.esc(cl.credit || '') + '</p></div>';
+var flap = '<div class="panel navy"><h2 class="flap-title ser">' + T.br(cl.title) + '</h2>' + (cl.save ? '<span class="flap-save">' + T.esc(cl.save) + '</span>' : '') + L.qr() +
+  T.one('porong', true, 40, 190, 760) + T.one('yeouri', true, 190, 190, 760) + '</div>';
+var cover = '<div class="panel sky">' + (lf.tag ? '<span class="tag">' + T.esc(lf.tag) + '</span>' : '') +
+  '<h1 class="ser">' + T.br(cv.title) + '</h1><p class="sub">' + T.esc(cv.subtitle) + '</p>' +
+  (cv.photo ? '<div class="arch"><img src="' + T.asset(cv.photo) + '" alt="' + T.esc(cv.photo_alt) + '"></div><p class="cr abs" style="left:28px;top:552px">' + T.esc(cv.credit || '') + '</p>' : '') +
+  T.one('yeouri', false, 22, 190, 780) + T.one('porong', false, 170, 190, 780) + '</div>';
+var inner = G.map(function (g, i) {
+  return '<div class="panel"><span class="head ser">' + T.esc(L.heading(g)) + '</span><div class="line"></div>' +
+    g.map(function (s) { return stop(s, L.photoH(g.length) - 6); }).join('') + '</div>';
+}).join('');
+L.mount(back + flap + cover, inner);
+</script>
+</html>

@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+!.env.example
+**/__pycache__
+app/runs
+app/.cache
+app/개발보관
+발표
+# 원본 조사 자료(388MB). 앱 코드와 AI 지침이 읽지 않아 서버에는 넣지 않는다(12/03).
+research/data/raw
