@@ -32,22 +32,51 @@ function renderDiagnosis(d){
     for(const [label,value] of [['AI',d.제공자],['모델',d.모델],['오류 종류',d.오류종류],['실패 호출',d.경과초==null?'미수집':d.경과초+'초']]){const pair=node('div');pair.append(node('dt',label),node('dd',value));facts.append(pair);}box.append(facts);
   }
 }
+// 12/04: 홍보물 실행(성공·실패·실패 이유·걸린 시간)도 기획 아래에 보여 준다. 저장 기록만 읽는다.
+const 홍보상태말={완료:'성공',실패:'실패',진행중:'진행중','기록 확인 필요':'기록 확인 필요'};
+function duration(sec){if(sec==null||!Number.isFinite(sec))return '';const m=Math.floor(sec/60),s=sec%60;return m?`${m}분 ${s}초`:`${s}초`;}
+function stamp(t){const d=new Date(t);return t&&!Number.isNaN(d.getTime())?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d):'시각 미수집';}
+function openLog(path,own){$('rawLogs').open=true;$('logFile').value=path;file(path,own);$('logBody').focus();}
+function renderPromos(list,own){
+  const box=$('promos');box.replaceChildren();
+  if(!list||!list.length){box.hidden=true;return;}
+  box.hidden=false;box.append(node('h3',`홍보물 실행 ${list.length}건`));
+  for(const r of list){
+    const card=node('article');card.className='promo-log';card.dataset.state=r.상태;
+    const head=node('div');head.className='promo-head';
+    const 상태=badge(r.상태);상태.textContent=홍보상태말[r.상태]||r.상태;
+    const took=r.걸린초!=null?' · 걸린 시간 '+duration(r.걸린초):(r.상태==='진행중'?' · 진행 중(기록 기준)':'');
+    head.append(상태,node('span',`${stamp(r.시작시각)} 시작 · ${r.안id||'?'}안 ${r.버전??'?'}버전${took}`));
+    card.append(head,node('small',r.id));
+    if(r.상태==='실패'||r.상태==='기록 확인 필요'){
+      const grid=node('div');grid.className='cause-grid';
+      for(const [label,text] of [['실패 이유',r.원인||'기록 없음'],['다음에 할 일',r.조치||'홍보물 진행 기록 원문을 확인하세요.']]){const c=node('div');c.append(node('h4',label),node('p',text));grid.append(c);}
+      card.append(grid);
+      const facts=node('dl');facts.className='diagnosis-facts';
+      for(const [label,value] of [['멈춘 단계',r.실패단계||'미기록'],['AI',r.제공자],['모델',r.모델],['오류 종류',r.오류종류]]){const pair=node('div');pair.append(node('dt',label),node('dd',value||'미수집'));facts.append(pair);}
+      card.append(facts);
+      if(r.로그경로){const b=node('button','상세 오류 보기');b.type='button';b.onclick=()=>openLog(r.로그경로,own);card.append(b);}
+    }
+    box.append(card);
+  }
+}
 async function load(){
   const box=$('runs');box.replaceChildren(node('p','불러오는 중…'));
   try{
     const rows=await read('/api/runs');box.replaceChildren();
     if(!rows.length){box.append(node('p','저장된 실행이 없습니다.'));return;}
     for(const row of rows){const c=row.조건||{};const b=node('button',[c.계절,(c.언어권||[]).join('·'),(c.지역||[]).join('·'),c.체류기간].filter(Boolean).join(' · ')||row.id);
-      b.prepend(badge(row.운영진단?.상태));b.append(node('small',row.id));b.onclick=()=>show(row.id);b.dataset.id=row.id;box.append(b);}
+      b.prepend(badge(row.운영진단?.상태));b.append(node('small',row.id));
+      const ps=row.홍보||[];if(ps.length){const bad=ps.filter(x=>x.상태==='실패').length;const t=node('small','홍보물 '+ps.length+'건'+(bad?' · 실패 '+bad+'건':''));t.className='promo-count'+(bad?' bad':'');b.append(t);}b.onclick=()=>show(row.id);b.dataset.id=row.id;box.append(b);}
     await show(rows.some(x=>x.id===selected)?selected:rows[0].id);
   }catch(e){box.replaceChildren(node('p',e.message));}
 }
 async function show(id){
-  const own=++generation;selected=id;$('notice').textContent='';$('diagnosis').replaceChildren(node('p','진단을 불러오는 중…'));$('logBody').textContent='불러오는 중…';$('logFile').disabled=true;$('rawLogs').open=false;
+  const own=++generation;selected=id;$('notice').textContent='';$('diagnosis').replaceChildren(node('p','진단을 불러오는 중…'));$('promos').replaceChildren();$('promos').hidden=true;$('logBody').textContent='불러오는 중…';$('logFile').disabled=true;$('rawLogs').open=false;
   try{
     const record=await read('/api/run?id='+encodeURIComponent(id));if(own!==generation)return;
     const c=record.조건||{};$('recordTitle').textContent=[c.계절,(c.언어권||[]).join('·'),(c.지역||[]).join('·'),c.체류기간].filter(Boolean).join(' · ')||id;
-    renderDiagnosis(record.운영진단||{상태:'기록 없음'});
+    renderDiagnosis(record.운영진단||{상태:'기록 없음'});renderPromos(record.홍보,own);
     $('meta').textContent=`근거 ${record.근거수}건 · 경고 ${record.경고수}건 · 단계 전달 검사: ${record.검사상태} (전체 실행 결과와 별도)`;
     $('runs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
     const files=record.파일||[];const select=$('logFile');select.replaceChildren();

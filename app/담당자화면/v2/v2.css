@@ -1,0 +1,226 @@
+/* =====================================================================
+   하루하루 코스 기획실 v2 디자인 (2026-12-03)
+   - 기존 plan.css · promo.css 위에 덮어 쓰는 층. 기존 파일·JS는 그대로.
+   - 형식: 대한민국 구석구석 'AI콕콕 플래너'처럼 흰 머리글 → 단색 히어로 → 걸친 탭 바 → 사진 카드 목록
+   - 색: 홍보물(daegu-final)의 짙은 초록 + 크림. 낮·저녁·밤 색은 지도·시간표 표시용으로만 남긴다.
+   ===================================================================== */
+
+@font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:swap;src:url("/plan/v2/fonts/PretendardVariable.woff2") format("woff2-variations")}
+
+:root{
+  --hh-green:#174A31;      /* 브랜드 초록 (홍보물 머리글) */
+  --hh-green-hover:#123B27;
+  --hh-deep:#0F2F20;       /* 탭 바 · 아주 진한 초록 */
+  --hh-cream:#F8F3C9;      /* 홍보물 '일정 보기' 버튼 크림 */
+  --hh-mint:#EAF2EC;       /* 옅은 초록 면 */
+  --hh-surface:#F5F7F5;    /* 옅은 회색 면 */
+  --hh-ink:#1A1F1C;
+  --hh-sub:#5E6A63;
+  --hh-line:#E3E8E4;
+  --hh-max:1200px;
+  /* 머리글 좌우 여백 = 본문 글줄(최대 1200px 안쪽 24px). 머리글 폭 기준 %라 스크롤바 폭이 끼어들지 않는다 */
+  --hh-gutter:max(24px,calc((100% - var(--hh-max)) / 2 + 24px));
+
+  /* 기존 변수 덮어쓰기 */
+  --bg:#fff;--card:#fff;--ink:var(--hh-ink);--sub:var(--hh-sub);--line:var(--hh-line);
+  --ok:#1F7A4A;--ok-soft:#E6F3EB;
+  --lift:0 1px 2px #0f2f200a,0 8px 24px -16px #0f2f2033;
+}
+
+html{overflow-x:clip}
+body{background:#fff!important;background-image:none!important;color:var(--hh-ink);font-family:"Pretendard Variable","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;caret-color:var(--hh-green)}
+body:not([data-view=landing])::before{display:none}
+::selection{background:#CFE3D5;color:var(--hh-ink)}
+*{scrollbar-color:#C9D3CC transparent}
+h1,h2,h3{color:var(--hh-ink)}
+a{color:inherit}
+
+/* ---------- 공통 버튼 · 선택 ---------- */
+.btn{border-color:var(--hh-line);border-radius:10px}
+.btn:hover:not(:disabled){border-color:#C9D3CC}
+.btn.primary,.primary{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
+.btn.primary:hover:not(:disabled){background:var(--hh-green-hover);border-color:var(--hh-green-hover)}
+.btn:focus-visible,.pill:focus-visible,.order input:focus-visible,.order textarea:focus-visible,.brand:focus-visible,
+.recent-item:focus-visible,.scroll-cue:focus-visible{outline:3px solid #174A3166;outline-offset:2px}
+.pill:hover{border-color:var(--hh-green);background:var(--hh-mint)}
+.pill[aria-pressed=true]{background:var(--hh-green);border-color:var(--hh-green);color:#fff}
+.order input:focus,.order textarea:focus{border-color:var(--hh-green)}
+.card{border-color:var(--hh-line);border-radius:16px;box-shadow:none}
+
+/* ---------- 머리글: 흰 바탕 전체 폭, 로고 | 메뉴 | 기능 ---------- */
+body>header{position:sticky;top:0;z-index:40;width:100%;max-width:none;margin:0;min-height:72px;
+  padding:0 var(--hh-gutter);gap:32px;background:#fff;border:0;border-bottom:1px solid var(--hh-line);
+  border-radius:0;box-shadow:none;backdrop-filter:none}
+/* plan.css 끝의 'body > header:has(> .service-nav){background:var(--night)}'(남색 머리글)보다 우선 */
+body>header:has(>.service-nav){background:#fff;border-color:var(--hh-line);color:var(--hh-ink);padding-inline:var(--hh-gutter)}
+body>header .app-actions .btn:not(.primary){color:var(--hh-ink);background:transparent;border-color:transparent}
+body>header .brand{gap:10px;align-items:center}
+.v2-mark{width:32px;height:32px;flex:none;display:block}
+body>header .brand b{display:inline;font-size:19px;font-weight:800;color:var(--hh-green);letter-spacing:-.04em}
+body>header .brand small{display:inline;margin-left:6px;font-size:15px;font-weight:600;color:var(--hh-ink);letter-spacing:-.02em}
+/* 오른쪽 정렬: 로고 | (빈칸) | 메뉴 · 기능 버튼 · 언어 */
+body>header{gap:12px!important}
+body>header .service-nav{display:flex;align-items:center;margin:0 0 0 auto!important;background:none;padding:0;gap:4px;border-radius:0;height:auto}
+body>header .service-nav a,body>header nav[aria-label] a{display:inline-flex;align-items:center;height:40px;line-height:1;color:var(--hh-ink);font-size:16px;font-weight:600;padding:0 14px;border-radius:8px;background:none;box-shadow:none}
+body>header .service-nav a:hover{background:var(--hh-surface);color:var(--hh-green)}
+body>header .service-nav a[aria-current=page]{background:none;box-shadow:none;color:var(--hh-green);font-weight:750}
+body>header .app-actions{border-left:0;padding-left:0;margin-left:0;gap:6px}
+body>header .app-actions .btn{color:var(--hh-ink);font-weight:650}
+body>header .app-actions .btn:hover:not(:disabled),body>header .app-actions .btn[aria-expanded=true]{background:var(--hh-surface)}
+body>header .app-actions .btn.primary{background:var(--hh-green);color:#fff;border-radius:999px;padding:10px 20px}
+body>header .app-actions .btn.primary:hover:not(:disabled){background:var(--hh-green-hover)}
+/* 언어 전환: 한국어 | 日本語 */
+.v2-lang{display:inline-flex;align-items:center;flex:none;margin-left:8px;padding:3px;border:1px solid var(--hh-line);border-radius:10px;background:var(--hh-surface)}
+.v2-lang button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:7px;font-size:14px;font-weight:600;line-height:1;color:var(--hh-sub)}
+.v2-lang button:hover{color:var(--hh-ink)}
+.v2-lang button[aria-pressed=true]{background:#fff;color:var(--hh-green);font-weight:750;box-shadow:0 1px 2px #0f2f2026}
+.v2-lang button:focus-visible{outline:3px solid #174A3166;outline-offset:1px}
+.history-panel{top:84px;border-radius:16px;border-color:var(--hh-line);box-shadow:0 18px 48px -20px #0f2f2040}
+.history-head .icon-close{background:var(--hh-surface);color:var(--hh-ink)}
+.history-head .icon-close:hover{background:#E8EDE9}
+.history-panel .saved .saved-open:hover,.saved .saved-open.on{border-color:var(--hh-green);background:var(--hh-mint)}
+
+/* 본문 폭 */
+.wrap{display:block;min-height:0}
+main{max-width:var(--hh-max);margin:0 auto;padding:32px 24px 0}
+.v2-foot{max-width:var(--hh-max);margin:96px auto 0;padding:28px 24px 40px;border-top:1px solid var(--hh-line);font-size:13px;color:#8A948E}
+
+/* =====================================================================
+   첫 화면
+   ===================================================================== */
+body[data-view=landing] main{padding-top:0}
+.entry-backdrop,.scroll-cue,.day-scene{display:none!important}
+
+/* 위: 초록 히어로(제목 | 지도 그림)  가운데: 걸친 탭 바(1~4단계)  아래: 이어서 보기 카드 */
+.entry-screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"copy art" "band band" "recent recent";
+  grid-template-rows:auto auto auto;column-gap:48px;row-gap:0;align-items:stretch;
+  min-height:0;padding:0!important;position:relative}
+/* 초록 히어로: 화면 끝까지. 깊은 초록 그라데이션 + 지도 쪽 은은한 빛 + 옅은 길 패턴 */
+.entry-screen::before{content:"";grid-area:1/1/2/-1;justify-self:stretch;margin-inline:calc(50% - 50vw);z-index:-1;
+  background:
+    url("/plan/v2/img/hero-pattern.svg") center/cover no-repeat,
+    radial-gradient(640px 420px at 74% 46%,#3FB27A59 0%,#3FB27A00 70%),
+    radial-gradient(520px 380px at 12% 18%,#2C8C5E40 0%,#2C8C5E00 70%),
+    radial-gradient(900px 500px at 50% 120%,#04170E99 0%,#04170E00 70%),
+    linear-gradient(150deg,#1A5E40 0%,#134A32 45%,#0C3624 100%)}
+/* 오른쪽 지도 그림 */
+/* 종이 지도 오른쪽 끝(그림 폭의 648/720)을 본문 오른쪽 선에 맞춘다. 해시태그·캐릭터는 선 밖으로 걸친다 */
+.entry-screen::after{content:"";grid-area:art;align-self:center;margin:36px -11.112% 76px 0;aspect-ratio:720/520;
+  background:url("/plan/v2/img/hero-map.svg") left center/contain no-repeat}
+
+.entry-copy{grid-area:copy;align-self:center;padding:72px 0 112px}
+.entry-copy h1{color:#fff;font-size:clamp(38px,4.2vw,56px);font-weight:800;line-height:1.22;letter-spacing:-.045em;margin:0 0 20px}
+.entry-lead{color:#D5E4DA;font-size:18px;line-height:1.7;max-width:19.5em;margin:0 0 36px} /* "숙박까지"(18em) 다음, "이어지는"(21.6em) 앞에서 줄바꿈 */
+.entry-actions{display:flex;gap:12px;align-items:center}
+.entry-actions #entryNew{background:var(--hh-cream);border-color:var(--hh-cream);color:var(--hh-deep);
+  border-radius:999px;padding:16px 28px 16px 30px;font-size:17px;font-weight:750;display:inline-flex;align-items:center;gap:10px}
+.entry-actions #entryNew::after{content:"";width:18px;height:18px;flex:none;
+  background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat}
+.entry-actions #entryNew:hover:not(:disabled){background:#fff;border-color:#fff}
+.cta-hint{color:#BFD3C6;border-left-color:#ffffff33}
+
+/* 걸친 탭 바: 1~4단계 */
+.entry-band{grid-area:band;margin-top:-44px;position:relative;z-index:1;display:block;
+  background:#0A2619!important;border:0!important;border-radius:4px!important;padding:0!important;backdrop-filter:none!important;
+  box-shadow:inset 0 1px 0 #ffffff14,0 24px 44px -24px #0f2f2099}
+.entry-band .entry-flow{display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:0;list-style:none}
+.entry-band .entry-flow li{padding:22px 24px 22px 68px!important;position:relative;min-height:88px;display:flex;flex-direction:column;justify-content:center}
+.entry-band .entry-flow li+li{box-shadow:inset 1px 0 0 #ffffff1f}
+.entry-band .entry-flow li::before{top:50%!important;left:24px;transform:translateY(-50%);width:30px;height:30px;
+  background:transparent!important;border:1.5px solid #ffffff59!important;color:#fff!important;font-size:13px}
+.entry-band .entry-flow li:first-child::before{background:var(--hh-cream)!important;border-color:var(--hh-cream)!important;color:var(--hh-deep)!important}
+.entry-band .entry-flow li::after{display:none!important}
+.entry-band .entry-flow b{color:#fff;font-size:16px;font-weight:700}
+.entry-band .entry-flow small{color:#9DB8A7;font-size:13px;margin-top:2px;display:block!important}
+
+/* 이어서 보기: 사진 카드 3열 */
+/* 제목 · 안내 글 · '지난 코스 전체'를 한 줄에, 카드는 아래 */
+.entry-recent{grid-area:recent;background:none!important;border:0!important;border-radius:0;box-shadow:none!important;padding:72px 0 0!important;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:16px;align-items:baseline}
+.recent-head{display:contents}
+.recent-head h2{grid-column:1;grid-row:1}
+.entry-recent>.note{grid-column:2;grid-row:1}
+.recent-head .btn.link{grid-column:3;grid-row:1}
+.recent-list{grid-column:1/-1;grid-row:2;margin-top:24px}
+.recent-head h2{font-size:26px!important;font-weight:800;letter-spacing:-.04em;margin:0}
+.recent-head .btn.link{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:15px;font-weight:600;color:var(--hh-sub)}
+.recent-head .btn.link::after{content:"›";font-size:20px;line-height:1;margin-top:-2px}
+.recent-head .btn.link:hover{color:var(--hh-green)}
+.recent-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.recent-item{all:unset;box-sizing:border-box;cursor:pointer;display:flex!important;flex-direction:column;align-items:flex-start;gap:0;
+  padding:0!important;border:0!important;background:none!important;box-shadow:none!important;transform:none!important;overflow:visible;position:relative}
+.recent-item::before{content:"";display:block;width:100%;aspect-ratio:4/3;border-radius:10px;margin-bottom:16px;
+  background:var(--hh-surface) url("/plan/v2/img/thumb-night.svg") center/cover no-repeat;transition:filter .2s}
+.recent-item.stay-day::before{background-image:url("/plan/v2/img/thumb-day.svg")}
+.recent-item:hover::before{filter:brightness(.92)}
+.recent-item:hover b{text-decoration:underline;text-underline-offset:3px}
+.recent-band{position:static!important;height:auto!important;background:var(--hh-green)!important;color:#fff;
+  font-size:12.5px;font-weight:700;line-height:1;padding:5px 8px;border-radius:3px;margin-bottom:10px}
+.recent-band::before{content:"1박 이상"}
+.stay-day .recent-band{background:#E39A2B!important}
+.stay-day .recent-band::before{content:"당일"}
+.recent-item b{font-size:18px!important;font-weight:750;color:var(--hh-ink)!important;letter-spacing:-.03em;margin-bottom:4px}
+.recent-item span:not(.recent-band){font-size:15px!important;color:var(--hh-sub)!important}
+.recent-item small{font-size:13.5px!important;color:#8A948E!important;margin-top:6px;text-align:left!important;align-self:flex-start!important;white-space:normal!important}
+.entry-recent>.note{margin:0!important;font-size:15px!important;color:#8A948E}
+.recent-empty{grid-column:1/-1;background:var(--hh-surface);border-radius:12px;padding:40px!important}
+.recent-empty img{width:88px}
+
+/* 코스가 이어지는 하루: 낮·저녁·밤 사진 카드 */
+.day-title{margin:88px 0 24px!important;font-size:26px!important;font-weight:800;letter-spacing:-.04em;color:var(--hh-ink)!important}
+.day-title span{font-size:16px!important;color:var(--hh-sub)!important;margin-top:6px!important}
+.entry-day{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:24px;margin:0!important;
+  background:none!important;border:0!important;border-radius:0!important;overflow:visible!important}
+.entry-day::before{display:none!important}
+.entry-day>div{padding:0!important;border:0!important;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.entry-day>div::before{content:"";display:block;width:100%;aspect-ratio:4/3;border-radius:10px;margin-bottom:12px;background:var(--hh-surface) center/cover no-repeat}
+.entry-day>.t-day::before{background-image:url("/plan/v2/img/day.jpg")}
+.entry-day>.t-eve::before{background-image:url("/plan/v2/img/eve.jpg")}
+.entry-day>.t-night::before{background-image:url("/plan/v2/img/night.jpg")}
+.t-when{width:auto!important;height:auto!important;padding:5px 9px;border-radius:3px!important;font-size:12.5px!important;line-height:1;margin:0 0 4px!important}
+.t-day{--bgc:#E39A2B;--c:#fff}.t-eve{--bgc:#C2551F;--c:#fff}.t-night{--bgc:#1F2A44;--c:#fff}
+.entry-day b{font-size:18px!important;font-weight:750;color:var(--hh-ink)!important;letter-spacing:-.03em}
+.entry-day small{font-size:15px!important;color:var(--hh-sub)!important}
+.chick-note{color:var(--hh-sub)!important;font-size:14px!important}
+.eve-opts{margin-top:4px}
+.eve-opts i{background:var(--hh-surface)!important;border-color:transparent!important;color:var(--hh-ink)!important}
+.eve-opts .opt-chicken{background:var(--hh-mint)!important;color:var(--hh-green)!important}
+
+/* ---------- 좁은 화면 ---------- */
+@media(max-width:900px){
+  body>header{gap:12px;padding:10px 16px;min-height:60px}
+  body>header:has(>.service-nav){padding-inline:16px}
+  body>header .brand small{display:none}
+  .entry-screen{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "art" "band" "recent"}
+  .entry-screen::after{margin-right:0}
+  .entry-screen::before{grid-area:1/1/3/-1}
+  .entry-copy{padding:48px 0 8px}
+  .entry-screen::after{margin:8px 0 72px;min-height:0;aspect-ratio:720/520;background-position:center}
+  .entry-band .entry-flow{grid-template-columns:1fr 1fr}
+  .entry-band .entry-flow li:nth-child(3){box-shadow:inset 0 1px 0 #ffffff1f}
+  .entry-band .entry-flow li:nth-child(4){box-shadow:inset 1px 0 0 #ffffff1f,inset 0 1px 0 #ffffff1f}
+  .recent-list,.entry-day{grid-template-columns:1fr 1fr!important}
+}
+@media(max-width:600px){
+  .entry-recent{grid-template-columns:minmax(0,1fr) auto}
+  .entry-recent>.note{grid-column:1/-1;grid-row:2;margin-top:6px!important;font-size:14px!important}
+  .recent-list{grid-row:3}
+  .v2-lang{margin-left:auto}
+  .v2-lang button{height:28px;padding:0 9px;font-size:13px}
+  main{padding:20px 16px 0}
+  body[data-view=landing] main{padding-top:0}
+  .entry-copy h1{font-size:34px}
+  .entry-lead{font-size:16px}
+  .entry-band{margin-top:-40px}
+  .entry-band .entry-flow li{padding:16px 14px 16px 52px!important;min-height:72px}
+  .entry-band .entry-flow li::before{left:14px;width:26px;height:26px}
+  .entry-band .entry-flow small{display:none!important}
+  .recent-list,.entry-day{grid-template-columns:1fr!important}
+  .recent-item::before,.entry-day>div::before{aspect-ratio:16/9}
+}
+@media (max-height:760px) and (min-width:901px){
+  .recent-item:nth-child(n+3){display:flex!important}
+  .entry-recent>.note{display:block!important}
+}

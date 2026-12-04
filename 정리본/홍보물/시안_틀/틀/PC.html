@@ -1,0 +1,45 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>포스터 C 길 위의 순서 (틀)</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1123px;height:1587px;overflow:hidden;position:relative;font-family:'Noto Sans KR',sans-serif;color:#1E4A32;word-break:keep-all}
+#deck{position:absolute;left:0;top:0;width:1123px;height:1587px;background:#F6F0DF;overflow:hidden;border:14px solid #1E4A32}
+#deck > *{position:absolute}
+h1{left:0;width:1095px;text-align:center;top:70px;font-size:128px;line-height:1.1;font-weight:900;letter-spacing:-4px;white-space:nowrap}
+.sub{left:0;width:1095px;text-align:center;font-size:44px;font-weight:700}
+.node{width:330px}
+.node .c{position:relative;width:170px;height:170px;border-radius:50%;border:8px solid #fff;box-shadow:0 10px 20px #1e4a3244;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-size:16px;line-height:1.4;color:#1E4A3299}
+.node .c img{position:static;width:100%;height:100%;object-fit:cover}
+.node .t{position:relative;display:inline-block;margin-top:10px;background:#F28A1E;color:#fff;border-radius:14px;padding:8px 22px;font-size:28px;font-weight:900;white-space:nowrap}
+.node .tm{position:relative;display:block;margin-top:6px;font-size:24px;font-weight:900;color:#1E4A32}
+.dot{width:44px;height:44px;border-radius:50%;background:#F28A1E;border:7px solid #fff;margin:-22px 0 0 -22px}
+.duo{width:auto;filter:drop-shadow(0 12px 12px #1e4a3255)}
+.cl{left:0;width:1095px;text-align:center;bottom:26px;font-size:16px;color:#1E4A32}
+</style>
+<div id="deck"></div>
+<script src="course.js"></script><script src="common.js"></script><script src="poster-common.js"></script>
+<script>
+var S = P.stops, n = S.length, C = P.C;
+var lines = P.headline.split('\n');
+var D = n >= 6 ? 130 : 170, Y0 = n >= 5 ? 1190 : 1240, Y1 = 580, dy = n > 1 ? (Y0 - Y1) / (n - 1) : 0;
+function dotPos(i) { return { x: i % 2 === 0 ? 720 : 400, y: Y0 - i * dy }; }
+var path = 'M' + dotPos(0).x + ' ' + (Y0 + 110) + ' L' + dotPos(0).x + ' ' + Y0, i;
+for (i = 0; i < n - 1; i++) { var a0 = dotPos(i), a1 = dotPos(i + 1), m = (a0.y + a1.y) / 2; path += ' C' + a0.x + ' ' + m + ' ' + a1.x + ' ' + m + ' ' + a1.x + ' ' + a1.y; }
+path += ' L' + dotPos(n - 1).x + ' ' + (Y1 - 90);
+var nodes = '', dots = '';
+S.forEach(function (s, i) {
+  var q = dotPos(i), cx = i % 2 === 0 ? 880 : 235;
+  dots += '<div class="dot" style="left:' + q.x + 'px;top:' + q.y + 'px"></div>';
+  nodes += '<div class="node" style="left:' + (cx - 165) + 'px;top:' + (q.y - D / 2 - 14) + 'px;text-align:center"><div class="c" style="margin:0 auto;width:' + D + 'px;height:' + D + 'px">' +
+    (s.photo ? '<img src="' + T.asset(s.photo) + '" alt="' + T.esc(s.photo_alt) + '" style="object-position:' + T.photoPos(s) + '">' : '사진 자리') + '</div>' +
+    '<span class="t">' + String(i + 1).padStart(2, '0') + ' ' + T.esc(s.short || s.place) + '</span><span class="tm">' + T.esc(s.time) + '</span></div>';
+});
+var credits = P.credits(S);
+var html =
+  '<h1>' + lines.map(T.esc).join('<br>') + '</h1><p class="sub" style="top:' + (70 + lines.length * 142 + 10) + 'px">' + T.esc(P.sub) + '</p>' +
+  '<svg width="1095" height="1559" style="left:0;top:0" aria-hidden="true"><path d="' + path + '" fill="none" stroke="#E6D3AA" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/><path d="' + path + '" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 22" stroke-linecap="round"/></svg>' +
+  dots + nodes + T.one('yeouri', false, 40, n >= 5 ? 250 : 320, 1500) + T.one('porong', false, n >= 5 ? 220 : 260, n >= 5 ? 230 : 290, 1500) + P.qr('right:50px;bottom:60px') +
+  (credits ? '<p class="cl">' + T.esc(credits) + '</p>' : '');
+P.mount(html);
+</script>
+</html>

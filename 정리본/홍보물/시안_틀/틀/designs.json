@@ -1,0 +1,164 @@
+{
+  "version": 4,
+  "note": "홍보물 종류별 시안 목록 (팀이 시안을 고르기 전 제안). 담당자 화면에서 종류를 고르면 해당 종류의 시안 카드를 보여 주고 하나를 고르게 한다.",
+  "course_data": "course.json",
+  "types": {
+    "SNS 카드뉴스": [
+      {
+        "id": "cardnews-a",
+        "name": "하루의 길",
+        "desc": "하늘이 낮에서 밤으로 바뀌며 한 줄 길로 이어져요",
+        "thumb": "thumbs/A.png",
+        "template": "A.html",
+        "themes": [
+          "p1",
+          "p2",
+          "p3"
+        ],
+        "default_theme": "p2",
+        "theme_names": {
+          "p1": "맑은 하늘",
+          "p2": "분홍 노을",
+          "p3": "청라 초록"
+        },
+        "size": "1080x1350 (4:5)",
+        "cards": "장소 수 + 2장",
+        "min_stops": 1,
+        "max_stops": 6,
+        "status": "시안 (색은 팀 확정 전)"
+      },
+      {
+        "id": "cardnews-b",
+        "name": "탐험 수첩",
+        "desc": "모눈 수첩에 사진을 붙이고 여울이가 메모를 남겨요",
+        "thumb": "thumbs/B.png",
+        "template": "B.html",
+        "themes": [],
+        "size": "1080x1350 (4:5)",
+        "cards": "장소 수 + 2장",
+        "min_stops": 1,
+        "max_stops": 6,
+        "status": "시안 (색은 팀 확정 전)"
+      },
+      {
+        "id": "cardnews-e",
+        "name": "장소 카드",
+        "desc": "장소 한 곳이 카드 한 장이 되어요 (보상·스탬프 말은 쓰지 않아요)",
+        "thumb": "thumbs/E.png",
+        "template": "E.html",
+        "themes": [],
+        "size": "1080x1350 (4:5)",
+        "cards": "장소 수 + 2장",
+        "min_stops": 1,
+        "max_stops": 6,
+        "status": "시안 (색은 팀 확정 전)"
+      }
+    ],
+    "리플릿": [
+      {
+        "id": "leaflet-a",
+        "name": "사진 안내형",
+        "desc": "크림·남색·주황. 장소마다 사진과 여울이 설명이 큼직하게 보여요",
+        "thumb": "thumbs/LA.png",
+        "template": "LA.html",
+        "themes": [],
+        "size": "A4 가로 3단 접지, 6면 (겉면 · 안쪽면 각 1123x794, 인쇄용 3배)",
+        "faces": [
+          "겉면 (뒷면 · 접지 날개 · 표지)",
+          "안쪽면 (장소 3칸)"
+        ],
+        "min_stops": 3,
+        "max_stops": 6,
+        "status": "시안 (색은 팀 확정 전, 재단선·여백(블리드) 미반영)"
+      },
+      {
+        "id": "leaflet-b",
+        "name": "하루의 길",
+        "desc": "분홍 노을에서 보라 밤으로. 점선 길을 따라 번호 순서로 읽어요",
+        "thumb": "thumbs/LB.png",
+        "template": "LB.html",
+        "themes": [],
+        "size": "A4 가로 3단 접지, 6면 (겉면 · 안쪽면 각 1123x794, 인쇄용 3배)",
+        "faces": [
+          "겉면 (뒷면 · 접지 날개 · 표지)",
+          "안쪽면 (장소 3칸)"
+        ],
+        "min_stops": 3,
+        "max_stops": 6,
+        "status": "시안 (색은 팀 확정 전, 재단선·여백(블리드) 미반영)"
+      }
+    ],
+    "포스터": [
+      {
+        "id": "poster-a",
+        "name": "파란 하루의 길",
+        "desc": "파란 하늘에 길과 장소 핀, 사진 한 장을 크게 보여 줘요",
+        "thumb": "thumbs/PA.png",
+        "template": "PA.html",
+        "themes": [],
+        "size": "A3 세로 (A2도 같은 비율, 1123x1587, 인쇄용 3배 3369x4761)",
+        "min_stops": 2,
+        "max_stops": 6,
+        "status": "시안 (색은 팀 확정 전, 재단선·블리드 미반영, 사진 해상도 부족)"
+      },
+      {
+        "id": "poster-b",
+        "name": "별빛 밤",
+        "desc": "밤하늘과 전구 줄 아래 야시장 사진을 크게 보여 줘요",
+        "thumb": "thumbs/PB.png",
+        "template": "PB.html",
+        "themes": [],
+        "size": "A3 세로 (A2도 같은 비율, 1123x1587, 인쇄용 3배 3369x4761)",
+        "min_stops": 2,
+        "max_stops": 6,
+        "status": "시안 (색은 팀 확정 전, 재단선·블리드 미반영, 사진 해상도 부족)"
+      },
+      {
+        "id": "poster-c",
+        "name": "길 위의 순서",
+        "desc": "크림 바탕에 굽이치는 길을 따라 번호 순서로 장소를 보여 줘요",
+        "thumb": "thumbs/PC.png",
+        "template": "PC.html",
+        "themes": [],
+        "size": "A3 세로 (A2도 같은 비율, 1123x1587, 인쇄용 3배 3369x4761)",
+        "min_stops": 2,
+        "max_stops": 6,
+        "status": "시안 (색은 팀 확정 전, 재단선·블리드 미반영, 사진 해상도 부족)"
+      }
+    ],
+    "스탬프 투어 북": [
+      {
+        "id": "stampbook-a",
+        "name": "크림 수첩",
+        "desc": "크림 종이 수첩. 왼쪽에 오늘의 길, 오른쪽에 점선 도장 자리 칸",
+        "thumb": "thumbs/SA.png",
+        "template": "SA.html",
+        "themes": [],
+        "size": "A5 세로 2쪽 펼침 (A4 가로 한 장, 1123x794, 인쇄용 3배 3369x2382)",
+        "pages": [
+          "왼쪽 쪽: 표지 제목 · 캐릭터 · 오늘의 길 · 사용 안내",
+          "오른쪽 쪽: 도장 장소 후보 칸 + 내가 고른 점심·저녁·밤 + 메모"
+        ],
+        "min_stops": 1,
+        "max_stops": 6,
+        "status": "시안 (색은 팀 확정 전, 재단선·블리드 미반영. 장소·도장 칸은 예시이고 야간 스탬프 운영·보상은 미정)"
+      },
+      {
+        "id": "stampbook-b",
+        "name": "밤 수첩",
+        "desc": "남색 밤하늘 수첩. 노란 점선 도장 자리와 별랜턴 표지",
+        "thumb": "thumbs/SB.png",
+        "template": "SB.html",
+        "themes": [],
+        "size": "A5 세로 2쪽 펼침 (A4 가로 한 장, 1123x794, 인쇄용 3배 3369x2382)",
+        "pages": [
+          "왼쪽 쪽: 표지 제목 · 캐릭터 · 오늘의 길 · 사용 안내",
+          "오른쪽 쪽: 도장 장소 후보 칸 + 내가 고른 점심·저녁·밤 + 메모"
+        ],
+        "min_stops": 1,
+        "max_stops": 6,
+        "status": "시안 (색은 팀 확정 전, 재단선·블리드 미반영. 장소·도장 칸은 예시이고 야간 스탬프 운영·보상은 미정)"
+      }
+    ]
+  }
+}
