@@ -46,14 +46,68 @@ _금지 = re.compile(r'[/\\:*?"<>|\x00-\x1f]')
 }
 CC라이선스 = 'creativecommons.org/licenses/by-sa/4.0'
 
+# 12/04 외국어판 캡션: 위 한국어 본문틀을 뜻 그대로 옮긴 것(새 사실 없음). {계절} 자리에는 낱말표의 계절 번역이 들어간다.
+본문틀_외국어 = {
+    'ja': """{계절}大邱で、昼から夜まで 🌙
+夕食は決めておきません。一日を自分で選びます。
+
+昼は大邱をめぐって、
+夜はチキンも候補にあります。ほかの料理でも大丈夫。
+夜は星のランタンを灯して散歩しながら、星をひとつ集めましょう。
+
+ポロンとヨウリが一日の流れを先に見せてくれます。
+めくって見て、旅の計画を立てるときに見返せるよう保存してください。
+
+昼食・夕食はそれぞれ選んでお支払いください。営業時間・休業日は訪問前にご確認ください。""",
+    'en': """Daegu{계절}, from day to night 🌙
+We don't pick your dinner for you. You choose your own day.
+
+Explore Daegu by day,
+and chicken is one of the dinner options. Other food is fine too.
+At night, light a star lantern, take a walk and collect a star.
+
+Porong and Yeouri will show you the flow of the day first.
+Swipe through and save it to look back on when you plan your trip.
+
+You choose and pay for lunch and dinner yourself. Please check opening hours and closing days before you visit.""",
+    'zh-Hans': """{계절}在大邱，从白天到夜晚 🌙
+晚餐不替你决定。一天由你自己选择。
+
+白天逛逛大邱，
+晚上炸鸡也在候选里。其他美食也可以。
+夜晚点亮星星灯笼散步，收集一颗星星。
+
+Porong和Yeouri会先带你看看一天的行程。
+翻一翻，收藏起来，计划旅行时再拿出来看。
+
+午餐和晚餐请自行选择并付款。营业时间和休息日请在出发前确认。""",
+    'zh-Hant': """{계절}在大邱，從白天到夜晚 🌙
+晚餐不替你決定。一天由你自己選擇。
+
+白天逛逛大邱，
+晚上炸雞也在候選裡。其他美食也可以。
+夜晚點亮星星燈籠散步，收集一顆星星。
+
+Porong和Yeouri會先帶你看看一天的行程。
+翻一翻，收藏起來，計畫旅行時再拿出來看。
+
+午餐和晚餐請自行選擇並付款。營業時間和公休日請在出發前確認。""",
+}
+
 
 class 인스타오류(ValueError):
     """담당자 화면에 그대로 보여 줄 수 있는 안내(토큰·응답 원문은 담지 않는다)."""
 
 
-def 카드뉴스(pages):
-    """디자인.만들기() 결과에서 한국어 SNS 카드뉴스만 순서대로 고른다."""
-    out = [p for p in pages if p.get('종류') == 종류 and p.get('언어', '한국어') == '한국어']
+def _이언어(p, 언어):
+    from app.단계4_홍보검토.낱말 import 언어코드
+    return 언어코드(p.get('언어', '한국어')) == 언어코드(언어)
+
+
+def 카드뉴스(pages, 언어='한국어'):
+    """디자인.만들기() 결과에서 고른 언어(기본 한국어)의 SNS 카드뉴스만 순서대로 고른다.
+    12/04: 예전엔 한국어만 골라, 일본어를 골라도 한국어판이 올라갔다."""
+    out = [p for p in pages if p.get('종류') == 종류 and _이언어(p, 언어)]
     if not out:
         raise 인스타오류('이 홍보에는 SNS 카드뉴스가 없어요. 홍보물 종류에 SNS 카드뉴스를 넣어 다시 만들어 주세요.')
     return _열장(out)
@@ -78,16 +132,18 @@ def _열장(cards):
     return out
 
 
-def _글(b, 칸):
+def _글(b, 칸, 언어='한국어'):
     for row in b.get('홍보물문구') or []:
         if row.get('홍보물') == 종류 and row.get('칸') == 칸:
-            return (row.get('글') or {}).get('한국어')
+            글 = row.get('글') or {}
+            return 글.get(언어) or 글.get('한국어')
     return None
 
 
-def 해시태그(b):
+def 해시태그(b, 언어='한국어'):
+    """고른 언어의 해시태그. 그 언어 번역이 없으면 한국어 해시태그를 쓴다."""
     from app.단계5_산출물.공개자료 import 공개묶음
-    tags = _글(공개묶음(b), '해시태그') or []
+    tags = _글(공개묶음(b), '해시태그', 언어) or []
     if isinstance(tags, str):
         tags = tags.split()
     return [str(t).strip() for t in tags if str(t).strip()][:태그최대]
@@ -120,13 +176,24 @@ def 사진출처(cards):
     return ('사진 출처\n' + '\n'.join(lines)) if lines else ''
 
 
-def 캡션(b, cards):
+def 캡션(b, cards, 언어='한국어'):
     """예진 A + C 본문 + AI 해시태그. 2,200자를 넘으면 해시태그부터 줄인다.
     12/02 사용자 결정: 인스타 본문에는 사진 출처를 넣지 않는다(출처는 카드 그림 안 각 사진 아래에 이미 적혀 있음).
     cards는 예전 호출 모양을 지키려고 받기만 한다."""
+    from app.단계4_홍보검토.낱말 import 언어코드, 낱말
+    code = 언어코드(언어)
     season = str((b.get('조건') or {}).get('계절') or '').strip()
-    parts = [본문틀.replace('{계절}', season + ' ' if season else '')]
-    tags = 해시태그(b)
+    if code == 'ko':
+        틀 = 본문틀
+    else:
+        if code not in 본문틀_외국어:
+            raise 인스타오류(f'{언어} 인스타 본문이 아직 없어요. 한국어·일본어·영어·중국어(간체·번체)만 보낼 수 있어요.')
+        틀 = 본문틀_외국어[code]
+        season = (낱말(season, 언어) or '') if season else ''
+    # 계절 자리 말투: 한국어 '겨울 대구에서' · 일본어 '冬の大邱で' · 영어 'Daegu in winter' · 중국어 '冬天在大邱'
+    자리 = {'ko': '{} ', 'ja': '{}の', 'en': ' in {}'}.get(code, '{}')
+    parts = [틀.replace('{계절}', 자리.format(season) if season else '')]
+    tags = 해시태그(b, 언어)
     while tags and len('\n\n'.join(parts + [' '.join(tags)])) > 캡션최대:
         tags.pop()
     if tags:
@@ -217,15 +284,19 @@ class GitHub저장소:
         return status == 204
 
 
-def 준비(b, pages, 날짜):
-    """보낼 폴더 이름·파일·캡션. 아무것도 보내지 않는다(확인 단계 미리보기용)."""
+def 준비(b, pages, 날짜, 언어='한국어'):
+    """보낼 폴더 이름·파일·캡션. 아무것도 보내지 않는다(확인 단계 미리보기용).
+    12/04: 외국어판은 폴더 이름 끝에 언어를 붙인다(같은 폴더는 다시 안 보내므로, 한국어판을 올린 뒤에도 보낼 수 있게)."""
     from app.단계4_홍보검토.디자인 import _코스명
-    cards = 카드뉴스(pages)
-    text = 캡션(b, cards)
+    cards = 카드뉴스(pages, 언어)
+    text = 캡션(b, cards, 언어)
     files = {p['이름']: p['svg'].encode('utf-8') for p in cards}
     files['캡션.txt'] = text.encode('utf-8')
-    전체 = len([p for p in pages if p.get('종류') == 종류 and p.get('언어', '한국어') == '한국어'])
-    return {'폴더': 폴더이름(날짜, _코스명(b)), '장수': len(cards), '전체장수': 전체, '캡션': text, '파일': files}
+    전체 = len([p for p in pages if p.get('종류') == 종류 and _이언어(p, 언어)])
+    폴더 = 폴더이름(날짜, _코스명(b))
+    if 언어 != '한국어':
+        폴더 = f'{폴더}_{_금지.sub("", 언어).replace(" ", "-")}'
+    return {'폴더': 폴더, '장수': len(cards), '전체장수': 전체, '캡션': text, '파일': files, '언어': 언어}
 
 
 def 보내기(저장소, out):

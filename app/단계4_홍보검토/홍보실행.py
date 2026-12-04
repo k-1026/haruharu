@@ -715,8 +715,8 @@ class 홍보실행:
         return output.getvalue()
 
     # ---------- 12/01 SNS 카드뉴스 → 인스타 저장소(12/02: 저장 뒤 '지금 올려' 신호로 바로 게시) ----------
-    def _인스타준비(self, 홍보id, 기본주소, 날짜=None):
-        """최종 산출물 버튼과 같은 조건(확정된 최신 코스·홍보 초안 완료)일 때만 한국어 카드뉴스를 준비한다."""
+    def _인스타준비(self, 홍보id, 기본주소, 날짜=None, 언어='한국어'):
+        """최종 산출물 버튼과 같은 조건(확정된 최신 코스·홍보 초안 완료)일 때만 고른 언어(기본 한국어) 카드뉴스를 준비한다."""
         from app.단계4_홍보검토.디자인 import 만들기
         from app.단계4_홍보검토.인스타보내기 import 준비
         진행 = self.상태(홍보id)
@@ -728,20 +728,21 @@ class 홍보실행:
         if not self._확정정보(record, 진행['안id'], version):
             raise ValueError('사용할 코스를 먼저 확정해 주세요. 확정한 코스만 인스타에 보낼 수 있습니다.')
         b, _ = self._디자인자료(홍보id)
-        pages = 만들기(b, self.랜딩주소(홍보id, 기본주소), '한국어')
-        return 준비(b, pages, 날짜 or datetime.now().strftime('%Y%m%d'))
+        언어 = str(언어 or '한국어').strip() or '한국어'
+        pages = 만들기(b, self.랜딩주소(홍보id, 기본주소), 언어)
+        return 준비(b, pages, 날짜 or datetime.now().strftime('%Y%m%d'), 언어)
 
-    def 인스타미리보기(self, 홍보id, 기본주소='http://127.0.0.1:8790'):
+    def 인스타미리보기(self, 홍보id, 기본주소='http://127.0.0.1:8790', 언어='한국어'):
         from app.단계4_홍보검토.인스타보내기 import 설정
-        out = self._인스타준비(홍보id, 기본주소)
+        out = self._인스타준비(홍보id, 기본주소, 언어=언어)
         token, repo = 설정()
-        return {'폴더': out['폴더'], '장수': out['장수'], '전체장수': out.get('전체장수', out['장수']), '캡션': out['캡션'], '저장소': repo, '연결됨': bool(token)}
+        return {'폴더': out['폴더'], '장수': out['장수'], '전체장수': out.get('전체장수', out['장수']), '캡션': out['캡션'], '언어': out.get('언어', '한국어'), '저장소': repo, '연결됨': bool(token)}
 
     def 인스타보내기(self, 값, 기본주소='http://127.0.0.1:8790', 저장소=None):
         from app.단계4_홍보검토.인스타보내기 import GitHub저장소, 설정, 보내기
         if not isinstance(값, dict):
             raise ValueError('입력 형식을 확인하세요.')
-        out = self._인스타준비(값.get('홍보id'), 기본주소)
+        out = self._인스타준비(값.get('홍보id'), 기본주소, 언어=값.get('언어') or '한국어')
         if 저장소 is None:
             token, repo = 설정()
             저장소 = GitHub저장소(token, repo)

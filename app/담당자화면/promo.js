@@ -114,20 +114,25 @@ async function 확인화면(ctx){
 // (멈추지 않으면 3초마다 '홍보물을 만들고 있어요' 화면이 다른 코스를 덮어썼다.)
 let 화면차례=0,지금ctx=null;
 function 멈추기(){clearInterval(poll);clearInterval(초시계);화면차례++;}
-// 12/01 SNS 카드뉴스(한국어)만 인스타 저장소로 보낸다. 12/02부터 보내면 3~5분 뒤 바로 공개 게시되므로
+// 12/01 SNS 카드뉴스를 인스타 저장소로 보낸다. 12/02부터 보내면 3~5분 뒤 바로 공개 게시되므로
 // 장수·캡션을 먼저 보여 주고 '지금 인스타에 올리기'를 한 번 더 눌러야 보낸다.
-async function 인스타확인(홍보id){
+// 12/04 예전엔 한국어판만 보내 일본어를 보고 있어도 한국어로 올라갔다 → 언어를 고르고(처음엔 홍보물 확인에서 보던 언어), 카드·캡션 모두 그 언어로 보낸다.
+async function 인스타확인(홍보id,langs=['한국어'],언어=틀언어){
+  if(!langs.includes(언어))언어='한국어';
   const box=$('instaBox');box.hidden=false;box.innerHTML='<p class="note">보낼 카드뉴스를 준비하는 중…</p>';
-  let p;try{p=await get('/api/promo/instagram/preview?id='+encodeURIComponent(홍보id));}
-  catch(e){box.innerHTML=`<p class="err" role="alert">${esc(e.message)}</p>`;return;}
-  box.innerHTML=`<h4>인스타에 바로 올릴까요?</h4><p>SNS 카드뉴스 <b>${esc(p.장수)}장</b> · 한국어판만 보내요.${p.전체장수>p.장수?` 인스타는 한 번에 10장까지라 ${esc(p.전체장수)}장 중 표지·소개·하루 흐름·저녁·마지막 장은 모두 넣고 장소 카드 일부만 골랐어요. 내려받기(ZIP)에는 ${esc(p.전체장수)}장이 모두 들어 있어요.`:''} 폴더 이름: <b>올릴것/${esc(p.폴더)}</b></p>
+  const 고르기=langs.length>1?`<div class="lang-tabs" role="group" aria-label="인스타에 올릴 언어">${langs.map(l=>`<button type="button" class="pill insta-lang" aria-pressed="${l===언어}" data-lang="${esc(l)}">${esc(l)}</button>`).join('')}</div>`:'';
+  const 언어달기=()=>box.querySelectorAll('.insta-lang').forEach(b=>b.onclick=()=>인스타확인(홍보id,langs,b.dataset.lang));
+  let p;try{p=await get('/api/promo/instagram/preview?id='+encodeURIComponent(홍보id)+'&lang='+encodeURIComponent(언어));}
+  catch(e){box.innerHTML=`${고르기}<p class="err" role="alert">${esc(e.message)}</p>`;언어달기();return;}
+  box.innerHTML=`<h4>인스타에 바로 올릴까요?</h4>${고르기}<p>SNS 카드뉴스 <b>${esc(p.장수)}장</b> · <b>${esc(p.언어||언어)}판</b>을 보내요(카드·캡션 모두).${p.전체장수>p.장수?` 인스타는 한 번에 10장까지라 ${esc(p.전체장수)}장 중 표지·소개·하루 흐름·저녁·마지막 장은 모두 넣고 장소 카드 일부만 골랐어요. 내려받기(ZIP)에는 ${esc(p.전체장수)}장이 모두 들어 있어요.`:''} 폴더 이름: <b>올릴것/${esc(p.폴더)}</b></p>
     <p class="note">캡션 (인스타 본문)</p><pre class="insta-caption">${esc(p.캡션||'(캡션 없음)')}</pre>
     ${p.연결됨?'':'<p class="err" role="alert">인스타 연결 설정이 없어요. 저장소 주인이 연결(토큰)을 넣은 뒤 보낼 수 있어요.</p>'}
     <p class="warn-line">보내면 3~5분 뒤 인스타에 <b>공개로</b> 올라가요. 같은 폴더는 다시 보내지 않아요.</p>
     <div class="design-actions"><button class="btn" type="button" id="instaCancel">그만두기</button><button class="btn primary" type="button" id="instaSend" ${p.연결됨?'':'disabled'}>지금 인스타에 올리기</button></div><p class="err" id="instaErr" role="alert"></p>`;
+  언어달기();
   $('instaCancel').onclick=()=>{box.hidden=true;box.innerHTML='';};
   $('instaSend').onclick=async()=>{$('instaSend').disabled=true;$('instaCancel').disabled=true;$('instaErr').textContent='보내는 중…';
-    try{const d=await post('/api/promo/instagram',{홍보id});
+    try{const d=await post('/api/promo/instagram',{홍보id,언어:p.언어||언어});
       box.innerHTML=`<p class="${d.바로올리기?'insta-done':'insta-late'}" role="status"><b>${esc(d.안내)}</b><br>올릴것/${esc(d.폴더)} · 카드뉴스 ${esc(d.장수)}장 · <a href="${esc(d.진행링크)}" target="_blank" rel="noopener">진행 상황 보기</a></p>`;}
     catch(e){$('instaErr').textContent=e.message;$('instaSend').disabled=false;$('instaCancel').disabled=false;}};
 }
@@ -657,7 +662,7 @@ function 홍보화면(홍보id,r,ctx){
 
 
     <section class="remake-zone"><div><b>AI로 처음부터 다시 만들기</b><p class="note">톤(색·분위기)이나 홍보물 종류를 바꾸고 싶을 때만 써요. 몇 분 걸리고, 직접 고친 문구는 새 초안에 들어가지 않아요. 지금 초안은 위 버전 줄에 남아요.</p></div><button class="btn" type="button" id="remake">톤 바꿔 다시 만들기…</button></section>`;
-  if($('instaGo'))$('instaGo').onclick=()=>인스타확인(홍보id);
+  if($('instaGo'))$('instaGo').onclick=()=>인스타확인(홍보id,langs,틀언어);
   if($('mailGo'))$('mailGo').onclick=()=>$('mailBox').hidden?메일창(홍보id):메일닫기();
   $('backCourse').onclick=()=>ctx.돌아가기();
   $('remake').onclick=()=>{if(!window.confirm('AI로 홍보 문구·번역을 처음부터 다시 만들까요?\n몇 분 걸리고, 직접 고친 문구는 새 초안에 들어가지 않아요.\n(지금 초안은 목록에 그대로 남아요)'))return;

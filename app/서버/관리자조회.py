@@ -358,7 +358,7 @@ def 핸들러(저장소, 실행서비스=None, 기획서비스=None, 홍보서�
                 if 경로.path == '/api/promo/mail/preview':
                     return self.응답(200, 홍보서비스.메일미리보기(인자.get('id', [''])[0], f'http://127.0.0.1:{self.server.server_port}'))
                 if 경로.path == '/api/promo/instagram/preview':
-                    return self.응답(200, 홍보서비스.인스타미리보기(인자.get('id', [''])[0], f'http://127.0.0.1:{self.server.server_port}'))
+                    return self.응답(200, 홍보서비스.인스타미리보기(인자.get('id', [''])[0], f'http://127.0.0.1:{self.server.server_port}', 인자.get('lang', ['한국어'])[0]))
                 if 경로.path in ['/plan/design', '/plan/design.zip']:
                     hid = 인자.get('id', [''])[0]
                     origin = f'http://127.0.0.1:{self.server.server_port}'

@@ -110,6 +110,33 @@ class 고르기시험(unittest.TestCase):
         self.assertNotIn('사진 출처', plain)
         self.assertNotIn('#', plain)
 
+    def test_고른_언어의_카드와_캡션을_보낸다(self):
+        # 12/04: 일본어를 골라도 한국어판이 올라가던 문제
+        pages = [{'종류': 'SNS 카드뉴스', '언어': '한국어', '이름': 'sns_01.svg', 'svg': '<svg>ko</svg>'},
+                 {'종류': 'SNS 카드뉴스', '언어': '일본어', '이름': 'sns_01.svg', 'svg': '<svg>ja</svg>'}]
+        self.assertEqual([p['svg'] for p in 인스타.카드뉴스(pages, '일본어')], ['<svg>ja</svg>'])
+        b = 묶음(짧은글())
+        b['조건']['계절'] = '겨울'
+        ja = 인스타.캡션(b, [], '일본어')
+        self.assertTrue(ja.startswith('冬の大邱で、昼から夜まで'))
+        self.assertNotIn('대구에서', ja)
+        self.assertIn('ポロンとヨウリ', ja)
+        en = 인스타.캡션(b, [], '영어')
+        self.assertTrue(en.startswith('Daegu in winter, from day to night'))
+        self.assertTrue(인스타.캡션(b, [], '중국어 간체').startswith('冬天在大邱'))
+        for text in (ja, en):
+            self.assertNotIn('{계절}', text)
+        with self.assertRaisesRegex(ValueError, '인스타 본문이 아직 없어요'):
+            인스타.캡션(b, [], '스페인어')
+
+    def test_외국어판_폴더는_언어를_붙인다(self):
+        b = 묶음(짧은글())
+        pages = [{'종류': 'SNS 카드뉴스', '언어': '일본어', '이름': 'sns_01.svg', 'svg': '<svg>ja</svg>'}]
+        out = 인스타.준비(b, pages, '20261204', '일본어')
+        self.assertTrue(out['폴더'].startswith('20261204_') and out['폴더'].endswith('_일본어'))
+        self.assertEqual(out['언어'], '일본어')
+        self.assertTrue(out['캡션'].startswith('大邱で') or 'の大邱で' in out['캡션'])
+
     def test_캡션이_길면_해시태그부터_줄인다(self):
         b = 묶음(짧은글())
         with mock.patch.object(인스타, '본문틀', '가' * 2190):
