@@ -15,10 +15,15 @@ function capture(s) {
   if (!CAPS) return null;
   const f = require('path').join(CAPS, `${s.id}.png`);
   if (!fs.existsSync(f)) return [hint(`(캡처 못 함: ${(D.captureMissing || {})[s.id] || '캡처 파일 없음'})`)];
-  const buf = fs.readFileSync(f), w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);  // PNG IHDR 크기
-  const maxW = 385, maxH = 520;  // pt가 아니라 px(96dpi): 4.0in x 5.4in
-  const k = Math.min(maxW / w, maxH / h);
-  return [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: 'png', data: buf, transformation: { width: Math.round(w * k), height: Math.round(h * k) } })] })];
+  // 긴 캡처는 <캡처폴더>/조각/<ID>_n.png 로 나눠 둔 것을 위에서부터 차례로 넣는다(한 장이 너무 작아지지 않게)
+  const dir = require('path').join(CAPS, '조각');
+  const parts = fs.existsSync(dir) ? fs.readdirSync(dir).filter(n => n.startsWith(`${s.id}_`)).sort((a, b) => parseInt(a.slice(s.id.length + 1)) - parseInt(b.slice(s.id.length + 1))).map(n => require('path').join(dir, n)) : [];
+  const maxW = s.id.startsWith('T') ? 200 : 385, maxH = 520;  // px(96dpi): 4.0in x 5.4in, 휴대폰 화면은 좁게
+  return (parts.length ? parts : [f]).map(p => {
+    const buf = fs.readFileSync(p), w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);  // PNG IHDR 크기
+    const k = Math.min(maxW / w, maxH / h);
+    return new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: 'png', data: buf, transformation: { width: Math.round(w * k), height: Math.round(h * k) } })] });
+  });
 }
 const FONT = '맑은 고딕';
 const W = 15398; // A4 가로 본문 폭 (16838 - 여백 720*2)
