@@ -1655,6 +1655,42 @@
       "en": "Pick dinner and make the day yours",
       "zh-Hans": "选好晚餐，完成自己的一天",
       "zh-Hant": "選好晚餐，完成自己的一天"
+    },
+    "대구에 부치는 오늘의 엽서": {
+      "ja": "大邱から送る今日のはがき",
+      "en": "Today's postcard from Daegu",
+      "zh-Hans": "寄自大邱的今日明信片",
+      "zh-Hant": "寄自大邱的今日明信片"
+    },
+    "별빛 아래의 대구": {
+      "ja": "星あかりの大邱",
+      "en": "Daegu under the stars",
+      "zh-Hans": "星光下的大邱",
+      "zh-Hant": "星光下的大邱"
+    },
+    "대구 한눈에 보기": {
+      "ja": "ひと目でわかる大邱",
+      "en": "Daegu at a glance",
+      "zh-Hans": "一眼看懂大邱",
+      "zh-Hant": "一眼看懂大邱"
+    },
+    "대구의 하루, 빛이 바뀌는 시간": {
+      "ja": "大邱の一日、光が移ろう時間",
+      "en": "A day in Daegu, as the light changes",
+      "zh-Hans": "大邱的一天,光影变换的时刻",
+      "zh-Hant": "大邱的一天,光影變換的時刻"
+    },
+    "엽서 메모": {
+      "ja": "はがきメモ",
+      "en": "Postcard note",
+      "zh-Hans": "明信片便签",
+      "zh-Hant": "明信片便箋"
+    },
+    "별빛 기록": {
+      "ja": "星あかりの記録",
+      "en": "Starlight note",
+      "zh-Hans": "星光记录",
+      "zh-Hant": "星光記錄"
     }
   },
   "랜딩": {

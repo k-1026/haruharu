@@ -193,35 +193,38 @@ class 디자인시험(unittest.TestCase):
             return self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')
         판 = {t: 그리기(t) for t in ['A', 'B', 'C', 'A+B']}
         self.assertEqual(len({''.join(p) for p in 판.values()}), 4)
-        밤 = '#191846'
-        self.assertIn('#3b3080', 판['A+B'][-1])  # ① 밤 남보라
-        self.assertTrue(all(밤 in x or '#3b3080' in x for x in 판['B']))  # 장소 카드는 ① 밤색
-        self.assertFalse(any(밤 in x or '#3b3080' in x for x in 판['A']))
+        # 12/04 Codex 시안 틀: A 엽서(살구→하늘) · B 별빛(남색→보라) · C 한눈에(초록 + 연노랑) · A+B 하루(분홍→보라→남색)
+        밤 = '#1f1d52'
+        self.assertIn('#2e2a64', 판['A+B'][-1])
+        self.assertTrue(all(밤 in x for x in 판['B']))
+        self.assertFalse(any(밤 in x or '#2e2a64' in x for x in 판['A']))
         self.assertNotIn('별랜턴', 판['A'][-1])
         self.assertIn('노을까지', 판['A'][-1])  # 12/04 지침 2-6: A(낮) 끝 장은 밤 문구 없이 노을까지
         self.assertNotIn('밤 산책', 판['A'][-1])
         self.assertTrue(all(밤 not in x for x in 판['C']))
-        self.assertIn('#7cc24f', 판['C'][1])  # 소개도 초록 틀
-        # 12/02 장소 카드는 톤마다 예진 시안 틀: A 손그림 일기 · B 액자 카드 · C 초록 · A+B ① 파스텔
-        self.assertIn('#fde3d3', 판['A'][2])
-        self.assertIn('#fff8ea', 판['B'][2])
-        self.assertIn('#7cc24f', 판['C'][2])
-        self.assertIn('#f7d6e2', 판['A+B'][2])
+        self.assertIn('#6ab84a', 판['C'][1])  # 소개도 초록 + 연노랑 면
+        self.assertIn('#fdf2a4', 판['C'][1])
+        self.assertIn('#f8dcd0', 판['A'][2])
+        self.assertIn('#fff3d0', 판['B'][2])  # 크림 액자
+        self.assertIn('#6ab84a', 판['C'][2])
+        self.assertIn('#f6d6e4', 판['A+B'][2])
+        self.assertIn('대구에 부치는 오늘의 엽서', 판['A'][0])  # 머리띠 시리즈 제목
+        self.assertIn('별빛 기록', 판['B'][2])
         self.assertIn('font-size:34px', 판['C'][2])  # 장소 카드 큰 정보 칩
 
     def test_SNS_사진없는_장소는_빈칸이_아니라_캐릭터_그림(self):
         from app.단계4_홍보검토.디자인 import _SNS장소
         import xml.etree.ElementTree as ET
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
-        b['확인'] = {**b['확인'], '톤앤매너': 'A+B'}  # ① 파스텔 틀
+        b['확인'] = {**b['확인'], '톤앤매너': 'A+B'}
         scene = {'시간칸': '낮', '장소': '사진없는 시험 장소', '문구': {'제목': '시험 제목', '본문': '시험 본문', '말풍선': {'여울이': '시험 말풍선이야.'}}}
         svg = ET.tostring(_SNS장소(b, scene, '한국어', {'일차': 1, '시각': '낮', '머무는시간': 60}), encoding='unicode')
         self.assertIn('image/webp', svg)       # 캐릭터 그림
         self.assertNotIn('사진:', svg)         # 사진이 없으니 출처도 없다
         for 글 in ['시험 제목', '시험 본문', '시험 말풍선이야.', '머무는 시간', '약 60분']:
             self.assertIn(글, svg)
-        # 12/02 예진 시안 ①: 낮 파스텔 바탕 · 점선 시간줄(낮 · 점심 · 저녁 · 밤) · 한마디 이름표
-        for 글 in ['#f7d6e2', '>점심<', '>저녁<', '>밤<', '>여울이<']:
+        # 12/04 Codex 시안 A+B: 하루 그라데이션 · 한마디 이름표
+        for 글 in ['#f6d6e4', '>여울이<']:
             self.assertIn(글, svg)
 
     def test_SNS_바탕은_시간대_하늘이고_톤B는_모두_밤하늘(self):
@@ -231,19 +234,19 @@ class 디자인시험(unittest.TestCase):
             b['확인'] = {**b['확인'], '톤앤매너': 톤}
             return [x['svg'] for x in 만들기(b, 'http://localhost/tour?c=t') if x['종류'] == 'SNS 카드뉴스']
         a = 첫색('A+B')  # 12/02: 시간대 하늘은 A+B. A는 밤 없이 낮/노을(톤 시험)
-        self.assertIn('#f7d6e2', a[1])        # 소개 = ① 파스텔 낮        # 소개 = 낮 하늘
-        self.assertIn('#3b3080', a[-1])       # 밤 엔딩 = ① 밤 남보라
-        self.assertTrue(all('#191846' in x or '#3b3080' in x for x in 첫색('B')))  # 장소 카드는 ① 밤색
+        self.assertIn('#f6d6e4', a[1])        # 12/04 A+B = 분홍 → 보라 → 남색 하루
+        self.assertIn('#2e2a64', a[-1])
+        self.assertTrue(all('#1f1d52' in x for x in 첫색('B')))  # B = 모든 장 별빛 밤
         for x in a:
             self.assertNotIn('fill="#fff8ea"', x)    # 크림 바탕 없음
             self.assertIn('fill="url(#sky)"', x)     # 바탕은 하늘 그라데이션
 
-    def test_SNS_소개는_사진_캐릭터_없이_장소목록(self):
+    def test_SNS_소개는_캐릭터_없이_장소목록(self):
         import re
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         소개 = self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')[1]
-        self.assertEqual(len(re.findall(r'href="data:image/jpeg', 소개)), 0)
-        self.assertEqual(len(re.findall(r'href="data:image/webp', 소개)), 0)  # 12/04 톤 A 머리띠는 날짜 메모(얼굴 없음)
+        self.assertLessEqual(len(re.findall(r'href="data:image/jpeg', 소개)), 1)  # 12/04 Codex 시안 A: 오른쪽 위 작은 테이프 사진 한 장
+        self.assertEqual(len(re.findall(r'href="data:image/webp', 소개)), 0)  # 캐릭터 없음
 
     def test_SNS는_최대_10장이고_장소는_앞_7곳만(self):
         # 12/1 디자인 담당: 표지 1 + 소개 1 + 장소 최대 7 + 마지막 1 = 인스타 캐러셀 10장 한도.
@@ -286,9 +289,8 @@ class 디자인시험(unittest.TestCase):
         b = 묶음(짧은글(), 종류=('SNS 카드뉴스',))
         sns = [re.sub(r'href="data:[^"]*"', '', x) for x in self.svg(만들기(b, 'http://localhost/tour?c=t'), 'SNS 카드뉴스')]
         for i, x in enumerate(sns):
-            self.assertIn('포롱이와 여울이의', x)
-            if i:
-                self.assertIn(f'{i + 1} / {len(sns)}', x)
+            self.assertIn('대구에 부치는 오늘의 엽서', x)  # 12/04 Codex 시안: 톤 A 시리즈 제목 + 표지부터 장 번호
+            self.assertIn(f'{i + 1:02d} / {len(sns):02d}', x)
 
     def test_SNS_일본어판_말풍선은_AI_번역을_쓰고_없으면_캐릭터만(self):
         from app.단계4_홍보검토.디자인 import _SNS장소

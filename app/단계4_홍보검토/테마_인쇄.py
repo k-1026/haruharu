@@ -20,11 +20,11 @@ from app.단계4_홍보검토 import 테마_공통 as 공통
     '탑승권': ('#0f1b33', '#f3d34a', '#0f1b33', '#f3d34a', '#ffffff'),
     '에디토리얼': ('#f6f0e4', '#1f3f86', '#ffffff', '#ffd24a', '#17181c'),
     '여행계정': ('#0d1424', '#2f6fe8', '#ffffff', '#5b93ff', '#ffffff'),
-    # 12/04 4톤도 한 벌로(톤별_홍보물_통일안 안 가): SNS 톤 틀 색을 그대로
-    'A': ('#fbefe6', '#ffd86b', '#3b3a3a', '#d4622a', '#3b3a3a'),       # 여행 일기장 · 낮
-    'B': ('#191846', '#FED665', '#273251', '#FED665', '#ffffff'),       # 밤 미술관 액자
-    'C': ('#5aa83c', '#ffe14d', '#273251', '#e98c19', '#273251'),       # 안내판
-    'A+B': ('#1c1c4c', '#f7d6e2', '#26305a', '#d9406e', '#ffffff'),     # 하루 시간줄
+    # 12/04 4톤: Codex 시안 틀(틀만, 글은 실제)의 바탕 · 띠 색
+    'A': ('#ecdfe0', '#ffd86b', '#2d3150', '#c0522a', '#2d3150'),       # 오늘의 엽서 · 낮
+    'B': ('#1f1d52', '#FED665', '#1f1d52', '#FED665', '#ffffff'),       # 별빛 액자 · 밤
+    'C': ('#6ab84a', '#fdf2a4', '#1f3320', '#2f6d1f', '#1f3320'),       # 한눈에 보기
+    'A+B': ('#2e2a64', '#fff3d0', '#2e2a64', '#7a4f9e', '#ffffff'),     # 빛이 바뀌는 하루
 }
 톤4 = ('A', 'B', 'C', 'A+B')
 PW, PH = 1080, 1527            # 포스터(A3 비율)
@@ -663,7 +663,7 @@ def _리플릿_T(b, c, 칸, 크레딧):
 
 
 # ── 4톤(A · B · C · A+B): 면 바탕 = 그 톤의 SNS 판, 면 안 = 그 톤의 SNS 카드(일기 · 액자 · 안내판 · 시간줄) ──
-_톤하늘 = {'A': ('A종이',) * 3, 'B': ('밤',) * 3, 'C': ('C초록',) * 3, 'A+B': ('P낮', 'P노을', 'P밤')}   # A+B = 3단이 낮 · 저녁 · 밤
+_톤하늘 = {'A': ('A엽서',) * 3, 'B': ('B별빛',) * 3, 'C': ('C초록',) * 3, 'A+B': ('AB낮', 'AB저녁', 'AB밤')}   # A+B = 3단이 낮 · 저녁 · 밤
 
 
 def _톤면(tone, c, k):
@@ -672,22 +672,14 @@ def _톤면(tone, c, k):
     root = _늘이기(D._h판(c, sky), D._V3['H'])
     for k2 in ('data-font', 'data-yellow', 'data-light'):
         root.attrib.pop(k2, None)
-    if tone == 'A':
-        D._추가(root, 'rect', x=34, y=60, width=FW - 68, height=FH - 120, rx=34, fill='none', stroke='#3b3a3a', stroke_width=4)
-        D._추가(root, 'path', d=f'M90 {FH - 100} q120 -30 240 0 t240 0 t240 0', fill='none', stroke='#3b3a3a', stroke_width=4,
-                stroke_dasharray='16 14', stroke_linecap='round', opacity='.6')
+    if tone == 'A':   # 12/04 시안: 왼쪽 가는 주황갈색 세로줄 + 발자국
+        D._추가(root, 'line', x1=24, y1=60, x2=24, y2=FH - 60, stroke='#c8805a', stroke_width=3)
+        D._발자국(root, FW - 330, FH - 80)
     elif tone == 'B':
-        for x, y, r in D._D별:
-            D._d별(root, x, y + 1000, r * 1.3, '#FED665', '.85')
-    elif tone == 'C':
-        D._추가(root, 'rect', x=22, y=60, width=FW - 44, height=FH - 82, rx=40, fill='#ffe14d')
-        for ex, ey, rx, ry in [(150, FH - 40, 320, 100), (620, FH - 20, 440, 110), (1000, FH - 50, 260, 90)]:
-            D._추가(root, 'ellipse', cx=ex, cy=ey, rx=rx, ry=ry, fill='#5aa83c')
-    else:
-        ink = '#26305a' if k < 2 else '#fff'
-        D._추가(root, 'line', x1=120, y1=FH - 90, x2=960, y2=FH - 90, stroke=ink, stroke_width=5, stroke_dasharray='1 13', opacity='.55', stroke_linecap='round')
-        for q in range(3):
-            D._추가(root, 'circle', cx=120 + q * 420, cy=FH - 90, r=19 if q == k else 13, fill=('#d9406e', '#ffc39a', '#FED665')[q] if q == k else '#fff', stroke=ink, stroke_width=4)
+        for x, y, r in D._B별:
+            D._별5(root, x, y + 940, r)
+    elif tone == 'C':   # 위 초록 · 아래 연노랑 면
+        D._추가(root, 'rect', x=0, y=FH * .68, width=FW, height=FH * .32, fill=D._C노랑)
     return root
 
 
@@ -697,7 +689,7 @@ def _리플릿_톤(tone, b, c, 칸, cards):
     L = c['L']
     _, 띠, 띠글, 강조, _ = 색[tone]
     밝음 = tone in ('A', 'C')
-    ink = '#3b3a3a' if tone == 'A' else D._V3['NAVY'] if tone == 'C' else '#26305a' if tone == 'A+B' else '#fff'
+    ink = '#2d3150' if tone == 'A' else D._V3['NAVY'] if tone == 'C' else '#2e2a64' if tone == 'A+B' else '#fff'
     면 = [_톤면(tone, c, k) for k in range(3)]
 
     def 띠글씨(root, y, text):
@@ -716,18 +708,18 @@ def _리플릿_톤(tone, b, c, 칸, cards):
         y += 58 * min(2, len(D._단어줄(t, 820, 40))) + 70
     # 바깥 2: 하루 코스(톤 표시: A 발자국 점선 · B 작은 액자 · C 번호 칩 표 · A+B 시간줄 점)
     o2 = 면[1]
-    ink2 = '#26305a' if tone == 'A+B' else ink
+    ink2 = ink
     띠글씨(o2, 200, L('하루 코스'))
     줄 = _코스줄들(c, *칸)
     y, h = 420, min(150, 1500 / max(1, len(줄)))
     for i, (day, slot, name, 표) in enumerate(줄):
         yy = y + i * h
         if tone == 'B':
-            D._추가(o2, 'rect', x=80, y=yy, width=FW - 160, height=h - 20, rx=14, fill=D._V3['CREAM'], stroke='#FED665', stroke_width=6)
+            D._추가(o2, 'rect', x=80, y=yy, width=FW - 160, height=h - 20, rx=8, fill=D._B크림, stroke='#FED665', stroke_width=4)
             nc = D._V3['NAVY']
         elif tone == 'C':
-            D._추가(o2, 'rect', x=80, y=yy, width=FW - 160, height=h - 20, rx=18, fill='#fffdf2', stroke='#5aa83c', stroke_width=4)
-            D._추가(o2, 'rect', x=80, y=yy, width=150, height=h - 20, rx=18, fill='#5aa83c')
+            D._추가(o2, 'rect', x=80, y=yy, width=FW - 160, height=h - 20, rx=14, fill='#fff')
+            D._추가(o2, 'rect', x=80, y=yy, width=150, height=h - 20, rx=14, fill='#FED665')
             nc = D._V3['NAVY']
         else:
             nc = ink2
@@ -737,7 +729,7 @@ def _리플릿_톤(tone, b, c, 칸, cards):
             D._추가(o2, 'circle', cx=150, cy=yy + h * .5 - 10, r=22, fill=강조 if 표 else '#fff', stroke=ink2, stroke_width=4)
         칸글 = L('다음 날') if day > 1 else slot
         if tone == 'C':
-            D._d글(o2, 155, yy + h * .5 + 2, 칸글, 30, '#fff', '800', 'middle')
+            D._d글(o2, 155, yy + h * .5 + 2, 칸글, 30, D._V3['NAVY'], '800', 'middle')
         else:
             D._d글(o2, 200, yy + h * .5 + 2, 칸글, 30, nc, '700')
         D._d글(o2, 260 if tone == 'C' else 300, yy + h * .5 + 4, name, D._d맞춤(name, 44, 640, 26), nc, '900')
