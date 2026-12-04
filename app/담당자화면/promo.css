@@ -80,9 +80,9 @@
 @keyframes pl-stamp{0%{opacity:0;transform:rotate(-30deg) scale(2.3)}60%{opacity:1}100%{opacity:1;transform:rotate(-12deg) scale(1)}}
 
 /* 무대: 지금 쓰는 장면 하나 */
-.pl-stage{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center;min-height:360px;padding:16px 22px;border:1.5px solid var(--line);border-radius:18px;background:#FBFCFB;transition:background .4s,color .4s,border-color .4s}
+.pl-stage{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center;min-height:260px;padding:16px 22px;border:1.5px solid var(--line);border-radius:18px;background:#FBFCFB;transition:background .4s,color .4s,border-color .4s}
 .pl-stage.dark{background:var(--night);border-color:var(--night);color:#EBEFEC}
-.st-chars{align-self:end;display:flex;justify-content:center}
+.st-chars{align-self:center;display:flex;justify-content:center}
 .st-pair{width:200px;height:150px;object-fit:contain;object-position:bottom}
 .pl-stage.typing .st-pair{animation:st-bob .9s ease-in-out infinite}
 @keyframes st-bob{50%{transform:translateY(-4px)}}
@@ -106,12 +106,12 @@
 .pl-stage .st-title.writing,.pl-stage .st-text.writing{background:none;border-color:transparent}
 .pl-stage.dark .st-text{color:#e4e0ee}
 /* 12/04 말풍선 틀·이름 고정: 여울이·포롱이 각 한 줄, 폭·높이가 글자 길이에 따라 움직이지 않고 틀 안에서 글자만 바뀐다 */
-.st-bubbles{display:grid;grid-template-columns:1fr;gap:8px}
-.st-bub{position:relative;margin:0 0 0 8px;font-size:15px;line-height:1.5;padding:7px 12px;border-radius:14px;background:var(--gold-soft);color:var(--ink);display:flex;align-items:flex-start;min-height:calc(3em + 14px);box-sizing:border-box}
+.st-bubbles{display:grid;grid-template-columns:1fr;gap:6px}
+.st-bub{position:relative;margin:0 0 0 8px;font-size:15px;line-height:1.5;padding:5px 12px;border-radius:14px;background:var(--gold-soft);color:var(--ink);display:flex;align-items:flex-start;min-height:calc(1.5em + 10px);box-sizing:border-box}
 .st-bub b{flex:none;white-space:nowrap}
 .st-bub .pl-v{flex:1;min-width:0}
 .st-bub .pl-v:empty::before{content:'…';color:#a8977f}
-.st-bub::before{content:'';position:absolute;left:-7px;top:18px;margin-top:-6px;border:6px solid transparent;border-left:0;border-right:8px solid var(--gold-soft)}
+.st-bub::before{content:'';position:absolute;left:-7px;top:16px;margin-top:-6px;border:6px solid transparent;border-left:0;border-right:8px solid var(--gold-soft)}
 .st-bub.w::before{border-right-color:#eef0f8}
 .st-bub.w{background:#eef0f8}.st-bub b{font-size:14px;margin-right:6px;color:var(--hh-green)}.st-bub.w b{color:var(--night)}
 .pl-f.writing .pl-v::after{content:'';display:inline-block;width:2px;height:1.05em;margin-left:2px;background:currentColor;vertical-align:-2px;animation:lb-caret .7s steps(1) infinite}
