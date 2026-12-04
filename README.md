@@ -96,7 +96,7 @@ python app/관리자조회.py --port 8790
 
 ### 시험
 
-인터넷과 키 없이 돌아간다. 2026-12-04 이 코드(`8559fcf`)로 Python 856개 중 849개 통과 · 7개 건너뜀, Node 화면 시험 163개 모두 통과했다.
+인터넷과 키 없이 돌아간다. 2026-12-04 이 코드(`b170afb`)로 Python 858개 중 851개 통과 · 7개 건너뜀, Node 화면 시험 163개 모두 통과했다.
 
 ```powershell
 python -m unittest discover -s app -p "test_*.py" -q    # 마지막 줄에 OK
